@@ -31,17 +31,11 @@ const MIN_EASINESS = 1.3;
 const MAX_EASINESS = 3.2;
 
 /**
- * Derives an automatic ReviewRating (1-4) from correctness and response latency (fluency)
- * for binary exercises (e.g., multiple choice or audio match).
+ * Rates a binary exercise on correctness only. Response time also reflects word length, Serto
+ * reading skill, and audio replays, so it is logged for analysis but never affects planning.
  */
-export function deriveRatingFromPerformance(
-  isCorrect: boolean,
-  responseTimeMs: number
-): ReviewRating {
-  if (!isCorrect) return 1; // Again
-  if (responseTimeMs <= 2400) return 4; // Easy (instant fluency)
-  if (responseTimeMs <= 6500) return 3; // Good (normal recall)
-  return 2; // Hard (correct, but slow recall)
+export function deriveRatingFromPerformance(isCorrect: boolean): ReviewRating {
+  return isCorrect ? 3 : 1;
 }
 
 /**
@@ -98,9 +92,6 @@ export function calculateNextSrsState(input: SrsCalculationInput): SrsCalculatio
     repetitions = card.repetitions + 1;
     correctStreak = card.correctStreak + 1;
 
-    // Fluency modifier based on response latency
-    const fluencyFactor = clampedResponseMs < 2200 ? 1.12 : clampedResponseMs > 8000 ? 0.88 : 1.0;
-
     if (repetitions === 1) {
       intervalDays = rating === 4 ? 3 : 1;
       stability = intervalDays;
@@ -109,8 +100,7 @@ export function calculateNextSrsState(input: SrsCalculationInput): SrsCalculatio
       stability = intervalDays;
     } else {
       const ratingMultiplier = rating === 4 ? 1.3 : rating === 3 ? 1.0 : 0.78;
-      const rawNextInterval =
-        Math.max(1, card.intervalDays) * easinessFactor * ratingMultiplier * fluencyFactor;
+      const rawNextInterval = Math.max(1, card.intervalDays) * easinessFactor * ratingMultiplier;
       intervalDays = Math.min(365, Math.max(card.intervalDays + 1, Math.round(rawNextInterval)));
       stability = Number((intervalDays * (11 - difficulty) * 0.15).toFixed(2));
     }

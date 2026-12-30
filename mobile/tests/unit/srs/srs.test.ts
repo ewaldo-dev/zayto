@@ -24,11 +24,54 @@ function makeCard(overrides: Partial<SrsCardRow> = {}): SrsCardRow {
 }
 
 describe("SRS Engine", () => {
-  test("deriveRatingFromPerformance maps accuracy and response latency to ratings 1-4", () => {
-    expect(deriveRatingFromPerformance(false, 1200)).toBe(1);
-    expect(deriveRatingFromPerformance(true, 1800)).toBe(4);
-    expect(deriveRatingFromPerformance(true, 4500)).toBe(3);
-    expect(deriveRatingFromPerformance(true, 9000)).toBe(2);
+  test("deriveRatingFromPerformance rates correctness only", () => {
+    expect(deriveRatingFromPerformance(false)).toBe(1);
+    expect(deriveRatingFromPerformance(true)).toBe(3);
+  });
+
+  test("same rating gives the same interval at any response time", () => {
+    const card = makeCard({
+      status: "review",
+      stability: 4,
+      intervalDays: 4,
+      repetitions: 2,
+      correctStreak: 2,
+      totalReviews: 2,
+      totalCorrect: 2,
+    });
+    const planFor = (responseTimeMs: number) => {
+      const next = calculateNextSrsState({
+        card,
+        rating: 3,
+        responseTimeMs,
+        nowMs: 1_700_000_000_000,
+      });
+      return { ...next, avgResponseMs: undefined };
+    };
+
+    const reference = planFor(5000);
+    expect(reference.intervalDays).toBe(10);
+    for (const responseTimeMs of [400, 2199, 2401, 6501, 8001, 60_000]) {
+      expect(planFor(responseTimeMs)).toEqual(reference);
+    }
+  });
+
+  test("five Good reviews do not diverge by speed", () => {
+    const intervalsAt = (responseTimeMs: number): number[] => {
+      let card = makeCard();
+      return Array.from({ length: 5 }, () => {
+        const next = calculateNextSrsState({
+          card,
+          rating: 3,
+          responseTimeMs,
+          nowMs: 1_700_000_000_000,
+        });
+        card = makeCard({ ...next });
+        return next.intervalDays;
+      });
+    };
+
+    expect(intervalsAt(12_000)).toEqual(intervalsAt(1000));
   });
 
   test("new card progresses through learning -> review -> mastered", () => {

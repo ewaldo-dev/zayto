@@ -101,8 +101,7 @@ function buildExerciseAttemptEntry(
   nowMs: number,
   todayIso: string
 ): { entry: TrackerBatchAttemptEntry; xpEarned: number; rating: ReviewRating } {
-  const rating =
-    params.explicitRating ?? deriveRatingFromPerformance(params.isCorrect, params.responseTimeMs);
+  const rating = params.explicitRating ?? deriveRatingFromPerformance(params.isCorrect);
 
   // Balanced anti-farming XP economy:
   // 0 XP on error or retry; +8 XP for harder modalities; +5 XP for basic recognition
@@ -259,8 +258,8 @@ export async function recordDialogueAttempt(
   const skipSrsCardUpdate = Boolean(options?.skipSrsCardUpdate);
   const effectiveCardCorrect = options?.srsCardIsCorrect ?? isCorrect;
 
-  const logRating = deriveRatingFromPerformance(isCorrect, responseTimeMs);
-  const cardRating = deriveRatingFromPerformance(effectiveCardCorrect, responseTimeMs);
+  const logRating = deriveRatingFromPerformance(isCorrect);
+  const cardRating = deriveRatingFromPerformance(effectiveCardCorrect);
 
   const writeCard = Boolean(options?.sentenceId) && !skipSrsCardUpdate;
   const writeLog = Boolean(options?.sentenceId);

@@ -104,6 +104,30 @@ describe("tracker persistence (in-memory sql.js)", () => {
     expect(useAppStore.getState().totalXp).toBe(13);
   });
 
+  test("rates correct answers as Good at any speed and still logs the response time", async () => {
+    const db = await setupDb();
+    const responseTimes = [100, 2400, 6500, 9100, 30_000];
+
+    for (const responseTimeMs of responseTimes) {
+      await recordExerciseAttempt({
+        itemId: `w_${responseTimeMs}`,
+        skillPillar: "vocabulary",
+        isCorrect: true,
+        responseTimeMs,
+      });
+    }
+
+    const logs = db.select().from(srsReviewLogs).all();
+    expect(logs.map((log) => log.rating)).toEqual([3, 3, 3, 3, 3]);
+    expect(logs.map((log) => log.responseTimeMs)).toEqual(responseTimes);
+    const card = db
+      .select()
+      .from(srsCards)
+      .all()
+      .find((row) => row.itemId === "w_9100");
+    expect(card?.avgResponseMs).toBe(9100);
+  });
+
   test("awards no XP for wrong answers and retries", async () => {
     const db = await setupDb();
 
