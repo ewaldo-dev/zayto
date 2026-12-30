@@ -88,7 +88,6 @@ export default function LetterWritingScreen() {
           skillPillar: "serto_reading",
           recordKey: `${letter.id}:${activeForm}`,
           shouldRecord: true,
-          explicitRating: 3,
         }
       : null,
     completedPrimaryLabel: "Klaar",

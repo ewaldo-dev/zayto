@@ -85,7 +85,6 @@ export interface RecordExerciseParams {
   skillPillar: SkillPillar;
   isCorrect: boolean;
   responseTimeMs: number;
-  explicitRating?: ReviewRating;
   /** The learner used a hint, an audio replay, or another try before answering correctly. */
   wasAssisted?: boolean;
   studyDurationSeconds?: number;
@@ -98,9 +97,7 @@ function buildExerciseAttemptEntry(
   nowMs: number,
   todayIso: string
 ): { entry: TrackerBatchAttemptEntry; xpEarned: number; rating: ReviewRating } {
-  const rating = params.isCorrect
-    ? (params.explicitRating ?? deriveAutomaticRating(true, Boolean(params.wasAssisted)))
-    : 1;
+  const rating = deriveAutomaticRating(params.isCorrect, Boolean(params.wasAssisted));
 
   // Balanced anti-farming XP economy:
   // 0 XP on error or retry; +8 XP for harder modalities; +5 XP for basic recognition

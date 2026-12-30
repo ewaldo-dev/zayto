@@ -95,7 +95,6 @@ export default function WordWritingScreen() {
           skillPillar: "grammar_roots",
           recordKey: word.id,
           shouldRecord: !hasNextPart,
-          explicitRating: hintRevealed ? 2 : 3,
         }
       : null,
     completedPrimaryLabel: hasNextPart ? "Volgende woord" : "Klaar",
@@ -134,6 +133,7 @@ export default function WordWritingScreen() {
               leadingIcon={<Eye size={13} color={theme.textSecondary} />}
               onPress={() => {
                 setHintRevealed(true);
+                trainer.markAssisted();
               }}
             />
           )}
@@ -178,8 +178,10 @@ export default function WordWritingScreen() {
           ? {
               itemId: word.id,
               accessibilityLabel: "Beluister uitspraak",
-              onPress: () =>
-                suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl),
+              onPress: () => {
+                if (hideLatinHint) trainer.markAssisted();
+                suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl);
+              },
             }
           : null
       }

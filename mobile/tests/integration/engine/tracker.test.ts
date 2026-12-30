@@ -793,7 +793,6 @@ describe("tracker persistence (in-memory sql.js)", () => {
       skillPillar: "vocabulary",
       isCorrect: true,
       responseTimeMs: 2000,
-      explicitRating: 3,
     });
 
     const expected = calculateNextSrsState({

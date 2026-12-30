@@ -96,7 +96,6 @@ function Harness({
           skillPillar: "serto_reading",
           recordKey: "letter_olaf:isolated",
           shouldRecord: true,
-          explicitRating: 3,
         }
       : null,
     completedPrimaryLabel: "Klaar",
