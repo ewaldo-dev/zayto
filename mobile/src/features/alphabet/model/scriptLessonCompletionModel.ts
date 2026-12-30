@@ -10,6 +10,7 @@ import {
   ScriptLessonDeck,
 } from "../engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../engine/scriptExamEngine";
+import type { SpeakStepResult } from "../components/ScriptSpeakStage";
 import type { ScriptLessonSummaryMeta } from "../hooks/useScriptLessonController";
 
 export interface CompleteScriptLessonParams {
@@ -104,4 +105,22 @@ export async function completeScriptLessonSession({
     earnedXp,
     scriptProgress,
   };
+}
+
+/** Stores the outcome of one speaking step and returns what it adds to this run. */
+export function recordScriptSpeakOutcome({ itemId, outcome }: SpeakStepResult): {
+  xpDelta: number;
+  spokenDelta: number;
+} {
+  try {
+    if (outcome === "deferred") {
+      scriptSpeakingRepository.markDeferred(itemId);
+      return { xpDelta: 0, spokenDelta: 0 };
+    }
+    scriptSpeakingRepository.recordSpeakingOutcome(itemId, outcome);
+    return { xpDelta: outcome === "confident" ? 5 : 3, spokenDelta: 1 };
+  } catch (err) {
+    console.warn("Failed to record speaking state:", err);
+    return { xpDelta: 0, spokenDelta: 0 };
+  }
 }

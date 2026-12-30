@@ -1,3 +1,4 @@
+import type { ScriptLessonStep } from "../engine/scriptCurriculum";
 import { AlphabetLetterItem } from "../../../core/db/repositories";
 
 export interface LetterJoiningFormCard {
@@ -220,4 +221,36 @@ export function resolveJoiningStepBack(params: {
     };
   }
   return { kind: "prev_step", nextJoiningIndex: 0, visitedIndices: [0] };
+}
+
+/** Combines the back action and the main button of an intro step, form by form. */
+export function resolveIntroNavigation(params: {
+  activeStep: ScriptLessonStep | null;
+  prevStep: ScriptLessonStep | null;
+  nextStep: ScriptLessonStep | null;
+  joiningIndex: number;
+  visitedJoiningIndices: number[];
+}): { stepBackAction: JoiningStepBackAction; joiningCta: JoiningIntroCtaState } {
+  const { activeStep, prevStep, nextStep, joiningIndex, visitedJoiningIndices } = params;
+  const isJoiningIntro = Boolean(activeStep?.kind === "intro" && activeStep.card.forms);
+  const prevStepFormCount =
+    prevStep?.kind === "intro" && prevStep.card.forms
+      ? prevStep.card.joiningType === "right_only"
+        ? 2
+        : 4
+      : 0;
+  return {
+    stepBackAction: resolveJoiningStepBack({
+      isJoiningIntro,
+      joiningIndex,
+      hasPrevIntroStep: prevStep?.kind === "intro",
+      prevStepFormCount,
+    }),
+    joiningCta: resolveJoiningIntroCta({
+      hasForms: isJoiningIntro,
+      joiningType: activeStep?.kind === "intro" ? activeStep.card.joiningType : undefined,
+      visitedIndices: visitedJoiningIndices,
+      nextStepIsQuiz: nextStep?.kind === "quiz",
+    }),
+  };
 }
