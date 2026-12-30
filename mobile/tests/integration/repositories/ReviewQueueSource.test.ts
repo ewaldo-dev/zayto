@@ -10,6 +10,7 @@ import {
   SrsItemType,
   words,
 } from "../../../src/db/schema";
+import { isStruggling } from "../../../src/engine/srsStruggle";
 
 type TestDb = Awaited<ReturnType<typeof createTestDrizzleDb>>["db"];
 type SqlDb = Awaited<ReturnType<typeof createTestDrizzleDb>>["sqlDb"];
@@ -252,6 +253,30 @@ describe("practice rounds", () => {
     expect(repo.getStruggleWords(10).map((word) => word.id)).toEqual(expected);
     expect(repo.getStruggleReviewCards(10).map((card) => card.word.id)).toEqual(expected);
     expect(repo.countStruggleWords(10)).toBe(3);
+  });
+
+  test("same-day practice after a mistake does not take a word off the difficult words", () => {
+    const crammed = { totalReviews: 9, totalCorrect: 8, correctStreak: 3 };
+    db.insert(words)
+      .values(["w_lapsed", "w_missed", "w_solved"].map((id) => makeWord(id)))
+      .run();
+    db.insert(srsCards)
+      .values([
+        makeCard("w_lapsed", "word", { ...crammed, lapses: 1, status: "learning" }),
+        makeCard("w_missed", "word", { ...crammed, intervalDays: 1 }),
+        makeCard("w_solved", "word", { ...crammed, lapses: 1 }),
+      ])
+      .run();
+    const listed = repo.getStruggleWords(10).map((word) => word.id);
+    expect(listed.sort()).toEqual(["w_lapsed", "w_missed"]);
+    expect(repo.countStruggleWords(10)).toBe(2);
+    const cards = db.select().from(srsCards).all();
+    expect(
+      cards
+        .filter(isStruggling)
+        .map((card) => card.itemId)
+        .sort()
+    ).toEqual(listed);
   });
 
   test("a character leaves the weak characters after three correct answers in a row", () => {

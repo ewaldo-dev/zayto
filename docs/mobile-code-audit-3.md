@@ -116,8 +116,8 @@ error tokens).
   contrast over any card surface).
 - **Connected writing stage stepper:** `WritingStageStepper.tsx` (connected 3-step progress nodes
   with completion checkmarks and connectors; prevents narrow-screen pill truncation).
-- **Domain-specific bilingual chips and tiles:** `WordDetailChipSection.tsx` (2-line Dutch + Latin
-  word chips with mastery dot), `LetterCard.tsx` (Serto glyph carrier + sibling audio button),
+- **Domain-specific bilingual chips and tiles:** `LetterCard.tsx` (Serto glyph carrier + sibling audio
+  button),
   `VowelTabView.tsx` (Bet-carrier Serto diacritic tiles), and `DashboardQuickTiles.tsx` (2-column
   metric bento tiles using `PressableScale`).
 - **Platform and shell overlays:** `FeedbackPromptBanner.tsx` (`expo-blur` floating screenshot

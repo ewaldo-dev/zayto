@@ -28,7 +28,6 @@ function makeScriptMastery(): ScriptMasteryBreakdown {
     nameLat: "Zayn",
     status: "learning" as const,
     isLearned: true,
-    lapses: 2,
     totalReviews: 4,
     totalCorrect: 2,
   };

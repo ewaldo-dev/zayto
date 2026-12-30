@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, lt, ne, or, SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lt, lte, ne, or, SQL } from "drizzle-orm";
 import { getLocalMidnight } from "../../utils/localDate";
 import {
   alphabetLetters,
@@ -58,7 +58,11 @@ export const DUE_SCRIPT_CARD_WHERE = and(ACTIVE_SCRIPT_CARD_WHERE, ne(srsCards.s
 export const STRUGGLE_WORD_WHERE = and(
   ACTIVE_LEARNED_WORD_WHERE,
   or(gt(srsCards.lapses, 0), lt(srsCards.totalCorrect, srsCards.totalReviews)),
-  lt(srsCards.correctStreak, STRUGGLE_EXIT_STREAK)
+  or(
+    lt(srsCards.correctStreak, STRUGGLE_EXIT_STREAK),
+    eq(srsCards.status, "learning"),
+    lte(srsCards.intervalDays, 1)
+  )
 );
 
 /** Only what ranking needs; the full rows are loaded for the selected words alone. */

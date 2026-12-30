@@ -1,4 +1,4 @@
-import { addLocalDays } from "../core/utils/localDate";
+import { addLocalDays, getLocalMidnight } from "../core/utils/localDate";
 import { LegacySrsStatus, SrsAttemptType, SrsCardRow, SrsStatus } from "../db/schema";
 import {
   FsrsGrade,
@@ -126,6 +126,8 @@ export function calculateNextSrsState(input: SrsTransitionInput): SrsCalculation
     };
   }
 
+  // Cards from the old model can still be due today, although they were just answered.
+  const earliestReviewAt = Math.max(card.nextReviewAt, getLocalMidnight(nowMs, 1));
   // A lapsed item stays in learning until its next planned review succeeds.
   const isLearnedToday = isCorrect && repetitions >= 2 && card.lapses === 0;
   return {
@@ -135,9 +137,7 @@ export function calculateNextSrsState(input: SrsTransitionInput): SrsCalculation
     difficulty: card.difficulty,
     lapses: card.lapses,
     intervalDays: isCorrect ? card.intervalDays : 1,
-    nextReviewAt: isCorrect
-      ? card.nextReviewAt
-      : Math.min(card.nextReviewAt, addLocalDays(nowMs, 1)),
+    nextReviewAt: isCorrect ? earliestReviewAt : Math.min(earliestReviewAt, addLocalDays(nowMs, 1)),
   };
 }
 

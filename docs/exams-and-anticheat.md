@@ -4,7 +4,7 @@
 
 | Exam Type | Key Format | Questions | Time Limit | Content Composition |
 |---|---|---|---|---|
-| **Chapter Exam** | `chapter_<lessonId>` | 12 | 240s (4 min) | Up to 50% weakest chapter words (`lapses DESC, avgResponseMs DESC`), 2 spiral review words from earlier chapters (`orderIndex > 1`), remainder from chapter. `>= 50%` open production (`nl_to_surayt_type` + `serto_tile_build` with 2 extra distractor tiles), 3 `serto_only_to_nl`, 3 `audio_only`. |
+| **Chapter Exam** | `chapter_<lessonId>` | 12 | 240s (4 min) | Up to 50% weakest chapter words (unsolved mistakes first per `compareStruggle`, then fewest repetitions), 2 spiral review words from earlier chapters (`orderIndex > 1`), remainder from chapter. `>= 50%` open production (`nl_to_surayt_type` + `serto_tile_build` with 2 extra distractor tiles), 3 `serto_only_to_nl`, 3 `audio_only`. |
 | **Phase Exam** | `phase_<phaseId>` | 20 | 420s (7 min) | 18 mixed words across the 4 chapters of the phase (`>= 50%` open production) + 2 real `dialogue_listen` sentences (falls back to `audio_only` if fewer than 4 sentences exist). |
 
 **Conjunctive Scoring (`mobile/src/features/exam/engine/examEvaluator.ts`):**

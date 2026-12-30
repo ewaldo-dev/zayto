@@ -24,6 +24,8 @@ const struggleColumns = {
   totalCorrect: srsCards.totalCorrect,
   correctStreak: srsCards.correctStreak,
   difficulty: srsCards.difficulty,
+  status: srsCards.status,
+  intervalDays: srsCards.intervalDays,
 };
 
 const STATUS_PRIORITY: Record<string, number> = {
@@ -42,7 +44,6 @@ export interface LessonWordProgressRow {
 export interface RoundWordWithSrs extends StruggleSignals {
   word: WordRow;
   orderIndex: number;
-  status: string | null;
   repetitions: number | null;
   meaningQualified: number | null;
 }
@@ -136,7 +137,6 @@ export function queryRoundWordsWithSrs(
         .select({
           word: words,
           orderIndex: lessonWords.orderIndex,
-          status: srsCards.status,
           ...struggleColumns,
           repetitions: srsCards.repetitions,
           meaningQualified: srsCards.meaningQualified,
@@ -149,7 +149,6 @@ export function queryRoundWordsWithSrs(
     : db
         .select({
           word: words,
-          status: srsCards.status,
           ...struggleColumns,
           repetitions: srsCards.repetitions,
           meaningQualified: srsCards.meaningQualified,

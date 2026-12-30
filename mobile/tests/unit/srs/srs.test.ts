@@ -6,7 +6,9 @@ import {
   SrsTransitionInput,
 } from "../../../src/engine/srs";
 import { intervalForRetention } from "../../../src/engine/fsrs5";
+import { getLocalMidnight } from "../../../src/core/utils/localDate";
 import { getSrsItemPolicy } from "../../../src/engine/srsItemPolicy";
+import { isStruggling } from "../../../src/engine/srsStruggle";
 
 const DAY_MS = 86_400_000;
 const NOW = 1_700_000_000_000;
@@ -287,10 +289,40 @@ describe("extra practice on the same day", () => {
     });
   });
 
-  test("a wrong answer never postpones a card that is due sooner", () => {
+  test.each([1, 3] as const)("a card still due today moves to tomorrow (rating %i)", (rating) => {
     const card = today(3, { nextReviewAt: NOW + 1000 });
-    const next = transition(card, { attemptType: "extra_practice", rating: 1 });
-    expect(next.nextReviewAt).toBe(NOW + 1000);
+    const next = transition(card, { attemptType: "extra_practice", rating });
+    expect(next.nextReviewAt).toBe(getLocalMidnight(NOW, 1));
+  });
+});
+
+describe("difficult items", () => {
+  const extra = (card: SrsCardRow, minutes: number, rating: 1 | 3 = 3): SrsCardRow => ({
+    ...card,
+    ...transition(card, { attemptType: "extra_practice", rating, nowMs: NOW + minutes * 60_000 }),
+  });
+  const planned = (card: SrsCardRow, rating: 1 | 3, nowMs = NOW): SrsCardRow => ({
+    ...card,
+    ...transition(card, { rating, nowMs }),
+  });
+  const cram = (card: SrsCardRow) => extra(extra(extra(card, 2), 3), 4);
+
+  test("a planned mistake is not worked off by cramming the same day", () => {
+    const crammed = cram(planned(makeReviewedCard(20, 20), 1));
+    expect(crammed.correctStreak).toBe(3);
+    expect(isStruggling(crammed)).toBe(true);
+    expect(isStruggling(planned(crammed, 3, crammed.nextReviewAt))).toBe(false);
+  });
+
+  test("an extra mistake is not worked off by cramming the same day", () => {
+    const crammed = cram(extra(planned(makeReviewedCard(20, 20), 3), 1, 1));
+    expect(crammed).toMatchObject({ status: "review", correctStreak: 3 });
+    expect(isStruggling(crammed)).toBe(true);
+    expect(isStruggling(planned(crammed, 3, crammed.nextReviewAt))).toBe(false);
+  });
+
+  test("an item without mistakes is never difficult", () => {
+    expect(isStruggling(planned(makeCard(), 3))).toBe(false);
   });
 });
 
