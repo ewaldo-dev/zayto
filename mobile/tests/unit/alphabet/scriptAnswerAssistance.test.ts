@@ -57,6 +57,31 @@ function expectLastAssisted(wasAssisted: boolean) {
   expect(mockRecord).toHaveBeenLastCalledWith(expect.objectContaining({ wasAssisted }));
 }
 
+/** The old clip stops first, so the clip that the new step starts by itself keeps playing. */
+async function expectStopBeforeAutoplay(changeStep: () => unknown, autoplayedId: string) {
+  jest.mocked(suraytAudio.stop).mockClear();
+  jest.mocked(suraytAudio.playPronunciation).mockClear();
+  await act(async () => {
+    await changeStep();
+  });
+  expect(suraytAudio.stop).toHaveBeenCalledTimes(1);
+  expect(suraytAudio.playPronunciation).toHaveBeenCalledTimes(1);
+  expect(suraytAudio.playPronunciation).toHaveBeenCalledWith(autoplayedId, "u", 1, undefined);
+  expect(jest.mocked(suraytAudio.stop).mock.invocationCallOrder[0]).toBeLessThan(
+    jest.mocked(suraytAudio.playPronunciation).mock.invocationCallOrder[0]
+  );
+}
+
+async function expectStopOnly(changeStep: () => unknown) {
+  jest.mocked(suraytAudio.stop).mockClear();
+  jest.mocked(suraytAudio.playPronunciation).mockClear();
+  await act(async () => {
+    await changeStep();
+  });
+  expect(suraytAudio.stop).toHaveBeenCalledTimes(1);
+  expect(suraytAudio.playPronunciation).not.toHaveBeenCalled();
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
   useAppStore.setState({ reviewSilentMode: false });
@@ -78,7 +103,7 @@ describe("script lesson", () => {
     useAppStore.setState({ reviewSilentMode: silent });
     const { result } = await renderLesson(quizSteps);
     await act(async () => {
-      for (let i = 0; i < plays; i += 1) result.current.handleReplayQuestionAudio();
+      for (let i = 0; i < plays; i += 1) result.current.handleReplayQuestionAudio(1);
     });
     expect(suraytAudio.playPronunciation).toHaveBeenCalledTimes(plays + (silent ? 0 : 1));
     await act(async () => result.current.handleSelectOption("alpha_02_b"));
@@ -89,6 +114,14 @@ describe("script lesson", () => {
     expectLastAssisted(false);
   });
 
+  test("a slow replay plays at 0.75x and counts as help like a normal replay", async () => {
+    const { result } = await renderLesson(quizSteps);
+    await act(async () => result.current.handleReplayQuestionAudio(0.75));
+    expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith("q1", "u", 0.75, undefined);
+    await act(async () => result.current.handleSelectOption("alpha_02_b"));
+    expectLastAssisted(true);
+  });
+
   test.each([true, false])("write step passes help: %s", async (wasAssisted) => {
     const { result } = await renderLesson([
       { kind: "write", prompt: { id: "w1", itemId: "alpha_02_b", itemType: "letter" } },
@@ -96,6 +129,40 @@ describe("script lesson", () => {
     ]);
     await act(async () => result.current.handleCompleteWriteStep(writeOutcome(wasAssisted)));
     expectLastAssisted(wasAssisted);
+  });
+
+  test("a new question stops the previous clip before its own clip starts", async () => {
+    const { result } = await renderLesson(quizSteps);
+    await act(async () => result.current.handleSelectOption("alpha_02_b"));
+    await expectStopBeforeAutoplay(() => result.current.handleAdvance(), "q2");
+  });
+
+  test("finishing a write step stops the clip", async () => {
+    const { result } = await renderLesson([
+      { kind: "write", prompt: { id: "w1", itemId: "alpha_02_b", itemType: "letter" } },
+      quizSteps[0],
+    ]);
+    await expectStopBeforeAutoplay(
+      () => result.current.handleCompleteWriteStep(writeOutcome(false)),
+      "q1"
+    );
+  });
+
+  test("going back to the previous letter stops the clip", async () => {
+    const { result } = await renderLesson(
+      ["c1", "c2"].map((id) => ({ kind: "intro", card: { id, type: "vowel" } }))
+    );
+    await act(async () => result.current.handleAdvance());
+    expect(result.current.stepIndex).toBe(1);
+    await expectStopOnly(() => result.current.handleStepBack());
+    expect(result.current.stepIndex).toBe(0);
+  });
+
+  test("the result screen stops the clip", async () => {
+    const { result } = await renderLesson(quizSteps.slice(0, 1));
+    await act(async () => result.current.handleSelectOption("alpha_02_b"));
+    await expectStopOnly(() => result.current.handleAdvance());
+    expect(result.current.summaryMeta).not.toBeNull();
   });
 });
 
@@ -128,5 +195,15 @@ describe("alphabet practice", () => {
     ]);
     await act(async () => result.current.handleWriteComplete(writeOutcome(wasAssisted)));
     expectLastAssisted(wasAssisted);
+  });
+
+  test("a new question and the result both stop the previous clip", async () => {
+    const { result } = await renderPractice([question("q1"), question("q2")]);
+    await act(async () => result.current.handleSelect("alpha_02_b"));
+    await expectStopBeforeAutoplay(() => result.current.handleNext(), "q2");
+
+    await act(async () => result.current.handleSelect("alpha_02_b"));
+    await expectStopOnly(() => result.current.handleNext());
+    expect(result.current.isFinished).toBe(true);
   });
 });

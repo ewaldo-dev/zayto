@@ -8,6 +8,7 @@ import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientMo
 import { BoundAudioPlaybackControls } from "../../components/audio/AudioPlaybackControls";
 import { MixedScriptText } from "../../components/typography/MixedScriptText";
 import { suraytAudio } from "../../engine/audio";
+import type { AudioPlaybackRate } from "../../engine/useAudioPlaybackState";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -74,7 +75,7 @@ export default function AlphabetPracticeScreen() {
     ctrl.questions.length
   );
   const isCorrect = ctrl.selectedId === current?.correctOptionId;
-  const playByHand = (playbackRate: number) => {
+  const playByHand = (playbackRate: AudioPlaybackRate) => {
     if (!current) return;
     ctrl.markManualPlay();
     suraytAudio.playPronunciation(current.id, current.audioUrl, playbackRate, current.audioAltUrl);

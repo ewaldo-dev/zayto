@@ -32,7 +32,7 @@ export const QuizOptionList: React.FC<QuizOptionListProps> = ({
 
   return (
     <View style={styles.optionsList}>
-      {options.map((opt) => {
+      {options.map((opt, index) => {
         const isSelected = selectedOptionId === opt.id;
         const isDisabled = !examMode && isAnswered;
         const visual = getAnswerOptionVisualState(theme, {
@@ -47,6 +47,7 @@ export const QuizOptionList: React.FC<QuizOptionListProps> = ({
         return (
           <Pressable
             key={opt.id}
+            testID={`quiz-option-${index}`}
             disabled={isDisabled}
             accessibilityRole="button"
             accessibilityState={{ disabled: isDisabled, selected: isSelected }}

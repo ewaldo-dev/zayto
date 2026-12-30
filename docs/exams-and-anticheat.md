@@ -16,7 +16,7 @@ Modalities rotate across attempts (`attemptNumber`) and multiple-choice options 
 
 ## 2. Defense-in-Depth Proctoring State Machine
 
-Implemented across `useExamController.ts` and `useExamProctoring.ts` (isolated route `exam/[key]` with `gestureEnabled: false`, `selectable={false}`, max 2 audio plays, no `0.75x`, no Latin hints, no mid-exam answer reveals, and 30s per-question inactivity timeout).
+Implemented across `useExamController.ts` and `useExamProctoring.ts` (isolated route `exam/[key]` with `gestureEnabled: false`, `selectable={false}`, unlimited audio replays at normal speed only (no `0.75x`), no Latin hints, no mid-exam answer reveals, and 30s per-question inactivity timeout).
 
 ```mermaid
 stateDiagram-v2

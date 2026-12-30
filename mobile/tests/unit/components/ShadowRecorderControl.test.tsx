@@ -16,7 +16,7 @@ jest.mock("../../../src/components/exercises/ShadowWebFallback", () => ({
 }));
 
 const PLAY = "Beluister uitspraak";
-const SLOW = "Langzaam afspelen (0.75x)";
+const SLOW = "Langzaam afspelen";
 const PROMPT = { id: "p", audioUrl: "https://example.com/a.mp3", minRecordMs: 700 } as never;
 
 const playNativeNormal = jest.fn();

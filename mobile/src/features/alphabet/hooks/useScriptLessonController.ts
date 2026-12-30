@@ -7,6 +7,7 @@ import {
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { suraytAudio } from "../../../engine/audio";
 import { recordSpeakingPractice } from "../../../engine/tracker";
+import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
 import { useAppStore } from "../../../store/useAppStore";
 import { useMonotonicStepProgress } from "../../quiz/hooks/useMonotonicStepProgress";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
@@ -95,11 +96,6 @@ export function useScriptLessonController({
   const [showBriefing, setShowBriefing] = useState(() => !isTargetedMode && !skipBriefing);
   const [queue, setQueue] = useState<QueuedScriptStep[]>(() => (deck ? [...deck.steps] : []));
 
-  useEffect(() => {
-    return () => {
-      suraytAudio.stop();
-    };
-  }, []);
   const stepProgress = useMonotonicStepProgress(paramsKey);
   const [stepIndex, setStepIndex] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -114,6 +110,13 @@ export function useScriptLessonController({
   const completedSpeakStepRef = useRef<Set<number>>(new Set());
   const pendingSpeakPersistRef = useRef<Promise<unknown>>(Promise.resolve());
   const finishingRef = useRef<boolean>(false);
+
+  // Also runs before the next step autoplays, so a clip never plays on into another question.
+  useEffect(() => {
+    return () => {
+      suraytAudio.stop();
+    };
+  }, [stepIndex, summaryMeta]);
 
   const resetSteps = () => {
     setStepIndex(0);
@@ -247,11 +250,11 @@ export function useScriptLessonController({
     setVisitedJoiningIndices([0]);
   };
 
-  const handleReplayQuestionAudio = () => {
+  const handleReplayQuestionAudio = (playbackRate: AudioPlaybackRate) => {
     if (activeStep?.kind !== "quiz") return;
     const { id: questionId, audioUrl, audioAltUrl } = activeStep.question;
     markManualPlay();
-    suraytAudio.playPronunciation(questionId, audioUrl, 1.0, audioAltUrl);
+    suraytAudio.playPronunciation(questionId, audioUrl, playbackRate, audioAltUrl);
   };
 
   const handleSelectOption = (optionId: string) => {

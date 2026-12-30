@@ -25,6 +25,17 @@ export interface CompleteScriptLessonParams {
   pendingSpeakPersist: Promise<unknown>;
 }
 
+/** Undefined when the read fails, so the round still ends with a summary. */
+function readSpokenCoverage(itemIds: string[]): ScriptLessonSummaryMeta["spokenCoverage"] {
+  try {
+    const { spokenCount, totalCount } = scriptSpeakingRepository.getSpeakingSummary(itemIds);
+    return { spoken: spokenCount, total: totalCount };
+  } catch (err) {
+    console.warn("Failed to read speaking coverage:", err);
+    return undefined;
+  }
+}
+
 /**
  * Computes final script lesson summary metrics and persists completion state,
  * remediation clearance, and remaining XP after any in-flight speaking writes.
@@ -50,7 +61,6 @@ export async function completeScriptLessonSession({
   };
 
   if (isSpeakingCatchUpMode) {
-    const speakingSummary = scriptSpeakingRepository.getSpeakingSummary(allScriptItemIds);
     const earnedXp = finalSpeakBonusXp > 0 ? Math.max(5, finalSpeakBonusXp) : 0;
     const remainingXp = Math.max(0, earnedXp - finalSpeakBonusXp);
     if (earnedXp > 0) {
@@ -60,10 +70,7 @@ export async function completeScriptLessonSession({
       accuracyPct: 100,
       passed: true,
       earnedXp,
-      spokenCoverage: {
-        spoken: speakingSummary.spokenCount,
-        total: speakingSummary.totalCount,
-      },
+      spokenCoverage: readSpokenCoverage(allScriptItemIds),
     };
   }
 
