@@ -589,9 +589,9 @@ describe("OnboardingScreen", () => {
     expect(topRowStyle.minHeight).toBe(44);
     expect(queryByTestId("onboarding-trust-card")).toBeNull();
     expect(bottomDockStyle.borderTopWidth).toBe(StyleSheet.hairlineWidth);
-    expect(
-      StyleSheet.flatten(getByTestId("onboarding-source-credit").props.style).marginTop
-    ).toBe(12);
+    expect(StyleSheet.flatten(getByTestId("onboarding-source-credit").props.style).marginTop).toBe(
+      12
+    );
     expect(
       within(getByTestId("onboarding-bottom-dock")).getByText("Akkoord en doorgaan")
     ).toBeTruthy();
