@@ -4,6 +4,7 @@ import {
   reminderRepository,
   ReminderPreset,
 } from "../../../core/db/repositories";
+import { resetLocalTimeZoneCache } from "../../../core/utils/localTimeZone";
 import { setSessionCompletedListener } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { buildReminderPlan } from "../model/reminderPlanModel";
@@ -39,6 +40,7 @@ async function replaceSchedule(): Promise<void> {
  * fail, learning may not. Calls that arrive while one is waiting share that run.
  */
 export function syncReminders(): Promise<void> {
+  resetLocalTimeZoneCache();
   if (hasWaitingSync) return queue;
   hasWaitingSync = true;
   queue = queue.then(async () => {

@@ -1,10 +1,13 @@
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { assertCheckpointComplete, assertDisposableEmulator } from "./devicePolicy.mjs";
+import { APP_ID, MARKER_PROPERTY } from "./deviceConstants.mjs";
+import {
+  assertCheckpointComplete,
+  assertDisposableEmulator,
+  retryLostAdbServer,
+} from "./devicePolicy.mjs";
 
-export const APP_ID = "com.zayto.app";
-export const MARKER_PROPERTY = "debug.zayto.disposable";
 const DATA_DIR = `/data/data/${APP_ID}`;
 const DB_PATH = `${DATA_DIR}/files/SQLite/surayt.db`;
 const DEVICE_SEED_PATH = "/data/local/tmp/zayto-seed.sql";
@@ -13,8 +16,12 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Runs `presetSql.seed.ts` once and returns per preset the SQL file and the XP it results in. */
-export function generateSeeds({ mobileRoot, seedDir, presets }) {
+/**
+ * Runs `presetSql.seed.ts` once for all `specs` (`{ name, preset, nowMs?, practice? }`) and returns
+ * per name the SQL file and the XP it results in. `timeZone` decides on which local day `nowMs` is.
+ */
+export function generateSeeds({ mobileRoot, seedDir, specs, timeZone }) {
+  if (specs.length === 0) return new Map();
   execFileSync(
     process.execPath,
     [
@@ -25,22 +32,33 @@ export function generateSeeds({ mobileRoot, seedDir, presets }) {
     ],
     {
       cwd: mobileRoot,
-      env: { ...process.env, ZAYTO_SEED_PRESETS: presets.join(","), ZAYTO_SEED_DIR: seedDir },
+      env: {
+        ...process.env,
+        ...(timeZone ? { TZ: timeZone } : {}),
+        ZAYTO_SEED_SPECS: JSON.stringify(specs),
+        ZAYTO_SEED_DIR: seedDir,
+      },
       stdio: ["ignore", "ignore", "inherit"],
     }
   );
   return new Map(
-    presets.map((preset) => {
-      const file = path.join(seedDir, preset);
+    specs.map(({ name }) => {
+      const file = path.join(seedDir, name);
       const { totalXp } = JSON.parse(fs.readFileSync(`${file}.json`, "utf8"));
-      return [preset, { sqlPath: `${file}.sql`, totalXp }];
+      return [name, { sqlPath: `${file}.sql`, totalXp }];
     })
   );
 }
 
 export function createDeviceShell(adb, serial) {
   const run = (...args) =>
-    execFileSync(adb, ["-s", serial, ...args], { encoding: "utf8", timeout: 60000 }).trim();
+    retryLostAdbServer(() =>
+      execFileSync(adb, ["-s", serial, ...args], {
+        encoding: "utf8",
+        timeout: 60000,
+        maxBuffer: 20 * 1024 * 1024,
+      }).trim()
+    );
   return {
     run,
     shell: (command) => run("shell", command),

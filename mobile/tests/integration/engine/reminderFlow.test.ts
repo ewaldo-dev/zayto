@@ -18,6 +18,7 @@ import {
   recordExerciseAttempt,
   recordExerciseAttemptsBatch,
   recordLessonCompletion,
+  syncUserStatsFromDb,
 } from "../../../src/engine/tracker";
 import { claimPostSessionOffer } from "../../../src/features/post-session/engine/postSessionOfferEngine";
 import {
@@ -29,6 +30,10 @@ import type { PlannedReminder } from "../../../src/features/reminders/model/remi
 import { useAppStore } from "../../../src/store/useAppStore";
 
 jest.mock("../../../src/db/client", () => ({ getDb: jest.fn() }));
+const mockResetTimeZone = jest.fn();
+jest.mock("../../../src/core/utils/localTimeZone", () => ({
+  resetLocalTimeZoneCache: () => mockResetTimeZone(),
+}));
 let mockDelivery = "allowed";
 let mockSchedule: readonly PlannedReminder[] = [];
 const mockReplace = jest.fn(async (plan: readonly PlannedReminder[]) => {
@@ -137,6 +142,30 @@ describe("offers after a session", () => {
       reminderRepository.closeOffer();
       expect(offerAgain(NOW + 8 * DAY_MS)).toBeNull();
     });
+  });
+});
+
+describe("time zone", () => {
+  afterEach(() => jest.useRealTimers());
+
+  // The reset itself moves the clock, so a plan or day read before it would be the old one.
+  const travelOnReset = () => {
+    jest.useFakeTimers({ now: new Date(2027, 2, 24, 19, 0), doNotFake: ["nextTick"] });
+    mockResetTimeZone.mockImplementationOnce(() => jest.setSystemTime(new Date(2027, 2, 25, 3, 0)));
+  };
+
+  test("plans from the day after the refresh", async () => {
+    reminderRepository.savePreset("evening");
+    addActiveDays("2027-03-24");
+    travelOnReset();
+    await syncReminders();
+    expect(mockSchedule[0].date).toEqual(new Date(2027, 2, 25, 20, 30));
+  });
+
+  test("reads the XP of the day after the refresh", () => {
+    addActiveDays("2027-03-24");
+    travelOnReset();
+    expect(syncUserStatsFromDb()).toMatchObject({ todayXp: 0, totalXp: 5 });
   });
 });
 

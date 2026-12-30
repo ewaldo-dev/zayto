@@ -1,0 +1,48 @@
+# Answers the reminder offer. ANSWER: allow | deny | later
+appId: com.zayto.app
+---
+- extendedWaitUntil:
+    visible: "Zal ik je af en toe herinneren?"
+    timeout: 15000
+- takeScreenshot: "offer"
+- runFlow:
+    when:
+      true: ${ANSWER == 'later'}
+    commands:
+      - tapOn:
+          id: "reminder-offer-later"
+- runFlow:
+    when:
+      true: ${ANSWER != 'later'}
+    commands:
+      - tapOn: "Elke avond.*"
+      - tapOn:
+          id: "reminder-offer-accept"
+- runFlow:
+    when:
+      true: ${ANSWER == 'allow'}
+    commands:
+      - tapOn:
+          id: "com.android.permissioncontroller:id/permission_allow_button"
+      - extendedWaitUntil:
+          visible: "Je herinnering staat aan"
+          timeout: 10000
+- runFlow:
+    when:
+      true: ${ANSWER == 'deny'}
+    commands:
+      - tapOn:
+          id: "com.android.permissioncontroller:id/permission_deny_button"
+      - extendedWaitUntil:
+          visible: "Geen probleem.*"
+          timeout: 10000
+- runFlow:
+    when:
+      true: ${ANSWER != 'later'}
+    commands:
+      - takeScreenshot: "outcome"
+      - tapOn:
+          id: "reminder-offer-continue"
+- extendedWaitUntil:
+    notVisible: "Zal ik je af en toe herinneren?"
+    timeout: 10000

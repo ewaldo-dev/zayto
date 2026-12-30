@@ -1,5 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import { useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
 import {
   analyticsRepository,
   ExamResultRow,
@@ -18,6 +17,7 @@ import {
 } from "../../../engine/learningProgress";
 import { getLevelProgress } from "../../../engine/levels";
 import { syncUserStatsFromDb } from "../../../engine/tracker";
+import { useRefreshOnReturn } from "../../../hooks/useRefreshOnReturn";
 import { useAppStore } from "../../../store/useAppStore";
 import {
   resolveScriptPhaseSummary,
@@ -81,14 +81,9 @@ export function useStatsController() {
 
   const [snapshot, setSnapshot] = useState<StatsSnapshot>(() => readStatsSnapshot());
   const [toggledStageMap, setToggledStageMap] = useState<Record<string, boolean>>({});
-  const hasFocusedOnceRef = useRef(false);
 
-  useFocusEffect(
+  useRefreshOnReturn(
     useCallback(() => {
-      if (!hasFocusedOnceRef.current) {
-        hasFocusedOnceRef.current = true;
-        return;
-      }
       try {
         syncUserStatsFromDb();
       } catch {

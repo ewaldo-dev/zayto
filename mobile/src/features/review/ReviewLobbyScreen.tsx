@@ -1,7 +1,7 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { AlertCircle, Volume2, VolumeX } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle, COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
@@ -20,6 +20,7 @@ import {
 import { NavRowCard, Pill, TabScreenHeader } from "@suryoye-ui";
 import { SpeakingQueueBanner } from "../../components/exercises/SpeakingQueueBanner";
 import { syncUserStatsFromDb } from "../../engine/tracker";
+import { useRefreshOnReturn } from "../../hooks/useRefreshOnReturn";
 import { resolveScriptPhaseSummary } from "../alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../alphabet/engine/scriptExamEngine";
 import { ReviewEmptyStateCard } from "./components/ReviewEmptyStateCard";
@@ -70,14 +71,9 @@ export default function ReviewLobbyScreen() {
   const reviewSilentMode = useAppStore((s) => s.reviewSilentMode);
 
   const [state, setState] = useState<ReviewLobbyState>(() => readReviewLobbyState());
-  const hasFocusedOnceRef = useRef(false);
 
-  useFocusEffect(
+  useRefreshOnReturn(
     useCallback(() => {
-      if (!hasFocusedOnceRef.current) {
-        hasFocusedOnceRef.current = true;
-        return;
-      }
       try {
         syncUserStatsFromDb();
       } catch {

@@ -1,0 +1,18 @@
+# Real first start: consent, no microphone, and on to the dashboard. The runner opens the app:
+# `launchApp` would grant every permission, so the real notification prompt would never appear.
+appId: com.zayto.app
+---
+- extendedWaitUntil:
+    visible: "Akkoord en doorgaan"
+    timeout: 60000
+- tapOn: "Akkoord met privacyverklaring en gebruikersvoorwaarden"
+- tapOn: "Akkoord en doorgaan"
+- tapOn: "Oefen zonder microfoon"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-profile-step"
+    timeout: 10000
+- tapOn: "Overslaan"
+- extendedWaitUntil:
+    visible: "Leerpad"
+    timeout: 15000

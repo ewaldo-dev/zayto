@@ -1,3 +1,4 @@
+import type { ReminderPreset } from "../core/db/repositories/ReminderRepository";
 import { ScriptLessonId } from "../features/alphabet/engine/scriptCurriculum";
 
 export type DevApplyMode = "on_change" | "always";
@@ -41,6 +42,15 @@ export interface ResolvedReviewDueConfig {
   listeningPassed: boolean;
 }
 
+export interface DevReminderConfig {
+  /** Stored reminder choice; the OS permission is a separate fact that a seed cannot set. */
+  preset: ReminderPreset;
+  offerCount?: number;
+  /** Days between the last offer and the moment of seeding. */
+  lastOfferedDaysAgo?: number;
+  isOfferClosed?: boolean;
+}
+
 export interface DevPresetConfig {
   /**
    * - "on_change" (default): re-seeds only when the resolved config changes (tracks fingerprint in app_meta).
@@ -79,6 +89,8 @@ export interface DevPresetConfig {
   welcomeBackPending?: boolean;
   /** Optional SRS due/struggle seeding for review lobby screenshots and testing. */
   reviewDue?: DevReviewDueConfig;
+  /** Optional practice reminder choice and offer history (ADR-023). */
+  reminder?: DevReminderConfig;
 }
 
 export interface DevExperienceConfig<TPreset extends string = string> extends DevPresetConfig {
@@ -109,4 +121,5 @@ export interface ResolvedDevExperienceProfile<TPreset extends string = string> {
   onboardingCompleted: boolean;
   welcomeBackPending: boolean;
   reviewDue: ResolvedReviewDueConfig;
+  reminder: DevReminderConfig | null;
 }

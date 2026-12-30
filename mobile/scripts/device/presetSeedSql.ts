@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { getTableName } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/sql-js";
+import { drizzle, type SQLJsDatabase } from "drizzle-orm/sql-js";
 import initSqlJs, { type Database, type SqlValue } from "sql.js";
 import {
   computeProfileFingerprint,
@@ -19,6 +19,14 @@ import { ensureAdditiveCoreColumns, ensureRuntimeTables } from "../../src/db/cli
 import * as schema from "../../src/db/schema";
 
 const BUNDLED_DB_PATH = path.resolve(__dirname, "../../assets/database/surayt.db");
+
+/** Practice that the streak rule cannot see; each kind leaves exactly one row (ADR-023). */
+export type SeedPracticeKind = "exam_dialogue" | "repeated_story" | "spoken_word";
+
+export interface SeedPractice {
+  kind: SeedPracticeKind;
+  atMs: number;
+}
 
 export interface PresetSeed {
   sql: string;
@@ -60,19 +68,55 @@ function dumpInserts(sqlDb: Database, table: string, where = ""): string[] {
   );
 }
 
+function insertPractice(db: SQLJsDatabase<typeof schema>, { kind, atMs }: SeedPractice): void {
+  if (kind === "exam_dialogue") {
+    db.insert(schema.srsReviewLogs)
+      .values({
+        itemId: "seed_exam_dialogue",
+        skillPillar: "listening",
+        rating: 1,
+        isCorrect: 0,
+        responseTimeMs: 3000,
+        reviewedAt: atMs,
+      })
+      .run();
+  } else if (kind === "repeated_story") {
+    db.insert(schema.studyMilestones)
+      .values({ key: "story_04_iqartho", status: "completed", bestScore: 100, completedAt: atMs })
+      .run();
+  } else {
+    db.insert(schema.speakingProgress)
+      .values({
+        itemId: "seed_spoken_word",
+        itemKind: "word",
+        status: "confident",
+        attempts: 1,
+        confidentCount: 1,
+        lastPracticedAt: atMs,
+      })
+      .run();
+  }
+}
+
 /**
  * Applies a developer preset to an in-memory database and returns one transaction that puts the
  * same learner state into an installed app, release builds included.
  */
-export async function buildPresetSeed(preset: string, now: Date = new Date()): Promise<PresetSeed> {
+export async function buildPresetSeed(
+  preset: string,
+  now: Date = new Date(),
+  practice: SeedPractice | null = null
+): Promise<PresetSeed> {
   if (!isDevPresetName(preset)) {
     throw new Error(`Unknown preset "${preset}". Choose from: ${DEV_PRESET_NAMES.join(", ")}`);
   }
   const profile = resolveDevExperienceConfig({ enabled: true, preset }, {});
   const sqlDb = await openBundledDbCopy();
   try {
-    const repository = new DevSeedRepository(drizzle(sqlDb, { schema }) as never);
+    const db = drizzle(sqlDb, { schema });
+    const repository = new DevSeedRepository(db as never);
     repository.applyProfile(profile, computeProfileFingerprint(profile), now);
+    if (practice) insertPractice(db, practice);
 
     const userTables = USER_PROGRESS_TABLES.map((table) => getTableName(table));
     const sql = [

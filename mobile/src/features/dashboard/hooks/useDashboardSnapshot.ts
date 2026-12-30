@@ -1,5 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import { useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
 import {
   ActiveExamSessionSummary,
   analyticsRepository,
@@ -19,6 +18,7 @@ import {
   resolveLearningProgress,
 } from "../../../engine/learningProgress";
 import { syncUserStatsFromDb } from "../../../engine/tracker";
+import { useRefreshOnReturn } from "../../../hooks/useRefreshOnReturn";
 import { useAppStore } from "../../../store/useAppStore";
 import {
   resolveScriptPhaseSummary,
@@ -122,7 +122,7 @@ export interface UseDashboardSnapshotOptions {
 
 /**
  * Synchronously hydrates the dashboard snapshot on initial mount (when `enabled`)
- * and refreshes on tab focus. Live exam countdown ticking is owned locally by
+ * and refreshes on return. Live exam countdown ticking is owned locally by
  * `ResumeExamHeroCard`, which invokes `refreshSnapshot()` once on timer expiry.
  */
 export function useDashboardSnapshot(options: UseDashboardSnapshotOptions = {}): DashboardSnapshot {
@@ -130,7 +130,6 @@ export function useDashboardSnapshot(options: UseDashboardSnapshotOptions = {}):
   const [raw, setRaw] = useState<RawDashboardData>(() =>
     enabled ? readRawDashboardData() : createEmptyRawDashboardData()
   );
-  const hasFocusedOnceRef = useRef(false);
 
   const refreshSnapshot = useCallback(() => {
     if (!enabled) return;
@@ -145,16 +144,7 @@ export function useDashboardSnapshot(options: UseDashboardSnapshotOptions = {}):
     setRaw(readRawDashboardData());
   }, [enabled]);
 
-  useFocusEffect(
-    useCallback(() => {
-      if (!enabled) return;
-      if (!hasFocusedOnceRef.current) {
-        hasFocusedOnceRef.current = true;
-        return;
-      }
-      refreshSnapshot();
-    }, [enabled, refreshSnapshot])
-  );
+  useRefreshOnReturn(refreshSnapshot);
 
   const progress = useMemo(
     () =>

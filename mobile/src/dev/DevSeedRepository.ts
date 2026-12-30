@@ -13,7 +13,7 @@ import {
   WELCOME_BACK_PENDING_META_KEY,
 } from "../core/backup/progressBackupModel";
 import { BaseRepository } from "../core/db/repositories/BaseRepository";
-import { REMINDER_META_KEY } from "../core/db/repositories/ReminderRepository";
+import { REMINDER_META_KEY, ReminderState } from "../core/db/repositories/ReminderRepository";
 import { STORE_REVIEW_META_KEY } from "../core/db/repositories/StoreReviewRepository";
 import { isMeaningQualifyingPillar } from "../core/db/repositories/wordQualification";
 import { buildMergedOnboardingPreferencesJson } from "../core/preferences/onboardingPreferencesModel";
@@ -47,6 +47,7 @@ import {
   appendChapterWordRows,
   appendScriptRowsFromTargets,
   buildDailyActivityRows,
+  DAY_MS,
 } from "./devSeedRowBuilders";
 
 export const DEV_SEED_FINGERPRINT_KEY = "dev_seed_fingerprint";
@@ -348,7 +349,7 @@ export class DevSeedRepository extends BaseRepository {
           attempts: 1,
           needsRemediation: 0,
           remediationWordIdsJson: "[]",
-          passedAt: nowMs - 24 * 60 * 60 * 1000,
+          passedAt: nowMs - DAY_MS,
         });
       }
 
@@ -440,6 +441,20 @@ export class DevSeedRepository extends BaseRepository {
               .run();
           }
         }
+      }
+
+      if (profile.reminder) {
+        const { preset, offerCount = 0, lastOfferedDaysAgo, isOfferClosed } = profile.reminder;
+        const state: ReminderState = {
+          preset,
+          offerCount,
+          lastOfferedAtMs:
+            lastOfferedDaysAgo === undefined ? null : nowMs - lastOfferedDaysAgo * DAY_MS,
+          isOfferClosed: isOfferClosed ?? preset !== "off",
+        };
+        tx.insert(appMeta)
+          .values({ key: REMINDER_META_KEY, value: JSON.stringify(state) })
+          .run();
       }
 
       // 6. Persist fingerprint in app_meta

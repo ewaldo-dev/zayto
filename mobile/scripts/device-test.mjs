@@ -4,23 +4,35 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildEmulatorApk } from "./device/apkBuilder.mjs";
 import {
+  APK_SOURCES,
   assertDisposableEmulator,
+  assertFreshApk,
+  assertOnlyAllowed,
+  isApkSource,
+  pickScenarios,
   resolveRoutes,
   withCleanupOnError,
 } from "./device/devicePolicy.mjs";
+import { APK_PROPERTY, APP_ID, MARKER_PROPERTY } from "./device/deviceConstants.mjs";
 import {
-  APP_ID,
   createDeviceShell,
   generateSeeds,
-  MARKER_PROPERTY,
   seedEmulator,
   startApp,
 } from "./device/emulatorSeeder.mjs";
+import { createDeviceClock, TEST_TIME_ZONE } from "./device/deviceClock.mjs";
+import { createReminderDevice } from "./device/reminderDevice.mjs";
+import {
+  REMINDER_SCENARIOS,
+  REMINDER_SEEDS,
+  runReminderScenarios,
+} from "./device/reminderScenarios.mjs";
 import {
   ANDROID_DEVICE_MAP,
   bootOrReuseAvd,
   findRunningSerialForAvd,
   resolveAndroidSdk,
+  resolveMaestro,
   runMaestroFlow,
 } from "./verify/android-driver.mjs";
 
@@ -29,7 +41,6 @@ const verifyRoot = path.resolve(mobileRoot, "..", ".verify");
 const seedDir = path.join(verifyRoot, "seeds");
 const flowDir = path.join(mobileRoot, "scripts", "verify", "maestro");
 const AVD_NAME = ANDROID_DEVICE_MAP.phone;
-const APK_PROPERTY = "debug.zayto.apk";
 
 /**
  * Each step seeds a preset and then runs a flow. The flow checks `XP`: the total of that preset, or
@@ -44,6 +55,9 @@ const ROUTES = {
   ],
 };
 
+/** Runs scenarios instead of `ROUTES` steps, because they move the clock between app visits. */
+const REMINDERS_ROUTE = "reminders";
+
 const HELP = `Zayto emulator tests (disposable emulator only, never a real phone)
 
 Usage: npm run device -- <command> [options]
@@ -51,6 +65,7 @@ Usage: npm run device -- <command> [options]
   build [--variant production|preview]   Build the emulator APK into .verify/apk/
   seed <preset> [--keep-backups]         Put a dev preset into the app and open it
   run <route|all>                        Seed and run a Maestro route
+  run reminders [--only <scenario>]      Practice reminders with a simulated clock
   stop                                   Stop the emulator started by this script
 
 Options:
@@ -58,17 +73,25 @@ Options:
   --keep-alive   Keep the emulator running after "run"
   --variant      APK variant for every command (default: production)
 
-Routes: ${Object.keys(ROUTES).join(", ")}
+Routes: ${[...Object.keys(ROUTES), REMINDERS_ROUTE].join(", ")}
+Reminder scenarios: ${REMINDER_SCENARIOS.map(({ name }) => name).join(", ")}
 Presets: see DEV_PRESETS in mobile/src/dev/devPresets.ts`;
 
 function parseArgs(argv) {
-  const options = { window: false, keepAlive: false, keepBackups: false, variant: "production" };
+  const options = {
+    window: false,
+    keepAlive: false,
+    keepBackups: false,
+    variant: "production",
+    only: null,
+  };
   const positional = [];
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === "--window") options.window = true;
     else if (arg === "--keep-alive") options.keepAlive = true;
     else if (arg === "--keep-backups") options.keepBackups = true;
+    else if (arg === "--only") options.only = argv[++i];
     else if (arg === "--variant") options.variant = argv[++i];
     else if (arg.startsWith("--")) throw new Error(`Unknown option: ${arg}`);
     else positional.push(arg);
@@ -100,12 +123,7 @@ async function installApk(device, apkPath) {
 
 /** Boots a read-only emulator and marks it; an emulator opened by someone else is refused. */
 async function openDisposableEmulator(sdk, options) {
-  const apkPath = apkPathFor(options.variant);
-  if (!fs.existsSync(apkPath)) {
-    throw new Error(
-      `${apkPath} is missing. Run "npm run device -- build --variant ${options.variant}" first.`
-    );
-  }
+  const apkPath = requireApk(options.variant);
 
   const { serial, startedByUs, child } = await bootOrReuseAvd(sdk, AVD_NAME, {
     headless: !options.window,
@@ -136,6 +154,58 @@ async function openDisposableEmulator(sdk, options) {
 function clearExportedFiles(device) {
   device.shell("rm -f /sdcard/Download/zayto-voortgang*");
   device.shell("content call --uri content://media --method scan_volume --arg external_primary");
+}
+
+/** Newest change to anything that ends up in the APK. */
+function newestSourceMs() {
+  let newestMs = 0;
+  const visit = (relativePath) => {
+    const file = path.join(mobileRoot, relativePath);
+    const stats = fs.statSync(file);
+    if (stats.isDirectory()) {
+      for (const name of fs.readdirSync(file)) visit(`${relativePath}/${name}`);
+    } else if (isApkSource(relativePath)) {
+      newestMs = Math.max(newestMs, stats.mtimeMs);
+    }
+  };
+  APK_SOURCES.forEach(visit);
+  return newestMs;
+}
+
+function requireApk(variant) {
+  const apkPath = apkPathFor(variant);
+  if (!fs.existsSync(apkPath)) {
+    throw new Error(
+      `${apkPath} is missing. Run "npm run device -- build --variant ${variant}" first.`
+    );
+  }
+  return apkPath;
+}
+
+async function runReminders(sdk, emulator, scenarios, options) {
+  const seeds = generateSeeds({
+    mobileRoot,
+    seedDir,
+    specs: REMINDER_SEEDS,
+    timeZone: TEST_TIME_ZONE,
+  });
+  const clock = createDeviceClock(emulator.device);
+  const createDevice = (name) =>
+    createReminderDevice({
+      adb: sdk.adb,
+      serial: emulator.serial,
+      seeds,
+      flowDir: path.join(flowDir, "reminders"),
+      outDir: path.join(verifyRoot, "reminders", name),
+      apkPath: apkPathFor(options.variant),
+    });
+  try {
+    clock.freeze();
+    createDevice("setup").wake();
+    await runReminderScenarios({ scenarios, createDevice });
+  } finally {
+    clock.restore();
+  }
 }
 
 async function runRoute(sdk, emulator, name, seeds) {
@@ -169,17 +239,32 @@ async function main() {
     console.log(`[build] ${apkPath}`);
   } else if (command === "seed") {
     if (!target) throw new Error("Which preset? Example: npm run device -- seed mid_phase_1");
-    const seed = generateSeeds({ mobileRoot, seedDir, presets: [target] }).get(target);
+    const seed = generateSeeds({
+      mobileRoot,
+      seedDir,
+      specs: [{ name: target, preset: target }],
+    }).get(target);
     const { serial, device } = await openDisposableEmulator(sdk, options);
     await seedEmulator({ adb: sdk.adb, serial, seed, keepBackups: options.keepBackups });
     startApp(device);
     console.log(`[seed] ${serial} stays open. Close it with: npm run device -- stop`);
   } else if (command === "run") {
-    const { names, presets } = resolveRoutes(ROUTES, target);
-    const seeds = generateSeeds({ mobileRoot, seedDir, presets });
+    assertOnlyAllowed(target, options.only, REMINDERS_ROUTE);
+    resolveMaestro();
+    assertFreshApk(fs.statSync(requireApk(options.variant)).mtimeMs, newestSourceMs());
+    const withReminders = target === "all" || target === REMINDERS_ROUTE;
+    const scenarios = withReminders ? pickScenarios(REMINDER_SCENARIOS, options.only) : [];
+    const { names, presets } =
+      target === REMINDERS_ROUTE ? { names: [], presets: [] } : resolveRoutes(ROUTES, target);
+    const seeds = generateSeeds({
+      mobileRoot,
+      seedDir,
+      specs: presets.map((preset) => ({ name: preset, preset })),
+    });
     const emulator = await openDisposableEmulator(sdk, options);
     try {
       for (const name of names) await runRoute(sdk, emulator, name, seeds);
+      if (withReminders) await runReminders(sdk, emulator, scenarios, options);
     } finally {
       if (emulator.startedNow && !options.keepAlive) emulator.device.run("emu", "kill");
     }

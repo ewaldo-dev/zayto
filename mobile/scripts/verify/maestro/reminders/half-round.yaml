@@ -1,0 +1,14 @@
+# One answer, then home: a session that never reports as completed.
+appId: com.zayto.app
+---
+- openLink: "zayto://alphabet/lesson/weak?mode=weak&itemId=alpha_01_a"
+- extendedWaitUntil:
+    visible:
+      id: "script-option-0"
+    timeout: 20000
+- tapOn:
+    id: "script-option-0"
+- extendedWaitUntil:
+    visible: "Volgende|Bekijk resultaat"
+    timeout: 10000
+- pressKey: Home

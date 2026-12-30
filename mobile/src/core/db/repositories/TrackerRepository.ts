@@ -393,13 +393,17 @@ export class TrackerRepository extends BaseRepository {
     return Number(row?.count ?? 0);
   }
 
+  /**
+   * The newest practice day may be tomorrow: after a trip west the local day starts over. Later
+   * days only come from a wrong device clock and are skipped, or they would block the streak.
+   */
   private readStreaks(
     todayIso: string,
     includeLongest: boolean
   ): { currentStreak: number; longestStreak: number; lastActiveDateIso: string | null } {
     const yesterdayIso = addDaysIso(todayIso, -1);
 
-    let cursorIso: string | null = null;
+    let cursorIso = addDaysIso(todayIso, 2);
     let previousDate: string | null = null;
     let run = 0;
     let longestStreak = 0;
@@ -408,14 +412,10 @@ export class TrackerRepository extends BaseRepository {
     let lastActiveDateIso: string | null = null;
 
     scan: for (;;) {
-      const whereCond: SQL | undefined =
-        cursorIso === null
-          ? ACTIVE_DAY_WHERE
-          : and(ACTIVE_DAY_WHERE, lt(dailyActivity.dateIso, cursorIso));
       const rows: { dateIso: string }[] = this.db
         .select({ dateIso: dailyActivity.dateIso })
         .from(dailyActivity)
-        .where(whereCond)
+        .where(and(ACTIVE_DAY_WHERE, lt(dailyActivity.dateIso, cursorIso)))
         .orderBy(desc(dailyActivity.dateIso))
         .limit(STREAK_BATCH_SIZE)
         .all();
@@ -424,7 +424,7 @@ export class TrackerRepository extends BaseRepository {
       for (const row of rows) {
         if (previousDate === null) {
           lastActiveDateIso = row.dateIso;
-          headConnected = row.dateIso === todayIso || row.dateIso === yesterdayIso;
+          headConnected = row.dateIso >= yesterdayIso;
           if (headConnected) currentStreak = 1;
           run = 1;
         } else if (row.dateIso === addDaysIso(previousDate, -1)) {

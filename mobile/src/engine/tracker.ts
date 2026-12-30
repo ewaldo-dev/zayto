@@ -19,6 +19,7 @@ import {
   scheduleDeferredProgressBackupSync,
 } from "../core/backup/progressBackupService";
 import { toLocalIsoDate } from "../core/utils/localDate";
+import { resetLocalTimeZoneCache } from "../core/utils/localTimeZone";
 
 let sessionCompletedListener: (() => void) | null = null;
 
@@ -33,6 +34,7 @@ export function setSessionCompletedListener(listener: (() => void) | null): void
  * longest streak from full history.
  */
 export function syncUserStatsFromDb(): SyncedUserStats {
+  resetLocalTimeZoneCache();
   const stats = trackerRepository.getStatsSnapshot(toLocalIsoDate());
   useAppStore.getState().hydrateStatsFromDb(stats);
   return stats;

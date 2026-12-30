@@ -5,10 +5,13 @@ import type { Database } from "sql.js";
 import {
   buildPresetSeed,
   openBundledDbCopy,
+  type SeedPractice,
   toSqlLiteral,
 } from "../../../scripts/device/presetSeedSql";
 import { getTableName, is } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/sql-js";
 import { SQLiteTable } from "drizzle-orm/sqlite-core";
+import { ReminderRepository } from "../../../src/core/db/repositories/ReminderRepository";
 import * as schema from "../../../src/db/schema";
 import { USER_PROGRESS_TABLES } from "../../../src/dev/DevSeedRepository";
 
@@ -129,6 +132,41 @@ describe("emulator preset seeds", () => {
     expect(toSqlLiteral("Mor Gabriel's; DROP")).toBe("'Mor Gabriel''s; DROP'");
     expect(toSqlLiteral(null)).toBe("NULL");
   });
+
+  test("stores the reminder choice and the offer history at the given moment", async () => {
+    const stateSql = "SELECT value FROM app_meta WHERE key = 'practice_reminder_state'";
+    installed.exec((await buildPresetSeed("reminder_script", NOW)).sql);
+    expect(JSON.parse(String(value(installed, stateSql)))).toEqual({
+      preset: "evening",
+      offerCount: 0,
+      lastOfferedAtMs: null,
+      isOfferClosed: true,
+    });
+    installed.exec((await buildPresetSeed("reminder_second_offer", NOW)).sql);
+    expect(JSON.parse(String(value(installed, stateSql)))).toEqual({
+      preset: "off",
+      offerCount: 1,
+      lastOfferedAtMs: NOW.getTime() - 8 * 24 * 60 * 60 * 1000,
+      isOfferClosed: false,
+    });
+    installed.exec((await buildPresetSeed("beginner", NOW)).sql);
+    expect(value(installed, stateSql)).toBeUndefined();
+  });
+
+  test.each(["exam_dialogue", "repeated_story", "spoken_word"] as const)(
+    "a %s counts as practice only on its own day",
+    async (kind) => {
+      const today = new Date(NOW.getTime() + 24 * 60 * 60 * 1000);
+      const hasPracticed = async (practice: SeedPractice | null) => {
+        installed.exec((await buildPresetSeed("reminder_script", NOW, practice)).sql);
+        return new ReminderRepository(drizzle(installed, { schema }) as never).hasPracticedOn(
+          today
+        );
+      };
+      expect(await hasPracticed(null)).toBe(false);
+      expect(await hasPracticed({ kind, atMs: today.getTime() })).toBe(true);
+    }
+  );
 
   test("rejects unknown presets and never writes the bundled database", async () => {
     const before = hashBundledDb();

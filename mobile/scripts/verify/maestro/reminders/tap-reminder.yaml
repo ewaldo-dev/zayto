@@ -1,0 +1,12 @@
+# Taps the reminder in the open notification shade. TITLE: its text, EXPECT: text of the next screen.
+appId: com.zayto.app
+---
+- extendedWaitUntil:
+    visible: ${TITLE}
+    timeout: 10000
+- takeScreenshot: "shade"
+- tapOn: ${TITLE}
+- extendedWaitUntil:
+    visible: ${EXPECT}
+    timeout: 30000
+- takeScreenshot: "destination"
