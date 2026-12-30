@@ -219,8 +219,8 @@ export function querySentenceWordLinks(
  * Collects eligible known `word_id`s for dialogue comprehension gating:
  * - Excludes `priority_tier = 3` alphabet phonetic examples.
  * - Restricts to lessons with `order_index <= maxOrderIndex`.
- * - Requires `meaning_qualified = 1`, `repetitions >= 2`, and no open lapse for earlier lessons
- *   (`order_index < maxOrderIndex`) to prevent shallow exposure from unlocking sentences.
+ * - Requires `meaning_qualified = 1`, `repetitions >= 2`, and a correct last answer for earlier
+ *   lessons (`order_index < maxOrderIndex`) to prevent shallow exposure from unlocking sentences.
  * - Allows `repetitions >= 1` for already-learned words in the current lesson plus
  *   all non-tier-3 words in the active round's `extraBatchWords`.
  */
@@ -236,7 +236,6 @@ export function queryEligibleKnownWordIds(
       lessonId: lessonWords.lessonId,
       orderIndex: lessons.orderIndex,
       repetitions: srsCards.repetitions,
-      lapses: srsCards.lapses,
       correctStreak: srsCards.correctStreak,
     })
     .from(srsCards)
@@ -258,7 +257,7 @@ export function queryEligibleKnownWordIds(
   for (const r of rows) {
     if (r.lessonId === currentLessonId || r.orderIndex === maxOrderIndex) {
       if (r.repetitions >= 1) knownIds.add(r.wordId);
-    } else if (r.repetitions >= 2 && (r.lapses === 0 || r.correctStreak > 0)) {
+    } else if (r.repetitions >= 2 && r.correctStreak > 0) {
       knownIds.add(r.wordId);
     }
   }
