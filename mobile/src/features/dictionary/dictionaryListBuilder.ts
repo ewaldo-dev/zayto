@@ -1,0 +1,376 @@
+import type { DictionarySortMode } from "../../core/preferences/userPreferencesModel";
+import {
+  DICT_LAYOUT_HEIGHTS,
+  formatLessonSectionTitle,
+  formatWordCountLabel,
+} from "./dictionaryFormatters";
+import type { PreparedDictionaryEntry } from "./dictionaryModel";
+import {
+  DEFAULT_ROW_METRICS,
+  DICT_ROW_MARGIN_BOTTOM,
+  DictionaryRowLanguage,
+  DictionaryRowMetrics,
+  resolveDictionaryRowLayout,
+} from "./dictionaryRowLayout";
+
+export function isAlphabeticalSortMode(mode: DictionarySortMode): mode is "az_nl" | "az_surayt" {
+  return mode === "az_nl" || mode === "az_surayt";
+}
+
+export function getPrimaryRowLanguage(mode: DictionarySortMode): DictionaryRowLanguage {
+  return mode === "az_surayt" ? "surayt" : "nl";
+}
+
+export interface DictionaryItemLayout {
+  length: number;
+  offset: number;
+}
+
+export interface CachedDictionaryView {
+  flatResult: DictionaryFlatResult;
+  itemLayouts: DictionaryItemLayout[];
+}
+
+export type DictionaryListItem =
+  | { type: "quick_links"; key: string }
+  | {
+      type: "header";
+      key: string;
+      title: string;
+      subtitle: string;
+      isActiveChapter?: boolean;
+      letter?: string;
+    }
+  | {
+      type: "word";
+      key: string;
+      item: PreparedDictionaryEntry;
+    };
+
+export interface AlphabetIndexEntry {
+  letter: string;
+  displayTitle: string;
+  count: number;
+  listIndex: number;
+}
+
+export interface DictionaryFlatResult {
+  items: DictionaryListItem[];
+  stickyHeaderIndices: number[];
+  alphabetIndex: AlphabetIndexEntry[];
+}
+
+function formatAlphabetSectionTitle(
+  letter: string,
+  diacritics: Set<string>
+): { displayTitle: string; headerTitle: string } {
+  if (letter === "#") {
+    return {
+      displayTitle: "Overige tekens (#)",
+      headerTitle: "Overige tekens (#)",
+    };
+  }
+  const extra = Array.from(diacritics)
+    .filter((ch) => ch !== letter && ch.length === 1)
+    .sort();
+  const displayTitle = extra.length > 0 ? `${letter} / ${extra.join(" / ")}` : letter;
+  return {
+    displayTitle,
+    headerTitle: displayTitle,
+  };
+}
+
+/**
+ * Computes O(N) prefix-sum item offsets and lengths for O(1) FlatList getItemLayout lookups.
+ */
+export function computeDictionaryItemLayouts(
+  items: DictionaryListItem[],
+  metrics: DictionaryRowMetrics = DEFAULT_ROW_METRICS,
+  primaryLanguage: DictionaryRowLanguage = "nl"
+): DictionaryItemLayout[] {
+  const layouts: DictionaryItemLayout[] = new Array(items.length);
+  let offset = 0;
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i];
+    let length: number;
+    if (item.type === "quick_links") {
+      length = DICT_LAYOUT_HEIGHTS.quickLinks;
+    } else if (item.type === "header") {
+      length = DICT_LAYOUT_HEIGHTS.header;
+    } else {
+      length =
+        resolveDictionaryRowLayout(item.item, metrics, primaryLanguage).height +
+        DICT_ROW_MARGIN_BOTTOM;
+    }
+    layouts[i] = { length, offset };
+    offset += length;
+  }
+  return layouts;
+}
+
+/**
+ * Builds a flat FlatList data array with exact stickyHeaderIndices and A-Z quick-jump
+ * indices in O(N log N) using fast binary ASCII key comparisons (zero localeCompare calls).
+ * During active search, preserves incoming relevance order as a flat list without re-grouping.
+ */
+export function buildDictionaryFlatItems(
+  entries: PreparedDictionaryEntry[],
+  sortMode: DictionarySortMode,
+  activeLessonOrderIndex: number | null,
+  includeQuickLinks: boolean,
+  isSearching = false
+): DictionaryFlatResult {
+  if (entries.length === 0) {
+    return { items: [], stickyHeaderIndices: [], alphabetIndex: [] };
+  }
+
+  if (isSearching) {
+    const searchItems: DictionaryListItem[] = new Array(entries.length);
+    for (let i = 0; i < entries.length; i += 1) {
+      const prepared = entries[i];
+      searchItems[i] = {
+        type: "word",
+        key: prepared.entry.word.id,
+        item: prepared,
+      };
+    }
+    return { items: searchItems, stickyHeaderIndices: [], alphabetIndex: [] };
+  }
+
+  const items: DictionaryListItem[] = [];
+  const stickyHeaderIndices: number[] = [];
+  const alphabetIndex: AlphabetIndexEntry[] = [];
+
+  if (includeQuickLinks) {
+    items.push({ type: "quick_links", key: "quick_links" });
+  }
+
+  if (isAlphabeticalSortMode(sortMode)) {
+    const isDutch = sortMode === "az_nl";
+    const sorted = entries.slice().sort((a, b) => {
+      const keyA = isDutch ? a.sortKeyNl : a.sortKey;
+      const keyB = isDutch ? b.sortKeyNl : b.sortKey;
+      if (keyA < keyB) return -1;
+      if (keyA > keyB) return 1;
+      if (a.sortKey < b.sortKey) return -1;
+      if (a.sortKey > b.sortKey) return 1;
+      return 0;
+    });
+
+    const groups = new Map<string, PreparedDictionaryEntry[]>();
+    const diacriticsByBucket = new Map<string, Set<string>>();
+    for (let i = 0; i < sorted.length; i += 1) {
+      const item = sorted[i];
+      const bucket = isDutch ? item.alphabetBucketNl : item.alphabetBucket;
+      let list = groups.get(bucket);
+      if (!list) {
+        list = [];
+        groups.set(bucket, list);
+      }
+      list.push(item);
+
+      if (
+        !isDutch &&
+        bucket !== "#" &&
+        item.suraytInitialChar &&
+        item.suraytInitialChar !== bucket
+      ) {
+        let diagSet = diacriticsByBucket.get(bucket);
+        if (!diagSet) {
+          diagSet = new Set<string>();
+          diacriticsByBucket.set(bucket, diagSet);
+        }
+        diagSet.add(item.suraytInitialChar);
+      }
+    }
+
+    const orderedBuckets = Array.from(groups.keys()).sort((a, b) => {
+      if (a === "#") return 1;
+      if (b === "#") return -1;
+      return a < b ? -1 : a > b ? 1 : 0;
+    });
+
+    for (let b = 0; b < orderedBuckets.length; b += 1) {
+      const letter = orderedBuckets[b];
+      const bucketItems = groups.get(letter)!;
+      const headerIdx = items.length;
+      const diacritics = diacriticsByBucket.get(letter) ?? new Set<string>();
+      const { displayTitle, headerTitle } = formatAlphabetSectionTitle(letter, diacritics);
+      stickyHeaderIndices.push(headerIdx);
+      if (letter.length === 1) {
+        alphabetIndex.push({
+          letter,
+          displayTitle,
+          count: bucketItems.length,
+          listIndex: headerIdx,
+        });
+      }
+      items.push({
+        type: "header",
+        key: `${sortMode}_${letter}`,
+        title: headerTitle,
+        subtitle: formatWordCountLabel(bucketItems.length),
+        letter,
+      });
+      for (let j = 0; j < bucketItems.length; j += 1) {
+        const prepared = bucketItems[j];
+        items.push({ type: "word", key: prepared.entry.word.id, item: prepared });
+      }
+    }
+
+    return { items, stickyHeaderIndices, alphabetIndex };
+  }
+
+  const lessonGroups = new Map<
+    number,
+    { titleNl: string | null; orderIndex: number; data: PreparedDictionaryEntry[] }
+  >();
+  const unassigned: PreparedDictionaryEntry[] = [];
+
+  for (let i = 0; i < entries.length; i += 1) {
+    const prepared = entries[i];
+    const order = prepared.entry.lessonOrderIndex;
+    if (order !== null) {
+      const existing = lessonGroups.get(order);
+      if (existing) {
+        existing.data.push(prepared);
+      } else {
+        lessonGroups.set(order, {
+          titleNl: prepared.entry.lessonTitleNl,
+          orderIndex: order,
+          data: [prepared],
+        });
+      }
+    } else {
+      unassigned.push(prepared);
+    }
+  }
+
+  const orderedGroups = Array.from(lessonGroups.values()).sort((a, b) => {
+    if (activeLessonOrderIndex !== null) {
+      if (a.orderIndex === activeLessonOrderIndex && b.orderIndex !== activeLessonOrderIndex) {
+        return -1;
+      }
+      if (b.orderIndex === activeLessonOrderIndex && a.orderIndex !== activeLessonOrderIndex) {
+        return 1;
+      }
+    }
+    return a.orderIndex - b.orderIndex;
+  });
+
+  for (let g = 0; g < orderedGroups.length; g += 1) {
+    const group = orderedGroups[g];
+    const isActive = activeLessonOrderIndex !== null && group.orderIndex === activeLessonOrderIndex;
+    stickyHeaderIndices.push(items.length);
+    items.push({
+      type: "header",
+      key: `lesson_${group.orderIndex}`,
+      title: formatLessonSectionTitle(group.titleNl, group.orderIndex),
+      subtitle: formatWordCountLabel(group.data.length),
+      isActiveChapter: isActive,
+    });
+    for (let j = 0; j < group.data.length; j += 1) {
+      const prepared = group.data[j];
+      items.push({ type: "word", key: prepared.entry.word.id, item: prepared });
+    }
+  }
+
+  if (unassigned.length > 0) {
+    stickyHeaderIndices.push(items.length);
+    items.push({
+      type: "header",
+      key: "lesson_other",
+      title: "Overige woorden",
+      subtitle: formatWordCountLabel(unassigned.length),
+    });
+    for (let j = 0; j < unassigned.length; j += 1) {
+      const prepared = unassigned[j];
+      items.push({ type: "word", key: prepared.entry.word.id, item: prepared });
+    }
+  }
+
+  return { items, stickyHeaderIndices, alphabetIndex };
+}
+
+/**
+ * Builds both the flattened dictionary items and their deterministic O(1) FlatList
+ * layout offsets in a single pass so sort modes can be cached with zero recomputation.
+ */
+export function buildCachedDictionaryView(
+  entries: PreparedDictionaryEntry[],
+  sortMode: DictionarySortMode,
+  activeLessonOrderIndex: number | null,
+  includeQuickLinks: boolean,
+  isSearching = false,
+  metrics: DictionaryRowMetrics = DEFAULT_ROW_METRICS
+): CachedDictionaryView {
+  const flatResult = buildDictionaryFlatItems(
+    entries,
+    sortMode,
+    activeLessonOrderIndex,
+    includeQuickLinks,
+    isSearching
+  );
+  const itemLayouts = computeDictionaryItemLayouts(
+    flatResult.items,
+    metrics,
+    getPrimaryRowLanguage(sortMode)
+  );
+  return { flatResult, itemLayouts };
+}
+
+interface DictionaryViewCacheEntry {
+  activeLessonOrderIndex: number | null;
+  includeQuickLinks: boolean;
+  isSearching: boolean;
+  metrics: DictionaryRowMetrics;
+  views: Map<DictionarySortMode, CachedDictionaryView>;
+}
+
+const dictionaryViewCache = new WeakMap<PreparedDictionaryEntry[], DictionaryViewCacheEntry>();
+
+/**
+ * Reuses previously built sort/filter views per prepared entry array while its
+ * active lesson and search context stay unchanged.
+ */
+export function getCachedDictionaryView(
+  entries: PreparedDictionaryEntry[],
+  sortMode: DictionarySortMode,
+  activeLessonOrderIndex: number | null,
+  includeQuickLinks: boolean,
+  isSearching = false,
+  metrics: DictionaryRowMetrics = DEFAULT_ROW_METRICS
+): CachedDictionaryView {
+  let cache = dictionaryViewCache.get(entries);
+  if (
+    !cache ||
+    cache.activeLessonOrderIndex !== activeLessonOrderIndex ||
+    cache.includeQuickLinks !== includeQuickLinks ||
+    cache.isSearching !== isSearching ||
+    cache.metrics.listWidth !== metrics.listWidth ||
+    cache.metrics.fontScale !== metrics.fontScale
+  ) {
+    cache = {
+      activeLessonOrderIndex,
+      includeQuickLinks,
+      isSearching,
+      metrics,
+      views: new Map(),
+    };
+    dictionaryViewCache.set(entries, cache);
+  }
+
+  const existing = cache.views.get(sortMode);
+  if (existing) return existing;
+
+  const built = buildCachedDictionaryView(
+    entries,
+    sortMode,
+    activeLessonOrderIndex,
+    includeQuickLinks,
+    isSearching,
+    metrics
+  );
+  cache.views.set(sortMode, built);
+  return built;
+}
