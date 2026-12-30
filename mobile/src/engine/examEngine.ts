@@ -95,6 +95,9 @@ export interface GeneratedExam {
   questions: ExamQuestion[];
 }
 
+export const PHASE_EXAM_QUESTION_COUNT = 20;
+export const PHASE_EXAM_TIME_LIMIT_SEC = 420;
+
 export function generateChapterExam(lessonId: string, attemptNumber = 0): GeneratedExam | null {
   const lesson = lessonRepository.getById(lessonId);
   if (!lesson) return null;
@@ -218,8 +221,8 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
   }
 
   // Always fill to 20 questions by replacing any skipped dialogue slot with a word question
-  const wordCount = Math.max(0, 20 - dialogueQuestions.length);
-  const shift = wordCount > 0 ? (attemptNumber * 5) % wordCount : 0;
+  const wordCount = PHASE_EXAM_QUESTION_COUNT - dialogueQuestions.length;
+  const shift = (attemptNumber * 5) % wordCount;
   const rotatedModalities = [
     ...PHASE_EXAM_MODALITIES.slice(shift, wordCount),
     ...PHASE_EXAM_MODALITIES.slice(0, shift),
@@ -254,7 +257,7 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
     examType: "phase",
     title: `Fasetoets ${getDisplayPhaseNumber(phase.id)}: ${phase.title}`,
     subtitle: `Hoofdstuk ${phase.minOrder} t/m ${phase.maxOrder}`,
-    timeLimitSec: 420,
+    timeLimitSec: PHASE_EXAM_TIME_LIMIT_SEC,
     targetLessonId: phaseLessons[phaseLessons.length - 1].id,
     questions,
   };

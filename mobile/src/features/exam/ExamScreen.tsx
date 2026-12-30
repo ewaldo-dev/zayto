@@ -26,6 +26,7 @@ import { ExamTopBar } from "./components/ExamTopBar";
 import { ExamWarningBanner } from "./components/ExamWarningBanner";
 import { useExamController } from "./hooks/useExamController";
 import { useExamProctoring } from "./hooks/useExamProctoring";
+import { buildPhaseExamResultNoteNl } from "./model/examEntryModel";
 
 export default function ExamScreen() {
   const theme = useSuryoyeTheme();
@@ -97,6 +98,16 @@ export default function ExamScreen() {
   }
 
   if (ctrl.evaluation) {
+    const phases = postPassProgress?.phases ?? [];
+    const examPhase = phases.find((p) => p.phaseExamKey === examKey) ?? null;
+    const resultNoteNl =
+      ctrl.parsed?.examType === "phase"
+        ? buildPhaseExamResultNoteNl(
+            ctrl.evaluation.passed,
+            examPhase,
+            examPhase !== null && examPhase === phases[phases.length - 1]
+          )
+        : undefined;
     let nextActionLabel: string | undefined;
     let onNextAction: (() => void) | undefined;
 
@@ -141,6 +152,7 @@ export default function ExamScreen() {
         examTitle={ctrl.examTitle}
         evaluation={ctrl.evaluation}
         abortReason={ctrl.abortReason}
+        noteNl={resultNoteNl}
         onStartRemediation={openRemediation}
         nextActionLabel={nextActionLabel}
         onNextAction={onNextAction}
