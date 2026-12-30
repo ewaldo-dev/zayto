@@ -113,6 +113,7 @@ jest.mock("react-native-reanimated", () => {
     __esModule: true,
     default: Animated,
     Easing: {
+      linear: (t: number) => t,
       cubic: (t: number) => t,
       ease: (t: number) => t,
       in: (fn: (t: number) => number) => fn,
@@ -134,6 +135,7 @@ jest.mock("react-native-reanimated", () => {
       }
       return ref.current;
     },
+    useDerivedValue: <T>(fn: () => T) => ({ value: fn() }),
     useAnimatedStyle: (fn: () => Record<string, unknown>) => fn(),
     useAnimatedProps: (fn: () => Record<string, unknown>) => fn(),
     cancelAnimation: jest.fn(),

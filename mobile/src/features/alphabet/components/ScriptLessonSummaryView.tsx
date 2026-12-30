@@ -3,6 +3,7 @@ import { StyleSheet } from "react-native";
 import { ArrowRight, Award, RotateCcw } from "lucide-react-native";
 import {
   GoalProgressCard,
+  OliveCelebration,
   ResultHero,
   ResultSummaryLayout,
   SummaryStatTile,
@@ -18,6 +19,7 @@ import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";
 import { ScriptLessonSummaryMeta } from "../hooks/useScriptLessonController";
+import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 
 interface ScriptLessonSummaryViewProps {
@@ -51,6 +53,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   const activeToday = useAppStore(formatActiveTodayNl);
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const passedThisRun = summaryMeta.passed;
+  const { olive, fromPct } = useSessionCelebration({ sessionXp: summaryMeta.earnedXp });
   const { scriptProgress, spokenCoverage } = summaryMeta;
   const showScriptProgress =
     !isRemediationMode && !isWeakMode && !isSpeakingCatchUpMode && Boolean(scriptProgress);
@@ -105,7 +108,13 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
     <ResultSummaryLayout
       hero={
         <ResultHero
-          icon={<Award size={36} color={passedThisRun ? theme.oliveText : theme.saffronText} />}
+          icon={
+            passedThisRun ? (
+              <OliveCelebration {...olive} />
+            ) : (
+              <Award size={36} color={theme.saffronText} />
+            )
+          }
           title={title}
           subtitle={subtitle}
           tone={passedThisRun ? "olive" : "saffron"}
@@ -139,6 +148,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             meta={daily.metaNl}
             progressPct={daily.pct}
             hint={daily.hintNl}
+            fromPct={fromPct}
             tone={daily.reached ? "olive" : "saffron"}
           />
         )

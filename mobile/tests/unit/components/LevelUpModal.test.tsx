@@ -44,18 +44,11 @@ jest.mock("react-native-reanimated", () => {
       createAnimatedComponent: (comp: unknown) => comp,
     },
     cancelAnimation: jest.fn(),
-    Easing: {
-      linear: passthrough,
-      quad: passthrough,
-      out: (fn: unknown) => fn,
-    },
+    Easing: { linear: passthrough },
     useAnimatedStyle: (factory: () => Record<string, unknown>) => factory(),
     useReducedMotion: () => mockReducedMotion,
-    useSharedValue: (initial: number) => ({ value: initial }),
-    withDelay: (_delay: number, value: unknown) => value,
-    withRepeat: (value: unknown) => value,
-    withSequence: (...values: unknown[]) => values[values.length - 1],
-    withSpring: (value: unknown) => value,
+    useDerivedValue: (factory: () => unknown) => ({ value: factory() }),
+    useSharedValue: (initial: number) => ({ value: initial, set: jest.fn() }),
     withTiming: (value: unknown) => value,
   };
 });
@@ -69,6 +62,8 @@ jest.mock("react-native-svg", () => {
     __esModule: true,
     default: SvgMock,
     Circle: SvgMock,
+    Ellipse: SvgMock,
+    G: SvgMock,
     Path: SvgMock,
     Polygon: SvgMock,
     Rect: SvgMock,
@@ -181,6 +176,25 @@ describe("LevelUpModal", () => {
     } finally {
       mockReducedMotion = false;
     }
+  });
+
+  test("only the backdrop and the texts fade, so the button is there in the first frame", async () => {
+    useAppStore.setState({
+      pendingLevelUp: { fromLevel: 1, toLevel: 2, tier: LEVEL_TIERS[0], totalXp: 100 },
+      showLevelUpModal: true,
+    });
+    const { getByTestId, getByText } = await render(<LevelUpModal />);
+    expect(getByTestId("level-up-modal").props.animationType).toBe("none");
+    expect(getByTestId("level-up-emblem", { includeHiddenElements: true })).toBeTruthy();
+
+    let animatedAncestors = 0;
+    for (let node = getByText("Doorgaan").parent; node; node = node.parent) {
+      if (StyleSheet.flatten(node.props.style)?.opacity === 0) animatedAncestors += 1;
+      if (node.props.testID === "level-up-backdrop") break;
+    }
+    expect(animatedAncestors).toBe(1);
+    await fireEvent.press(getByTestId("level-up-continue-btn"));
+    expect(useAppStore.getState().showLevelUpModal).toBe(false);
   });
 
   test("triggers celebration haptics through hapticsUtils and clears timers on unmount", async () => {

@@ -1,9 +1,20 @@
+import { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useIsFocused } from "expo-router";
 import { Check, Flame, Settings } from "lucide-react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import { LevelBadge, PILL_ICON_SIZE, Pill, PressableScale, resolvePillColors } from "@suryoye-ui";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { formatStreakAccessibilityNl } from "../../../core/progress/dayStatusModel";
 import { getLevelProgress } from "../../../engine/levels";
+import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
@@ -30,6 +41,29 @@ function getTimeBasedSuraytGreeting() {
   };
 }
 
+const PULSE_STEP = { duration: 120, easing: Easing.out(Easing.cubic) };
+
+/**
+ * One pulse of the streak pill when today starts to count. That happens during a session, and the
+ * way back can open a new Start screen, so the store remembers what the learner saw last.
+ */
+function useStreakPulse(practicedToday: boolean) {
+  const isFocused = useIsFocused();
+  const reducedMotion = useReducedMotion();
+  const scale = useSharedValue(1);
+
+  useEffect(() => {
+    if (!isFocused) return;
+    const { streakShownActive, setStreakShownActive } = useAppStore.getState();
+    if (practicedToday && streakShownActive === false && !reducedMotion) {
+      scale.set(withSequence(withTiming(1.12, PULSE_STEP), withTiming(1, PULSE_STEP)));
+    }
+    setStreakShownActive(practicedToday);
+  }, [isFocused, practicedToday, reducedMotion, scale]);
+
+  return useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+}
+
 interface DashboardHeaderProps {
   totalXp: number;
   currentStreak: number;
@@ -49,6 +83,7 @@ export function DashboardHeader({
   const theme = useSuryoyeTheme();
   const levelProg = getLevelProgress(totalXp);
   const greeting = getTimeBasedSuraytGreeting();
+  const pulseStyle = useStreakPulse(practicedToday);
   const tone = practicedToday ? "olive" : "gold";
   const colors = resolvePillColors(tone, theme);
 
@@ -78,22 +113,27 @@ export function DashboardHeader({
         </PressableScale>
 
         <View style={styles.headerPills}>
-          <Pill
-            label={`${currentStreak}`}
-            tone={tone}
-            size="md"
-            accessibilityLabel={formatStreakAccessibilityNl({ practicedToday, currentStreak })}
-            leadingIcon={
-              <Flame
-                size={PILL_ICON_SIZE.md}
-                color={colors.text}
-                fill={tone === "olive" ? theme.olive : colors.text}
-              />
-            }
-            trailingIcon={
-              practicedToday ? <Check size={PILL_ICON_SIZE.md} color={colors.text} /> : undefined
-            }
-          />
+          <Animated.View style={pulseStyle}>
+            <Pill
+              label={`${currentStreak}`}
+              tone={tone}
+              size="md"
+              accessibilityLabel={formatStreakAccessibilityNl({
+                practicedToday,
+                currentStreak,
+              })}
+              leadingIcon={
+                <Flame
+                  size={PILL_ICON_SIZE.md}
+                  color={colors.text}
+                  fill={tone === "olive" ? theme.olive : colors.text}
+                />
+              }
+              trailingIcon={
+                practicedToday ? <Check size={PILL_ICON_SIZE.md} color={colors.text} /> : undefined
+              }
+            />
+          </Animated.View>
 
           <Pill
             label={`Lvl ${levelProg.level}`}

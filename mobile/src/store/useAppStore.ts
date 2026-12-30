@@ -45,6 +45,10 @@ interface AppState extends UserPreferences, SyncedUserStats {
   showLevelUpModal: boolean;
   lastLevelUpActiveAtMs: number | null;
   xpGainEvent: XpGainEvent | null;
+  /** Transient: passed sessions since app start, so celebrations can take turns. */
+  sessionEndSeq: number;
+  /** Transient: what the streak pill on Start last showed for today, `null` before that. */
+  streakShownActive: boolean | null;
 
   // In-app feedback & backup state (hydrated from SQLite app_meta + feedback_outbox)
   legalAccepted: boolean;
@@ -97,6 +101,9 @@ interface AppState extends UserPreferences, SyncedUserStats {
   queueLevelUp: (event: LevelUpEvent, showImmediately?: boolean) => void;
   triggerPendingLevelUp: () => void;
   dismissLevelUp: () => void;
+  /** Counts a passed session. Its summary shows the XP, so the XP toast goes. */
+  markSessionPassed: () => void;
+  setStreakShownActive: (active: boolean) => void;
   emitXpGain: (amount: number) => void;
   clearXpGain: (id: number, pulseSeq: number) => void;
 }
@@ -119,6 +126,8 @@ export const useAppStore = create<AppState>((set) => ({
   showLevelUpModal: false,
   lastLevelUpActiveAtMs: null,
   xpGainEvent: null,
+  sessionEndSeq: 0,
+  streakShownActive: null,
 
   legalAccepted: false,
   cloudBackupEnabled: true,
@@ -202,6 +211,11 @@ export const useAppStore = create<AppState>((set) => ({
       showLevelUpModal: false,
       lastLevelUpActiveAtMs: Date.now(),
     }),
+
+  markSessionPassed: () =>
+    set((state) => ({ sessionEndSeq: state.sessionEndSeq + 1, xpGainEvent: null })),
+
+  setStreakShownActive: (active) => set({ streakShownActive: active }),
 
   emitXpGain: (amount) =>
     set((state) => {

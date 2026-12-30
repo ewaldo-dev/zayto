@@ -18,7 +18,24 @@ jest.mock("../../../src/core/utils/hapticsUtils", () => ({
 describe("signalSessionEnd", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    useAppStore.setState({ pendingLevelUp: null });
+    useAppStore.setState({ pendingLevelUp: null, sessionEndSeq: 0, xpGainEvent: null });
+  });
+
+  test("a success counts the session and clears the XP toast, also before a level-up", () => {
+    const xpGainEvent = { id: 1, pulseSeq: 1, amount: 15 };
+    useAppStore.setState({ xpGainEvent });
+    signalSessionEnd(true);
+    expect(useAppStore.getState()).toMatchObject({ sessionEndSeq: 1, xpGainEvent: null });
+
+    const pendingLevelUp = { fromLevel: 1, toLevel: 2, tier: LEVEL_TIERS[0], totalXp: 100 };
+    useAppStore.setState({ xpGainEvent, pendingLevelUp });
+    signalSessionEnd(true);
+    expect(useAppStore.getState()).toMatchObject({ sessionEndSeq: 2, xpGainEvent: null });
+  });
+
+  test("a failure counts nothing", () => {
+    signalSessionEnd(false);
+    expect(useAppStore.getState().sessionEndSeq).toBe(0);
   });
 
   test("a success stops spoken audio first and then sounds complete", () => {

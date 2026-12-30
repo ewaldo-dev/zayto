@@ -29,6 +29,8 @@ export const SURYOYE_PALETTE = {
     olive: "#4A5D44",
     oliveSoft: "rgba(74, 93, 68, 0.14)",
     railCompleted: "#7E8A76",
+    oliveFruit: "#A9AC4C",
+    oliveFruitShade: "#7C8038",
     success: "#2E6F40",
     warning: "#D9822B",
     error: "#B33A3A",
@@ -90,6 +92,8 @@ export const SURYOYE_PALETTE = {
     olive: "#4A5D44",
     oliveSoft: "rgba(150, 176, 154, 0.16)",
     railCompleted: "#5C7355",
+    oliveFruit: "#A9AC4C",
+    oliveFruitShade: "#7C8038",
     success: "#2E6F40",
     warning: "#D9822B",
     error: "#B33A3A",
@@ -154,6 +158,8 @@ export interface SuryoyeTheme {
   olive: string;
   oliveSoft: string;
   railCompleted: string;
+  oliveFruit: string;
+  oliveFruitShade: string;
   success: string;
   warning: string;
   error: string;

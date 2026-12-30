@@ -19,6 +19,8 @@ import { useSuryoyeTheme } from "@/theme/colors";
 
 export interface SmoothProgressBarProps {
   progressPct: number;
+  /** Where the fill starts on the first render, to show what was just gained. */
+  fromPct?: number;
   trackColor?: string;
   fillColor?: string;
   height?: number;
@@ -45,6 +47,7 @@ export function clampProgressPct(progressPct: number): number {
  */
 export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
   progressPct,
+  fromPct = progressPct,
   trackColor,
   fillColor,
   height = 7,
@@ -58,7 +61,7 @@ export const SmoothProgressBar: React.FC<SmoothProgressBarProps> = ({
   const reducedMotion = Boolean(useReducedMotion());
   const clamped = clampProgressPct(progressPct);
   const capRadius = Math.min(radius, height / 2);
-  const animatedProgress = useSharedValue(clamped);
+  const animatedProgress = useSharedValue(reducedMotion ? clamped : clampProgressPct(fromPct));
   const trackWidth = useSharedValue(0);
 
   useEffect(() => {

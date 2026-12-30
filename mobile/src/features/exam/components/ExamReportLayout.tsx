@@ -6,6 +6,8 @@ import { ExamWarningBanner } from "./ExamWarningBanner";
 
 export interface ExamReportLayoutProps {
   hero: React.ReactNode;
+  /** Leaves space above the hero for the jump of the olive. */
+  hasRoomAbove?: boolean;
   abortReason?: string | null;
   pillarScoreCard: React.ReactNode;
   children?: React.ReactNode;
@@ -19,6 +21,7 @@ export interface ExamReportLayoutProps {
  */
 export const ExamReportLayout: React.FC<ExamReportLayoutProps> = ({
   hero,
+  hasRoomAbove = false,
   abortReason,
   pillarScoreCard,
   children,
@@ -31,7 +34,11 @@ export const ExamReportLayout: React.FC<ExamReportLayoutProps> = ({
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <ScrollView contentContainerStyle={styles.reportScroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        testID="exam-report-scroll"
+        contentContainerStyle={[styles.reportScroll, hasRoomAbove && styles.roomAbove]}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.heroWrap}>{hero}</View>
 
         {Boolean(abortReason) && (
@@ -59,6 +66,7 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
     alignItems: "center",
   },
+  roomAbove: { paddingTop: 68 },
   heroWrap: {
     width: "100%",
     marginBottom: 18,

@@ -1,10 +1,18 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { ArrowRight, Award, ShieldAlert } from "lucide-react-native";
-import { ResultHero, SectionHeader, SurfaceCard, SuryoyeButton, WordListRow } from "@suryoye-ui";
+import { ArrowRight, ShieldAlert } from "lucide-react-native";
+import {
+  OliveCelebration,
+  ResultHero,
+  SectionHeader,
+  SurfaceCard,
+  SuryoyeButton,
+  WordListRow,
+} from "@suryoye-ui";
 import { ExamEvaluation, isDialogueExamQuestion } from "../../../engine/examEngine";
 import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { useExamCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 import { ExamReportLayout } from "./ExamReportLayout";
 import { PillarScoreCard } from "./PillarScoreCard";
@@ -29,6 +37,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
   onBack,
 }) => {
   const theme = useSuryoyeTheme();
+  const { olive, hasRoomAbove } = useExamCelebration();
 
   useStoreReviewPrompt({
     eligible: evaluation.passed,
@@ -41,7 +50,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
         <ResultHero
           icon={
             evaluation.passed ? (
-              <Award size={40} color={theme.oliveText} />
+              <OliveCelebration {...olive} />
             ) : (
               <ShieldAlert size={40} color={theme.primaryText} />
             )
@@ -52,6 +61,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
           size="lg"
         />
       }
+      hasRoomAbove={evaluation.passed && hasRoomAbove}
       abortReason={abortReason}
       pillarScoreCard={
         <PillarScoreCard

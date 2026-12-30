@@ -13,6 +13,7 @@ export function signalSessionEnd(passed: boolean): void {
     triggerImpactHaptic("light");
     return;
   }
+  useAppStore.getState().markSessionPassed();
   if (useAppStore.getState().pendingLevelUp) return;
   triggerNotificationHaptic("success");
   playCue("complete");

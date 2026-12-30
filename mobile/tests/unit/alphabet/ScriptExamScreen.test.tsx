@@ -202,7 +202,9 @@ describe("ScriptExamScreen", () => {
       })
     );
 
-    const { getByText, rerender } = await render(<ScriptExamScreen />);
+    const hidden = { includeHiddenElements: true };
+    const { getByText, queryByTestId, rerender } = await render(<ScriptExamScreen />);
+    expect(queryByTestId("olive-seal", hidden)).toBeTruthy();
     expect(getByText("Fasetoets 1 behaald")).toBeTruthy();
     expect(getByText("90% (18/20)")).toBeTruthy();
     expect(getByText("Naar Deel 2: Basiscursus")).toBeTruthy();
@@ -223,6 +225,7 @@ describe("ScriptExamScreen", () => {
       })
     );
     await rerender(<ScriptExamScreen />);
+    expect(queryByTestId("olive-seal", hidden)).toBeNull();
     expect(getByText("Schrift nog niet aangetoond")).toBeTruthy();
     expect(getByText("Verder met Deel 1: Het schrift")).toBeTruthy();
   });

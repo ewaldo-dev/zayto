@@ -1,141 +1,14 @@
-import React, { useEffect, useMemo } from "react";
-import {
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import React, { useEffect } from "react";
+import { Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, {
-  cancelAnimation,
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
-import Svg, { Polygon } from "react-native-svg";
-import { LevelBadge, SuryoyeButton } from "@suryoye-ui";
+import Animated from "react-native-reanimated";
+import { LevelUpEmblem, SuryoyeButton, useLevelUpMotion } from "@suryoye-ui";
 import { triggerImpactHaptic, triggerNotificationHaptic } from "@/core/utils/hapticsUtils";
 import { playCue } from "@/engine/feedbackSounds";
 import { useAppStore } from "@/store/useAppStore";
-import { SURYOYE_PALETTE, useSuryoyeTheme } from "@/theme/colors";
+import { useSuryoyeTheme } from "@/theme/colors";
 import { padSertoText, SURAYT_FONTS } from "@/theme/typography";
-
-const CONFETTI_COLORS = [
-  SURYOYE_PALETTE.light.gold,
-  SURYOYE_PALETTE.light.goldBorder,
-  SURYOYE_PALETTE.light.primary,
-  SURYOYE_PALETTE.light.olive,
-  SURYOYE_PALETTE.light.surfaceElevated,
-  SURYOYE_PALETTE.light.terracotta,
-];
-
-const SUNBURST_POINTS: readonly string[] = Array.from({ length: 12 }, (_, idx) => {
-  const angle = (idx * 30 * Math.PI) / 180;
-  const a1 = angle - 0.08;
-  const a2 = angle + 0.08;
-  const x1 = 130 + Math.cos(a1) * 126;
-  const y1 = 130 + Math.sin(a1) * 126;
-  const x2 = 130 + Math.cos(a2) * 126;
-  const y2 = 130 + Math.sin(a2) * 126;
-  return `130,130 ${x1},${y1} ${x2},${y2}`;
-});
-
-interface ConfettiSeed {
-  id: number;
-  left: number;
-  size: number;
-  delay: number;
-  duration: number;
-  drift: number;
-  color: string;
-}
-
-function buildConfettiSeeds(screenWidth: number): ConfettiSeed[] {
-  return Array.from({ length: 18 }, (_, i) => ({
-    id: i,
-    left: ((i * 53 + 17) % 92) * (screenWidth / 100),
-    size: 7 + (i % 4) * 3,
-    delay: (i % 6) * 140,
-    duration: 2100 + (i % 5) * 320,
-    drift: (i % 2 === 0 ? 1 : -1) * (18 + (i % 4) * 12),
-    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
-  }));
-}
-
-const ConfettiPiece: React.FC<{
-  seed: ConfettiSeed;
-  screenHeight: number;
-}> = ({ seed, screenHeight }) => {
-  const y = useSharedValue(-40);
-  const rot = useSharedValue(0);
-  const opacity = useSharedValue(0);
-
-  useEffect(() => {
-    y.value = -40;
-    rot.value = 0;
-    opacity.value = 0;
-
-    opacity.value = withDelay(seed.delay, withTiming(1, { duration: 180 }));
-    y.value = withDelay(
-      seed.delay,
-      withRepeat(
-        withTiming(screenHeight + 40, {
-          duration: seed.duration,
-          easing: Easing.out(Easing.quad),
-        }),
-        -1,
-        false
-      )
-    );
-    rot.value = withDelay(
-      seed.delay,
-      withRepeat(withTiming(360, { duration: 1500, easing: Easing.linear }), -1, false)
-    );
-
-    return () => {
-      cancelAnimation(y);
-      cancelAnimation(rot);
-      cancelAnimation(opacity);
-    };
-  }, [opacity, rot, screenHeight, seed.delay, seed.duration, y]);
-
-  const animStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-    transform: [
-      { translateY: y.value },
-      { translateX: seed.drift * Math.sin((rot.value * Math.PI) / 180) },
-      { rotate: `${rot.value}deg` },
-    ],
-  }));
-
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        {
-          position: "absolute",
-          top: 0,
-          left: seed.left,
-          width: seed.size,
-          height: seed.size * 1.5,
-          borderRadius: 2,
-          backgroundColor: seed.color,
-        },
-        animStyle,
-      ]}
-    />
-  );
-};
 
 export const LevelUpModal: React.FC = () => {
   const pendingLevelUp = useAppStore((s) => s.pendingLevelUp);
@@ -199,14 +72,7 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const insets = useSafeAreaInsets();
-  const reducedMotion = useReducedMotion();
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  const confettiSeeds = useMemo(() => buildConfettiSeeds(screenWidth), [screenWidth]);
-
-  const badgeScale = useSharedValue(reducedMotion ? 1 : 0.2);
-  const raysRotation = useSharedValue(0);
-  const contentOpacity = useSharedValue(reducedMotion ? 1 : 0);
-  const contentTranslateY = useSharedValue(reducedMotion ? 0 : 24);
+  const { clock, backdropStyle, textStyle } = useLevelUpMotion();
 
   useEffect(() => playCue("level-up"), []);
 
@@ -215,79 +81,18 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
     triggerNotificationHaptic("success");
     const h1 = setTimeout(() => triggerImpactHaptic("medium"), 180);
     const h2 = setTimeout(() => triggerImpactHaptic("heavy"), 340);
-
-    if (reducedMotion) {
-      badgeScale.value = 1;
-      contentOpacity.value = 1;
-      contentTranslateY.value = 0;
-      raysRotation.value = 0;
-      return () => {
-        clearTimeout(h1);
-        clearTimeout(h2);
-        cancelAnimation(badgeScale);
-        cancelAnimation(raysRotation);
-        cancelAnimation(contentOpacity);
-        cancelAnimation(contentTranslateY);
-      };
-    }
-
-    badgeScale.value = 0.2;
-    contentOpacity.value = 0;
-    contentTranslateY.value = 24;
-    raysRotation.value = 0;
-
-    badgeScale.value = withSequence(
-      withSpring(1.12, { damping: 10, stiffness: 180 }),
-      withSpring(1.0, { damping: 14, stiffness: 200 })
-    );
-
-    contentOpacity.value = withDelay(220, withTiming(1, { duration: 360 }));
-    contentTranslateY.value = withDelay(220, withSpring(0, { damping: 16, stiffness: 160 }));
-
-    raysRotation.value = withRepeat(
-      withTiming(360, { duration: 14000, easing: Easing.linear }),
-      -1,
-      false
-    );
-
     return () => {
       clearTimeout(h1);
       clearTimeout(h2);
-      cancelAnimation(badgeScale);
-      cancelAnimation(raysRotation);
-      cancelAnimation(contentOpacity);
-      cancelAnimation(contentTranslateY);
     };
-  }, [badgeScale, contentOpacity, contentTranslateY, raysRotation, reducedMotion]);
-
-  const badgeAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: badgeScale.value }],
-  }));
-
-  const raysAnimStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${raysRotation.value}deg` }],
-  }));
-
-  const textAnimStyle = useAnimatedStyle(() => ({
-    opacity: contentOpacity.value,
-    transform: [{ translateY: contentTranslateY.value }],
-  }));
+  }, []);
 
   return (
-    <View
+    <Animated.View
       testID="level-up-backdrop"
-      style={[styles.backdrop, { backgroundColor: theme.celebrationBackdrop }]}
+      style={[styles.backdrop, { backgroundColor: theme.celebrationBackdrop }, backdropStyle]}
     >
       <NavigationBarStrip />
-
-      {/* Falling confetti particles kept outside ScrollView */}
-      {!reducedMotion && (
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {confettiSeeds.map((seed) => (
-            <ConfettiPiece key={seed.id} seed={seed} screenHeight={screenHeight} />
-          ))}
-        </View>
-      )}
 
       <ScrollView
         style={styles.scroll}
@@ -304,22 +109,9 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
         ]}
       >
         <View style={styles.centerContent}>
-          {/* Rotating golden sunrays + emblem */}
-          <View style={styles.emblemStage}>
-            <Animated.View pointerEvents="none" style={[styles.raysWrap, raysAnimStyle]}>
-              <Svg width={260} height={260} viewBox="0 0 260 260">
-                {SUNBURST_POINTS.map((points, idx) => (
-                  <Polygon key={idx} points={points} fill={tier.secondaryColor} opacity={0.18} />
-                ))}
-              </Svg>
-            </Animated.View>
+          <LevelUpEmblem tier={tier} clock={clock} />
 
-            <Animated.View style={badgeAnimStyle}>
-              <LevelBadge tier={tier} size={132} />
-            </Animated.View>
-          </View>
-
-          <Animated.View style={[styles.textBlock, textAnimStyle]}>
+          <Animated.View style={[styles.textBlock, textStyle]}>
             <Text style={[styles.kicker, { color: tier.secondaryColor }]}>Nieuw level behaald</Text>
             <Text style={[styles.levelHeading, { color: theme.onSolid }]}>Level {toLevel}</Text>
 
@@ -330,26 +122,26 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
               {tier.titleSuraytLat}
             </Text>
             <Text style={[styles.rankNl, { color: theme.onSolidMuted }]}>{tier.titleNl}</Text>
-
-            <SuryoyeButton
-              testID="level-up-continue-btn"
-              label="Doorgaan"
-              // Dark ink stays readable on every tier color.
-              variant="saffron"
-              onPress={dismissLevelUp}
-              haptic="selection"
-              style={[
-                styles.continueBtn,
-                {
-                  backgroundColor: tier.secondaryColor,
-                  borderColor: tier.secondaryColor,
-                },
-              ]}
-            />
           </Animated.View>
+
+          <SuryoyeButton
+            testID="level-up-continue-btn"
+            label="Doorgaan"
+            // Dark ink stays readable on every tier color.
+            variant="saffron"
+            onPress={dismissLevelUp}
+            haptic="selection"
+            style={[
+              styles.continueBtn,
+              {
+                backgroundColor: tier.secondaryColor,
+                borderColor: tier.secondaryColor,
+              },
+            ]}
+          />
         </View>
       </ScrollView>
-    </View>
+    </Animated.View>
   );
 };
 
@@ -358,7 +150,7 @@ const LevelUpModalContent: React.FC<LevelUpModalContentProps> = (props) => (
     testID="level-up-modal"
     visible
     transparent
-    animationType="fade"
+    animationType="none"
     statusBarTranslucent
     navigationBarTranslucent
     onRequestClose={props.dismissLevelUp}
@@ -388,19 +180,6 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 420,
     alignItems: "center",
-  },
-  emblemStage: {
-    width: 260,
-    height: 240,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  raysWrap: {
-    position: "absolute",
-    width: 260,
-    height: 260,
-    alignItems: "center",
-    justifyContent: "center",
   },
   textBlock: {
     width: "100%",

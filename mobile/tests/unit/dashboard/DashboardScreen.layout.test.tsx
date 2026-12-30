@@ -14,6 +14,7 @@ const mockIsBackupNoticeSeen = jest.fn(() => false);
 const mockIsWelcomeBackPending = jest.fn(() => false);
 
 jest.mock("expo-router", () => ({
+  useIsFocused: () => true,
   useRouter: () => ({ push: mockPush, replace: mockReplace }),
 }));
 

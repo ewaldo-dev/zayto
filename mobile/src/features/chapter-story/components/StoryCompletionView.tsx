@@ -1,8 +1,9 @@
 import React from "react";
 import { StyleSheet, Text } from "react-native";
-import { ArrowRight, BookOpen, CheckCircle2, RotateCcw } from "lucide-react-native";
+import { ArrowRight, BookOpen, RotateCcw } from "lucide-react-native";
 import {
   GoalProgressCard,
+  OliveCelebration,
   Pill,
   ResultHero,
   ResultSummaryLayout,
@@ -14,6 +15,7 @@ import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientMo
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
+import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 
 interface StoryCompletionViewProps {
@@ -43,6 +45,7 @@ export const StoryCompletionView: React.FC<StoryCompletionViewProps> = ({
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const allRight = correctCount === totalCount;
   const awardedXp = completionResult?.awardedXp ?? 0;
+  const { olive, fromPct } = useSessionCelebration({ sessionXp: awardedXp });
 
   useStoreReviewPrompt({
     eligible: totalCount > 0 && allRight,
@@ -53,7 +56,7 @@ export const StoryCompletionView: React.FC<StoryCompletionViewProps> = ({
     <ResultSummaryLayout
       hero={
         <ResultHero
-          icon={<CheckCircle2 size={34} color={allRight ? theme.oliveText : theme.primaryText} />}
+          icon={<OliveCelebration {...olive} />}
           kicker="VERHAAL AFGEROND"
           title={storyTitleNl}
           subtitle={`${correctCount} van ${totalCount} begripsvragen goed`}
@@ -82,6 +85,7 @@ export const StoryCompletionView: React.FC<StoryCompletionViewProps> = ({
           meta={daily.metaNl}
           progressPct={daily.pct}
           hint={daily.hintNl}
+          fromPct={fromPct}
           tone={daily.reached ? "olive" : "saffron"}
         />
       }

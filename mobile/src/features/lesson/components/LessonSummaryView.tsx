@@ -3,6 +3,7 @@ import { StyleSheet } from "react-native";
 import { ArrowRight, Award, ClipboardCheck, RotateCcw, Sparkles } from "lucide-react-native";
 import {
   GoalProgressCard,
+  OliveCelebration,
   ResultHero,
   ResultHeroTone,
   ResultSummaryLayout,
@@ -18,6 +19,7 @@ import {
 } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 import {
   LessonCompletionResolution,
   LessonCompletionSnapshot,
@@ -92,7 +94,15 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   const allChapterWordsLearned =
     showChapterProgress && completionSnapshot!.learnedWords >= completionSnapshot!.totalWords;
 
+  const finishedChapterWords =
+    allChapterWordsLearned &&
+    !completionSnapshot!.hasAttemptedExam &&
+    (primaryAction.kind === "start_exam" || primaryAction.kind === "go_to_learn_path");
+  const { olive, fromPct } = useSessionCelebration({ sessionXp, finishedChapterWords });
+
   const renderBadgeIcon = () => {
+    // Without stats no round was finished: the learner opened a lesson that was complete already.
+    if (resolution.showStats) return <OliveCelebration {...olive} />;
     if (primaryAction.kind === "start_exam") {
       return <ClipboardCheck size={38} color={theme.oliveText} />;
     }
@@ -150,6 +160,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
               meta={daily.metaNl}
               progressPct={daily.pct}
               hint={daily.hintNl}
+              fromPct={fromPct}
               tone={daily.reached ? "olive" : "saffron"}
             />
           )

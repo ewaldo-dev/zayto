@@ -1,8 +1,9 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react-native";
+import { ArrowRight } from "lucide-react-native";
 import {
   GoalProgressCard,
+  OliveCelebration,
   ResultHero,
   ResultSummaryLayout,
   SummaryStatTile,
@@ -10,8 +11,8 @@ import {
 } from "@suryoye-ui";
 import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
-import { useSuryoyeTheme } from "../../../theme/colors";
 import { useAppStore } from "../../../store/useAppStore";
+import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 import { ReviewSessionMode } from "../model/reviewBatchBuilder";
 import { resolvePlannedReviewCounts } from "../model/reviewDueModel";
@@ -41,7 +42,6 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   onNextRound,
   onFinish,
 }) => {
-  const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const activeToday = useAppStore(formatActiveTodayNl);
@@ -57,6 +57,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
     wordCount > 0 && scriptCount > 0 ? "Woorden en tekens" : scriptCount > 0 ? "Tekens" : "Woorden";
 
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
+  const { olive, fromPct } = useSessionCelebration({ sessionXp });
   const allDueFinished = mode === "due" && remainingDueCount === 0;
 
   useStoreReviewPrompt({
@@ -73,13 +74,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
     <ResultSummaryLayout
       hero={
         <ResultHero
-          icon={
-            allDueFinished ? (
-              <CheckCircle2 size={38} color={theme.oliveText} />
-            ) : (
-              <Sparkles size={38} color={theme.oliveText} />
-            )
-          }
+          icon={<OliveCelebration {...olive} />}
           title={allDueFinished ? "Helemaal bijgewerkt!" : "Ronde voltooid!"}
           subtitle={
             canContinueDue
@@ -105,6 +100,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
           meta={daily.metaNl}
           progressPct={daily.pct}
           hint={daily.hintNl}
+          fromPct={fromPct}
           tone={daily.reached ? "olive" : "saffron"}
         />
       }

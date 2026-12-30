@@ -17,6 +17,8 @@ export * from "./display/CircularProgressRing";
 export * from "./display/GlossaryWordDetail";
 export * from "./display/GoalProgressCard";
 export * from "./display/LevelBadge";
+export * from "./display/LevelUpEmblem";
+export * from "./display/OliveCelebration";
 export * from "./display/SmoothProgressBar";
 export * from "./display/SummaryStatTile";
 export * from "./display/WordListRow";

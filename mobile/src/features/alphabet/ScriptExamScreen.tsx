@@ -2,8 +2,8 @@ import { useCallback } from "react";
 import { Keyboard, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowRight, Award, Lock, XCircle } from "lucide-react-native";
-import { EmptyStateView, ResultHero, SuryoyeButton } from "@suryoye-ui";
+import { ArrowRight, Lock, XCircle } from "lucide-react-native";
+import { EmptyStateView, OliveCelebration, ResultHero, SuryoyeButton } from "@suryoye-ui";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -15,6 +15,7 @@ import { ExamTopBar } from "../exam/components/ExamTopBar";
 import { ExamWarningBanner } from "../exam/components/ExamWarningBanner";
 import { PillarScoreCard } from "../exam/components/PillarScoreCard";
 import { useExamProctoring } from "../exam/hooks/useExamProctoring";
+import { useExamCelebration } from "../post-session/hooks/useSessionCelebration";
 import { ScriptQuizStage } from "../quiz/components/ScriptQuizStage";
 import { useStoreReviewPrompt } from "../store-review/hooks/useStoreReviewPrompt";
 import {
@@ -32,6 +33,7 @@ export default function ScriptExamScreen() {
   const mode: ScriptExamMode = params.mode === "placement" ? "placement" : "phase";
 
   const ctrl = useScriptExamController(mode);
+  const { olive, hasRoomAbove } = useExamCelebration();
 
   useStoreReviewPrompt({
     eligible: mode === "phase" && Boolean(ctrl.evaluation?.passed),
@@ -128,7 +130,7 @@ export default function ScriptExamScreen() {
           <ResultHero
             icon={
               ev.passed ? (
-                <Award size={36} color={theme.oliveText} />
+                <OliveCelebration {...olive} />
               ) : (
                 <XCircle size={36} color={theme.primaryText} />
               )
@@ -139,6 +141,7 @@ export default function ScriptExamScreen() {
             size="md"
           />
         }
+        hasRoomAbove={ev.passed && hasRoomAbove}
         abortReason={ctrl.abortReason}
         pillarScoreCard={
           <PillarScoreCard

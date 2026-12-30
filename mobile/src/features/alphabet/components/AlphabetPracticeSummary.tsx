@@ -1,8 +1,9 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { Award, RotateCcw } from "lucide-react-native";
+import { RotateCcw } from "lucide-react-native";
 import {
   GoalProgressCard,
+  OliveCelebration,
   ResultHero,
   ResultSummaryLayout,
   SummaryStatTile,
@@ -11,7 +12,7 @@ import {
 import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
-import { useSuryoyeTheme } from "../../../theme/colors";
+import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 
 interface AlphabetPracticeSummaryProps {
   correctCount: number;
@@ -28,19 +29,19 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
   onRestart,
   onBack,
 }) => {
-  const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const activeToday = useAppStore(formatActiveTodayNl);
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const accuracyPct = Math.round((correctCount / Math.max(1, totalCount)) * 100);
   const displayXp = earnedXp !== undefined ? earnedXp : Math.max(5, correctCount * 2);
+  const { olive, fromPct } = useSessionCelebration({ sessionXp: displayXp });
 
   return (
     <ResultSummaryLayout
       hero={
         <ResultHero
-          icon={<Award size={36} color={theme.oliveText} />}
+          icon={<OliveCelebration {...olive} />}
           title="Alfabetronde voltooid"
           subtitle="Goed geoefend met letters, verbindingsvormen en klinkers."
           tone="olive"
@@ -65,6 +66,7 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
           meta={daily.metaNl}
           progressPct={daily.pct}
           hint={daily.hintNl}
+          fromPct={fromPct}
           tone={daily.reached ? "olive" : "saffron"}
         />
       }

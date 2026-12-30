@@ -12,6 +12,8 @@ export interface GoalProgressCardProps {
   title: string;
   meta: string;
   progressPct: number;
+  /** Progress before the session, so the bar fills up from there. */
+  fromPct?: number;
   hint?: string;
   tone?: GoalProgressTone;
 }
@@ -24,6 +26,7 @@ export const GoalProgressCard: React.FC<GoalProgressCardProps> = ({
   title,
   meta,
   progressPct,
+  fromPct,
   hint,
   tone = "primary",
 }) => {
@@ -51,6 +54,7 @@ export const GoalProgressCard: React.FC<GoalProgressCardProps> = ({
         <SmoothProgressBar
           fullWidth
           progressPct={clamped}
+          fromPct={fromPct}
           trackColor={tone === "saffron" ? theme.surface : theme.borderStrong}
           fillColor={fillColor}
           height={6}

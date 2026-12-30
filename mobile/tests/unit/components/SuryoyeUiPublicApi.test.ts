@@ -27,7 +27,13 @@ import type {
 } from "@suryoye-ui";
 
 /** Building blocks of one shared component; screens use that component instead. */
-const INTERNAL_MODULES = ["layout/ScrollOverflowHint", "overlays/BottomSheetFrame"];
+const INTERNAL_MODULES = [
+  "display/OliveBurst",
+  "display/OliveFigure",
+  "display/OliveSeal",
+  "layout/ScrollOverflowHint",
+  "overlays/BottomSheetFrame",
+];
 
 describe("@suryoye-ui public API", () => {
   test("exposes every pure UI component from the public barrel", () => {
@@ -39,8 +45,10 @@ describe("@suryoye-ui public API", () => {
     expect(ui.GoalProgressCard).toBeDefined();
     expect(ui.KeyboardScrollSpacer).toBeDefined();
     expect(ui.LevelBadge).toBeDefined();
+    expect(ui.LevelUpEmblem).toBeDefined();
     expect(ui.NavRowCard).toBeDefined();
     expect(ui.NoticeBox).toBeDefined();
+    expect(ui.OliveCelebration).toBeDefined();
     expect(ui.OpenSettingsButton).toBeDefined();
     expect(ui.OptionSheet).toBeDefined();
     expect(ui.OptionSheetSection).toBeDefined();
