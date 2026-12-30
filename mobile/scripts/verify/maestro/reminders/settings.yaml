@@ -1,0 +1,19 @@
+# Changes the reminder in settings. CHOICE: option to tap, EXPECT: summary on the settings row.
+appId: com.zayto.app
+---
+- openLink: "zayto://settings"
+- extendedWaitUntil:
+    visible: "Herinneringen.*"
+    timeout: 20000
+- tapOn: "Herinneringen.*"
+- extendedWaitUntil:
+    visible: "Alleen op zondag.*"
+    timeout: 10000
+- tapOn: ${CHOICE}
+- extendedWaitUntil:
+    notVisible: "Alleen op zondag.*"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: ".*${EXPECT}.*"
+    timeout: 10000
+- takeScreenshot: "settings"

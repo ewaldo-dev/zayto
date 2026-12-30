@@ -111,6 +111,7 @@ function buildDisabledProfile(
     onboardingCompleted: false,
     welcomeBackPending: false,
     reviewDue: { dueWordCount: 0, struggleWordCount: 0, listeningPassed: false },
+    reminder: null,
   };
 }
 
@@ -286,6 +287,7 @@ export function resolveDevExperienceConfig(
     onboardingCompleted,
     welcomeBackPending,
     reviewDue,
+    reminder: fileConfig.reminder ?? presetBase?.reminder ?? null,
   };
 }
 
@@ -304,5 +306,6 @@ export function computeProfileFingerprint(profile: ResolvedDevExperienceProfile)
     onboardingCompleted: profile.onboardingCompleted,
     welcomeBackPending: profile.welcomeBackPending,
     reviewDue: profile.reviewDue,
+    reminder: profile.reminder,
   });
 }

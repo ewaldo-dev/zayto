@@ -19,10 +19,12 @@ All commands run from `mobile/`.
 ```bash
 npm run device -- build                 # production APK into .verify/apk/ (about 1-2 min)
 npm run device -- seed <preset>         # preset into the app, emulator stays open
-npm run device -- run <route|all>       # smoke-nav | save-offer | backup-roundtrip
+npm run device -- run <route|all>       # smoke-nav | save-offer | backup-roundtrip | reminders
+npm run device -- run reminders --only <scenario>   # names: npm run device -- help
 ```
 
-- Rebuild after every change in `mobile/src` or native code: the APK contains the JS bundle.
+- Rebuild after every change in `mobile/src` or native code: the APK contains the JS bundle. `run`
+  refuses an APK that is older than the code.
 - `npm run device -- stop` closes the emulator. `--window` shows it, `--keep-alive` keeps it open
   after `run`, `--keep-backups` keeps the internal backup copies when seeding, and
   `--variant preview` uses the beta build (`build --variant preview` first).
@@ -41,6 +43,7 @@ npm run device -- run <route|all>       # smoke-nav | save-offer | backup-roundt
 | Chapter exam | `chapter_3_exam_ready` |
 | Due reviews and difficult words | `review_due` |
 | Long lists, high level | `advanced_all` |
+| Practice reminders | `reminder_script`, `reminder_sunday`, `reminder_words_due`, `reminder_exam_next`, `reminder_second_offer` |
 
 All presets: `DEV_PRESETS` in `mobile/src/dev/devPresets.ts`. Add a missing state there, never as
 separate SQL. Open a screen directly with
@@ -68,11 +71,23 @@ separate SQL. Open a screen directly with
   (`sdkmanager "cmake;3.31.6"`) or `ZAYTO_NINJA`.
 - **Variants:** `scripts/device/emulatorBuild.gradle` and `metro.config.js` rebuild the JS bundle when
   `EXPO_PUBLIC_APP_ENV` changes. Without them a preview APK could contain production JS.
+- **Reminders:** `am force-stop` removes all alarms; `am kill` after HOME closes the app like a
+  swipe and keeps them. Maestro's `launchApp` stops the app and grants every permission, so the
+  reminder runner opens the app through adb.
+- **Late delivery:** exact alarms are blocked, so Android may deliver up to an hour late. Read the
+  window from `dumpsys alarm` and jump past it; never assert the exact minute.
+- **Presets count as practice today:** seed with an earlier `nowMs` to test an unpracticed day.
+- **Time zones:** `time-zone-in-memory` and `time-zone-new-day` need the native module
+  `zayto-time-zone`. If only `time-zone-restart` passes, that module is missing or not working.
+- **After `adb reboot`:** root, debug properties, and the marker are gone. `reboot()` in
+  `scripts/device/reminderDevice.mjs` puts them back.
 - **Maestro:** expected in `~/.maestro/bin`; it does not need to be on PATH.
 
 ## Limits
 
 - Presets skip the lesson itself. Play one real lesson before a release when lesson flow changed.
+- Reminder scenarios play a short round for one letter instead of the real first lesson, and store
+  the row of an exam answer, story, or recording instead of playing it.
 - Google Drive, Play updates, real phones, and iPhone need a manual test by the user.
 - Full storage or a storage provider that hangs: follow
   [references/storage-failures.md](references/storage-failures.md).

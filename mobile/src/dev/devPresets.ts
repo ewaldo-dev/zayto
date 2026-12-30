@@ -112,6 +112,37 @@ export const DEV_PRESETS = {
     todayXp: 55,
     reviewDue: { dueWordCount: 8, struggleWordCount: 2, listeningPassed: true },
   }),
+  // Practice reminders. Progress counts as practiced on the day of seeding, so emulator scenarios
+  // seed these a day earlier (`npm run device -- run reminders`).
+  reminder_script: scriptPreset(
+    { completedCount: 2 },
+    { totalXp: 120, todayXp: 35, streakDays: 2, reminder: { preset: "evening" } }
+  ),
+  reminder_sunday: scriptPreset(
+    { completedCount: 2 },
+    { totalXp: 120, todayXp: 35, streakDays: 2, reminder: { preset: "sunday" } }
+  ),
+  reminder_words_due: atChapter(3, "in_progress", {
+    level: 3,
+    todayXp: 55,
+    reviewDue: { dueWordCount: 8, struggleWordCount: 2, listeningPassed: true },
+    reminder: { preset: "evening" },
+  }),
+  // Mastered letters are not due yet: due reviews would come before the exam.
+  reminder_exam_next: scriptPreset(
+    { completedCount: 6, examState: "not_taken", mastery: "mastered" },
+    { reminder: { preset: "evening" } }
+  ),
+  // First offer answered with "Later" 8 days ago, followed by three active days.
+  reminder_second_offer: scriptPreset(
+    { completedCount: 2 },
+    {
+      totalXp: 120,
+      todayXp: 35,
+      streakDays: 3,
+      reminder: { preset: "off", offerCount: 1, lastOfferedDaysAgo: 8 },
+    }
+  ),
   phase_1_done: chapterPreset(PHASE_1_END, { todayXp: 65, streakDays: 7 }),
   phase_2_done: chapterPreset(PHASE_2_END, { level: 7, todayXp: 70, streakDays: 10 }),
   mid_course: atChapter(15, "ready_for_exam", { level: 9, todayXp: 80, streakDays: 14 }),

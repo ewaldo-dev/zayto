@@ -30,6 +30,69 @@ export function resolveRoutes(routes, target) {
   return { names, presets: [...new Set(presets)] };
 }
 
+/** Scenarios to run: one name after `--only`, otherwise all of them. */
+export function pickScenarios(scenarios, only) {
+  if (only === null) return scenarios;
+  const found = scenarios.filter(({ name }) => name === only);
+  if (found.length === 0) {
+    const names = scenarios.map(({ name }) => name).join(", ");
+    throw new Error(`Unknown scenario "${only}". Choose from: ${names}`);
+  }
+  return found;
+}
+
+/** Only the reminder route has scenarios; ignoring `--only` elsewhere would hide a typo. */
+export function assertOnlyAllowed(target, only, reminderRoute) {
+  if (only !== null && target !== reminderRoute) {
+    throw new Error(`--only works with "run ${reminderRoute}", not with "run ${target}".`);
+  }
+}
+
+/** Files and folders in `mobile/` that end up in the APK or decide how it is built. */
+export const APK_SOURCES = [
+  "src",
+  "assets",
+  "modules",
+  "plugins",
+  "app.json",
+  "package.json",
+  "package-lock.json",
+  "metro.config.js",
+  "scripts/device/emulatorBuild.gradle",
+];
+
+/**
+ * `src/dev` only exists in dev builds, build output is newer than the APK made from it, and
+ * SQLite touches its `-shm` and `-wal` files whenever something reads the bundled database.
+ */
+export function isApkSource(relativePath) {
+  const posixPath = relativePath.replaceAll("\\", "/");
+  if (posixPath.startsWith("src/dev/") || /\.db-(shm|wal)$/.test(posixPath)) return false;
+  return !/^modules\/[^/]+\/android\/(build|\.cxx)\//.test(posixPath);
+}
+
+/** An APK that is older than the code would test the previous version without a warning. */
+export function assertFreshApk(apkMs, newestSourceMs) {
+  if (apkMs < newestSourceMs) {
+    throw new Error('The APK is older than the code. Run "npm run device -- build" first.');
+  }
+}
+
+/**
+ * Repeats an adb command only when adb could not reach its own server on this computer. The
+ * command never arrived at the emulator then, so repeating it cannot hide a failing test.
+ */
+export function retryLostAdbServer(runCommand, attempts = 3) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return runCommand();
+    } catch (error) {
+      if (attempt >= attempts || !/cannot connect to daemon/.test(error.message)) throw error;
+      console.warn(`[adb] No connection to the adb server, attempt ${attempt} of ${attempts}.`);
+    }
+  }
+}
+
 /** Runs `cleanups` in order until one works when `setup` fails, and keeps the setup error. */
 export async function withCleanupOnError(setup, cleanups) {
   try {

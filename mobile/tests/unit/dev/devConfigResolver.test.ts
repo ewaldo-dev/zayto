@@ -421,6 +421,20 @@ describe("resolveDevExperienceConfig", () => {
     expect(computeProfileFingerprint(wbChapter)).not.toBe(computeProfileFingerprint(withoutFlag));
   });
 
+  test("resolves the reminder choice and includes it in the fingerprint", () => {
+    const evening = resolveDevExperienceConfig({ enabled: true, preset: "reminder_script" }, {});
+    const sunday = resolveDevExperienceConfig(
+      { enabled: true, preset: "reminder_script", reminder: { preset: "sunday" } },
+      {}
+    );
+    expect(evening.reminder).toEqual({ preset: "evening" });
+    expect(sunday.reminder).toEqual({ preset: "sunday" });
+    expect(computeProfileFingerprint(evening)).not.toBe(computeProfileFingerprint(sunday));
+    expect(
+      resolveDevExperienceConfig({ enabled: true, preset: "beginner" }, {}).reminder
+    ).toBeNull();
+  });
+
   test.each(DEV_PRESET_NAMES)("resolves registered preset %s with valid invariants", (name) => {
     const profile = resolveDevExperienceConfig({ enabled: true, preset: name }, {});
     expect(profile.enabled).toBe(true);

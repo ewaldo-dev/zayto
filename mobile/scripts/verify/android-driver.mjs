@@ -188,7 +188,7 @@ function sanitizeRouteName(route) {
 }
 
 /** Maestro from PATH, or the unpacked release in `~/.maestro` (no PATH change needed). */
-function resolveMaestro() {
+export function resolveMaestro() {
   const binary = process.platform === "win32" ? "maestro.bat" : "maestro";
   const dirs = [
     ...(process.env.PATH ?? "").split(path.delimiter),

@@ -165,8 +165,11 @@ npm run verify:android -- --headless --all-android --port 8082
 ```powershell
 npm run device -- build              # production APK into .verify/apk/
 npm run device -- seed mid_phase_1   # emulator stays open; close it with: npm run device -- stop
-npm run device -- run all            # smoke-nav, save-offer, backup-roundtrip
+npm run device -- run all            # smoke-nav, save-offer, backup-roundtrip, reminders
+npm run device -- run reminders      # practice reminders with a simulated clock
 ```
+
+The `reminders` route ([reminderScenarios.mjs](../mobile/scripts/device/reminderScenarios.mjs)) moves the emulator clock and compares the planned alarms and shown notifications with ADR-023. Evidence of a failed scenario is in `.verify/reminders/<scenario>/`.
 
 Presets per screen, pitfalls, and storage failure procedures: [device-test skill](../.claude/skills/device-test/SKILL.md).
 

@@ -37,7 +37,7 @@ export const ScriptOptionGrid: React.FC<ScriptOptionGridProps> = ({
 
   return (
     <View style={styles.optionsGrid}>
-      {options.map((opt) => {
+      {options.map((opt, index) => {
         const isSelected = selectedId === opt.id;
         const isCorrect = correctOptionId !== undefined && opt.id === correctOptionId;
         const visual = getAnswerOptionVisualState(theme, {
@@ -51,6 +51,7 @@ export const ScriptOptionGrid: React.FC<ScriptOptionGridProps> = ({
         return (
           <Pressable
             key={opt.id}
+            testID={`script-option-${index}`}
             onPress={() => onSelect(opt.id)}
             disabled={isDisabled}
             accessibilityRole="button"

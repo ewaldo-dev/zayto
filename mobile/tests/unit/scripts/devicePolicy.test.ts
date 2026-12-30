@@ -16,6 +16,12 @@ interface DevicePolicyModule {
     target: string | undefined
   ) => { names: string[]; presets: string[] };
   withCleanupOnError: <T>(setup: () => Promise<T>, cleanups: (() => void)[]) => Promise<T>;
+  pickScenarios: (scenarios: { name: string }[], only: string | null) => { name: string }[];
+  assertOnlyAllowed: (target: string, only: string | null, reminderRoute: string) => void;
+  retryLostAdbServer: <T>(runCommand: () => T, attempts?: number) => T;
+  isApkSource: (relativePath: string) => boolean;
+  APK_SOURCES: string[];
+  assertFreshApk: (apkMs: number, newestSourceMs: number) => void;
   pickNinja: (
     override: string | undefined,
     candidates: { path: string; version: string }[]
@@ -31,7 +37,14 @@ function loadDevicePolicy(): DevicePolicyModule {
     plugins: ["@babel/plugin-transform-modules-commonjs"],
   });
   const exports = {};
-  vm.runInNewContext(transformed?.code ?? "", { exports, Error, Number, Object, Set });
+  vm.runInNewContext(transformed?.code ?? "", {
+    exports,
+    Error,
+    Number,
+    Object,
+    Set,
+    console: { warn: jest.fn() },
+  });
   return exports as DevicePolicyModule;
 }
 
@@ -77,6 +90,61 @@ describe("device test safety rules", () => {
     expect(() => policy.resolveRoutes(routes, "typo")).toThrow(/Unknown route "typo"/);
     expect(() => policy.resolveRoutes(routes, undefined)).toThrow(/Unknown route/);
     expect(() => policy.resolveRoutes(routes, "toString")).toThrow(/Unknown route/);
+  });
+
+  test("picks one or all scenarios and rejects unknown names", () => {
+    const scenarios = [{ name: "full-flow" }, { name: "reboot" }];
+    expect(policy.pickScenarios(scenarios, null)).toEqual(scenarios);
+    expect([...policy.pickScenarios(scenarios, "reboot")]).toEqual([{ name: "reboot" }]);
+    expect(() => policy.pickScenarios(scenarios, "typo")).toThrow(/Choose from: full-flow, reboot/);
+  });
+
+  test("refuses an APK that is older than the code", () => {
+    expect(() => policy.assertFreshApk(200, 100)).not.toThrow();
+    expect(() => policy.assertFreshApk(100, 200)).toThrow(/device -- build/);
+  });
+
+  test("allows --only for the reminder route alone", () => {
+    expect(() => policy.assertOnlyAllowed("reminders", "reboot", "reminders")).not.toThrow();
+    expect(() => policy.assertOnlyAllowed("smoke-nav", null, "reminders")).not.toThrow();
+    expect(() => policy.assertOnlyAllowed("smoke-nav", "reboot", "reminders")).toThrow(/--only/);
+    expect(() => policy.assertOnlyAllowed("all", "reboot", "reminders")).toThrow(/--only/);
+  });
+
+  test("counts native and build files as APK source, but not their build output", () => {
+    expect([...policy.APK_SOURCES]).toEqual(
+      expect.arrayContaining(["modules", "plugins", "package-lock.json", "metro.config.js"])
+    );
+    expect(policy.isApkSource("modules/zayto-time-zone/android/CMakeLists.txt")).toBe(true);
+    expect(policy.isApkSource("src/features/builder/build/a.ts")).toBe(true);
+    expect(policy.isApkSource("modules/zayto-time-zone/android/build/outputs/a.aar")).toBe(false);
+    expect(policy.isApkSource("modules\\zayto-time-zone\\android\\.cxx\\a.o")).toBe(false);
+    expect(policy.isApkSource("src/dev/devPresets.ts")).toBe(false);
+    expect(policy.isApkSource("assets/database/surayt.db-shm")).toBe(false);
+    expect(policy.isApkSource("assets/database/surayt.db")).toBe(true);
+  });
+
+  test("repeats an adb command only when it never reached the emulator", () => {
+    const lost = () => new Error("adb.exe: cannot connect to daemon at tcp:5037");
+    const recovers = jest
+      .fn(() => "ok")
+      .mockImplementationOnce(() => {
+        throw lost();
+      });
+    expect(policy.retryLostAdbServer(recovers)).toBe("ok");
+    expect(recovers).toHaveBeenCalledTimes(2);
+
+    const neverRecovers = jest.fn(() => {
+      throw lost();
+    });
+    expect(() => policy.retryLostAdbServer(neverRecovers)).toThrow(/cannot connect/);
+    expect(neverRecovers).toHaveBeenCalledTimes(3);
+
+    const realFailure = jest.fn(() => {
+      throw new Error("device offline");
+    });
+    expect(() => policy.retryLostAdbServer(realFailure)).toThrow(/offline/);
+    expect(realFailure).toHaveBeenCalledTimes(1);
   });
 
   test("a failed cleanup never hides the setup error", async () => {
