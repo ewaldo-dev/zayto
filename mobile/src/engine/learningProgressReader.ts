@@ -4,9 +4,22 @@ import {
   type LessonWithProgress,
   studyContentRepository,
 } from "../core/db/repositories";
-import { resolveScriptPhaseSummary } from "../features/alphabet/engine/scriptCurriculum";
+import {
+  resolveScriptPhaseSummary,
+  type ScriptPhaseSummary,
+} from "../features/alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../features/alphabet/engine/scriptExamEngine";
 import { type LearningProgressSnapshot, resolveLearningProgress } from "./learningProgress";
+
+export function readScriptPhaseSummary(
+  phaseExamResult = examRepository.getResult(SCRIPT_PHASE_EXAM_KEY)
+): ScriptPhaseSummary {
+  return resolveScriptPhaseSummary(
+    studyContentRepository.getScriptLessonProgress(),
+    studyContentRepository.isScriptPhaseSkipped(),
+    phaseExamResult
+  );
+}
 
 /** Reads the live learning progress including the Part 1 gate, so every caller sees one lock. */
 export function readLearningProgress(
@@ -14,11 +27,7 @@ export function readLearningProgress(
   nowMs = Date.now()
 ): LearningProgressSnapshot {
   const examResults = examRepository.getAllResults();
-  const scriptPhase = resolveScriptPhaseSummary(
-    studyContentRepository.getScriptLessonProgress(),
-    studyContentRepository.isScriptPhaseSkipped(),
-    examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
-  );
+  const scriptPhase = readScriptPhaseSummary(examResults[SCRIPT_PHASE_EXAM_KEY] ?? null);
   return resolveLearningProgress(
     lessons,
     examResults,

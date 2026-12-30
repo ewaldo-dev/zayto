@@ -3,16 +3,20 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { examRepository } from "../../core/db/repositories";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { evaluateExam } from "../../engine/examEngine";
-import type { PhaseProgressSummary } from "../../engine/learningProgress";
+import { getDisplayPhaseNumber } from "../../engine/learningPathMeta";
 import { readLearningProgress } from "../../engine/learningProgressReader";
 import { ExamEarlyStartView } from "./components/ExamEarlyStartView";
 import ExamScreen from "./ExamScreen";
-import { resolveExamEntryState } from "./model/examEntryModel";
+import {
+  buildEarlyStartOutcomesNl,
+  EARLY_START_INTRO_NL,
+  resolveExamEntryState,
+} from "./model/examEntryModel";
 import { tryRestoreExamSession } from "./model/examSessionRestore";
 
 interface EarlyStart {
-  phase: PhaseProgressSummary;
-  isLastPhase: boolean;
+  title: string;
+  outcomes: [string, string, string];
 }
 
 function readEarlyStart(examKey: string): EarlyStart | null {
@@ -25,7 +29,10 @@ function readEarlyStart(examKey: string): EarlyStart | null {
     needsRemediation: Boolean(examRepository.getResult(examKey)?.needsRemediation),
   });
   return phase && state === "early_start"
-    ? { phase, isLastPhase: phase === phases[phases.length - 1] }
+    ? {
+        title: `Fasetoets ${getDisplayPhaseNumber(phase.phase.id)}: ${phase.phase.title}`,
+        outcomes: buildEarlyStartOutcomesNl(phase, phase === phases[phases.length - 1]),
+      }
     : null;
 }
 
@@ -56,8 +63,9 @@ export default function ExamEntryScreen() {
 
   return (
     <ExamEarlyStartView
-      phase={earlyStart.phase}
-      isLastPhase={earlyStart.isLastPhase}
+      title={earlyStart.title}
+      intro={EARLY_START_INTRO_NL}
+      outcomes={earlyStart.outcomes}
       onStart={() => decideOnce(() => setConfirmedExamKey(examKey))}
       onBack={() => decideOnce(() => navigateBackOrReplace(router, "/(tabs)/learn"))}
     />

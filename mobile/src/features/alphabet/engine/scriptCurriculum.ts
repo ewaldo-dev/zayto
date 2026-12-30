@@ -349,7 +349,8 @@ export function resolveScriptPhaseSummary(
 
   const isCompleted = completedCount === SCRIPT_LESSONS.length;
   const phaseExamPassed = Boolean(phaseExamResult?.passed);
-  const phaseExamNeedsRemediation = !phaseExamPassed && Boolean(phaseExamResult?.needsRemediation);
+  const phaseExamNeedsRemediation =
+    !phaseExamPassed && !isSkipped && Boolean(phaseExamResult?.needsRemediation);
   const isPhaseExamUnlocked = isCompleted || phaseExamPassed || isSkipped;
   const isPhaseExamReady = isCompleted && !phaseExamPassed && !isSkipped;
   const isPhaseFullyPassed = phaseExamPassed || isSkipped;

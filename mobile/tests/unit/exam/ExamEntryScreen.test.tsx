@@ -1,4 +1,5 @@
 import React from "react";
+import { BackHandler } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import { seedCourseLessons } from "../../setup/courseSeed";
 import { setupTrackerDb as setupDb } from "../../setup/trackerHarness";
@@ -16,6 +17,7 @@ jest.mock("../../../src/db/client", () => ({
 jest.mock("expo-router", () => ({
   useRouter: () => ({ back: mockBack, canGoBack: () => true, replace: jest.fn() }),
   useLocalSearchParams: () => mockParams(),
+  useFocusEffect: (effect: () => void) => jest.requireActual("react").useEffect(effect, [effect]),
 }));
 
 jest.mock("../../../src/features/exam/ExamScreen", () => {
@@ -93,6 +95,15 @@ describe("ExamEntryScreen", () => {
     await fireEvent.press(back);
     await fireEvent.press(back);
     expect(mockBack).toHaveBeenCalledTimes(1);
+  });
+
+  test("the Android back button leaves the start screen like the button does", async () => {
+    await setupCourse();
+    const listen = jest.spyOn(BackHandler, "addEventListener");
+    await render(<ExamEntryScreen />);
+    expect(listen.mock.calls.at(-1)![1]()).toBe(true);
+    expect(mockBack).toHaveBeenCalledTimes(1);
+    listen.mockRestore();
   });
 
   test("another exam on the same route asks for its own confirmation", async () => {

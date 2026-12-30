@@ -4,6 +4,9 @@ import type { PhaseProgressSummary } from "../../../engine/learningProgress";
 
 export type ExamEntryState = "early_start" | "exam";
 
+export const EARLY_START_INTRO_NL =
+  "Je hebt nog niet alle lessen van deze fase gedaan. Ken je de stof al, dan kun je de toets nu doen.";
+
 export interface ExamEntryInput {
   /** The phase of the requested exam, or null for a chapter exam or an unknown key. */
   phase: PhaseProgressSummary | null;

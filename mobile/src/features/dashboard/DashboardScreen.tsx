@@ -170,13 +170,13 @@ export default function DashboardScreen() {
 
   const openScriptPlacement = () => {
     triggerImpactHaptic("light");
-    router.push({ pathname: "/alphabet/exam", params: { mode: "placement" } });
+    router.push("/alphabet/exam");
   };
 
   const openExam = (examKey: string) => {
     triggerImpactHaptic("medium");
     if (examKey === "phase_script") {
-      router.push({ pathname: "/alphabet/exam", params: { mode: "phase" } });
+      router.push("/alphabet/exam");
       return;
     }
     router.push({ pathname: "/exam/[key]", params: { key: examKey } });

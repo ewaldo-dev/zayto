@@ -259,12 +259,12 @@ export function useLearnPathController(
 
   const handleOpenPlacement = () => {
     triggerImpactHaptic("light");
-    router.push({ pathname: "/alphabet/exam", params: { mode: "placement" } });
+    router.push("/alphabet/exam");
   };
 
   const handleOpenScriptPhaseExam = () => {
     triggerImpactHaptic("medium");
-    router.push({ pathname: "/alphabet/exam", params: { mode: "phase" } });
+    router.push("/alphabet/exam");
   };
 
   const handleOpenScriptRemediation = () => {
@@ -338,8 +338,7 @@ export function useLearnPathController(
               ? [
                   {
                     text: "Plaatsingstoets",
-                    onPress: () =>
-                      router.push({ pathname: "/alphabet/exam", params: { mode: "placement" } }),
+                    onPress: () => router.push("/alphabet/exam"),
                   },
                 ]
               : []),

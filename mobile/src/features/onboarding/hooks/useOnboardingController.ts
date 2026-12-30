@@ -160,7 +160,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     triggerImpactHaptic("light");
 
     if (destination === "placement") {
-      router.replace({ pathname: "/alphabet/exam", params: { mode: "placement" } });
+      router.replace("/alphabet/exam");
       return;
     }
     if (destination === "lesson") {

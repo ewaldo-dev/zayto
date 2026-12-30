@@ -314,10 +314,7 @@ describe("OnboardingScreen", () => {
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
-    expect(mockReplace).toHaveBeenCalledWith({
-      pathname: "/alphabet/exam",
-      params: { mode: "placement" },
-    });
+    expect(mockReplace).toHaveBeenCalledWith("/alphabet/exam");
   });
 
   test("tracks silent speaking mode on Step 2 opt-out and commits it atomically at Step 4", async () => {

@@ -160,10 +160,7 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     expect(mockPush).toHaveBeenLastCalledWith("/alphabet");
 
     await fireEvent.press(getByText("Kun je het schrift al lezen?"));
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: "/alphabet/exam",
-      params: { mode: "placement" },
-    });
+    expect(mockPush).toHaveBeenLastCalledWith("/alphabet/exam");
     mockLearnerProfile = "beginner";
   });
 

@@ -15,6 +15,7 @@ export type ScriptExamPillar = "base_letters" | "joining_forms" | "variants" | "
 export type ScriptExamMode = "phase" | "placement";
 
 export const SCRIPT_PHASE_EXAM_KEY = "phase_script";
+export const SCRIPT_PHASE_EXAM_TITLE_NL = "Fasetoets 1: Het schrift";
 export const SCRIPT_PHASE_EXAM_QUESTIONS = 20;
 export const SCRIPT_PLACEMENT_EXAM_QUESTIONS = 24;
 export const SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC = 300;
@@ -329,7 +330,7 @@ export function generateScriptPhaseExam(
   return {
     examKey: SCRIPT_PHASE_EXAM_KEY,
     mode: "phase",
-    titleNl: "Fasetoets 1: Het schrift",
+    titleNl: SCRIPT_PHASE_EXAM_TITLE_NL,
     timeLimitSec: SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC,
     questions: shuffleWithRng(combined, rng),
   };
@@ -358,7 +359,7 @@ export function generateScriptPlacementExam(
   return {
     examKey: "placement_script",
     mode: "placement",
-    titleNl: "Diagnostische plaatsingstoets",
+    titleNl: SCRIPT_PHASE_EXAM_TITLE_NL,
     timeLimitSec: SCRIPT_PLACEMENT_EXAM_TIME_LIMIT_SEC,
     questions: shuffleWithRng(combined, rng),
   };
@@ -383,9 +384,9 @@ export function buildScriptReplacementQuestion(
 }
 
 /**
- * Conjunctive evaluation for Fasetoets 1 (phase) and Diagnostische Plaatsingstoets (placement).
- * - Phase exam: total >= 80% AND every tested pillar >= 60%.
- * - Placement exam: total >= 80% AND every tested pillar >= 67% (4/6); also returns
+ * Conjunctive evaluation for both versions of Fasetoets 1.
+ * - "phase", after all lessons: total >= 80% AND every tested pillar >= 60%.
+ * - "placement", with lessons left: total >= 80% AND every tested pillar >= 67% (4/6); also returns
  *   individually credited script lesson IDs for passed blocks so partial mastery is respected.
  */
 export function evaluateScriptExam(

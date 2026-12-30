@@ -1,17 +1,17 @@
-import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useEffect, useRef } from "react";
+import { BackHandler, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useFocusEffect } from "expo-router";
 import { ArrowRight, ClipboardCheck, Clock, LockOpen, ShieldCheck } from "lucide-react-native";
 import { BottomDock, ResultHero, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
-import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
-import type { PhaseProgressSummary } from "../../../engine/learningProgress";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
-import { buildEarlyStartOutcomesNl } from "../model/examEntryModel";
 
 interface ExamEarlyStartViewProps {
-  phase: PhaseProgressSummary;
-  isLastPhase: boolean;
+  title: string;
+  intro: string;
+  /** The effort, what passing changes, and what failing does not. */
+  outcomes: [string, string, string];
   onStart: () => void;
   onBack: () => void;
 }
@@ -19,13 +19,28 @@ interface ExamEarlyStartViewProps {
 const OUTCOME_ICONS = [Clock, LockOpen, ShieldCheck] as const;
 
 export const ExamEarlyStartView: React.FC<ExamEarlyStartViewProps> = ({
-  phase,
-  isLastPhase,
+  title,
+  intro,
+  outcomes,
   onStart,
   onBack,
 }) => {
   const theme = useSuryoyeTheme();
-  const outcomes = buildEarlyStartOutcomesNl(phase, isLastPhase);
+  const onBackRef = useRef(onBack);
+  useEffect(() => {
+    onBackRef.current = onBack;
+  });
+
+  useFocusEffect(
+    useCallback(() => {
+      // Right after onboarding there is no previous screen, so back would close the app.
+      const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+        onBackRef.current();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [])
+  );
 
   return (
     <SafeAreaView
@@ -35,8 +50,8 @@ export const ExamEarlyStartView: React.FC<ExamEarlyStartViewProps> = ({
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <ResultHero
           icon={<ClipboardCheck size={32} color={theme.oliveText} />}
-          title={`Fasetoets ${getDisplayPhaseNumber(phase.phase.id)}: ${phase.phase.title}`}
-          subtitle="Je hebt nog niet alle lessen van deze fase gedaan. Ken je de stof al, dan kun je de toets nu doen."
+          title={title}
+          subtitle={intro}
         />
         <SurfaceCard tone="elevated" padding="md" style={styles.card}>
           {outcomes.map((outcome, idx) => {
