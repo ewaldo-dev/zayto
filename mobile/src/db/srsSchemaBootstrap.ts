@@ -163,20 +163,30 @@ export function migrateSrsToFsrs5(db: RawSqliteDb): void {
  * an older app version hides a card again after the migrations have run.
  */
 export function reviveHiddenCards(db: RawSqliteDb, nowMs: number): void {
-  const hidden = db.getAllSync<HiddenCard>(
-    `SELECT c.item_id AS itemId, COALESCE(w.priority_tier, 1) AS priorityTier,
-            c.next_review_at AS nextReviewAt
+  // The rule of `backfillSrsMeaningQualified`, which ran while these words were still hidden.
+  const proven = `(EXISTS (SELECT 1 FROM srs_review_logs l WHERE l.item_id = c.item_id
+      AND l.is_correct = 1 AND l.skill_pillar IN ('vocabulary', 'serto_reading', 'listening'))
+    OR NOT EXISTS (SELECT 1 FROM srs_review_logs l WHERE l.item_id = c.item_id))`;
+  const hidden = db.getAllSync<HiddenCard & { qualifies: number }>(
+    `SELECT c.item_id AS itemId, c.next_review_at AS nextReviewAt,
+            c.item_type = 'word' AND ${proven} AS qualifies,
+            CASE WHEN c.item_type = 'word' AND (c.meaning_qualified <> 0 OR ${proven})
+              THEN w.priority_tier END AS priorityTier
      FROM srs_cards c LEFT JOIN words w ON w.id = c.item_id
      WHERE c.status <> 'new' AND c.item_type <> 'sentence' AND c.archived_at IS NULL
-       AND c.repetitions = 0 AND c.total_correct > 0`
+       AND c.total_correct > 0
+       AND (c.repetitions = 0
+         OR (c.item_type = 'word' AND c.meaning_qualified = 0 AND ${proven}))`
   );
   if (!hidden.length) return;
+  const qualified = new Set(hidden.filter((card) => card.qualifies).map((card) => card.itemId));
   db.withTransactionSync(() => {
     for (const card of planHiddenCardRevival(hidden, nowMs)) {
-      db.runSync("UPDATE srs_cards SET repetitions = 1, next_review_at = ? WHERE item_id = ?", [
-        card.nextReviewAt,
-        card.itemId,
-      ]);
+      db.runSync(
+        `UPDATE srs_cards SET repetitions = MAX(repetitions, 1), next_review_at = ?,
+           meaning_qualified = MAX(meaning_qualified, ?) WHERE item_id = ?`,
+        [card.nextReviewAt, qualified.has(card.itemId) ? 1 : 0, card.itemId]
+      );
     }
   });
 }

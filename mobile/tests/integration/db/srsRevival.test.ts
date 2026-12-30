@@ -112,7 +112,7 @@ describe("bringing hidden cards back", () => {
     const failing: RawSqliteDb = {
       ...db,
       runSync: (source, params) => {
-        if (source.startsWith("UPDATE srs_cards SET repetitions = 1") && (revivals += 1) > 7) {
+        if (source.startsWith("UPDATE srs_cards SET repetitions") && (revivals += 1) > 7) {
           throw new Error("killed");
         }
         return run(source, params);
@@ -124,5 +124,64 @@ describe("bringing hidden cards back", () => {
 
     prepareSrsStorage(db, NOW);
     expect(cards().filter((card) => dueDay(card.next_review_at) === 1)).toHaveLength(5);
+  });
+
+  const card = (itemId: string) =>
+    db.getAllSync<{ repetitions: number; next_review_at: number; meaning_qualified: number }>(
+      "SELECT repetitions, next_review_at, meaning_qualified FROM srs_cards WHERE item_id = ?",
+      [itemId]
+    )[0];
+
+  const logAnswer = (itemId: string, pillar: string) =>
+    sqlDb.run(
+      `INSERT INTO srs_review_logs (item_id, skill_pillar, rating, is_correct, response_time_ms,
+         reviewed_at) VALUES (?, ?, 3, 1, 1000, ?)`,
+      [itemId, pillar, NOW - 20 * DAY_MS]
+    );
+
+  test("letters and vowels were never hidden, so they keep their date and take no slot", () => {
+    for (let i = 0; i < 22; i += 1) {
+      sqlDb.run(
+        `INSERT INTO alphabet_letters (id, order_syriac, order_latin, name_lat, latin_char,
+           latin_upper, phonetic_value, serto_isolated) VALUES (?, ?, ?, 'x', 'x', 'X', 'x', 'x')`,
+        [`letter_${i}`, i, i]
+      );
+      sqlDb.run(
+        `INSERT INTO srs_cards (item_id, item_type, status, repetitions, total_reviews,
+           total_correct, next_review_at) VALUES (?, 'letter', 'learning', 0, 2, 1, ?)`,
+        [`letter_${i}`, NOW - DAY_MS]
+      );
+    }
+    for (let i = 0; i < 10; i += 1) insertCard(id(i), NOW - DAY_MS);
+
+    prepareSrsStorage(db, NOW);
+
+    expect(cards().every((row) => row.repetitions === 1)).toBe(true);
+    expect(cards().every((row) => row.next_review_at === NOW - DAY_MS)).toBe(true);
+  });
+
+  test.each([0, 1])(
+    "a word whose meaning was proven before the lapse returns (repetitions %i)",
+    (repetitions) => {
+      insertCard("proven", NOW - DAY_MS, 1, repetitions);
+      sqlDb.run("UPDATE srs_cards SET meaning_qualified = 0");
+      logAnswer("proven", "vocabulary");
+
+      prepareSrsStorage(db, NOW);
+
+      expect(card("proven")).toMatchObject({ repetitions: 1, meaning_qualified: 1 });
+    }
+  );
+
+  test("a word that was only written stays unlearned and takes no slot", () => {
+    insertCard("written", NOW - 60 * DAY_MS);
+    sqlDb.run("UPDATE srs_cards SET meaning_qualified = 0 WHERE item_id = 'written'");
+    logAnswer("written", "grammar_roots");
+    for (let i = 0; i < 10; i += 1) insertCard(id(i), NOW - DAY_MS);
+
+    prepareSrsStorage(db, NOW);
+
+    expect(card("written")).toMatchObject({ repetitions: 1, meaning_qualified: 0 });
+    expect(cards().every((row) => dueDay(row.next_review_at) === 0)).toBe(true);
   });
 });

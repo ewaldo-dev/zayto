@@ -38,6 +38,7 @@ import { ONBOARDING_PREFS_META_KEY } from "../../preferences/userPreferencesMode
 import { convertLegacyCard, isHiddenCard, planHiddenCardRevival } from "../../../engine/srs";
 import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import type { SuraytDrizzleDb } from "./BaseRepository";
+import { isMeaningQualifyingPillar } from "./wordQualification";
 import {
   classifyReviewLogs,
   rebuildItemPillars,
@@ -159,11 +160,28 @@ export function restoreSnapshotInTransaction(
       .all()
       .map((row) => [row.id, row.tier])
   );
+  // Cards the old model hid, by the same rules as `reviveHiddenCards`.
+  const loggedIds = new Set(payload.srsReviewLogs.map((log) => log.itemId));
+  const provenIds = new Set(
+    payload.srsReviewLogs
+      .filter((log) => log.isCorrect === 1 && isMeaningQualifyingPillar(log.skillPillar))
+      .map((log) => log.itemId)
+  );
+  const isProvenWord = (card: (typeof studiedCards)[number]) =>
+    card.itemType === "word" &&
+    card.totalCorrect > 0 &&
+    (provenIds.has(card.itemId) || !loggedIds.has(card.itemId));
+  const hidden = studiedCards.filter(
+    (card) => isHiddenCard(card) || (!card.meaningQualified && isProvenWord(card))
+  );
   const revivedDueAt = new Map(
     planHiddenCardRevival(
-      studiedCards.filter(isHiddenCard).map((card) => ({
+      hidden.map((card) => ({
         itemId: card.itemId,
-        priorityTier: tierByWordId.get(card.itemId) ?? 1,
+        priorityTier:
+          card.itemType === "word" && (card.meaningQualified || isProvenWord(card))
+            ? (tierByWordId.get(card.itemId) ?? null)
+            : null,
         nextReviewAt: card.nextReviewAt,
       })),
       Date.now()
@@ -176,7 +194,11 @@ export function restoreSnapshotInTransaction(
       ? convertLegacyCard(card, getSrsItemPolicy(card.itemType).retention)
       : {}),
     ...(revivedDueAt.has(card.itemId)
-      ? { repetitions: 1, nextReviewAt: revivedDueAt.get(card.itemId)! }
+      ? {
+          repetitions: Math.max(card.repetitions, 1),
+          meaningQualified: isProvenWord(card) ? 1 : card.meaningQualified,
+          nextReviewAt: revivedDueAt.get(card.itemId)!,
+        }
       : {}),
   }));
   insertChunked(memoryCards, (batch) => {

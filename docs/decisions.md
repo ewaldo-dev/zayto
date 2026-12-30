@@ -287,9 +287,13 @@
   7. **One registry:** `srs_cards` with `archived_at` instead of a second table. Counters, queues, lesson progress, and story and dialogue gates share the predicates in `srsCardQueries.ts`. Startup, content sync, restore, and dev seeds share the statements in `srsMaintenanceQueries.ts`. Sentences have no cards; `sentence_practice` keeps what fallback retirement needs, also for sentences that content updates removed. Studied words that a content update removes stay in `words` and stay reviewable, so only cards whose content is really gone are archived.
   8. **Lossless migration (`srsSchemaBootstrap.ts`):** Stability is derived from the old interval at the retention of the item type and the due dates of visible cards do not move, so there is no review peak. Difficulty starts neutral at 5.28. A failed run rolls back and repeats on the next start, and skips cards that already have a planned FSRS review.
      Cards with correct answers but `repetitions` 0 were hidden by the old model. Every start and
-     every restore brings them back, overdue ones ten per day, core words first. Every start,
-     because a lapse in an older app version hides a card again.
-     Startup imports the bundled database only after the probe succeeds and finds no lessons, so
-     a locked or damaged file shows the retry screen instead of erasing progress.
+     every restore brings them back, because a lapse in an older app version hides a card again.
+     Overdue words come back ten per day, core words first; letters and vowels were never hidden
+     from review and keep their date. A word whose meaning the logs prove also gets
+     `meaning_qualified` back. A second group on the same day is not counted with the first, so
+     in rare cases up to twenty words return on one day.
+     Startup imports the bundled database only after the probe succeeds and finds no lessons. A
+     locked or busy file shows the retry screen. A damaged file is renamed (never deleted), the
+     bundled database takes its place, and the progress file is restored.
   9. **Backups stay version 1 (ADR-022):** New fields are optional and `srsModel: "fsrs5"` marks converted files; files without it are converted on restore. A backup keeps the latest log per item, pillar, result, and attempt type, without retries or memory states. The full audit trail stays on the device.
 - **Consequences:** Words return after about 3, 11, 35, and 101 days when answered well; letters after 1, 3, 6, and 12. After the update learners can see fewer mastered words, because old mistakes now count, and more mastered letters and vowels: 21 days of stability is a 10-day interval at 95% retention, where the old rule asked for 21 days and four correct answers in a row. FSRS-6 with per-user weights may fit better, but needs review logs that only exist from now on. SRS changes need a test on a build with real progress before release.

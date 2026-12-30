@@ -170,7 +170,8 @@ export function convertLegacyCard(card: LegacyCardState, retention: number): Con
 
 export interface HiddenCard {
   itemId: string;
-  priorityTier: number;
+  /** `null` for an item that returns to no word queue: it keeps its date and takes no day slot. */
+  priorityTier: number | null;
   nextReviewAt: number;
 }
 
@@ -178,8 +179,8 @@ const REVIVED_PER_DAY = 10;
 
 /**
  * The old model reset `repetitions` on a lapse, which hid an answered card from review. This model
- * never does, so such a card always comes from the old one. Overdue cards return ten per day, so
- * that an update does not bury the learner. Every returned card gets `repetitions = 1`.
+ * never does, so such a card always comes from the old one. Letters and vowels stayed in review
+ * anyway. Overdue words return ten per day, so that an update does not bury the learner.
  */
 export function planHiddenCardRevival(
   cards: readonly HiddenCard[],
@@ -190,12 +191,12 @@ export function planHiddenCardRevival(
   return [...cards]
     .sort(
       (a, b) =>
-        a.priorityTier - b.priorityTier ||
+        (a.priorityTier ?? 0) - (b.priorityTier ?? 0) ||
         a.nextReviewAt - b.nextReviewAt ||
         a.itemId.localeCompare(b.itemId)
     )
-    .map(({ itemId, nextReviewAt }) => {
-      if (nextReviewAt >= tomorrow) return { itemId, nextReviewAt };
+    .map(({ itemId, priorityTier, nextReviewAt }) => {
+      if (priorityTier === null || nextReviewAt >= tomorrow) return { itemId, nextReviewAt };
       const day = Math.floor(overdue++ / REVIVED_PER_DAY);
       return { itemId, nextReviewAt: day ? getLocalMidnight(nowMs, day) : nextReviewAt };
     });

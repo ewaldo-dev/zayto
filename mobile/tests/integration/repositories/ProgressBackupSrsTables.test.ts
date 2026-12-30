@@ -82,6 +82,24 @@ function throughFile(payload: ProgressBackupPayload): ProgressBackupPayload {
   return inspection.payload;
 }
 
+function insertWords(db: TestDb, firstNumber: number, count: number): void {
+  db.insert(words)
+    .values(
+      Array.from({ length: count }, (_, i) => ({
+        id: `w_${firstNumber + i}`,
+        suraytLat: "x",
+        suraytLatSearch: "x",
+        suraytSerto: "x",
+        suraytSertoUnvocalized: "x",
+        partOfSpeech: "noun",
+        translationNl: "x",
+        translationEn: "x",
+        translationDe: "x",
+      }))
+    )
+    .run();
+}
+
 const pillarsOf = (db: TestDb) =>
   db
     .select()
@@ -280,6 +298,7 @@ describe("backup of pillars and sentence practice", () => {
     );
     source.db.insert(srsCards).values(hidden).run();
     const target = await openRepo();
+    insertWords(target.db, 10, 15);
     target.repo.restoreProgressSnapshot(
       throughFile(source.repo.exportProgressSnapshot(1)),
       "import"
@@ -288,6 +307,53 @@ describe("backup of pillars and sentence practice", () => {
     expect(due.every((card) => card.repetitions === 1)).toBe(true);
     expect(due.filter((card) => card.nextReviewAt <= Date.now())).toHaveLength(10);
     expect(due.filter((card) => card.nextReviewAt > Date.now())).toHaveLength(5);
+  });
+
+  test("an old file gives no day slot to removed words or script items", async () => {
+    const source = await openRepo();
+    const hidden = (itemId: string, at: number, itemType: "word" | "letter" = "word") =>
+      makeCard({ itemId, itemType, repetitions: 0, totalCorrect: 1, nextReviewAt: at });
+    source.db
+      .insert(srsCards)
+      .values([
+        ...Array.from({ length: 5 }, (_, i) => hidden(`gone_${i}`, 100 + i)),
+        ...Array.from({ length: 5 }, (_, i) => hidden(`letter_${i}`, 200 + i, "letter")),
+        ...Array.from({ length: 10 }, (_, i) => hidden(`w_${10 + i}`, 500 + i)),
+      ])
+      .run();
+    const target = await openRepo();
+    insertWords(target.db, 10, 10);
+
+    target.repo.restoreProgressSnapshot(
+      throughFile(source.repo.exportProgressSnapshot(1)),
+      "import"
+    );
+
+    const restored = target.db.select().from(srsCards).all();
+    expect(restored).toHaveLength(20);
+    expect(restored.every((card) => card.nextReviewAt <= Date.now())).toBe(true);
+  });
+
+  test("an old file brings back a word whose meaning was proven before the lapse", async () => {
+    const source = await openRepo();
+    source.db
+      .insert(srsCards)
+      .values(makeCard({ repetitions: 0, meaningQualified: 0, totalCorrect: 1 }))
+      .run();
+    source.db
+      .insert(srsReviewLogs)
+      .values(makeLog("vocabulary", 1, 50))
+      .run();
+    const target = await openRepo();
+
+    target.repo.restoreProgressSnapshot(
+      throughFile(source.repo.exportProgressSnapshot(1)),
+      "import"
+    );
+
+    expect(target.db.select().from(srsCards).all()).toEqual([
+      expect.objectContaining({ repetitions: 1, meaningQualified: 1 }),
+    ]);
   });
 
   test("a changed stability changes the signature, so the stored copy is rewritten", async () => {
