@@ -18,7 +18,7 @@ describe("SessionTopBar", () => {
       maxHeight?: number;
     };
 
-    expect(flatStyle.flex).toBe(0);
+    expect(flatStyle.flex).toBeUndefined();
     expect(flatStyle.width).toBe("100%");
     expect(flatStyle.height).toBe(8);
     expect(flatStyle.minHeight).toBe(8);
