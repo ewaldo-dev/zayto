@@ -15,6 +15,9 @@ export function todayIso(): string {
   return isoDaysAgo(0);
 }
 
+// Recording activity schedules a deferred backup. Let it run before Jest tears the suite down.
+afterAll(() => new Promise((resolve) => setTimeout(resolve, 100)));
+
 /** Needs `jest.mock` of `src/db/client` with a mocked `getDb` in the test file. */
 export async function setupTrackerDb() {
   const { db } = await createTestDrizzleDb();
