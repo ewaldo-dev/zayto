@@ -5,13 +5,16 @@ import { ResultSummaryLayout } from "@suryoye-ui";
 
 describe("ResultSummaryLayout", () => {
   test("renders hero, optional slots, and actions in fullscreen mode", async () => {
-    const { getByTestId, getByText } = await render(
+    const { getByTestId, getByText, toJSON } = await render(
       <ResultSummaryLayout
         testID="summary-fullscreen"
         hero={<Text>Hero inhoud</Text>}
         stats={<Text>Stats inhoud</Text>}
         progress={<Text>Progress inhoud</Text>}
-        dailyInlineStatus="Dagdoel bijna bereikt"
+        statusLines={{
+          activeToday: "Vandaag actief, reeks van 5 dagen",
+          dailyGoal: "Dagdoel bijna bereikt",
+        }}
         actions={<Text>Actie knop</Text>}
       />
     );
@@ -21,7 +24,12 @@ describe("ResultSummaryLayout", () => {
     expect(getByText("Hero inhoud")).toBeTruthy();
     expect(getByText("Stats inhoud")).toBeTruthy();
     expect(getByText("Progress inhoud")).toBeTruthy();
-    expect(getByText("Dagdoel bijna bereikt")).toBeTruthy();
+    const serialized = JSON.stringify(toJSON());
+    const order = ["Progress inhoud", "Vandaag actief, reeks van 5 dagen", "Dagdoel bijna bereikt"];
+    const positions = order.map((copy) => serialized.indexOf(copy));
+    expect(positions[0]).toBeGreaterThan(-1);
+    expect(positions[1]).toBeGreaterThan(positions[0]);
+    expect(positions[2]).toBeGreaterThan(positions[1]);
     expect(getByText("Actie knop")).toBeTruthy();
   });
 

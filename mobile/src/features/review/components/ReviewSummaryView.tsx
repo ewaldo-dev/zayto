@@ -8,6 +8,7 @@ import {
   SummaryStatTile,
   SuryoyeButton,
 } from "@suryoye-ui";
+import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { useAppStore } from "../../../store/useAppStore";
@@ -43,6 +44,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
+  const activeToday = useAppStore(formatActiveTodayNl);
   const currentStreak = useAppStore((s) => s.currentStreak);
   const remainingDueCount = remainingWordDueCount + remainingScriptDueCount;
   const remainingLabel =
@@ -55,7 +57,6 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
     wordCount > 0 && scriptCount > 0 ? "Woorden en tekens" : scriptCount > 0 ? "Tekens" : "Woorden";
 
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
-  const goalTitle = currentStreak > 0 ? `Dagdoel (${currentStreak}d reeks)` : "Dagdoel";
   const allDueFinished = mode === "due" && remainingDueCount === 0;
 
   useStoreReviewPrompt({
@@ -100,13 +101,14 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
       }
       progress={
         <GoalProgressCard
-          title={goalTitle}
+          title="Dagdoel"
           meta={daily.metaNl}
           progressPct={daily.pct}
           hint={daily.hintNl}
           tone={daily.reached ? "olive" : "saffron"}
         />
       }
+      statusLines={{ activeToday }}
       actions={
         canContinueDue ? (
           <>

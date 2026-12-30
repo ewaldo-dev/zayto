@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react-native";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 import { analyticsRepository } from "../../../src/core/db/repositories";
 import { suraytAudio } from "../../../src/engine/audio";
+import { signalSessionEnd } from "../../../src/engine/sessionFeedback";
 import * as reviewBatchBuilder from "../../../src/features/review/model/reviewBatchBuilder";
 import { useReviewSessionController } from "../../../src/features/review/hooks/useReviewSessionController";
 
@@ -10,7 +11,10 @@ const mockGetDueScriptReviewCount = jest.fn(() => 0);
 const mockRecordExerciseAttempt = jest.fn();
 const mockRecordLessonCompletion = jest.fn(async (_xp?: number) => undefined);
 
+jest.mock("../../../src/engine/sessionFeedback", () => ({ signalSessionEnd: jest.fn() }));
+
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
+  triggerImpactHaptic: jest.fn(),
   triggerNotificationHaptic: jest.fn(),
   triggerSelectionHaptic: jest.fn(),
 }));
@@ -126,8 +130,26 @@ describe("useReviewSessionController final-card completion guard", () => {
       word.id,
       word.audioUrl,
       1.0,
-      word.audioAltUrl
+      word.audioAltUrl,
+      { haptic: false }
     );
+  });
+
+  test.each([
+    ["recorded", async () => undefined],
+    ["not recorded", async () => Promise.reject(new Error("locked"))],
+  ])("signals the end of a round once when its XP is %s", async (_label, record) => {
+    mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 10 });
+    mockRecordLessonCompletion.mockImplementationOnce(record);
+    const { result } = await renderHook(() => useReviewSessionController("struggle", true));
+    await act(async () => result.current.handleTileSubmit(true));
+    expect(signalSessionEnd).not.toHaveBeenCalled();
+    await act(async () => result.current.handleNext());
+    expect(jest.mocked(signalSessionEnd).mock.calls).toEqual([[true]]);
+    expect(mockRecordLessonCompletion.mock.invocationCallOrder[0]).toBeLessThan(
+      jest.mocked(signalSessionEnd).mock.invocationCallOrder[0]
+    );
+    expect(result.current.isCompleted).toBe(true);
   });
 
   test("unmutes writing through its own session state", async () => {
@@ -190,7 +212,7 @@ describe("useReviewSessionController final-card completion guard", () => {
 
       await act(async () => result.current.handleNext());
       expect(stop).toHaveBeenCalledTimes(1);
-      expect(play.mock.calls).toEqual([["alpha_02_b", "u", 1, undefined]]);
+      expect(play.mock.calls).toEqual([["alpha_02_b", "u", 1, undefined, { haptic: false }]]);
       expect(stop.mock.invocationCallOrder[0]).toBeLessThan(play.mock.invocationCallOrder[0]);
 
       await act(async () => result.current.handleNext());
@@ -246,7 +268,15 @@ describe("useReviewSessionController final-card completion guard", () => {
     await renderHook(() => useReviewSessionController("struggle", silent));
     expect(suraytAudio.playPronunciation).toHaveBeenCalledTimes(plays);
     if (plays > 0) {
-      expect(suraytAudio.playPronunciation).toHaveBeenCalledWith("alpha_02_b", audioUrl, 1.0, null);
+      expect(suraytAudio.playPronunciation).toHaveBeenCalledWith(
+        "alpha_02_b",
+        audioUrl,
+        1.0,
+        null,
+        {
+          haptic: false,
+        }
+      );
     }
     spy.mockRestore();
   });

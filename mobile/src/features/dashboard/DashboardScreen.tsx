@@ -37,6 +37,7 @@ export default function DashboardScreen() {
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const currentStreak = useAppStore((s) => s.currentStreak);
+  const practicedToday = useAppStore((s) => s.practicedToday);
   const lastManualExportAtMs = useAppStore((s) => s.lastManualExportAtMs);
   const linkedProgressFile = useAppStore((s) => s.linkedProgressFile);
   const saveOffer = useAppStore((s) => s.saveOffer);
@@ -211,7 +212,7 @@ export default function DashboardScreen() {
         <DashboardHeader
           totalXp={totalXp}
           currentStreak={currentStreak}
-          dailyGoalReached={todayXp >= dailyGoalXp}
+          practicedToday={practicedToday}
           latinOnlyGreeting={isBrandNewScriptLearner}
           onOpenSettings={openSettings}
         />

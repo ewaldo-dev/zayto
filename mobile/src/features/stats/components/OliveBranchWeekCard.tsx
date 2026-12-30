@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Ellipse, Path } from "react-native-svg";
 import { ChevronRight } from "lucide-react-native";
+import { formatInactiveDayNl } from "../../../core/progress/dayStatusModel";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { PressableScale } from "@suryoye-ui";
 import { HeatmapDayCell } from "../../../core/db/repositories";
@@ -18,6 +19,8 @@ import {
 interface OliveBranchWeekCardProps {
   cells: readonly HeatmapDayCell[];
   summary: WeekActivitySummary;
+  /** Missed days that a rest day covered in the current streak. */
+  coveredDates: readonly string[];
   onStartLesson?: () => void;
 }
 
@@ -112,6 +115,7 @@ const OliveNodeSvg: React.FC<OliveNodeSvgProps> = ({ intensity, isSelected, isTo
 export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
   cells,
   summary,
+  coveredDates,
   onStartLesson,
 }) => {
   const theme = useSuryoyeTheme();
@@ -129,7 +133,7 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
 
   const selectedDayTitle = selectedCell ? getFullDayLabelNl(selectedCell.dateIso) : "";
   const selectedIsToday = effectiveSelectedIndex === cells.length - 1;
-  const isEmptyWeek = summary.totalXp === 0;
+  const isEmptyWeek = summary.activeDays === 0;
 
   return (
     <View
@@ -241,11 +245,16 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
             </Text>
             {selectedCell.intensity > 0 ? (
               <Text style={[styles.detailStats, { color: theme.textSecondary }]}>
-                {selectedCell.xpEarned} XP, {selectedCell.reviewsCompleted} vragen,{" "}
-                {formatStudyMinutes(selectedCell.studySeconds)}
+                {selectedCell.xpEarned} XP, {formatStudyMinutes(selectedCell.studySeconds)}
               </Text>
             ) : (
-              <Text style={[styles.detailStats, { color: theme.textMuted }]}>Rustdag</Text>
+              <Text style={[styles.detailStats, { color: theme.textSecondary }]}>
+                {formatInactiveDayNl({
+                  isCovered: coveredDates.includes(selectedCell.dateIso),
+                  isToday: selectedIsToday,
+                  studySeconds: selectedCell.studySeconds,
+                })}
+              </Text>
             )}
           </View>
         )

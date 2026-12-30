@@ -73,6 +73,9 @@ const SCRIPT_STAGE: PassportStageItem = {
 const mockController = {
   currentStreak: 0,
   longestStreak: 0,
+  practicedToday: false,
+  restDays: 0,
+  coveredDates: [],
   totalXp: 0,
   todayXp: 0,
   dailyGoalXp: 50,

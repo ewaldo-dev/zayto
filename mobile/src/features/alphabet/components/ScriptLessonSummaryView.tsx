@@ -8,6 +8,7 @@ import {
   SummaryStatTile,
   SuryoyeButton,
 } from "@suryoye-ui";
+import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
 import {
   computeVisibleProgressPct,
   formatDailyGoalProgressNl,
@@ -47,6 +48,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
+  const activeToday = useAppStore(formatActiveTodayNl);
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const passedThisRun = summaryMeta.passed;
   const { scriptProgress, spokenCoverage } = summaryMeta;
@@ -141,9 +143,10 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           />
         )
       }
-      dailyInlineStatus={
-        showScriptProgress && daily.todayXp > 0 ? daily.compactInlineNl : undefined
-      }
+      statusLines={{
+        activeToday,
+        dailyGoal: showScriptProgress && daily.todayXp > 0 ? daily.compactInlineNl : undefined,
+      }}
       actions={
         <>
           {isSpeakingCatchUpMode ? (

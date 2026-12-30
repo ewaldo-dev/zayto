@@ -273,3 +273,13 @@ describe("ScriptLessonScreen exit safety", () => {
     expect(checkedPill.props.accessibilityState).toEqual({ checked: true, disabled: false });
   });
 });
+
+describe("ScriptLessonScreen progress", () => {
+  test("the briefing starts at the same visible anchor as the first step", async () => {
+    mockUseScriptLessonController.mockReturnValue(
+      makeControllerState({ showBriefing: true, resolvedStepCount: 0, initialStepCount: 12 })
+    );
+    const { getByRole } = await render(<ScriptLessonScreen />);
+    expect(getByRole("progressbar").props.accessibilityValue).toMatchObject({ now: 6 });
+  });
+});

@@ -171,6 +171,8 @@ export default function OnboardingScreen() {
             profile={ctrl.profile}
             autoPlay={ctrl.autoPlay}
             onAutoPlayChange={ctrl.setAutoPlay}
+            dailyGoal={ctrl.dailyGoal}
+            onDailyGoalChange={ctrl.setDailyGoal}
           />
         )}
       </ScrollView>

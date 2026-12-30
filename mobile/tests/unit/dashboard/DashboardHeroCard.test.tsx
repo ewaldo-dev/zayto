@@ -44,6 +44,7 @@ function makeLesson(
     descriptionNl: "Testles",
     totalWords: 20,
     learnedWords: 7,
+    knownFromEarlier: 0,
     masteredWords: 0,
     progressPercent: 35,
     examPassed: false,
@@ -234,5 +235,52 @@ describe("DashboardHeroCard truncation elimination", () => {
     const examView = await render(<DashboardHeroCard action={chapterExam} {...HANDLERS} />);
     expect(examView.getByText("HOOFDSTUKTOETS KLAAR")).toBeTruthy();
     expect(examView.queryByText(/^Fase \d+$/)).toBeNull();
+  });
+});
+
+describe("DashboardHeroCard lesson start states", () => {
+  const renderLesson = (overrides: Partial<LessonWithProgress>) => {
+    const action: LearningNextAction = {
+      kind: "lesson",
+      lesson: makeLesson(3, { totalWords: 27, ...overrides }),
+      phase: LEARNING_PHASES[0],
+    };
+    return render(<DashboardHeroCard action={action} {...HANDLERS} />);
+  };
+
+  test("shows the words known from earlier lessons as a real head start", async () => {
+    const view = await renderLesson({ learnedWords: 2, knownFromEarlier: 2, progressPercent: 7 });
+
+    expect(view.getByText("VOLGENDE LES")).toBeTruthy();
+    expect(view.getByText("Start les")).toBeTruthy();
+    expect(view.getByText("Je kent al 2 van de 27 woorden")).toBeTruthy();
+    expect(view.getByText("± 3 min")).toBeTruthy();
+    expect(view.getByRole("progressbar").props.accessibilityValue).toMatchObject({ now: 7 });
+    expect(view.queryByText(/Ronde|nieuwe woorden|2 van 27 woorden/)).toBeNull();
+  });
+
+  test("shows no bar and the size of the first round without known words", async () => {
+    const view = await renderLesson({
+      learnedWords: 0,
+      progressPercent: 0,
+      chapterState: "upcoming",
+    });
+
+    expect(view.queryByRole("progressbar")).toBeNull();
+    expect(view.getByText("VOLGENDE LES")).toBeTruthy();
+    expect(view.getByText("Eerste ronde: 4 nieuwe woorden")).toBeTruthy();
+    expect(view.getByText("± 3 min")).toBeTruthy();
+    expect(view.getByText("27 woorden in deze les")).toBeTruthy();
+    expect(view.queryByText(/Ronde 1 van/)).toBeNull();
+  });
+
+  test("keeps the round and word count once the lesson itself is started", async () => {
+    const view = await renderLesson({ learnedWords: 6, knownFromEarlier: 2, progressPercent: 22 });
+
+    expect(view.getByText("GA VERDER")).toBeTruthy();
+    expect(view.getByText("Ga verder")).toBeTruthy();
+    expect(view.getByText("Ronde 2 van 7")).toBeTruthy();
+    expect(view.getByText("6 van 27 woorden")).toBeTruthy();
+    expect(view.getByRole("progressbar")).toBeTruthy();
   });
 });

@@ -87,6 +87,7 @@ describe("OnboardingScreen", () => {
       scriptSpeakingMode: "all",
       dictionarySortMode: "curriculum",
       dictionaryFilter: "all",
+      dailyGoal: "calm",
     });
     mockReplace.mockReset();
     mockGetOnboardingPreferences.mockReset();
@@ -107,10 +108,12 @@ describe("OnboardingScreen", () => {
         learnerProfile: string;
         scriptAutoPlayAudio: boolean;
         scriptSpeakingMode: UserPreferences["scriptSpeakingMode"];
+        dailyGoal: UserPreferences["dailyGoal"];
       }) => {
         const next = applyUserPreferencesPatch(useAppStore.getState(), {
           scriptAutoPlayAudio: input.scriptAutoPlayAudio,
           scriptSpeakingMode: input.scriptSpeakingMode,
+          dailyGoal: input.dailyGoal,
         });
         useAppStore.getState().applyUserPreferences(next);
         return true;
@@ -259,6 +262,7 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
+      dailyGoal: "calm",
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(useAppStore.getState().scriptSpeakingMode).toBe("all");
@@ -297,6 +301,7 @@ describe("OnboardingScreen", () => {
       learnerProfile: "reader",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
+      dailyGoal: "calm",
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
@@ -328,6 +333,7 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
+      dailyGoal: "calm",
     });
     expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
     expect(mockReplace).toHaveBeenCalledWith({
@@ -357,6 +363,7 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
+      dailyGoal: "calm",
     });
     expect(useAppStore.getState().scriptSpeakingMode).toBe("all");
   });
@@ -391,6 +398,7 @@ describe("OnboardingScreen", () => {
       learnerProfile: "heritage",
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "silent",
+      dailyGoal: "calm",
     });
   });
 
@@ -409,6 +417,7 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
+      dailyGoal: "calm",
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith("/(tabs)");
@@ -430,6 +439,7 @@ describe("OnboardingScreen", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
+      dailyGoal: "calm",
     });
     expect(mockReplace).not.toHaveBeenCalled();
     expect(getByText("Klaar voor je eerste les")).toBeTruthy();
@@ -501,6 +511,7 @@ describe("OnboardingScreen", () => {
       learnerProfile: "heritage",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
+      dailyGoal: "calm",
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
   });
@@ -623,5 +634,61 @@ describe("OnboardingScreen", () => {
     const audioToggleStyle = StyleSheet.flatten(getByTestId("onboarding-audio-toggle").props.style);
     expect(audioToggleStyle.minHeight).toBeGreaterThanOrEqual(52);
     dimsSpy.mockRestore();
+  });
+
+  describe("daily goal on the ready step", () => {
+    async function openReadyStep() {
+      const view = await render(<OnboardingScreen />);
+      await fireEvent.press(
+        view.getByLabelText("Akkoord met privacyverklaring en gebruikersvoorwaarden")
+      );
+      await fireEvent.press(view.getByText("Akkoord en doorgaan"));
+      await fireEvent.press(view.getByText("Oefen zonder microfoon"));
+      await fireEvent.press(view.getByText("Volgende"));
+      return view;
+    }
+
+    test("keeps the chosen goal after going back and stores it at the end", async () => {
+      const view = await openReadyStep();
+      expect(view.getByRole("radio", { name: /Rustig/ }).props.accessibilityState.checked).toBe(
+        true
+      );
+
+      await fireEvent.press(view.getByText("Intensief"));
+      expect(mockCompleteOnboardingWithPreferences).not.toHaveBeenCalled();
+      await fireEvent.press(view.getByLabelText("Vorige stap"));
+      await fireEvent.press(view.getByText("Volgende"));
+      expect(view.getByRole("radio", { name: /Intensief/ }).props.accessibilityState.checked).toBe(
+        true
+      );
+
+      await fireEvent.press(view.getByText("Start mijn eerste les"));
+      expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith(
+        expect.objectContaining({ dailyGoal: "intensive" })
+      );
+      expect(useAppStore.getState().dailyGoalXp).toBe(100);
+    });
+
+    test("keeps the chosen goal when saving fails and stores it on retry", async () => {
+      mockCompleteOnboardingWithPreferences.mockReturnValueOnce(false);
+      const view = await openReadyStep();
+      await fireEvent.press(view.getByText("Regelmatig"));
+      await fireEvent.press(view.getByText("Start mijn eerste les"));
+      expect(mockReplace).not.toHaveBeenCalled();
+
+      await fireEvent.press(view.getByText("Start mijn eerste les"));
+      expect(useAppStore.getState().dailyGoal).toBe("regular");
+      expect(mockReplace).toHaveBeenCalledTimes(1);
+    });
+
+    test("skipping stores the calm goal, also after picking another one", async () => {
+      const view = await openReadyStep();
+      await fireEvent.press(view.getByText("Intensief"));
+      await fireEvent.press(view.getByLabelText("Vorige stap"));
+      await fireEvent.press(view.getByText("Overslaan"));
+      expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith(
+        expect.objectContaining({ dailyGoal: "calm" })
+      );
+    });
   });
 });

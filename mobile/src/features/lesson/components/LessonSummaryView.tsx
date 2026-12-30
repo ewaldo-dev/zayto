@@ -10,6 +10,7 @@ import {
   SuryoyeButton,
   SuryoyeButtonVariant,
 } from "@suryoye-ui";
+import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
 import {
   computeVisibleProgressPct,
   formatChapterRoundMetaNl,
@@ -48,6 +49,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
+  const activeToday = useAppStore(formatActiveTodayNl);
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const { primaryAction, secondaryAction } = resolution;
 
@@ -153,9 +155,13 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
           )
         ) : undefined
       }
-      dailyInlineStatus={
-        resolution.showStats && showChapterProgress && daily.todayXp > 0
-          ? daily.compactInlineNl
+      statusLines={
+        resolution.showStats
+          ? {
+              activeToday,
+              dailyGoal:
+                showChapterProgress && daily.todayXp > 0 ? daily.compactInlineNl : undefined,
+            }
           : undefined
       }
       actions={

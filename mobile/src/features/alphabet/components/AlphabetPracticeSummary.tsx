@@ -8,6 +8,7 @@ import {
   SummaryStatTile,
   SuryoyeButton,
 } from "@suryoye-ui";
+import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -30,6 +31,7 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
+  const activeToday = useAppStore(formatActiveTodayNl);
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const accuracyPct = Math.round((correctCount / Math.max(1, totalCount)) * 100);
   const displayXp = earnedXp !== undefined ? earnedXp : Math.max(5, correctCount * 2);
@@ -66,6 +68,7 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
           tone={daily.reached ? "olive" : "saffron"}
         />
       }
+      statusLines={{ activeToday }}
       actions={
         <>
           <SuryoyeButton

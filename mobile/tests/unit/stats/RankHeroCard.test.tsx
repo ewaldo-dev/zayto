@@ -6,6 +6,7 @@ import { RankHeroCard } from "../../../src/features/stats/components/RankHeroCar
 jest.mock("lucide-react-native", () => ({
   BookCheck: () => null,
   Flame: () => null,
+  Moon: () => null,
   Target: () => null,
 }));
 
@@ -40,6 +41,8 @@ describe("RankHeroCard", () => {
         dailyGoalXp={50}
         currentStreak={12}
         longestStreak={25}
+        practicedToday
+        restDays={0}
         learnedKpi={{
           shortLabelNl: "142 woorden geleerd",
           valueLabel: "142",
@@ -76,6 +79,8 @@ describe("RankHeroCard", () => {
         dailyGoalXp={50}
         currentStreak={12}
         longestStreak={25}
+        practicedToday
+        restDays={0}
         learnedKpi={{
           shortLabelNl: "142 woorden geleerd",
           valueLabel: "142",
@@ -88,7 +93,7 @@ describe("RankHeroCard", () => {
     expect(getByText("Sofro: Kalligraaf").props.numberOfLines).toBeUndefined();
 
     const streakValue = getByText("12 dagen");
-    const streakLabel = getByText("Reeks (max 25d)");
+    const streakLabel = getByText("Reeks, langste 25 dagen");
     const learnedValue = getByText("142");
     const learnedLabel = getByText("Woorden geleerd");
 
@@ -113,6 +118,8 @@ describe("RankHeroCard", () => {
         dailyGoalXp={100}
         currentStreak={3}
         longestStreak={3}
+        practicedToday
+        restDays={0}
         learnedKpi={{
           shortLabelNl: "40 woorden geleerd",
           valueLabel: "40",
@@ -122,5 +129,67 @@ describe("RankHeroCard", () => {
     );
 
     expect(getByText("Vandaag: 75/100 XP (nog 25 XP)")).toBeTruthy();
+  });
+
+  describe("streak details", () => {
+    function renderStreak(props: {
+      todayXp: number;
+      currentStreak: number;
+      practicedToday: boolean;
+      restDays: number;
+    }) {
+      return render(
+        <RankHeroCard
+          levelProgress={makeLevelProgress(5, 1)}
+          dailyGoalXp={30}
+          longestStreak={props.currentStreak}
+          learnedKpi={{
+            shortLabelNl: "40 woorden geleerd",
+            valueLabel: "40",
+            captionNl: "Woorden geleerd",
+          }}
+          {...props}
+        />
+      );
+    }
+
+    test("invites with one answer, without an empty goal bar, while today is open", async () => {
+      const day = { todayXp: 0, practicedToday: false, restDays: 0 };
+      const fresh = await renderStreak({ ...day, currentStreak: 0 });
+      expect(fresh.getByText("Eén goed antwoord start je reeks")).toBeTruthy();
+      expect(fresh.queryByText(/rustdag/)).toBeNull();
+      expect(fresh.queryByRole("progressbar")).toBeNull();
+      await fresh.unmount();
+
+      const running = await renderStreak({ ...day, currentStreak: 2 });
+      expect(running.getByText("Eén goed antwoord en je reeks telt door")).toBeTruthy();
+      expect(running.getByText("Nog 3 oefendagen en je spaart een rustdag")).toBeTruthy();
+    });
+
+    test("drops the invitation when a correct retry made today active without XP", async () => {
+      const view = await renderStreak({
+        todayXp: 0,
+        currentStreak: 2,
+        practicedToday: true,
+        restDays: 0,
+      });
+      expect(view.queryByText(/Eén goed antwoord/)).toBeNull();
+      expect(view.getByText("Vandaag: 0/30 XP")).toBeTruthy();
+    });
+
+    test("shows the saved rest days as plain text", async () => {
+      const view = await renderStreak({
+        todayXp: 30,
+        currentStreak: 12,
+        practicedToday: true,
+        restDays: 2,
+      });
+      const row = view.getByText(
+        "2 rustdagen gespaard, meer kan niet. Ze vangen gemiste dagen vanzelf op."
+      );
+      expect(row.props.numberOfLines).toBeUndefined();
+      expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flex: 1, minWidth: 0 });
+      expect(view.queryByRole("button")).toBeNull();
+    });
   });
 });

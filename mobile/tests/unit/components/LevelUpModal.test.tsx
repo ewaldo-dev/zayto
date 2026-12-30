@@ -6,13 +6,17 @@ import {
   triggerImpactHaptic,
   triggerNotificationHaptic,
 } from "../../../src/core/utils/hapticsUtils";
+import { playCue } from "../../../src/engine/feedbackSounds";
 import { LEVEL_TIERS } from "../../../src/engine/levels";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 import { contrastRatio } from "../../helpers/contrast";
 import { padSertoText } from "../../../src/theme/typography";
 
+jest.mock("../../../src/engine/feedbackSounds", () => ({ playCue: jest.fn() }));
+
 const mockInsets = { top: 44, bottom: 34, left: 0, right: 0 };
+let mockReducedMotion = false;
 const mockStatusBar = jest.fn((_props: { style?: string; animated?: boolean }) => null);
 
 jest.mock("expo-status-bar", () => ({
@@ -46,7 +50,7 @@ jest.mock("react-native-reanimated", () => {
       out: (fn: unknown) => fn,
     },
     useAnimatedStyle: (factory: () => Record<string, unknown>) => factory(),
-    useReducedMotion: () => false,
+    useReducedMotion: () => mockReducedMotion,
     useSharedValue: (initial: number) => ({ value: initial }),
     withDelay: (_delay: number, value: unknown) => value,
     withRepeat: (value: unknown) => value,
@@ -162,6 +166,21 @@ describe("LevelUpModal", () => {
     expect(getByText(padSertoText(tier.titleSuraytSerto))).toBeTruthy();
     expect(getByText(tier.titleSuraytLat)).toBeTruthy();
     expect(getByText(tier.titleNl)).toBeTruthy();
+  });
+
+  test.each([false, true])("plays one level-up cue, reduced motion: %s", async (reduced) => {
+    mockReducedMotion = reduced;
+    try {
+      useAppStore.setState({
+        pendingLevelUp: { fromLevel: 1, toLevel: 2, tier: LEVEL_TIERS[0], totalXp: 100 },
+        showLevelUpModal: true,
+      });
+      const { rerender } = await render(<LevelUpModal />);
+      await rerender(<LevelUpModal />);
+      expect(jest.mocked(playCue).mock.calls).toEqual([["level-up"]]);
+    } finally {
+      mockReducedMotion = false;
+    }
   });
 
   test("triggers celebration haptics through hapticsUtils and clears timers on unmount", async () => {

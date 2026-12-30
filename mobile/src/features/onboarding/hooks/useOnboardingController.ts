@@ -3,6 +3,10 @@ import { BackHandler, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { LEGAL_VERSION } from "../../../core/config/legalUrls";
 import { LearnerProfile, studyContentRepository } from "../../../core/db/repositories";
+import {
+  DEFAULT_USER_PREFERENCES,
+  type DailyGoal,
+} from "../../../core/preferences/userPreferencesModel";
 import { completeOnboardingWithPreferences } from "../../../core/preferences/userPreferencesActions";
 import {
   triggerImpactHaptic,
@@ -138,6 +142,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
   const saveAndNavigate = (
     selectedProfile: LearnerProfile,
     selectedAutoPlay: boolean,
+    selectedDailyGoal: DailyGoal,
     destination: "lesson" | "placement" | "dashboard"
   ) => {
     if (submittingRef.current) return;
@@ -151,7 +156,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       learnerProfile: selectedProfile,
       scriptAutoPlayAudio: selectedAutoPlay,
       scriptSpeakingMode,
-      dailyGoal,
+      dailyGoal: selectedDailyGoal,
     });
     if (!completed) {
       submittingRef.current = false;
@@ -194,7 +199,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
   const handleSkip = () => {
     if (micRequesting || submittingRef.current) return;
     if (currentStep !== "profile") return;
-    saveAndNavigate(profile, true, "dashboard");
+    saveAndNavigate(profile, true, DEFAULT_USER_PREFERENCES.dailyGoal, "dashboard");
   };
 
   const handleOptSilentOnMicStep = () => {
@@ -259,7 +264,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       return;
     }
 
-    saveAndNavigate(profile, autoPlay, profile === "reader" ? "placement" : "lesson");
+    saveAndNavigate(profile, autoPlay, dailyGoal, profile === "reader" ? "placement" : "lesson");
   };
 
   return {

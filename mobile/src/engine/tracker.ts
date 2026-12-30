@@ -257,8 +257,8 @@ export async function recordSpeakingPractice(xpEarned = 5): Promise<number> {
 }
 
 /**
- * Syncs XP, Level-Up modal, toast, and deferred backup after a Chapter Story completion
- * whose DB write already ran atomically in `ChapterStoryRepository`.
+ * Syncs XP, Level-Up modal, toast, and deferred backup after a finished chapter story or
+ * library story, whose repository already wrote the XP atomically.
  */
 export function recordStoryCompletionRewards(xpAwarded: number): void {
   const oldTotalXp = useAppStore.getState().totalXp;

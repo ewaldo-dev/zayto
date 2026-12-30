@@ -1,4 +1,4 @@
-import { StyleSheet } from "react-native";
+import { StyleSheet, type ViewStyle } from "react-native";
 import { render } from "@testing-library/react-native";
 import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
@@ -33,7 +33,8 @@ function makeLesson(
     sourceSection: `1.${orderIndex}`,
     descriptionNl: "Testles",
     totalWords: 10,
-    learnedWords: chapterState === "passed" ? 10 : 0,
+    learnedWords: chapterState === "passed" ? 10 : Math.round((progressPercent ?? 0) / 10),
+    knownFromEarlier: 0,
     masteredWords: 0,
     progressPercent: progressPercent ?? (chapterState === "passed" ? 100 : 0),
     examPassed: chapterState === "passed",
@@ -52,6 +53,7 @@ function makeSnapshot(overrides: {
   isScriptGateActive?: boolean;
   isPhaseExamReady?: boolean;
   phaseExamPassed?: boolean;
+  activeLessonId?: string;
   customStates?: { state: LessonWithProgress["chapterState"]; pct?: number }[];
 }): LearningProgressSnapshot {
   const phase = LEARNING_PHASES[overrides.phaseIndex];
@@ -84,7 +86,7 @@ function makeSnapshot(overrides: {
     phases: [currentPhase],
     currentPhase,
     primaryAction: null,
-    activeLessonId: lessons[0]?.id ?? null,
+    activeLessonId: overrides.activeLessonId ?? lessons[0]?.id ?? null,
     activePhaseExamKey: null,
     chapterLocks: {},
     pendingExamsCount: overrides.pendingExamsCount ?? 0,
@@ -96,6 +98,19 @@ function makeSnapshot(overrides: {
     isScriptGateActive: overrides.isScriptGateActive ?? false,
     scriptPhase: resolveScriptPhaseSummary({}, false, null),
   };
+}
+
+interface RenderedNode {
+  props: Record<string, unknown>;
+  children: (RenderedNode | string)[] | null;
+}
+
+function collectStyles(node: unknown): ViewStyle[] {
+  const { props, children } = node as RenderedNode;
+  return [
+    StyleSheet.flatten(props.style as ViewStyle) ?? {},
+    ...(children ?? []).flatMap((child) => (typeof child === "string" ? [] : collectStyles(child))),
+  ];
 }
 
 describe("CourseProgressStrip", () => {
@@ -248,4 +263,54 @@ describe("CourseProgressStrip", () => {
       expect(serialized).toContain(theme.borderStrong);
     }
   );
+
+  test("an unopened chapter shows only the words known from earlier chapters", async () => {
+    const snapshot = makeSnapshot({
+      phaseIndex: 1,
+      passedChapters: 0,
+      totalChapters: 4,
+      customStates: [{ state: "in_progress", pct: 10 }],
+    });
+    snapshot.currentPhase!.lessons[0].knownFromEarlier = 1;
+    const { toJSON } = await render(
+      <CourseProgressStrip progress={snapshot} onPress={jest.fn()} />
+    );
+    expect(collectStyles(toJSON()).map((style) => style.width)).toContain("10%");
+  });
+
+  test("marks only the active chapter segment, and none once it is passed", async () => {
+    const theme = buildSuryoyeTheme("light");
+    const countActiveBorders = async (activeLessonId: string, phaseExamPassed = false) => {
+      const snapshot = makeSnapshot({
+        phaseIndex: 0,
+        passedChapters: phaseExamPassed ? 4 : 1,
+        totalChapters: 4,
+        activeLessonId,
+        phaseExamPassed,
+      });
+      const { toJSON } = await render(
+        <CourseProgressStrip progress={snapshot} compact onPress={jest.fn()} />
+      );
+      return collectStyles(toJSON()).filter((s) => s.borderColor === theme.primaryIndicator).length;
+    };
+
+    expect(await countActiveBorders("lesson_2")).toBe(1);
+    expect(await countActiveBorders("lesson_1")).toBe(0);
+    expect(await countActiveBorders("lesson_4", true)).toBe(0);
+  });
+
+  test.each([
+    [2, 6, [3]],
+    [0, 4, []],
+  ])("phase %i with %i chapters leaves extra space before blocks at %j", async (idx, n, starts) => {
+    const snapshot = makeSnapshot({ phaseIndex: idx, passedChapters: 0, totalChapters: n });
+    const { toJSON } = await render(
+      <CourseProgressStrip progress={snapshot} compact onPress={jest.fn()} />
+    );
+    const tracks = collectStyles(toJSON()).filter(
+      (s) => s.flex === 1 && s.height === 6 + (n < 5 ? 2 : 0)
+    );
+    expect(tracks).toHaveLength(n);
+    expect(tracks.flatMap((s, i) => (s.marginLeft ? [i] : []))).toEqual(starts);
+  });
 });

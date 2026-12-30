@@ -142,6 +142,17 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     expect(getByTestId("dashboard-course-marker").props.children).toBe("COURSE:full");
   });
 
+  test("ties the streak pill to practice today, never to the daily goal", async () => {
+    useAppStore.setState({ todayXp: 0, currentStreak: 3, practicedToday: true });
+    const active = await render(<DashboardScreen />);
+    expect(active.getByLabelText("Reeks van 3 dagen, vandaag actief")).toBeTruthy();
+    await active.unmount();
+
+    useAppStore.setState({ todayXp: 100, practicedToday: false });
+    const open = await render(<DashboardScreen />);
+    expect(open.getByLabelText("Reeks van 3 dagen, vandaag nog niet geoefend")).toBeTruthy();
+  });
+
   test("opens the alphabet overview and the placement test from the shortcut cards", async () => {
     mockLearnerProfile = "reader";
 

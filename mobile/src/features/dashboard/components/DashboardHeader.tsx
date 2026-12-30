@@ -1,7 +1,8 @@
 import { StyleSheet, Text, View } from "react-native";
-import { Flame, Settings } from "lucide-react-native";
+import { Check, Flame, Settings } from "lucide-react-native";
 import { LevelBadge, PILL_ICON_SIZE, Pill, PressableScale, resolvePillColors } from "@suryoye-ui";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { formatStreakAccessibilityNl } from "../../../core/progress/dayStatusModel";
 import { getLevelProgress } from "../../../engine/levels";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -32,7 +33,7 @@ function getTimeBasedSuraytGreeting() {
 interface DashboardHeaderProps {
   totalXp: number;
   currentStreak: number;
-  dailyGoalReached: boolean;
+  practicedToday: boolean;
   latinOnlyGreeting: boolean;
   onOpenSettings: () => void;
 }
@@ -41,14 +42,14 @@ interface DashboardHeaderProps {
 export function DashboardHeader({
   totalXp,
   currentStreak,
-  dailyGoalReached,
+  practicedToday,
   latinOnlyGreeting,
   onOpenSettings,
 }: DashboardHeaderProps) {
   const theme = useSuryoyeTheme();
   const levelProg = getLevelProgress(totalXp);
   const greeting = getTimeBasedSuraytGreeting();
-  const tone = dailyGoalReached ? "olive" : "gold";
+  const tone = practicedToday ? "olive" : "gold";
   const colors = resolvePillColors(tone, theme);
 
   return (
@@ -81,13 +82,16 @@ export function DashboardHeader({
             label={`${currentStreak}`}
             tone={tone}
             size="md"
-            accessibilityLabel={`Reeks van ${currentStreak} ${currentStreak === 1 ? "dag" : "dagen"}`}
+            accessibilityLabel={formatStreakAccessibilityNl({ practicedToday, currentStreak })}
             leadingIcon={
               <Flame
                 size={PILL_ICON_SIZE.md}
                 color={colors.text}
                 fill={tone === "olive" ? theme.olive : colors.text}
               />
+            }
+            trailingIcon={
+              practicedToday ? <Check size={PILL_ICON_SIZE.md} color={colors.text} /> : undefined
             }
           />
 

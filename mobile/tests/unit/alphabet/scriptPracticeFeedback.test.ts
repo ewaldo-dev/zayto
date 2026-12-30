@@ -1,0 +1,200 @@
+import { act, renderHook } from "@testing-library/react-native";
+import {
+  triggerImpactHaptic,
+  triggerNotificationHaptic,
+} from "../../../src/core/utils/hapticsUtils";
+import { suraytAudio } from "../../../src/engine/audio";
+import { playCue } from "../../../src/engine/feedbackSounds";
+import { signalSessionEnd } from "../../../src/engine/sessionFeedback";
+import { recordLessonCompletion } from "../../../src/engine/tracker";
+import * as alphabetQuiz from "../../../src/features/alphabet/engine/alphabetQuiz";
+import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
+import { useAlphabetPracticeController } from "../../../src/features/alphabet/hooks/useAlphabetPracticeController";
+import { useScriptLessonController } from "../../../src/features/alphabet/hooks/useScriptLessonController";
+import { useAppStore } from "../../../src/store/useAppStore";
+
+let mockDeck: unknown;
+
+jest.mock("../../../src/engine/feedbackSounds", () => ({ playCue: jest.fn() }));
+jest.mock("../../../src/engine/sessionFeedback", () => ({ signalSessionEnd: jest.fn() }));
+jest.mock("../../../src/engine/tracker", () => ({
+  recordExerciseAttempt: jest.fn(async () => ({ xpEarned: 8 })),
+  recordLessonCompletion: jest.fn(async () => undefined),
+  recordSpeakingPractice: jest.fn(async () => undefined),
+}));
+jest.mock("../../../src/engine/audio", () => ({
+  suraytAudio: { playPronunciation: jest.fn(), stop: jest.fn() },
+}));
+jest.mock("../../../src/core/utils/hapticsUtils", () => ({
+  triggerImpactHaptic: jest.fn(),
+  triggerNotificationHaptic: jest.fn(),
+  triggerSelectionHaptic: jest.fn(),
+}));
+jest.mock("../../../src/features/alphabet/engine/scriptLessonDeckBuilder", () => ({
+  ...jest.requireActual<object>("../../../src/features/alphabet/engine/scriptLessonDeckBuilder"),
+  buildScriptLessonDeck: () => mockDeck,
+}));
+jest.mock("../../../src/core/db/repositories", () => ({
+  alphabetRepository: { getAllLetters: () => [], getAllVowels: () => [] },
+  wordRepository: { getByIds: () => [] },
+  scriptSpeakingRepository: { getAllStates: () => ({}) },
+  analyticsRepository: {},
+  examRepository: {},
+  studyContentRepository: { recordAlphabetQuizScore: jest.fn() },
+}));
+
+const RIGHT = "alpha_02_b";
+const question = (id: string) => ({
+  id,
+  type: "audio_to_serto",
+  promptTitleNl: "Kies",
+  audioUrl: "u",
+  options: [],
+  correctOptionId: RIGHT,
+  explanationNl: "",
+});
+const quizStep = (id: string) => ({ kind: "quiz", question: question(id) });
+const writeStep = {
+  kind: "write",
+  prompt: { id: "w1", itemId: RIGHT, itemType: "letter" },
+};
+const outcome = (passed: boolean) => ({ passed, score: 90, feedbackNl: "", wasAssisted: false });
+const cues = () => jest.mocked(playCue).mock.calls.map(([cue]) => cue);
+
+const originalTrigger = useAppStore.getState().triggerPendingLevelUp;
+let order: string[];
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  order = [];
+  jest.mocked(signalSessionEnd).mockImplementation((passed) => order.push(`signal:${passed}`));
+  jest.mocked(recordLessonCompletion).mockImplementation(async () => {
+    order.push("record");
+  });
+  useAppStore.setState({
+    reviewSilentMode: false,
+    triggerPendingLevelUp: () => order.push("level-up"),
+  });
+});
+afterAll(() => useAppStore.setState({ triggerPendingLevelUp: originalTrigger }));
+
+describe("script lesson feedback", () => {
+  async function renderLesson(steps: unknown[], totalQuizQuestions = steps.length) {
+    mockDeck = { lesson: SCRIPT_LESSONS[0], steps, totalQuizQuestions };
+    return renderHook(() => useScriptLessonController({ id: "script", skipBriefing: true }));
+  }
+
+  test("one cue per answer, a correct retry starts a new run", async () => {
+    const { result } = await renderLesson([quizStep("q1"), quizStep("q2"), quizStep("q3")]);
+    for (const optionId of [RIGHT, RIGHT, "other", RIGHT]) {
+      await act(async () => result.current.handleSelectOption(optionId));
+      await act(async () => result.current.handleSelectOption(optionId));
+      await act(async () => result.current.handleAdvance());
+    }
+    expect(cues()).toEqual(["correct-1", "correct-1", "wrong", "correct-1"]);
+    expect(triggerNotificationHaptic).toHaveBeenCalledTimes(3);
+    expect(triggerNotificationHaptic).not.toHaveBeenCalledWith("error");
+    expect(jest.mocked(triggerImpactHaptic).mock.calls).toEqual([["light"]]);
+  });
+
+  test.each([
+    [true, "correct-1"],
+    [false, "wrong"],
+  ])("a write step (passed: %s) sounds without a second haptic", async (passed, cue) => {
+    const { result } = await renderLesson([writeStep, quizStep("q1")]);
+    await act(async () => result.current.handleCompleteWriteStep(outcome(passed)));
+    expect(cues()).toEqual([cue]);
+    expect(triggerNotificationHaptic).not.toHaveBeenCalled();
+    expect(triggerImpactHaptic).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [true, RIGHT],
+    [false, "other"],
+  ])("the end (passed: %s) is signalled after recording", async (passed, optionId) => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    const { result } = await renderLesson([quizStep("q1")]);
+    await act(async () => result.current.handleSelectOption(optionId));
+    await act(async () => result.current.handleAdvance());
+    if (!passed) {
+      await act(async () => result.current.handleSelectOption(optionId));
+      await act(async () => result.current.handleAdvance());
+    }
+    expect(order).toEqual(["record", `signal:${passed}`, "level-up"]);
+  });
+
+  test("a restarted lesson starts the pitch from the bottom", async () => {
+    const steps = ["q1", "q2", "q3"].map(quizStep);
+    const { result } = await renderLesson(steps);
+    for (let i = 0; i < 3; i += 1) {
+      await act(async () => result.current.handleSelectOption(RIGHT));
+      await act(async () => result.current.handleAdvance());
+    }
+    await act(async () => result.current.handleRestart());
+    await act(async () => result.current.handleSelectOption(RIGHT));
+    expect(cues()).toEqual(["correct-1", "correct-1", "correct-2", "correct-1"]);
+  });
+
+  test("a clip that starts by itself gives no haptic, a replay does", async () => {
+    const { result } = await renderLesson([quizStep("q1")]);
+    expect(jest.mocked(suraytAudio.playPronunciation).mock.calls[0][4]).toEqual({ haptic: false });
+    await act(async () => result.current.handleReplayQuestionAudio(1));
+    expect(jest.mocked(suraytAudio.playPronunciation).mock.calls[1][4]).toBeUndefined();
+  });
+});
+
+describe("alphabet practice feedback", () => {
+  async function renderPractice(questions: unknown[]) {
+    jest.spyOn(alphabetQuiz, "buildAlphabetQuiz").mockReturnValue(questions as never);
+    return renderHook(() => useAlphabetPracticeController());
+  }
+
+  test("answers, the end and a new round", async () => {
+    const { result } = await renderPractice(["q1", "q2", "q3"].map(question));
+    for (let i = 0; i < 3; i += 1) {
+      await act(async () => result.current.handleSelect(RIGHT));
+      await act(async () => result.current.handleSelect(RIGHT));
+      await act(async () => result.current.handleNext());
+    }
+    expect(cues()).toEqual(["correct-1", "correct-1", "correct-2"]);
+    expect(order).toEqual(["record", "signal:true", "level-up"]);
+
+    await act(async () => result.current.handleRestart());
+    await act(async () => result.current.handleSelect("other"));
+    await act(async () => result.current.handleNext());
+    await act(async () => result.current.handleSelect(RIGHT));
+    expect(cues().slice(3)).toEqual(["wrong", "correct-1"]);
+    expect(triggerNotificationHaptic).not.toHaveBeenCalledWith("error");
+  });
+
+  test("a restart resets the run", async () => {
+    const { result } = await renderPractice(["q1", "q2", "q3"].map(question));
+    for (let i = 0; i < 2; i += 1) {
+      await act(async () => result.current.handleSelect(RIGHT));
+      await act(async () => result.current.handleNext());
+    }
+    await act(async () => result.current.handleRestart());
+    await act(async () => result.current.handleSelect(RIGHT));
+    expect(cues()).toEqual(["correct-1", "correct-1", "correct-1"]);
+  });
+
+  test("writing sounds without a second haptic, also when it ends the round", async () => {
+    const write = { ...question("w1"), type: "write_letter", writeGlyph: "ܒ" };
+    const { result } = await renderPractice([write]);
+    await act(async () => result.current.handleWriteComplete(outcome(true)));
+    expect(cues()).toEqual(["correct-1"]);
+    expect(triggerNotificationHaptic).not.toHaveBeenCalled();
+    expect(order).toEqual(["record", "signal:true", "level-up"]);
+  });
+
+  test("the round still ends with its signal when the XP cannot be stored", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    jest.mocked(recordLessonCompletion).mockRejectedValueOnce(new Error("locked"));
+    const { result } = await renderPractice([question("q1")]);
+    await act(async () => result.current.handleSelect(RIGHT));
+    await act(async () => result.current.handleNext());
+    expect(order).toEqual(["signal:true", "level-up"]);
+    expect(result.current.isFinished).toBe(true);
+    warnSpy.mockRestore();
+  });
+});

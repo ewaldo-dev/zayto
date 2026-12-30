@@ -15,6 +15,7 @@ jest.mock("lucide-react-native", () => ({
   ChevronRight: () => null,
   Flame: () => null,
   RotateCcw: () => null,
+  Target: () => null,
 }));
 
 describe("ScriptLessonSummaryView", () => {

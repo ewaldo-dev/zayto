@@ -9,6 +9,7 @@ import {
   SuryoyeButton,
 } from "@suryoye-ui";
 import type { StoryCompletionResult } from "../../../core/db/repositories";
+import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -38,6 +39,7 @@ export const StoryCompletionView: React.FC<StoryCompletionViewProps> = ({
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
+  const activeToday = useAppStore(formatActiveTodayNl);
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const allRight = correctCount === totalCount;
   const awardedXp = completionResult?.awardedXp ?? 0;
@@ -83,6 +85,7 @@ export const StoryCompletionView: React.FC<StoryCompletionViewProps> = ({
           tone={daily.reached ? "olive" : "saffron"}
         />
       }
+      statusLines={{ activeToday }}
       actions={
         <>
           <SuryoyeButton

@@ -14,15 +14,16 @@ jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
   CheckCircle2: () => null,
   ChevronRight: () => null,
+  Flame: () => null,
   Sparkles: () => null,
 }));
 
 describe("ReviewSummaryView", () => {
   beforeEach(() => {
-    useAppStore.setState({ todayXp: 0, dailyGoalXp: 100, currentStreak: 0 });
+    useAppStore.setState({ todayXp: 0, dailyGoalXp: 100, currentStreak: 0, practicedToday: false });
   });
 
-  test("omits 0d reeks when currentStreak is 0 and shows Small-Area hint at >= 50%", async () => {
+  test("omits the streak line when today is not active and shows Small-Area hint at >= 50%", async () => {
     useAppStore.setState({ todayXp: 75, dailyGoalXp: 100, currentStreak: 0 });
 
     const { getByText, queryByText } = await render(
@@ -41,13 +42,18 @@ describe("ReviewSummaryView", () => {
     );
 
     expect(getByText("Dagdoel")).toBeTruthy();
-    expect(queryByText(/0d reeks/i)).toBeNull();
+    expect(queryByText(/reeks/i)).toBeNull();
     expect(getByText("75 / 100 XP")).toBeTruthy();
     expect(getByText("Nog 25 XP tot je dagdoel")).toBeTruthy();
   });
 
-  test("shows streak label when currentStreak > 0 and honest XP above dailyGoalXp", async () => {
-    useAppStore.setState({ todayXp: 140, dailyGoalXp: 100, currentStreak: 4 });
+  test("shows the active day apart from the goal and honest XP above dailyGoalXp", async () => {
+    useAppStore.setState({
+      todayXp: 140,
+      dailyGoalXp: 100,
+      currentStreak: 4,
+      practicedToday: true,
+    });
 
     const { getByText } = await render(
       <ReviewSummaryView
@@ -64,7 +70,8 @@ describe("ReviewSummaryView", () => {
       />
     );
 
-    expect(getByText("Dagdoel (4d reeks)")).toBeTruthy();
+    expect(getByText("Dagdoel")).toBeTruthy();
+    expect(getByText("Vandaag actief, reeks van 4 dagen")).toBeTruthy();
     expect(getByText("140 / 100 XP")).toBeTruthy();
     expect(getByText("Dagdoel behaald")).toBeTruthy();
   });

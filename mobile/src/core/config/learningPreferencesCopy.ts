@@ -13,7 +13,8 @@ export const SCRIPT_MODE_SCOPE_HINT_NL =
 
 export const SILENT_MODE_LABEL_NL = "Stil oefenen";
 
-export const SILENT_MODE_SUBLABEL_NL = "Slaat luister- en spreekvragen over; dempt auto-audio";
+export const SILENT_MODE_SUBLABEL_NL =
+  "Slaat luister- en spreekvragen over, zonder automatisch geluid of geluidseffecten";
 
 export const PREFERENCE_PAUSED_STATUS_NL = "Gepauzeerd door stil oefenen";
 
