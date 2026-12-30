@@ -40,7 +40,9 @@ describe("script review retry and feedback UI", () => {
       isRetry: true,
     };
 
-    const { getByText } = await render(<ScriptReviewPromptCard step={step} silentMode={false} />);
+    const { getByText } = await render(
+      <ScriptReviewPromptCard step={step} silentMode={false} onManualPlay={jest.fn()} />
+    );
     expect(getByText("Klank: b")).toBeTruthy();
   });
 

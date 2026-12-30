@@ -113,7 +113,7 @@ export function isSentenceShortEnough(
  * - Unseen or 1 clean hit (correctStreak < 2): still needs practice.
  * - 2 clean hits with no lapses: retired from fallback.
  * - After any lapse (lapses > 0): requires 3 consecutive clean hits (correctStreak >= 3).
- * Does not rely on status === "mastered" because listening-only sentences have 1 pillar.
+ * Reads `sentence_practice`: sentences are contextual practice and have no SRS card or mastery.
  */
 export function isSentenceNeedingPractice(state?: SentenceSrsSummary): boolean {
   if (!state) return true;

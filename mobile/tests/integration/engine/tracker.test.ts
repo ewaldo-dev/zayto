@@ -811,4 +811,16 @@ describe("tracker persistence (in-memory sql.js)", () => {
     expect(result.nextState.status).toBe(expected.status);
     expect(result.nextState.intervalDays).toBe(expected.intervalDays);
   });
+
+  test("logs help as Hard, and only for a correct answer", async () => {
+    const db = await setupDb();
+    const attempt = { skillPillar: "listening" as const, responseTimeMs: 900, wasAssisted: true };
+    await recordExerciseAttempt({ ...attempt, itemId: "w_help_ok", isCorrect: true });
+    await recordExerciseAttempt({ ...attempt, itemId: "w_help_wrong", isCorrect: false });
+    const logs = db.select().from(srsReviewLogs).all();
+    expect(logs.map((log) => [log.itemId, log.rating])).toEqual([
+      ["w_help_ok", 2],
+      ["w_help_wrong", 1],
+    ]);
+  });
 });

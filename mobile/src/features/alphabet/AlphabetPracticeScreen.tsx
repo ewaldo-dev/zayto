@@ -80,6 +80,11 @@ export default function AlphabetPracticeScreen() {
     ctrl.questions.length
   );
   const isCorrect = ctrl.selectedId === current?.correctOptionId;
+  const playByHand = (playbackRate: number) => {
+    if (!current) return;
+    ctrl.markManualPlay();
+    suraytAudio.playPronunciation(current.id, current.audioUrl, playbackRate, current.audioAltUrl);
+  };
 
   return (
     <SafeAreaView
@@ -159,22 +164,8 @@ export default function AlphabetPracticeScreen() {
               {!current.promptSerto && (current.audioUrl || current.audioAltUrl) ? (
                 <AudioPromptCard
                   itemId={current.id}
-                  onPlayNormal={() =>
-                    suraytAudio.playPronunciation(
-                      current.id,
-                      current.audioUrl,
-                      1.0,
-                      current.audioAltUrl
-                    )
-                  }
-                  onPlaySlow={() =>
-                    suraytAudio.playPronunciation(
-                      current.id,
-                      current.audioUrl,
-                      0.75,
-                      current.audioAltUrl
-                    )
-                  }
+                  onPlayNormal={() => playByHand(1.0)}
+                  onPlaySlow={() => playByHand(0.75)}
                 />
               ) : (
                 <SurfaceCard tone="elevated" padding="lg" style={styles.promptCard}>
@@ -188,22 +179,8 @@ export default function AlphabetPracticeScreen() {
                     <BoundAudioPlaybackControls
                       itemId={current.id}
                       size="compact"
-                      onPlay={() =>
-                        suraytAudio.playPronunciation(
-                          current.id,
-                          current.audioUrl,
-                          1.0,
-                          current.audioAltUrl
-                        )
-                      }
-                      onPlaySlow={() =>
-                        suraytAudio.playPronunciation(
-                          current.id,
-                          current.audioUrl,
-                          0.75,
-                          current.audioAltUrl
-                        )
-                      }
+                      onPlay={() => playByHand(1.0)}
+                      onPlaySlow={() => playByHand(0.75)}
                     />
                   )}
                 </SurfaceCard>

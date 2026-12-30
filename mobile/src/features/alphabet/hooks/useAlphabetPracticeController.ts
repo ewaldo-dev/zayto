@@ -8,6 +8,7 @@ import { updateUserPreferences } from "../../../core/preferences/userPreferences
 import { suraytAudio } from "../../../engine/audio";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
+import { useAnswerAssistance } from "../../quiz/hooks/useAnswerAssistance";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
 import { buildLetterTarget } from "../../writing/engine/writingTargetBuilder";
 import { AlphabetQuizFocus, AlphabetQuizQuestion, buildAlphabetQuiz } from "../engine/alphabetQuiz";
@@ -47,6 +48,8 @@ export function useAlphabetPracticeController(focusParam?: string) {
   const questionStartRef = useRef<number>(nowMs());
   const finishingRef = useRef<boolean>(false);
   const lastAdvancedIdRef = useRef<string | null>(null);
+  const { resetAssistance, markAudioAutoplayed, markManualPlay, getWasAssisted } =
+    useAnswerAssistance();
   const mountedFocusRef = useRef<AlphabetQuizFocus>(quizFocus);
 
   useEffect(() => {
@@ -84,11 +87,16 @@ export function useAlphabetPracticeController(focusParam?: string) {
   }, []);
 
   useEffect(() => {
+    resetAssistance();
+  }, [current, resetAssistance]);
+
+  useEffect(() => {
     if (!current || isFinished || silentMode) return;
     if (current.type === "audio_to_serto" && (current.audioUrl || current.audioAltUrl)) {
+      markAudioAutoplayed();
       suraytAudio.playPronunciation(current.id, current.audioUrl, 1.0, current.audioAltUrl);
     }
-  }, [current, isFinished, silentMode]);
+  }, [current, isFinished, silentMode, markAudioAutoplayed]);
 
   useEffect(() => {
     questionStartRef.current = nowMs();
@@ -97,11 +105,12 @@ export function useAlphabetPracticeController(focusParam?: string) {
   const logPracticeAttempt = (
     question: AlphabetQuizQuestion,
     isCorrect: boolean,
-    responseTimeMs: number
+    responseTimeMs: number,
+    wasAssisted: boolean
   ) => {
     const attempt = buildAlphabetPracticeAttempt(question, isCorrect, responseTimeMs, vowels);
     if (!attempt) return;
-    recordExerciseAttempt(attempt)
+    recordExerciseAttempt({ ...attempt, wasAssisted })
       .then((res) => {
         if (res.xpEarned > 0) {
           setSessionXp((prev) => prev + res.xpEarned);
@@ -114,7 +123,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
     if (!current || selectedId !== null) return;
     setSelectedId(optionId);
     const isRight = optionId === current.correctOptionId;
-    logPracticeAttempt(current, isRight, nowMs() - questionStartRef.current);
+    logPracticeAttempt(current, isRight, nowMs() - questionStartRef.current, getWasAssisted());
     if (isRight) {
       setCorrectCount((prev) => prev + 1);
       triggerNotificationHaptic("success");
@@ -158,7 +167,12 @@ export function useAlphabetPracticeController(focusParam?: string) {
 
   const handleWriteComplete = (outcome: WritingExerciseOutcome) => {
     if (current) {
-      logPracticeAttempt(current, outcome.passed, nowMs() - questionStartRef.current);
+      logPracticeAttempt(
+        current,
+        outcome.passed,
+        nowMs() - questionStartRef.current,
+        outcome.wasAssisted
+      );
     }
     const nextCorrect = outcome.passed ? correctCount + 1 : correctCount;
     if (outcome.passed) {
@@ -249,6 +263,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
     isFinished,
     isDrawing,
     setIsDrawing,
+    markManualPlay,
     handleSelect,
     handleNext,
     handleWriteComplete,

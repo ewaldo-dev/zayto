@@ -4,14 +4,13 @@ import {
   isSentenceLessonStep,
   LessonStep,
 } from "../../../engine/lessonSession";
-import type { ReviewRating } from "../../../engine/srs";
 import { recordDialogueAttempt, recordExerciseAttempt } from "../../../engine/tracker";
 
 export interface PersistLessonStepParams {
   step: LessonStep;
   isCorrect: boolean;
   responseTimeMs: number;
-  explicitRating?: ReviewRating;
+  wasAssisted?: boolean;
   d1OutcomesBySentence: Record<string, boolean>;
 }
 
@@ -23,7 +22,7 @@ export async function persistLessonStepAttempt({
   step,
   isCorrect,
   responseTimeMs,
-  explicitRating,
+  wasAssisted,
   d1OutcomesBySentence,
 }: PersistLessonStepParams): Promise<number> {
   if (!isSentenceLessonStep(step)) {
@@ -33,7 +32,7 @@ export async function persistLessonStepAttempt({
         skillPillar: step.skillPillar,
         isCorrect,
         responseTimeMs,
-        explicitRating,
+        wasAssisted,
         isRetry: step.isRetry,
       });
       return result.xpEarned;

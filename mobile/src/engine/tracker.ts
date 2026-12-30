@@ -1,5 +1,5 @@
 import { SkillPillar, SrsItemType } from "../db/schema";
-import { calculateNextSrsState, deriveRatingFromPerformance, ReviewRating } from "./srs";
+import { calculateNextSrsState, deriveAutomaticRating, ReviewRating } from "./srs";
 import { getSrsItemPolicy } from "./srsItemPolicy";
 import { getLevelProgress } from "./levels";
 import { SyncedUserStats, useAppStore } from "../store/useAppStore";
@@ -86,6 +86,8 @@ export interface RecordExerciseParams {
   isCorrect: boolean;
   responseTimeMs: number;
   explicitRating?: ReviewRating;
+  /** The learner used a hint, an audio replay, or another try before answering correctly. */
+  wasAssisted?: boolean;
   studyDurationSeconds?: number;
   isRetry?: boolean;
   /** Practice the learner started without a planned review (early, difficult words, writing). */
@@ -99,7 +101,7 @@ function buildExerciseAttemptEntry(
   todayIso: string
 ): { entry: TrackerBatchAttemptEntry; xpEarned: number; rating: ReviewRating } {
   const rating = params.isCorrect
-    ? (params.explicitRating ?? deriveRatingFromPerformance(true))
+    ? (params.explicitRating ?? deriveAutomaticRating(true, Boolean(params.wasAssisted)))
     : 1;
 
   // Balanced anti-farming XP economy:
@@ -242,7 +244,7 @@ export async function recordDialogueAttempt(
       skillPillar,
       isCorrect,
       responseTimeMs,
-      rating: deriveRatingFromPerformance(isCorrect),
+      rating: deriveAutomaticRating(isCorrect, false),
       practiceIsCorrect: options?.skipSrsCardUpdate
         ? null
         : (options?.srsCardIsCorrect ?? isCorrect),

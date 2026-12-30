@@ -16,6 +16,7 @@ import { SkillPillar, SrsItemType } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { recordExerciseAttempt, recordSpeakingPractice } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
+import { useAnswerAssistance } from "../../quiz/hooks/useAnswerAssistance";
 import { useMonotonicStepProgress } from "../../quiz/hooks/useMonotonicStepProgress";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
 import { SpeakStepResult } from "../components/ScriptSpeakStage";
@@ -189,6 +190,8 @@ export function useScriptLessonController({
   const [sessionSpeakingMuted, setSessionSpeakingMuted] = useState(false);
   const [summaryMeta, setSummaryMeta] = useState<ScriptLessonSummaryMeta | null>(null);
   const stepStartRef = useRef<number>(0);
+  const { resetAssistance, markAudioAutoplayed, markManualPlay, getWasAssisted } =
+    useAnswerAssistance();
   const completedSpeakStepRef = useRef<Set<number>>(new Set());
   const pendingSpeakPersistRef = useRef<Promise<unknown>>(Promise.resolve());
   const finishingRef = useRef<boolean>(false);
@@ -254,6 +257,10 @@ export function useScriptLessonController({
   }, [stepIndex, showBriefing]);
 
   useEffect(() => {
+    resetAssistance();
+  }, [activeStep, resetAssistance]);
+
+  useEffect(() => {
     if (showBriefing || !activeStep || summaryMeta || silentMode) return;
     if (activeStep.kind === "intro") {
       if (autoPlayAudio && (activeStep.card.audioUrl || activeStep.card.audioAltUrl)) {
@@ -271,6 +278,7 @@ export function useScriptLessonController({
       activeStep.question.type === "audio_to_serto" &&
       (activeStep.question.audioUrl || activeStep.question.audioAltUrl)
     ) {
+      markAudioAutoplayed();
       suraytAudio.playPronunciation(
         activeStep.question.id,
         activeStep.question.audioUrl,
@@ -278,7 +286,7 @@ export function useScriptLessonController({
         activeStep.question.audioAltUrl
       );
     }
-  }, [activeStep, summaryMeta, silentMode, autoPlayAudio, showBriefing]);
+  }, [activeStep, summaryMeta, silentMode, autoPlayAudio, showBriefing, markAudioAutoplayed]);
 
   const finishLesson = async (finalCorrect: number, finalSpeakBonusXp = speakBonusXp) => {
     if (!deck || finishingRef.current) return;
@@ -364,6 +372,13 @@ export function useScriptLessonController({
     setVisitedJoiningIndices([0]);
   };
 
+  const handleReplayQuestionAudio = () => {
+    if (activeStep?.kind !== "quiz") return;
+    const { id: questionId, audioUrl, audioAltUrl } = activeStep.question;
+    markManualPlay();
+    suraytAudio.playPronunciation(questionId, audioUrl, 1.0, audioAltUrl);
+  };
+
   const handleSelectOption = (optionId: string) => {
     if (!activeStep || activeStep.kind !== "quiz" || selectedId !== null) return;
     setSelectedId(optionId);
@@ -386,6 +401,7 @@ export function useScriptLessonController({
         skillPillar,
         isCorrect: isRight,
         responseTimeMs,
+        wasAssisted: getWasAssisted(),
         isRetry: Boolean(activeStep.isRetry),
       }).catch(() => {});
     }
@@ -469,6 +485,7 @@ export function useScriptLessonController({
       skillPillar: "serto_reading",
       isCorrect: outcome.passed,
       responseTimeMs,
+      wasAssisted: outcome.wasAssisted,
       isRetry: Boolean(activeStep.isRetry),
     }).catch(() => {});
 
@@ -597,6 +614,7 @@ export function useScriptLessonController({
     handleSelectJoiningIndex,
     handleStepBack,
     handleAdvance,
+    handleReplayQuestionAudio,
     handleSelectOption,
     handleCompleteSpeakStep,
     handleCompleteWriteStep,

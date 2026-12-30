@@ -43,11 +43,13 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const NEUTRAL_DIFFICULTY = initialMemory(3).difficulty;
 
 /**
- * Rates a binary exercise on correctness only. Response time also reflects word length, Serto
- * reading skill, and audio replays, so it is logged for analysis but never affects planning.
+ * Rates an exercise as wrong (1), correct with help such as a hint or replay (2), or correct (3).
+ * Easy (4) is never automatic. Response time also reflects word length and Serto reading skill,
+ * so it is logged for analysis but never affects planning.
  */
-export function deriveRatingFromPerformance(isCorrect: boolean): ReviewRating {
-  return isCorrect ? 3 : 1;
+export function deriveAutomaticRating(isCorrect: boolean, wasAssisted: boolean): 1 | 2 | 3 {
+  if (!isCorrect) return 1;
+  return wasAssisted ? 2 : 3;
 }
 
 /** Days since the last review; a clock that ran backwards counts as zero. */

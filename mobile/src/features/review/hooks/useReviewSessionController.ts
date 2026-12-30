@@ -195,7 +195,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
             skillPillar: currentStep.skillPillar,
             isCorrect: ctx.isCorrect,
             responseTimeMs: ctx.responseTimeMs,
-            explicitRating: ctx.explicitRating,
+            wasAssisted: ctx.wasAssisted,
             isRetry,
             isVoluntaryPractice: mode !== "due",
             immediateLevelUpModal: false,
@@ -205,7 +205,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
             skillPillar: currentStep.skillPillar,
             isCorrect: ctx.isCorrect,
             responseTimeMs: ctx.responseTimeMs,
-            explicitRating: ctx.explicitRating,
+            wasAssisted: ctx.wasAssisted,
             isRetry,
             isVoluntaryPractice: mode !== "due",
             immediateLevelUpModal: false,
@@ -221,7 +221,8 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
     onAnswerFinalized: handleAnswerFinalized,
     persistAnswer,
   });
-  const { resetSessionAnswerState, resetStepAnswerState, markStepStarted } = quizState;
+  const { resetSessionAnswerState, resetStepAnswerState, markStepStarted, markAudioAutoplayed } =
+    quizState;
 
   useEffect(() => {
     if (isCompleted || !currentWordStep) {
@@ -248,6 +249,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
     markStepStarted();
     if (!silentMode && currentWordStep) {
       if (currentWordStep.type === "audio_only" || currentWordStep.type === "surayt_to_nl") {
+        markAudioAutoplayed();
         suraytAudio.playPronunciation(
           currentWordStep.word.id,
           currentWordStep.word.audioUrl,
@@ -255,8 +257,15 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
           currentWordStep.word.audioAltUrl
         );
       }
+    } else if (
+      !silentMode &&
+      isScriptReviewStep(currentStep) &&
+      currentStep.questionType === "audio_to_serto"
+    ) {
+      // ScriptReviewPromptCard plays this clip itself when the step appears.
+      markAudioAutoplayed();
     }
-  }, [currentStep, currentWordStep, isCompleted, silentMode, markStepStarted]);
+  }, [currentStep, currentWordStep, isCompleted, silentMode, markStepStarted, markAudioAutoplayed]);
 
   const startNewRound = useCallback(() => {
     const next = buildInitialBatch(mode, silentMode, writingMutedForSession);
@@ -369,7 +378,8 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
     feedbackNote: quizState.feedbackNote,
     lastEarnedXp: quizState.lastEarnedXp,
     latinHintRevealed: quizState.latinHintRevealed,
-    setLatinHintRevealed: quizState.setLatinHintRevealed,
+    revealLatinHint: quizState.revealLatinHint,
+    markManualPlay: quizState.markManualPlay,
     writingMutedForSession,
     isCompleted,
     accuracy,

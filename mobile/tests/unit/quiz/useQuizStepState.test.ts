@@ -175,7 +175,7 @@ describe("useQuizStepState", () => {
     expect(result.current.sessionXp).toBe(5);
   });
 
-  test("formats almost typing note and maps hinted writing pass to explicitRating 2", async () => {
+  test("formats almost typing note and reports an assisted writing pass", async () => {
     const persistAnswer = jest.fn(async () => 8);
 
     const { result } = await renderHook(() =>
@@ -200,7 +200,7 @@ describe("useQuizStepState", () => {
       result.current.resetStepAnswerState();
       await result.current.handleWritingComplete({
         passed: true,
-        usedHint: true,
+        wasAssisted: true,
         feedbackNl: "Netjes geschreven",
       });
     });
@@ -208,7 +208,7 @@ describe("useQuizStepState", () => {
     expect(persistAnswer).toHaveBeenLastCalledWith(
       expect.objectContaining({
         isCorrect: true,
-        explicitRating: 2,
+        wasAssisted: true,
         note: "Netjes geschreven",
       })
     );
@@ -270,5 +270,62 @@ describe("useQuizStepState", () => {
     });
 
     expect(result.current.lastEarnedXp).toBe(9);
+  });
+
+  describe("help before the answer", () => {
+    const option = { id: "o", labelPrimary: "huis", isCorrect: true };
+    type Quiz = ReturnType<typeof useQuizStepState>;
+
+    test.each<[string, (quiz: Quiz) => void, boolean]>([
+      ["nothing", () => {}, false],
+      ["Latin hint", (quiz) => quiz.revealLatinHint(), true],
+      ["autoplay only", (quiz) => quiz.markAudioAutoplayed(), false],
+      [
+        "replay after autoplay",
+        (quiz) => {
+          quiz.markAudioAutoplayed();
+          quiz.markManualPlay();
+        },
+        true,
+      ],
+      ["first play in silent mode", (quiz) => quiz.markManualPlay(), false],
+      [
+        "second play in silent mode",
+        (quiz) => {
+          quiz.markManualPlay();
+          quiz.markManualPlay();
+        },
+        true,
+      ],
+    ])("%s", async (_label, help, wasAssisted) => {
+      const persistAnswer = jest.fn(async () => 5);
+      const { result } = await renderHook(() =>
+        useQuizStepState({ hasActiveStep: true, persistAnswer })
+      );
+      await act(async () => help(result.current));
+      await act(async () => result.current.handleSelectOption(option));
+      expect(persistAnswer).toHaveBeenCalledWith(expect.objectContaining({ wasAssisted }));
+    });
+
+    test("does not carry over to the next step or session, also when used after answering", async () => {
+      const persistAnswer = jest.fn(async () => 5);
+      const { result } = await renderHook(() =>
+        useQuizStepState({ hasActiveStep: true, persistAnswer })
+      );
+      for (const reset of ["resetStepAnswerState", "resetSessionAnswerState"] as const) {
+        await act(async () => result.current.handleSelectOption(option));
+        await act(async () => {
+          result.current.revealLatinHint();
+          result.current.markManualPlay();
+          result.current.markManualPlay();
+          result.current[reset]();
+        });
+      }
+      await act(async () => result.current.handleSelectOption(option));
+      expect(persistAnswer).toHaveBeenCalledTimes(3);
+      for (const call of persistAnswer.mock.calls as unknown[][]) {
+        expect(call[0]).toMatchObject({ wasAssisted: false });
+      }
+    });
   });
 });

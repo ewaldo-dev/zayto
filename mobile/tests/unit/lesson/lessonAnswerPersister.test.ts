@@ -1,5 +1,6 @@
 import { persistLessonStepAttempt } from "../../../src/features/lesson/model/lessonAnswerPersister";
-import { recordDialogueAttempt } from "../../../src/engine/tracker";
+import { recordDialogueAttempt, recordExerciseAttempt } from "../../../src/engine/tracker";
+import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 import type { SentenceRow } from "../../../src/db/schema";
 import type { LessonStep } from "../../../src/engine/lessonSession";
 
@@ -137,4 +138,23 @@ describe("persistLessonStepAttempt paired Block D1+D2", () => {
       warnSpy.mockRestore();
     }
   });
+});
+
+test.each([true, false])("passes help on a word step (%s)", async (wasAssisted) => {
+  const record = jest.mocked(recordExerciseAttempt);
+  record.mockResolvedValue({ xpEarned: 5 } as never);
+  await persistLessonStepAttempt({
+    step: {
+      stepKey: "w",
+      type: "audio_only",
+      skillPillar: "listening",
+      word: SAMPLE_WORDS[0],
+      options: [],
+    },
+    isCorrect: true,
+    responseTimeMs: 900,
+    wasAssisted,
+    d1OutcomesBySentence: {},
+  });
+  expect(record).toHaveBeenLastCalledWith(expect.objectContaining({ wasAssisted }));
 });

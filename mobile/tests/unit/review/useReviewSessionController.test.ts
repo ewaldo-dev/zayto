@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react-native";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 import { analyticsRepository } from "../../../src/core/db/repositories";
 import { suraytAudio } from "../../../src/engine/audio";
+import * as reviewBatchBuilder from "../../../src/features/review/model/reviewBatchBuilder";
 import { useReviewSessionController } from "../../../src/features/review/hooks/useReviewSessionController";
 
 const mockCountDueWords = jest.fn(() => 0);
@@ -181,5 +182,50 @@ describe("useReviewSessionController final-card completion guard", () => {
     expect(result.current.steps).toHaveLength(0);
     expect(result.current.isCompleted).toBe(false);
     expect(result.current.currentIdx).toBe(0);
+  });
+
+  describe("replay before the answer", () => {
+    const wordStep = {
+      stepKey: "w",
+      type: "audio_only",
+      skillPillar: "listening",
+      word: SAMPLE_WORDS[0],
+      options: [],
+    };
+    const scriptStep = {
+      stepKey: "s",
+      type: "script_review",
+      questionType: "audio_to_serto",
+      itemId: "alpha_02_b",
+      itemType: "letter",
+      skillPillar: "listening",
+      audioUrl: "u",
+      options: [],
+    };
+
+    test.each([
+      ["word", wordStep, false, 0, false],
+      ["word", wordStep, false, 1, true],
+      ["word in silent mode", wordStep, true, 1, false],
+      ["script", scriptStep, false, 0, false],
+      ["script", scriptStep, false, 1, true],
+      ["script in silent mode", scriptStep, true, 1, false],
+    ])("%s", async (_label, step, silent, manualPlays, wasAssisted) => {
+      mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 10 });
+      const spy = jest
+        .spyOn(reviewBatchBuilder, "buildMixedReviewBatch")
+        .mockReturnValue({ steps: [step], wordCount: 1, scriptCount: 0 } as never);
+      const { result } = await renderHook(() => useReviewSessionController("struggle", silent));
+      await act(async () => {
+        for (let i = 0; i < manualPlays; i += 1) result.current.markManualPlay();
+      });
+      await act(async () => {
+        void result.current.handleTileSubmit(true);
+      });
+      expect(mockRecordExerciseAttempt).toHaveBeenLastCalledWith(
+        expect.objectContaining({ wasAssisted })
+      );
+      spy.mockRestore();
+    });
   });
 });

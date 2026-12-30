@@ -160,7 +160,7 @@ export function useLessonController(
         step: currentStep,
         isCorrect: ctx.isCorrect,
         responseTimeMs: ctx.responseTimeMs,
-        explicitRating: ctx.explicitRating,
+        wasAssisted: ctx.wasAssisted,
         d1OutcomesBySentence: d1OutcomeBySentenceRef.current,
       });
     },
@@ -172,7 +172,8 @@ export function useLessonController(
     onAnswerFinalized: handleAnswerFinalized,
     persistAnswer,
   });
-  const { resetSessionAnswerState, resetStepAnswerState, markStepStarted } = quizState;
+  const { resetSessionAnswerState, resetStepAnswerState, markStepStarted, markAudioAutoplayed } =
+    quizState;
 
   const applyLoadedRound = useCallback(
     (loaded: ReturnType<typeof loadLessonRoundForMode>) => {
@@ -273,6 +274,7 @@ export function useLessonController(
 
     if (!isSilent) {
       if (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl") {
+        markAudioAutoplayed();
         suraytAudio.playPronunciation(
           currentStep.word.id,
           currentStep.word.audioUrl,
@@ -288,7 +290,7 @@ export function useLessonController(
         );
       }
     }
-  }, [currentStep, currentStepKey, isCompleted, markStepStarted]);
+  }, [currentStep, currentStepKey, isCompleted, markStepStarted, markAudioAutoplayed]);
 
   const handlePickSentenceChip = (chip: SentenceBuildChip) => {
     if (quizState.isAnswered || currentStep?.type !== "sentence_build") return;
@@ -486,7 +488,8 @@ export function useLessonController(
     lastEarnedXp: quizState.lastEarnedXp,
     showIntroLatin,
     latinHintRevealed: quizState.latinHintRevealed,
-    setLatinHintRevealed: quizState.setLatinHintRevealed,
+    revealLatinHint: quizState.revealLatinHint,
+    markManualPlay: quizState.markManualPlay,
     totalQuizAttempts,
     correctQuizAttempts,
     sessionXp: quizState.sessionXp,

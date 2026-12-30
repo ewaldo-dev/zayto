@@ -4,6 +4,7 @@ import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { PenOff, VolumeX } from "lucide-react-native";
+import type { WordRow } from "../../db/schema";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -105,6 +106,10 @@ export default function ReviewSessionScreen() {
 
   const progressPct = computeUniqueStepProgressPct(ctrl.resolvedCardCount, ctrl.initialCardCount);
   const reps = currentStep.repetitions ?? 0;
+  const playWordByHand = (word: WordRow, playbackRate: number) => {
+    ctrl.markManualPlay();
+    suraytAudio.playPronunciation(word.id, word.audioUrl, playbackRate, word.audioAltUrl);
+  };
 
   const promptLabel = isScriptReviewStep(currentStep)
     ? currentStep.promptTitleNl
@@ -166,7 +171,13 @@ export default function ReviewSessionScreen() {
           )}
           <Text style={[styles.promptLabel, { color: theme.textSecondary }]}>{promptLabel}</Text>
 
-          {scriptStep && <ScriptReviewPromptCard step={scriptStep} silentMode={silentMode} />}
+          {scriptStep && (
+            <ScriptReviewPromptCard
+              step={scriptStep}
+              silentMode={silentMode}
+              onManualPlay={ctrl.markManualPlay}
+            />
+          )}
 
           {!isScriptStep && currentStep.type === "serto_tile_build" && (
             <SertoTileBuilder
@@ -215,18 +226,8 @@ export default function ReviewSessionScreen() {
                   word={currentStep.word}
                   repetitions={reps}
                   latinHintRevealed={ctrl.latinHintRevealed}
-                  onRevealLatinHint={() => ctrl.setLatinHintRevealed(true)}
-                  onPlayAudio={
-                    silentMode
-                      ? undefined
-                      : () =>
-                          suraytAudio.playPronunciation(
-                            currentStep.word.id,
-                            currentStep.word.audioUrl,
-                            1.0,
-                            currentStep.word.audioAltUrl
-                          )
-                  }
+                  onRevealLatinHint={ctrl.revealLatinHint}
+                  onPlayAudio={silentMode ? undefined : () => playWordByHand(currentStep.word, 1.0)}
                 />
               )}
 
@@ -242,22 +243,8 @@ export default function ReviewSessionScreen() {
               {currentStep.type === "audio_only" && (
                 <AudioPromptCard
                   itemId={currentStep.word.id}
-                  onPlayNormal={() =>
-                    suraytAudio.playPronunciation(
-                      currentStep.word.id,
-                      currentStep.word.audioUrl,
-                      1.0,
-                      currentStep.word.audioAltUrl
-                    )
-                  }
-                  onPlaySlow={() =>
-                    suraytAudio.playPronunciation(
-                      currentStep.word.id,
-                      currentStep.word.audioUrl,
-                      0.75,
-                      currentStep.word.audioAltUrl
-                    )
-                  }
+                  onPlayNormal={() => playWordByHand(currentStep.word, 1.0)}
+                  onPlaySlow={() => playWordByHand(currentStep.word, 0.75)}
                 />
               )}
 

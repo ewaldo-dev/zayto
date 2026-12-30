@@ -10,13 +10,20 @@ import { ScriptReviewStep } from "../model/scriptReviewStepBuilder";
 interface ScriptReviewPromptCardProps {
   step: ScriptReviewStep;
   silentMode: boolean;
+  onManualPlay: () => void;
 }
 
 export const ScriptReviewPromptCard: React.FC<ScriptReviewPromptCardProps> = ({
   step,
   silentMode,
+  onManualPlay,
 }) => {
   const theme = useSuryoyeTheme();
+
+  const playByHand = (playbackRate: number) => {
+    onManualPlay();
+    suraytAudio.playPronunciation(step.itemId, step.audioUrl, playbackRate, step.audioAltUrl);
+  };
 
   useEffect(() => {
     if (
@@ -34,12 +41,8 @@ export const ScriptReviewPromptCard: React.FC<ScriptReviewPromptCardProps> = ({
       <View style={styles.wrap}>
         <AudioPromptCard
           itemId={step.itemId}
-          onPlayNormal={() =>
-            suraytAudio.playPronunciation(step.itemId, step.audioUrl, 1.0, step.audioAltUrl)
-          }
-          onPlaySlow={() =>
-            suraytAudio.playPronunciation(step.itemId, step.audioUrl, 0.75, step.audioAltUrl)
-          }
+          onPlayNormal={() => playByHand(1.0)}
+          onPlaySlow={() => playByHand(0.75)}
         />
       </View>
     );

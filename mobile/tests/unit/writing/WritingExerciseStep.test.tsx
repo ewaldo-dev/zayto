@@ -7,6 +7,8 @@ import type { WritingTarget } from "../../../src/features/writing/model/writingT
 const mockUseAudioPlaybackState = jest.fn<AudioPlaybackSnapshot, []>();
 const mockTogglePronunciation = jest.fn();
 let mockEvaluation: Record<string, unknown> | null = null;
+let mockHasInk = false;
+const mockCheckDrawing = jest.fn<Record<string, unknown> | null, []>(() => null);
 
 jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
   useAudioPlaybackState: () => mockUseAudioPlaybackState(),
@@ -39,9 +41,9 @@ jest.mock("../../../src/features/writing/hooks/useWritingController", () => ({
     userStrokes: [],
     activeStroke: null,
     isActiveOnGlyph: false,
-    hasInk: false,
+    hasInk: mockHasInk,
     evaluation: mockEvaluation,
-    checkDrawing: jest.fn(() => null),
+    checkDrawing: () => mockCheckDrawing(),
     resetCanvas: jest.fn(),
     handleStrokeStart: jest.fn(),
     handleStrokeMove: jest.fn(),
@@ -181,5 +183,67 @@ describe("WritingExerciseStep audio button", () => {
       />
     );
     expect(getByLabelText("Beluister uitspraak")).toBeTruthy();
+  });
+});
+
+describe("WritingExerciseStep help", () => {
+  const PASS = { tier: "pass", totalScore: 90, feedbackNl: "Goed" };
+  const MISS = { tier: "close", totalScore: 60, feedbackNl: "Bijna" };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockHasInk = true;
+    mockUseAudioPlaybackState.mockReturnValue({
+      activeItemId: null,
+      status: "idle",
+      errorItemId: null,
+    });
+  });
+
+  afterEach(() => {
+    mockHasInk = false;
+    mockEvaluation = null;
+  });
+
+  async function renderStep() {
+    const onComplete = jest.fn();
+    const view = await render(
+      <WritingExerciseStep
+        target={MOCK_TARGET}
+        stage="freehand"
+        promptTitleNl="Hallo"
+        promptSubtitleNl="slomo"
+        hideSubtitleInFreehand
+        audioItemId="w_slomo"
+        audioUrl="u"
+        onComplete={onComplete}
+      />
+    );
+    return { view, onComplete };
+  }
+
+  test.each([
+    ["first check", [], [PASS], false],
+    ["second check", [], [MISS, PASS], true],
+    ["after showing the sound", ["Toon klank"], [PASS], true],
+    ["after hearing the hidden sound", ["Beluister uitspraak"], [PASS], true],
+  ])("pass on %s", async (_label, helpLabels, results, wasAssisted) => {
+    const { view, onComplete } = await renderStep();
+    for (const label of helpLabels) await fireEvent.press(view.getByLabelText(label));
+    for (const result of results) {
+      mockCheckDrawing.mockReturnValueOnce(result);
+      await fireEvent.press(view.getByText("Controleer"));
+    }
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete).toHaveBeenCalledWith(expect.objectContaining({ passed: true, wasAssisted }));
+  });
+
+  test("giving up is reported as not passed", async () => {
+    mockEvaluation = MISS;
+    const { view, onComplete } = await renderStep();
+    mockCheckDrawing.mockReturnValueOnce(MISS);
+    await fireEvent.press(view.getByText("Controleer"));
+    await fireEvent.press(view.getByText("Overslaan"));
+    expect(onComplete).toHaveBeenCalledWith(expect.objectContaining({ passed: false }));
   });
 });

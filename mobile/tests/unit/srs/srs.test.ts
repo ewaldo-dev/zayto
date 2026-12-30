@@ -2,7 +2,7 @@ import { SrsCardRow } from "../../../src/db/schema";
 import {
   calculateNextSrsState,
   convertLegacyCard,
-  deriveRatingFromPerformance,
+  deriveAutomaticRating,
   SrsTransitionInput,
 } from "../../../src/engine/srs";
 import { intervalForRetention } from "../../../src/engine/fsrs5";
@@ -73,9 +73,13 @@ function transition(card: SrsCardRow, input: Partial<SrsTransitionInput> = {}) {
 }
 
 describe("rating", () => {
-  test("rates correctness only", () => {
-    expect(deriveRatingFromPerformance(false)).toBe(1);
-    expect(deriveRatingFromPerformance(true)).toBe(3);
+  test.each([
+    [false, false, 1],
+    [false, true, 1],
+    [true, true, 2],
+    [true, false, 3],
+  ])("correct %s with help %s rates %s", (isCorrect, wasAssisted, rating) => {
+    expect(deriveAutomaticRating(isCorrect, wasAssisted)).toBe(rating);
   });
 
   test("same rating gives the same plan at any response time", () => {

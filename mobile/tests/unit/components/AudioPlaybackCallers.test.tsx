@@ -10,6 +10,7 @@ import ReviewSessionScreen from "../../../src/features/review/ReviewSessionScree
 const mockListeners = new Set<() => void>();
 let mockState = { activeItemId: null as string | null, status: "idle", errorItemId: null };
 let mockRate = 1;
+const mockMarkManualPlay = jest.fn();
 
 function mockEmit(itemId: string, rate: number) {
   mockState = { activeItemId: itemId, status: "playing", errorItemId: null };
@@ -62,6 +63,7 @@ jest.mock("../../../src/features/alphabet/hooks/useAlphabetPracticeController", 
     currentIndex: 0,
     selectedId: null,
     isFinished: false,
+    markManualPlay: mockMarkManualPlay,
   }),
 }));
 let mockReviewType = "audio_only";
@@ -85,6 +87,7 @@ jest.mock("../../../src/features/review/hooks/useReviewSessionController", () =>
     initialCardCount: 1,
     isAnswered: false,
     selectedOptionId: null,
+    markManualPlay: mockMarkManualPlay,
   }),
 }));
 
@@ -100,10 +103,11 @@ const WORD = {
 
 type View = Awaited<ReturnType<typeof render>>;
 
-/** The slow pill only lights up when the caller's itemId equals the played id. */
+/** The slow pill only lights up when the itemId matches; a slow press counts as a listen. */
 async function expectWiredTo(view: View, itemId: string) {
   await fireEvent.press(view.getByLabelText(SLOW));
   expect(mockPlay.mock.calls.at(-1)?.[0]).toBe(itemId);
+  expect(mockMarkManualPlay).toHaveBeenCalledTimes(1);
   expect(view.getByLabelText(SLOW).props.accessibilityState.selected).toBe(true);
 }
 
@@ -113,6 +117,7 @@ function lessonCtrl(playedId: string) {
     isAnswered: false,
     selectedOptionId: null,
     showIntroLatin: true,
+    markManualPlay: mockMarkManualPlay,
   } as never;
 }
 
@@ -140,6 +145,7 @@ describe("audio playback callers", () => {
     const view = await render(<ReviewSessionScreen />);
     await fireEvent.press(view.getByLabelText("Opnieuw horen"));
     expect(mockPlay).toHaveBeenLastCalledWith("review_word_id", "u", 1, "alt");
+    expect(mockMarkManualPlay).toHaveBeenCalledTimes(1);
   });
 
   test.each([
@@ -175,7 +181,9 @@ describe("audio playback callers", () => {
       questionType: "audio_to_serto",
       audioUrl: "u",
     };
-    const view = await render(<ScriptReviewPromptCard step={step as never} silentMode />);
+    const view = await render(
+      <ScriptReviewPromptCard step={step as never} silentMode onManualPlay={mockMarkManualPlay} />
+    );
     await expectWiredTo(view, "letter_id");
   });
 

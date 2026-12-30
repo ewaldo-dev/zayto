@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { triggerNotificationHaptic } from "../../../core/utils/hapticsUtils";
-import { ReviewRating } from "../../../engine/srs";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
 import { QuizOptionItem } from "../components/QuizOptionList";
+import { useAnswerAssistance } from "./useAnswerAssistance";
 
 /**
  * Narrow structural type matching `WritingExerciseOutcome` without importing
@@ -10,14 +10,14 @@ import { QuizOptionItem } from "../components/QuizOptionList";
  */
 export interface QuizWritingOutcome {
   passed: boolean;
-  usedHint?: boolean;
+  wasAssisted?: boolean;
   feedbackNl?: string;
 }
 
 export interface FinalizeAnswerContext {
   isCorrect: boolean;
   responseTimeMs: number;
-  explicitRating?: ReviewRating;
+  wasAssisted: boolean;
   note: string | null;
 }
 
@@ -55,6 +55,9 @@ export function useQuizStepState({
   const [sessionXp, setSessionXp] = useState(0);
   const [latinHintRevealed, setLatinHintRevealed] = useState(false);
 
+  const { resetAssistance, markHintUsed, markAudioAutoplayed, markManualPlay, getWasAssisted } =
+    useAnswerAssistance();
+
   const isAnsweredRef = useRef(false);
   const stepStartRef = useRef(0);
   const stepTokenRef = useRef(0);
@@ -85,7 +88,8 @@ export function useQuizStepState({
     setFeedbackNote(null);
     setLastEarnedXp(0);
     setLatinHintRevealed(false);
-  }, []);
+    resetAssistance();
+  }, [resetAssistance]);
 
   const resetSessionAnswerState = useCallback(() => {
     isAnsweredRef.current = false;
@@ -99,7 +103,13 @@ export function useQuizStepState({
     setLastEarnedXp(0);
     setSessionXp(0);
     setLatinHintRevealed(false);
-  }, []);
+    resetAssistance();
+  }, [resetAssistance]);
+
+  const revealLatinHint = useCallback(() => {
+    markHintUsed();
+    setLatinHintRevealed(true);
+  }, [markHintUsed]);
 
   const addSessionXp = useCallback((delta: number) => {
     if (delta > 0) {
@@ -115,7 +125,7 @@ export function useQuizStepState({
   }, []);
 
   const finalizeAnswer = useCallback(
-    async (isCorrect: boolean, note?: string | null, explicitRating?: ReviewRating) => {
+    async (isCorrect: boolean, note?: string | null) => {
       if (!hasActiveStep || isAnsweredRef.current) return;
       isAnsweredRef.current = true;
 
@@ -133,7 +143,7 @@ export function useQuizStepState({
       const ctx: FinalizeAnswerContext = {
         isCorrect,
         responseTimeMs,
-        explicitRating,
+        wasAssisted: getWasAssisted(),
         note: normalizedNote,
       };
 
@@ -164,7 +174,7 @@ export function useQuizStepState({
         inFlightPromisesRef.current.delete(trackedPromise);
       }
     },
-    [hasActiveStep, minResponseTimeMs]
+    [hasActiveStep, minResponseTimeMs, getWasAssisted]
   );
 
   const handleSelectOption = useCallback(
@@ -197,11 +207,10 @@ export function useQuizStepState({
   const handleWritingComplete = useCallback(
     async (outcome: QuizWritingOutcome) => {
       if (!hasActiveStep || isAnsweredRef.current) return;
-      const explicitRating: ReviewRating | undefined =
-        outcome.passed && outcome.usedHint ? 2 : undefined;
-      await finalizeAnswer(outcome.passed, outcome.feedbackNl, explicitRating);
+      if (outcome.wasAssisted) markHintUsed();
+      await finalizeAnswer(outcome.passed, outcome.feedbackNl);
     },
-    [hasActiveStep, finalizeAnswer]
+    [hasActiveStep, finalizeAnswer, markHintUsed]
   );
 
   return {
@@ -212,7 +221,9 @@ export function useQuizStepState({
     lastEarnedXp,
     sessionXp,
     latinHintRevealed,
-    setLatinHintRevealed,
+    revealLatinHint,
+    markAudioAutoplayed,
+    markManualPlay,
     finalizeAnswer,
     handleSelectOption,
     handleTypingSubmit,

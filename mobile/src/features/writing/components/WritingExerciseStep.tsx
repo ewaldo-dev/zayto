@@ -21,7 +21,8 @@ export interface WritingExerciseOutcome {
   passed: boolean;
   score: number;
   feedbackNl: string;
-  usedHint?: boolean;
+  /** A hint or more than one check was needed. */
+  wasAssisted: boolean;
 }
 
 interface WritingExerciseStepProps {
@@ -71,6 +72,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
   const [attempts, setAttempts] = useState(0);
   const [finalized, setFinalized] = useState(false);
   const [hintRevealed, setHintRevealed] = useState(false);
+  const [heardHiddenSound, setHeardHiddenSound] = useState(false);
 
   const isLocked = disabled || finalized;
   const showSertoHint = stage !== "freehand" || isLocked || ctrl.evaluation !== null;
@@ -80,6 +82,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
     !isLocked &&
     ctrl.evaluation === null &&
     !hintRevealed;
+  const usedHint = hintRevealed || heardHiddenSound;
   const hasAudio = !silentMode && Boolean(audioUrl || audioAltUrl);
 
   const handleCheck = () => {
@@ -93,7 +96,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
         passed: true,
         score: result.totalScore,
         feedbackNl: `${result.feedbackNl} (${result.totalScore}%)`,
-        usedHint: hintRevealed,
+        wasAssisted: usedHint || attempts > 0,
       });
     }
   };
@@ -107,7 +110,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
       passed: false,
       score,
       feedbackNl: `Score ${score}% (nodig: ${WRITING_PASS_THRESHOLD}%). Bekijk de juiste vorm hierboven.`,
-      usedHint: hintRevealed,
+      wasAssisted: true,
     });
   };
 
@@ -151,6 +154,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
             <BoundAudioIconButton
               itemId={audioItemId}
               onPress={() => {
+                if (isSubtitleHidden) setHeardHiddenSound(true);
                 suraytAudio.togglePronunciation(audioItemId, audioUrl ?? null, 1.0, audioAltUrl);
               }}
               variant="surface"

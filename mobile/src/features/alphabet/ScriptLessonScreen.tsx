@@ -238,6 +238,7 @@ export default function ScriptLessonScreen() {
                 isRetry={ctrl.activeStep.isRetry}
                 selectedId={ctrl.selectedId}
                 onSelectOption={ctrl.handleSelectOption}
+                onPlayAudio={ctrl.handleReplayQuestionAudio}
               />
             ) : ctrl.activeStep?.kind === "speak" ? (
               <ScriptSpeakStage
