@@ -33,7 +33,7 @@
 ## ADR-001: Offline-First SQLite with Drizzle ORM & OOP Repositories
 - **Context:** The app must work offline on mobile devices with 1,329+ words and relational SRS/exam tables while remaining fast to test in CI/local Jest without an emulator.
 - **Decision:** Use `expo-sqlite` on native and `sql.js` on web/Jest, accessed exclusively through Drizzle ORM inside OOP repositories (`BaseRepository` subclasses in `mobile/src/core/db/repositories/`). Zero raw SQLite queries exist outside `client.ts`/`client.web.ts` bootstrap DDL.
-- **Consequences:** Full compile-time type safety, zero manual row mappers, and fast offline repository integration tests (`Repositories.test.ts`). Trade-off: the web preview (`client.web.ts`) fetches `sql-wasm.wasm` from jsDelivr CDN and runs in-memory (non-persistent across reloads).
+- **Consequences:** Full compile-time type safety, zero manual row mappers, and fast offline repository integration tests (`Repositories.test.ts`). Trade-off: the web preview (`client.web.ts`) loads `sql-wasm.wasm` from the local app bundle and runs in-memory (non-persistent across reloads).
 
 ## ADR-002: JS `withTransactionSync` UPSERT instead of `ATTACH DATABASE`
 - **Context:** Updating bundled `surayt.db` content on existing installs must preserve user SRS cards, streaks, and exam results.

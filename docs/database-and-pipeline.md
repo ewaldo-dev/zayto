@@ -2,7 +2,7 @@
 
 ## SQLite Entity-Relationship Diagram
 
-The bundled `mobile/assets/database/surayt.db` ships with **8 build-time tables** (16 lessons, 1,329 words, 183 sentences, 1,329 pre-seeded `srs_cards`, `content_version = 2`). Two additional tables (`exam_results` and `exam_sessions`) are ensured at runtime via `CREATE TABLE IF NOT EXISTS` in `mobile/src/db/client.ts` and `mobile/src/db/client.web.ts`. The SRS tables `srs_item_pillars` and `sentence_practice`, and the newer SRS columns and indexes, are ensured on every start by `mobile/src/db/srsSchemaBootstrap.ts`.
+The bundled `mobile/assets/database/surayt.db` ships with **16 tables** (47 lessons, 1,833 words, 614 sentences, 1,801 pre-seeded `srs_cards`, `content_version = 31`). Further user tables such as `exam_results`, `exam_sessions`, `study_milestones`, `speaking_progress`, and `feedback_outbox` are ensured at runtime via `CREATE TABLE IF NOT EXISTS` in `mobile/src/db/clientSchemaBootstrap.ts`. The diagram shows the core tables only; `mobile/src/db/schema.ts` is the full source. The SRS tables `srs_item_pillars` and `sentence_practice`, and the newer SRS columns and indexes, are ensured on every start by `mobile/src/db/srsSchemaBootstrap.ts`.
 
 ```mermaid
 erDiagram
@@ -157,7 +157,7 @@ erDiagram
 ## Native vs. Web Database Initialization & `content_version` Sync
 
 - **Native (`mobile/src/db/client.ts`):** 100% offline-first and persistent via `expo-sqlite` (`WAL` mode, foreign keys enabled). On app upgrades where the bundled `surayt.db` has a higher `content_version` in `app_meta`, `syncBundledContentIfNeeded()` executes a JS-driven `withTransactionSync` UPSERT that refreshes static content (`lessons`, `words`, `sentences`, `verb_conjugations`) and inserts missing `srs_cards` via `INSERT OR IGNORE`, preserving all user progress (`srs_cards`, `srs_review_logs`, `srs_item_pillars`, `sentence_practice`, `daily_activity`, `exam_results`, `exam_sessions`). Studied cards of removed content are archived, not deleted.
-- **Web (`mobile/src/db/client.web.ts`):** Loads `sql-wasm.wasm` from jsDelivr CDN matching the installed `sql.js` version and initializes `surayt.db` into an **in-memory** `sql.js` database (intended for browser preview; non-persistent across full page reloads).
+- **Web (`mobile/src/db/client.web.ts`):** Loads `sql-wasm.wasm` from the local app bundle, checks its SHA-256 digest (no CDN fetch), and initializes `surayt.db` into an **in-memory** `sql.js` database (intended for browser preview; non-persistent across full page reloads).
 
 ```mermaid
 sequenceDiagram
@@ -208,7 +208,8 @@ cd scraper
 pytest -v
 
 # Rebuild bundled SQLite DB from surayt_seed.json
-python processors/db_builder.py --version 3
+# (use a version above the current content_version, or the app will not sync)
+python processors/db_builder.py --version 32
 
 # Verify all remote MP3 URLs return HTTP 200 and contain audible speech
 python verify_audio.py
