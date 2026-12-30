@@ -135,23 +135,34 @@ describe("mistakes", () => {
     writePillarsFromLogs(db);
   };
 
-  test("an extra mistake keeps pillars and stability, a planned mistake clears them", async () => {
+  test("an extra mistake drops only its own pillar, a planned mistake drops all", async () => {
     insertStableCard(100);
-    provePillars("vocabulary", "listening");
-    await answer(true, { skillPillar: "listening" });
+    provePillars("vocabulary", "listening", "serto_reading");
+    await answer(true);
     const { stability } = readCard();
     await answer(false, { skillPillar: "listening" });
     expect(readCard()).toMatchObject({ stability, lapses: 0, intervalDays: 1 });
-    expect(readPillars()).toEqual(["listening", "vocabulary"]);
-    writePillarsFromLogs(db);
-    expect(readPillars()).toEqual(["listening", "vocabulary"]);
+    expect(readPillars()).toEqual(["serto_reading", "vocabulary"]);
 
     nowMs += DAY_MS;
     await answer(false, { skillPillar: "listening" });
     expect(readCard().lapses).toBe(1);
     expect(readPillars()).toEqual([]);
-    writePillarsFromLogs(db);
-    expect(readPillars()).toEqual([]);
+  });
+
+  test("a rebuild from the logs always gives the pillars that live answers left", async () => {
+    let seed = 7;
+    const next = (limit: number) => (seed = (seed * 48_271) % 2_147_483_647) % limit;
+    const pillars: SkillPillar[] = ["vocabulary", "listening", "serto_reading"];
+    for (let i = 0; i < 300; i += 1) {
+      if (next(3) === 0) nowMs += DAY_MS;
+      await answer(next(4) > 0, { skillPillar: pillars[next(3)], isRetry: next(5) === 0 });
+      const live = db.select().from(srsItemPillars).orderBy(asc(srsItemPillars.skillPillar)).all();
+      writePillarsFromLogs(db);
+      expect(
+        db.select().from(srsItemPillars).orderBy(asc(srsItemPillars.skillPillar)).all()
+      ).toEqual(live);
+    }
   });
 });
 

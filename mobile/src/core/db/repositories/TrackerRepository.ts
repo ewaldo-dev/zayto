@@ -439,8 +439,8 @@ export class TrackerRepository extends BaseRepository {
   }
 
   /**
-   * A correct answer proves its pillar. Only a planned mistake is a lapse, after which every
-   * pillar must be proven again.
+   * A correct answer proves its pillar and a mistake takes it back. A planned mistake is a lapse,
+   * after which every pillar must be proven again.
    */
   private updatePillars(
     tx: TrackerTx,
@@ -449,8 +449,16 @@ export class TrackerRepository extends BaseRepository {
   ): void {
     if (attemptType === "retry") return;
     if (!input.isCorrect) {
-      if (attemptType !== "scheduled") return;
-      tx.delete(srsItemPillars).where(eq(srsItemPillars.itemId, input.itemId)).run();
+      tx.delete(srsItemPillars)
+        .where(
+          and(
+            eq(srsItemPillars.itemId, input.itemId),
+            attemptType === "scheduled"
+              ? undefined
+              : eq(srsItemPillars.skillPillar, input.skillPillar)
+          )
+        )
+        .run();
       return;
     }
     tx.insert(srsItemPillars)

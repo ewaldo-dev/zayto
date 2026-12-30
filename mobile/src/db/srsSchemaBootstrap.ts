@@ -53,7 +53,8 @@ export const CLASSIFY_REVIEW_LOGS_SQL: readonly string[] = [
 ];
 
 /**
- * A pillar counts when it was passed after the latest scheduled mistake on the item.
+ * A pillar counts when it was passed after the latest scheduled mistake on the item, and after
+ * the latest extra mistake on the pillar itself.
  * Needs `idx_logs_item_id`: without it, 20,000 logs take seconds instead of milliseconds.
  */
 export const REBUILD_ITEM_PILLARS_SQL: readonly string[] = [
@@ -64,7 +65,9 @@ export const REBUILD_ITEM_PILLARS_SQL: readonly string[] = [
      AND NOT EXISTS (
        SELECT 1 FROM srs_review_logs wrong
        WHERE wrong.item_id = l.item_id AND wrong.is_correct = 0
-         AND wrong.attempt_type = 'scheduled' AND wrong.reviewed_at >= l.reviewed_at)
+         AND wrong.reviewed_at >= l.reviewed_at
+         AND (wrong.attempt_type = 'scheduled'
+           OR (wrong.attempt_type = 'extra_practice' AND wrong.skill_pillar = l.skill_pillar)))
    GROUP BY item_id, skill_pillar`,
 ];
 
