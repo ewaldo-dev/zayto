@@ -5,7 +5,8 @@ import {
   deriveRatingFromPerformance,
   ReviewRating,
 } from "./srs";
-import { requiredScriptPillars, ScriptItemKind } from "./scriptItemKind";
+import { ScriptItemKind } from "./scriptItemKind";
+import { getSrsItemPolicy } from "./srsItemPolicy";
 import { getLevelProgress } from "./levels";
 import { SyncedUserStats, useAppStore } from "../store/useAppStore";
 import {
@@ -137,14 +138,8 @@ function buildExerciseAttemptEntry(
         ? 1
         : 0;
 
-    // Multi-Channel Mastery Gate:
-    // Words require 3 unique passed pillars; base letters 2; variants and vowels 1.
-    const requiredPillars =
-      resolvedItemType === "letter" || resolvedItemType === "vowel"
-        ? requiredScriptPillars(
-            resolvedScriptItemKind ?? (resolvedItemType === "vowel" ? "vowel" : "base_letter")
-          )
-        : 3;
+    // Multi-channel mastery gate
+    const { requiredPillars } = getSrsItemPolicy(resolvedItemType, resolvedScriptItemKind);
     if (nextState.status === "mastered") {
       const pillarSet = new Set<SkillPillar>(passedPillars);
       if (params.isCorrect && !params.isRetry) {
