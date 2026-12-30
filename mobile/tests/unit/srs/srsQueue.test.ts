@@ -1,5 +1,9 @@
 import { retrievability } from "../../../src/engine/fsrs5";
-import { type QueueCandidate, selectDueItems } from "../../../src/engine/srsQueue";
+import {
+  interleaveByGroup,
+  type QueueCandidate,
+  selectDueItems,
+} from "../../../src/engine/srsQueue";
 
 function due(
   itemId: string,
@@ -68,5 +72,59 @@ describe("selectDueItems", () => {
     const items = [due("faded", 15, 90), due("fresh", 1, 1)];
     selectDueItems(items, 1);
     expect(ids(items)).toEqual(["faded", "fresh"]);
+  });
+});
+
+describe("interleaveByGroup", () => {
+  const item = (id: string, ...groupKeys: string[]) => ({ id, groupKeys });
+  const order = (items: readonly { id: string; groupKeys: readonly string[] }[]) =>
+    interleaveByGroup(items, (entry) => entry.groupKeys).map((entry) => entry.id);
+
+  test("alternates two lessons", () => {
+    expect(order([item("a1", "A"), item("a2", "A"), item("b1", "B"), item("b2", "B")])).toEqual([
+      "a1",
+      "b1",
+      "a2",
+      "b2",
+    ]);
+  });
+
+  test("keeps the given order when nothing can be mixed", () => {
+    expect(order([item("a1", "A"), item("a2", "A"), item("a3", "A")])).toEqual(["a1", "a2", "a3"]);
+    expect(order([item("x"), item("y"), item("z")])).toEqual(["x", "y", "z"]);
+    expect(order([])).toEqual([]);
+  });
+
+  test("moves a related item forward when waiting would leave a pair at the end", () => {
+    expect(order([item("x"), item("beth", "2"), item("beth_soft", "2")])).toEqual([
+      "beth",
+      "x",
+      "beth_soft",
+    ]);
+  });
+
+  test("separates on any shared key and returns the same items", () => {
+    const items = [
+      item("a", "lesson:1", "root:k"),
+      item("b", "lesson:2", "root:k"),
+      item("c", "lesson:3"),
+      item("d", "lesson:1"),
+    ];
+    const result = order(items);
+    expect(Math.abs(result.indexOf("a") - result.indexOf("b"))).toBeGreaterThan(1);
+    expect(Math.abs(result.indexOf("a") - result.indexOf("d"))).toBeGreaterThan(1);
+    expect([...result].sort()).toEqual(["a", "b", "c", "d"]);
+  });
+
+  test("spreads what it can when one lesson dominates", () => {
+    const result = order([
+      item("a1", "A"),
+      item("a2", "A"),
+      item("a3", "A"),
+      item("a4", "A"),
+      item("b1", "B"),
+    ]);
+    expect(result).toHaveLength(5);
+    expect(result.slice(0, 3)).toEqual(["a1", "b1", "a2"]);
   });
 });

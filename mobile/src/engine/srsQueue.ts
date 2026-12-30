@@ -49,3 +49,36 @@ export function selectDueItems<T extends QueueCandidate>(due: readonly T[], limi
   }
   return ranked.filter((candidate) => selected.has(candidate)).map(({ item }) => item);
 }
+
+/**
+ * Spreads related items (sharing any group key) over a round, without changing which items it
+ * holds. Takes the first item that differs from the previous one and still leaves enough others
+ * to separate the rest. When a round has too little variety, related items may stay together.
+ */
+export function interleaveByGroup<T>(
+  items: readonly T[],
+  getGroupKeys: (item: T) => readonly string[]
+): T[] {
+  const remaining = items.map((item) => ({ item, keys: getGroupKeys(item) }));
+  const result: T[] = [];
+  let previousKeys: readonly string[] = [];
+
+  const canSeparateRestAfter = (picked: (typeof remaining)[number]): boolean => {
+    const rest = remaining.filter((entry) => entry !== picked);
+    const counts = new Map<string, number>();
+    for (const key of rest.flatMap(({ keys }) => keys)) counts.set(key, (counts.get(key) ?? 0) + 1);
+    return [...counts].every(([key, count]) => {
+      const places = picked.keys.includes(key) ? rest.length / 2 : (rest.length + 1) / 2;
+      return count <= Math.floor(places);
+    });
+  };
+
+  while (remaining.length > 0) {
+    const unrelated = remaining.filter(({ keys }) => !keys.some((k) => previousKeys.includes(k)));
+    const next = unrelated.find(canSeparateRestAfter) ?? unrelated[0] ?? remaining[0];
+    remaining.splice(remaining.indexOf(next), 1);
+    result.push(next.item);
+    previousKeys = next.keys;
+  }
+  return result;
+}

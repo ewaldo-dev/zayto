@@ -59,4 +59,44 @@ describe("ReviewQuizSession (modality & silent mode)", () => {
     expect(stepFor("mastered").useUnvocalizedSerto).toBe(true);
     expect(stepFor("learning").useUnvocalizedSerto).toBe(false);
   });
+
+  describe("missing pillars", () => {
+    const firstStep = (overrides: Partial<DueReviewCard>, silentMode = false) =>
+      new ReviewQuizSession(
+        [makeDueCard(0, { status: "almost_mastered", correctStreak: 5, ...overrides })],
+        SAMPLE_WORDS,
+        silentMode,
+        true
+      ).getSteps()[0];
+
+    test("silent mode offers vocabulary when listening cannot complete the word", () => {
+      for (const repetitions of [5, 6, 7]) {
+        const step = firstStep(
+          { repetitions, passedPillars: ["serto_reading", "grammar_roots"] },
+          true
+        );
+        expect(step).toMatchObject({ type: "surayt_to_nl", skillPillar: "vocabulary" });
+      }
+    });
+
+    test("a word without audio gets vocabulary as its third pillar", () => {
+      const word = { ...SAMPLE_WORDS[0], audioUrl: null, audioAltUrl: null };
+      const step = firstStep({ word, passedPillars: ["serto_reading", "grammar_roots"] });
+      expect(step.type).toBe("surayt_to_nl");
+    });
+
+    test("a word with three pillars rotates on and never needs a fourth", () => {
+      const step = firstStep({
+        repetitions: 5,
+        passedPillars: ["serto_reading", "grammar_roots", "listening"],
+      });
+      expect(step.type).not.toBe("surayt_to_nl");
+    });
+
+    test("offers listening first when audio can be played", () => {
+      expect(firstStep({ passedPillars: ["serto_reading", "grammar_roots"] }).type).toBe(
+        "audio_only"
+      );
+    });
+  });
 });

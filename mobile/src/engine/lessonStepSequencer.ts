@@ -14,6 +14,7 @@ import {
   WordLessonStep,
   WordLessonStepType,
 } from "./lessonRoundBuilder";
+import { getSrsItemPolicy } from "./srsItemPolicy";
 import { splitSertoGraphemes } from "./suraytLinguistics";
 
 /**
@@ -250,7 +251,7 @@ export function buildWordWritingSteps(
 }
 
 /**
- * SRS Modality Rotation: selects the next unmastered skill channel per review card
+ * SRS Modality Rotation: selects the next missing skill channel per review card
  * (Listening -> Pure Serto -> Tile Builder / Typing / Progressive Word Writing)
  * with automatic Zow'e fading once a card is past learning. Support follows the current streak,
  * so a lapsed word gets its Latin script back.
@@ -287,6 +288,9 @@ export function buildReviewStepForCard(
       : graphemes.length >= 2 && graphemes.length <= 9
         ? "serto_tile_build"
         : "nl_to_surayt_type";
+  } else if (passed.size < getSrsItemPolicy("word").requiredPillars && !passed.has("vocabulary")) {
+    // Listening is not possible now (silent mode or no audio), so meaning completes the word.
+    type = "surayt_to_nl";
   } else if (canWriteCard && (card.repetitions + seq) % 3 === 0) {
     type = "word_write";
   } else {
