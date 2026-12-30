@@ -32,20 +32,27 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
   }
 
   let isPopulated = false;
-  let db: SQLite.SQLiteDatabase | null = null;
+  let db: SQLite.SQLiteDatabase;
+  // Only a probe that succeeds may replace the file. An error here reaches the retry screen,
+  // because importing the asset over a locked or damaged file would erase all progress.
+  db = SQLite.openDatabaseSync(DB_NAME);
   try {
-    db = SQLite.openDatabaseSync(DB_NAME);
     const row = db.getFirstSync<{ count: number }>(
       "SELECT count(*) as count FROM sqlite_master WHERE type='table' AND name='lessons';"
     );
     isPopulated = (row?.count ?? 0) > 0;
-  } catch {
-    isPopulated = false;
+  } catch (probeErr) {
+    try {
+      db.closeSync();
+    } catch {
+      // Ignore secondary close error while rethrowing the probe failure.
+    }
+    throw probeErr;
   }
 
   if (!isPopulated) {
     try {
-      db?.closeSync();
+      db.closeSync();
     } catch {
       // Ignore secondary close error on probe handle before importing the asset.
     }
@@ -57,7 +64,7 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
     freshDatabaseImportedOnInit = true;
   } else {
     freshDatabaseImportedOnInit = false;
-    const localDb = db!;
+    const localDb = db;
     try {
       ensureLegacyCefrColumnsRemoved(localDb as unknown as RawSqliteDb);
     } catch (migrateErr) {
@@ -70,9 +77,6 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
     }
   }
 
-  if (!db) {
-    throw new Error("Failed to open local database.");
-  }
   sqliteInstance = db;
   try {
     const rawDb = db as unknown as RawSqliteDb;

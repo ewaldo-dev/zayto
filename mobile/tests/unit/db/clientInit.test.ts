@@ -151,4 +151,30 @@ describe("initializeDatabase native handle lifecycle", () => {
     expect(mockPrepareSrsStorage).toHaveBeenCalledWith(local);
     expect(mockDrizzle).toHaveBeenCalledWith(local, expect.any(Object));
   });
+
+  test("a probe that fails once never overwrites the learner's database", async () => {
+    const probe = makeHandle({
+      getFirstSync: jest.fn(() => {
+        throw new Error("database is locked");
+      }),
+    });
+    mockOpenDatabaseSync.mockReturnValueOnce(probe);
+
+    const { initializeDatabase } = loadClient();
+
+    await expect(initializeDatabase()).rejects.toThrow("database is locked");
+    expect(probe.closeSync).toHaveBeenCalledTimes(1);
+    expect(mockImportDatabaseFromAssetAsync).not.toHaveBeenCalled();
+  });
+
+  test("a database that cannot be opened is left alone", async () => {
+    mockOpenDatabaseSync.mockImplementationOnce(() => {
+      throw new Error("file is not a database");
+    });
+
+    const { initializeDatabase } = loadClient();
+
+    await expect(initializeDatabase()).rejects.toThrow("file is not a database");
+    expect(mockImportDatabaseFromAssetAsync).not.toHaveBeenCalled();
+  });
 });
