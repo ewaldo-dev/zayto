@@ -116,7 +116,6 @@ export {
   TrackerDialogueAttemptInput,
   TrackerStats,
   ComputeNextCard,
-  ComputeNextDialogueCard,
 } from "./TrackerRepository";
 export {
   ReminderRepository,

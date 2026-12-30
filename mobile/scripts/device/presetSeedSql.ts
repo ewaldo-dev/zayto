@@ -17,6 +17,7 @@ import {
 } from "../../src/dev/DevSeedRepository";
 import { ensureAdditiveCoreColumns, ensureRuntimeTables } from "../../src/db/clientSchemaBootstrap";
 import * as schema from "../../src/db/schema";
+import { ensureSrsSchema } from "../../src/db/srsSchemaBootstrap";
 
 const BUNDLED_DB_PATH = path.resolve(__dirname, "../../assets/database/surayt.db");
 
@@ -53,9 +54,18 @@ export async function openBundledDbCopy(): Promise<Database> {
   });
   const sqlDb = new SQL.Database(fs.readFileSync(BUNDLED_DB_PATH));
   // Same bootstrap as the app: the bundled file lacks the runtime tables and newer columns.
-  const db = { execSync: (source: string) => void sqlDb.exec(source) };
+  const db = {
+    execSync: (source: string) => void sqlDb.exec(source),
+    getAllSync: <T>(source: string): T[] => {
+      const [result] = sqlDb.exec(source);
+      return (result?.values ?? []).map(
+        (row) => Object.fromEntries(row.map((value, i) => [result.columns[i], value])) as T
+      );
+    },
+  };
   ensureRuntimeTables(db, { enableWal: false });
   ensureAdditiveCoreColumns(db);
+  ensureSrsSchema(db);
   return sqlDb;
 }
 

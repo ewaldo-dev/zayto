@@ -1,6 +1,7 @@
 import { srsCards, srsReviewLogs } from "../db/schema";
 import { DevChapterTargetState, ResolvedReviewDueConfig } from "./devProfileTypes";
 
+const LAPSE_AGE_MS = 30 * 86_400_000;
 const DUE_OFFSET_MS = 2 * 60 * 60 * 1000;
 const FAILED_RESPONSE_MS = 3200;
 const LISTENING_RESPONSE_MS = 1800;
@@ -97,7 +98,8 @@ export function applyReviewDueSeeding(input: ApplyReviewDueSeedingInput): Review
         rating: 1,
         isCorrect: 0,
         responseTimeMs: FAILED_RESPONSE_MS,
-        reviewedAt: dueAtMs,
+        // Before every seeded correct answer, so the learner has won the pillars back since.
+        reviewedAt: dueAtMs - LAPSE_AGE_MS,
       });
     }
     if (reviewDue.listeningPassed && !existingListeningIds.has(card.itemId)) {

@@ -2,9 +2,11 @@ import { and, desc, eq, gt, inArray, lt, or, SQL, sql } from "drizzle-orm";
 import {
   alphabetLetters,
   dailyActivity,
+  sentencePractice,
   SkillPillar,
   SrsCardRow,
   srsCards,
+  srsItemPillars,
   srsReviewLogs,
   SrsItemType,
 } from "../../../db/schema";
@@ -12,6 +14,7 @@ import type { ReviewRating, SrsCalculationResult } from "../../../engine/srs";
 import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptItemKind";
 import { toLocalIsoDate } from "../../utils/localDate";
 import { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
+import { queryPillarsByItem } from "./srsCardQueries";
 
 type TrackerTx = Parameters<Parameters<SuraytDrizzleDb["transaction"]>[0]>[0];
 
@@ -65,18 +68,15 @@ export interface TrackerDialogueAttemptInput {
   skillPillar: SkillPillar;
   isCorrect: boolean;
   responseTimeMs: number;
-  cardRating: ReviewRating;
-  logRating: ReviewRating;
-  writeCard: boolean;
-  writeLog: boolean;
+  rating: ReviewRating;
+  /** Outcome that counts for the sentence, or null when this step does not decide it. */
+  practiceIsCorrect: boolean | null;
   writeActivity: boolean;
   nowMs: number;
   todayIso: string;
   xpEarned: number;
   studySeconds: number;
 }
-
-export type ComputeNextDialogueCard = (card: SrsCardRow) => SrsCalculationResult;
 
 export interface TrackerActivityInput {
   dateIso: string;
@@ -119,6 +119,7 @@ function buildDefaultCard(itemId: string, itemType: SrsItemType): SrsCardRow {
     lastReviewedAt: null,
     nextReviewAt: 0,
     meaningQualified: 0,
+    archivedAt: null,
   };
 }
 
@@ -130,7 +131,8 @@ function buildDefaultCard(itemId: string, itemType: SrsItemType): SrsCardRow {
 export class TrackerRepository extends BaseRepository {
   /**
    * Applies one answered exercise: reads the card inside the transaction, lets the caller
-   * compute the next state, then upserts the card, logs non-retry reviews and books daily activity.
+   * compute the next state, then upserts the card and its pillars, logs the attempt and books
+   * daily activity.
    */
   applyExerciseAttempt(
     input: TrackerAttemptInput,
@@ -211,7 +213,7 @@ export class TrackerRepository extends BaseRepository {
     const resolvedItemType: SrsItemType = existing?.itemType ?? input.itemType ?? "word";
     const currentCard = existing ?? buildDefaultCard(input.itemId, resolvedItemType);
 
-    const passedPillars = this.getPassedPillars(tx, input.itemId);
+    const passedPillars = queryPillarsByItem(tx, [input.itemId]).get(input.itemId) ?? [];
     const resolvedScriptItemKind = this.resolveScriptItemKindInTx(
       tx,
       input.itemId,
@@ -241,18 +243,19 @@ export class TrackerRepository extends BaseRepository {
       })
       .run();
 
-    if (!input.isRetry) {
-      tx.insert(srsReviewLogs)
-        .values({
-          itemId: input.itemId,
-          skillPillar: input.skillPillar,
-          rating: input.rating,
-          isCorrect: input.isCorrect ? 1 : 0,
-          responseTimeMs: input.responseTimeMs,
-          reviewedAt: input.nowMs,
-        })
-        .run();
-    }
+    tx.insert(srsReviewLogs)
+      .values({
+        itemId: input.itemId,
+        itemType: currentCard.itemType,
+        attemptType: input.isRetry ? "retry" : "scheduled",
+        skillPillar: input.skillPillar,
+        rating: input.rating,
+        isCorrect: input.isCorrect ? 1 : 0,
+        responseTimeMs: input.responseTimeMs,
+        reviewedAt: input.nowMs,
+      })
+      .run();
+    if (!input.isRetry) this.updatePillars(tx, input);
 
     this.upsertDailyActivity(tx, {
       dateIso: input.todayIso,
@@ -267,44 +270,21 @@ export class TrackerRepository extends BaseRepository {
 
   /**
    * Applies one completed dialogue step (D1 listening or D2 sentence build) in a single
-   * transaction: optional sentence card update, review log, and daily activity.
+   * transaction: sentence practice, review log, and daily activity.
    */
-  applyDialogueAttempt(
-    input: TrackerDialogueAttemptInput,
-    computeNext: ComputeNextDialogueCard
-  ): void {
+  applyDialogueAttempt(input: TrackerDialogueAttemptInput): void {
     this.db.transaction((tx) => {
-      if (input.writeCard && input.sentenceId) {
-        const existing = tx
-          .select()
-          .from(srsCards)
-          .where(eq(srsCards.itemId, input.sentenceId))
-          .get();
-        const currentCard = existing ?? buildDefaultCard(input.sentenceId, "sentence");
-        const nextState = computeNext(currentCard);
-
-        tx.insert(srsCards)
-          .values({
-            itemId: input.sentenceId,
-            itemType: "sentence",
-            ...nextState,
-          })
-          .onConflictDoUpdate({
-            target: srsCards.itemId,
-            set: {
-              itemType: "sentence",
-              ...nextState,
-            },
-          })
-          .run();
-      }
-
-      if (input.writeLog && input.sentenceId) {
+      if (input.sentenceId) {
+        if (input.practiceIsCorrect !== null) {
+          this.updateSentencePractice(tx, input.sentenceId, input.practiceIsCorrect, input.nowMs);
+        }
         tx.insert(srsReviewLogs)
           .values({
             itemId: input.sentenceId,
+            itemType: "sentence",
+            attemptType: "contextual_practice",
             skillPillar: input.skillPillar,
-            rating: input.logRating,
+            rating: input.rating,
             isCorrect: input.isCorrect ? 1 : 0,
             responseTimeMs: input.responseTimeMs,
             reviewedAt: input.nowMs,
@@ -448,13 +428,47 @@ export class TrackerRepository extends BaseRepository {
     return { currentStreak, longestStreak, lastActiveDateIso };
   }
 
-  private getPassedPillars(tx: TrackerTx, itemId: string): SkillPillar[] {
-    const rows = tx
-      .selectDistinct({ skillPillar: srsReviewLogs.skillPillar })
-      .from(srsReviewLogs)
-      .where(and(eq(srsReviewLogs.itemId, itemId), eq(srsReviewLogs.isCorrect, 1)))
-      .all();
-    return rows.map((r) => r.skillPillar);
+  /** A correct answer proves its pillar; a lapse means every pillar must be proven again. */
+  private updatePillars(tx: TrackerTx, input: TrackerAttemptInput): void {
+    if (!input.isCorrect) {
+      tx.delete(srsItemPillars).where(eq(srsItemPillars.itemId, input.itemId)).run();
+      return;
+    }
+    tx.insert(srsItemPillars)
+      .values({
+        itemId: input.itemId,
+        skillPillar: input.skillPillar,
+        passedAt: input.nowMs,
+      })
+      .onConflictDoUpdate({
+        target: [srsItemPillars.itemId, srsItemPillars.skillPillar],
+        set: { passedAt: input.nowMs },
+      })
+      .run();
+  }
+
+  private updateSentencePractice(
+    tx: TrackerTx,
+    sentenceId: string,
+    isCorrect: boolean,
+    nowMs: number
+  ): void {
+    tx.insert(sentencePractice)
+      .values({
+        sentenceId,
+        correctStreak: isCorrect ? 1 : 0,
+        lapses: isCorrect ? 0 : 1,
+        lastPracticedAt: nowMs,
+      })
+      .onConflictDoUpdate({
+        target: sentencePractice.sentenceId,
+        set: {
+          correctStreak: isCorrect ? sql`${sentencePractice.correctStreak} + 1` : 0,
+          lapses: isCorrect ? sql`${sentencePractice.lapses}` : sql`${sentencePractice.lapses} + 1`,
+          lastPracticedAt: nowMs,
+        },
+      })
+      .run();
   }
 
   private upsertDailyActivity(tx: TrackerTx, input: TrackerActivityInput): void {

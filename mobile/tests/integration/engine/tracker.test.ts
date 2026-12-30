@@ -1,5 +1,13 @@
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
-import { alphabetLetters, dailyActivity, srsCards, srsReviewLogs } from "../../../src/db/schema";
+import { writePillarsFromLogs } from "../../setup/srsFixtures";
+import {
+  alphabetLetters,
+  dailyActivity,
+  sentencePractice,
+  srsCards,
+  srsItemPillars,
+  srsReviewLogs,
+} from "../../../src/db/schema";
 import { getDb } from "../../../src/db/client";
 import {
   recordExerciseAttempt,
@@ -63,6 +71,7 @@ function seedMasteryReadyCard(itemId: string, itemType: "word" | "letter" | "vow
     lastReviewedAt: 1_700_000_000_000,
     nextReviewAt: 1_700_000_000_000,
     meaningQualified: 1,
+    archivedAt: null,
   };
 }
 
@@ -153,7 +162,7 @@ describe("tracker persistence (in-memory sql.js)", () => {
     expect(activity[0].reviewsCompleted).toBe(2);
   });
 
-  test("a successful script retry restores repetitions without inflating streak, totals, or review logs", async () => {
+  test("a successful script retry restores repetitions without inflating streak, totals, or pillars", async () => {
     const db = await setupDb();
     const attempt = {
       itemId: "alpha_02_b",
@@ -180,10 +189,13 @@ describe("tracker persistence (in-memory sql.js)", () => {
     expect(card?.correctStreak).toBe(0);
     expect(card?.totalReviews).toBe(1);
     expect(card?.totalCorrect).toBe(0);
-    // Retry must not insert an isCorrect=1 pillar log row
+    // The retry is logged for analysis, but proves no pillar.
     const logs = db.select().from(srsReviewLogs).all();
-    expect(logs).toHaveLength(1);
-    expect(logs[0].isCorrect).toBe(0);
+    expect(logs.map((log) => [log.attemptType, log.isCorrect])).toEqual([
+      ["scheduled", 0],
+      ["retry", 1],
+    ]);
+    expect(db.select().from(srsItemPillars).all()).toHaveLength(0);
   });
 
   test("failed retry stays lapsed and retry never downgrades a non-lapsed card", () => {
@@ -341,6 +353,7 @@ describe("tracker persistence (in-memory sql.js)", () => {
         },
       ])
       .run();
+    writePillarsFromLogs(db);
 
     const blocked = await recordExerciseAttempt({
       itemId: "w_gate",
@@ -385,6 +398,7 @@ describe("tracker persistence (in-memory sql.js)", () => {
         reviewedAt: 1_700_000_000_000,
       })
       .run();
+    writePillarsFromLogs(db);
 
     const blocked = await recordExerciseAttempt({
       itemId: "letter_gate",
@@ -419,6 +433,7 @@ describe("tracker persistence (in-memory sql.js)", () => {
         reviewedAt: 1_700_000_000_000,
       })
       .run();
+    writePillarsFromLogs(db);
 
     const result = await recordExerciseAttempt({
       itemId: "vowel_gate",
@@ -453,6 +468,7 @@ describe("tracker persistence (in-memory sql.js)", () => {
         reviewedAt: 1_700_000_000_000,
       })
       .run();
+    writePillarsFromLogs(db);
     const variant = await recordExerciseAttempt({
       itemId: "letter_variant",
       itemType: "letter",
@@ -484,6 +500,7 @@ describe("tracker persistence (in-memory sql.js)", () => {
         reviewedAt: 1_700_000_000_000,
       })
       .run();
+    writePillarsFromLogs(db);
     const result = await recordExerciseAttempt({
       itemId: "letter_low",
       itemType: "letter",
@@ -494,7 +511,7 @@ describe("tracker persistence (in-memory sql.js)", () => {
     expect(result.nextState.status).toBe("review");
   });
 
-  test("logs dialogue attempts, updates sentence cards and honours skipSrsCardUpdate", async () => {
+  test("logs dialogue attempts, updates sentence practice and honours skipSrsCardUpdate", async () => {
     const db = await setupDb();
 
     const xp = await recordDialogueAttempt(true, {
@@ -504,10 +521,9 @@ describe("tracker persistence (in-memory sql.js)", () => {
     });
     expect(xp).toBe(10);
 
-    const card = db.select().from(srsCards).all();
-    expect(card).toHaveLength(1);
-    expect(card[0].itemType).toBe("sentence");
-    expect(card[0].status).not.toBe("mastered");
+    const practice = db.select().from(sentencePractice).all();
+    expect(practice).toHaveLength(1);
+    expect(practice[0]).toMatchObject({ sentenceId: "sent_1", correctStreak: 1, lapses: 0 });
 
     await recordDialogueAttempt(true, {
       sentenceId: "sent_1",
@@ -516,8 +532,8 @@ describe("tracker persistence (in-memory sql.js)", () => {
       skipSrsCardUpdate: true,
     });
 
-    const afterSkip = db.select().from(srsCards).all();
-    expect(afterSkip[0].totalReviews).toBe(1);
+    expect(db.select().from(sentencePractice).all()).toEqual(practice);
+    expect(db.select().from(srsCards).all()).toHaveLength(0);
     expect(db.select().from(srsReviewLogs).all()).toHaveLength(2);
   });
 
@@ -723,6 +739,7 @@ describe("tracker persistence (in-memory sql.js)", () => {
       lastReviewedAt: 1_700_000_000_000,
       nextReviewAt: 1_700_000_000_000,
       meaningQualified: 1,
+      archivedAt: null,
     };
     db.insert(srsCards).values(seeded).run();
 

@@ -1,4 +1,5 @@
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
+import { writePillarsFromLogs } from "../../setup/srsFixtures";
 import {
   AnalyticsRepository,
   ExamRepository,
@@ -123,12 +124,14 @@ describe("script review due queries", () => {
         },
       ])
       .run();
+    writePillarsFromLogs(db);
 
     const repo = new AnalyticsRepository(db as any);
     const queue = repo.getDueScriptReviewQueue(2, NOW, true);
     expect(queue.map((card) => card.itemId)).toEqual(["letter_3", "vowel_1"]);
     expect(queue[0].itemKind).toBe("variant");
-    expect(queue[0].passedPillars).toEqual(["serto_reading"]);
+    // The later mistake withdraws the pillar.
+    expect(queue[0].passedPillars).toEqual([]);
     expect(queue[0].lastIncorrectAt).toBe(NOW - 1000);
     expect(queue[0].letter?.id).toBe("letter_3");
     expect(queue[1].itemKind).toBe("vowel");

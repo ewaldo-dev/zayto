@@ -1,5 +1,6 @@
 import type { RawSqliteDb } from "./clientSchemaBootstrap";
 import { SeedWordRecord, syncAndReconcileWords } from "./seedReconciliation";
+import { REBUILD_ITEM_PILLARS_SQL, RECONCILE_SRS_REGISTRY_SQL } from "./srsSchemaBootstrap";
 
 export interface SeedContentTables {
   lessons: any[];
@@ -82,7 +83,7 @@ export function upsertBundledContent(
       );
     }
 
-    syncAndReconcileWords(db, seed.words);
+    const { migratedStudied } = syncAndReconcileWords(db, seed.words);
 
     if (seed.lessonWords.length > 0) {
       db.runSync(`DELETE FROM lesson_words`);
@@ -164,9 +165,6 @@ export function upsertBundledContent(
       const existingSentences = db.getAllSync<{ id: string }>(`SELECT id FROM sentences`);
       for (const existing of existingSentences) {
         if (!seedSentenceIds.has(existing.id)) {
-          db.runSync(`DELETE FROM srs_cards WHERE item_type = 'sentence' AND item_id = ?`, [
-            existing.id,
-          ]);
           db.runSync(`DELETE FROM sentences WHERE id = ?`, [existing.id]);
         }
       }
@@ -388,7 +386,7 @@ export function upsertBundledContent(
     // Remove the 4 legacy dummy lessons with dead corpus.surayt.com 404 links
     db.execSync(`
       DELETE FROM srs_cards
-      WHERE item_id IN (
+      WHERE status = 'new' AND total_reviews = 0 AND item_id IN (
         SELECT id FROM words
         WHERE lesson_id IN ('lesson_midyat_01', 'lesson_morgabriel_02', 'lesson_mardin_03', 'lesson_hah_04')
       );
@@ -399,6 +397,11 @@ export function upsertBundledContent(
       DELETE FROM lessons
       WHERE id IN ('lesson_midyat_01', 'lesson_morgabriel_02', 'lesson_mardin_03', 'lesson_hah_04');
     `);
+
+    for (const statement of RECONCILE_SRS_REGISTRY_SQL) db.runSync(statement);
+    if (migratedStudied > 0) {
+      for (const statement of REBUILD_ITEM_PILLARS_SQL) db.runSync(statement);
+    }
 
     db.runSync(
       `INSERT INTO app_meta (key, value) VALUES ('content_version', ?)

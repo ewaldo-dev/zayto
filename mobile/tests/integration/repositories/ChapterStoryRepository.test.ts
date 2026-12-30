@@ -4,6 +4,8 @@ import initSqlJs from "sql.js";
 import { drizzle } from "drizzle-orm/sql-js";
 import { eq } from "drizzle-orm";
 import * as schema from "../../../src/db/schema";
+import { ensureSrsSchema } from "../../../src/db/srsSchemaBootstrap";
+import { createRawSqliteAdapter } from "../../setup/rawSqliteAdapter";
 import { ChapterStoryRepository } from "../../../src/core/db/repositories/ChapterStoryRepository";
 import { CHAPTER_STORIES } from "../../../src/features/chapter-story/model/chapterStoryCurriculum";
 
@@ -15,6 +17,7 @@ async function openInMemoryCopyOfBundledDb() {
   });
   const fileBuffer = fs.readFileSync(BUNDLED_DB_PATH);
   const sqlDb = new SQL.Database(fileBuffer);
+  ensureSrsSchema(createRawSqliteAdapter(sqlDb));
   for (const ddl of [
     `CREATE TABLE IF NOT EXISTS study_milestones (
       key TEXT PRIMARY KEY NOT NULL,

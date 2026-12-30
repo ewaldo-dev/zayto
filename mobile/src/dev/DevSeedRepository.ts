@@ -1,4 +1,4 @@
-import { asc, eq, inArray, like } from "drizzle-orm";
+import { asc, eq, inArray, like, sql } from "drizzle-orm";
 import { LEGAL_VERSION } from "../core/config/legalUrls";
 import {
   BACKUP_RESTORE_ISSUE_META_KEY,
@@ -31,12 +31,15 @@ import {
   feedbackOutbox,
   lessons,
   lessonWords,
+  sentencePractice,
   speakingProgress,
   srsCards,
+  srsItemPillars,
   srsReviewLogs,
   studyMilestones,
   words,
 } from "../db/schema";
+import { CLASSIFY_REVIEW_LOGS_SQL, REBUILD_ITEM_PILLARS_SQL } from "../db/srsSchemaBootstrap";
 import { DevApplyMode, DevScriptExamState, ResolvedDevExperienceProfile } from "./devProfileTypes";
 import {
   applyReviewDueSeeding,
@@ -55,6 +58,8 @@ const INSERT_CHUNK_SIZE = 40;
 /** Learner progress in delete order; shared with the emulator seeder. */
 export const USER_PROGRESS_TABLES = [
   srsReviewLogs,
+  srsItemPillars,
+  sentencePractice,
   srsCards,
   dailyActivity,
   examSessions,
@@ -395,6 +400,9 @@ export class DevSeedRepository extends BaseRepository {
         tx.insert(srsReviewLogs)
           .values(logRows.slice(i, i + INSERT_CHUNK_SIZE))
           .run();
+      }
+      for (const statement of [...CLASSIFY_REVIEW_LOGS_SQL, ...REBUILD_ITEM_PILLARS_SQL]) {
+        tx.run(sql.raw(statement));
       }
       for (let i = 0; i < examRows.length; i += INSERT_CHUNK_SIZE) {
         tx.insert(examResults)

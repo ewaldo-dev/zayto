@@ -77,13 +77,6 @@ interface SrsCardRow {
   meaning_qualified: number;
 }
 
-const SRS_STATUS_RANK: Record<string, number> = {
-  new: 0,
-  learning: 1,
-  review: 2,
-  mastered: 3,
-};
-
 function isCardStudied(card: {
   status: string | null;
   repetitions: number | null;
@@ -130,8 +123,6 @@ function mergeStudiedCards(
     };
   }
 
-  const oldRank = SRS_STATUS_RANK[oldStatus] ?? 0;
-  const targetRank = SRS_STATUS_RANK[targetCard.status] ?? 0;
   const combinedReviews = oldReviews + targetCard.total_reviews;
   const mergedAvgMs =
     combinedReviews > 0
@@ -141,32 +132,37 @@ function mergeStudiedCards(
         )
       : Math.max(oldAvgMs, targetCard.avg_response_ms);
 
-  const lastReviewed =
-    oldLastReviewed !== null && targetCard.last_reviewed_at !== null
-      ? Math.max(oldLastReviewed, targetCard.last_reviewed_at)
-      : (oldLastReviewed ?? targetCard.last_reviewed_at);
-
-  let nextReview: number;
-  if (oldNextReview > 0 && targetCard.next_review_at > 0) {
-    nextReview = Math.min(oldNextReview, targetCard.next_review_at);
-  } else {
-    nextReview = Math.max(oldNextReview, targetCard.next_review_at);
-  }
+  // Memory fields only make sense together, so they all come from the most recent review.
+  const latest =
+    (oldLastReviewed ?? -1) > (targetCard.last_reviewed_at ?? -1)
+      ? {
+          status: oldStatus,
+          easiness_factor: oldEf,
+          stability: oldStability,
+          difficulty: oldDifficulty,
+          interval_days: oldInterval,
+          correct_streak: oldStreak,
+          last_reviewed_at: oldLastReviewed,
+          next_review_at: oldNextReview,
+        }
+      : {
+          status: targetCard.status,
+          easiness_factor: targetCard.easiness_factor,
+          stability: targetCard.stability,
+          difficulty: targetCard.difficulty,
+          interval_days: targetCard.interval_days,
+          correct_streak: targetCard.correct_streak,
+          last_reviewed_at: targetCard.last_reviewed_at,
+          next_review_at: targetCard.next_review_at,
+        };
 
   return {
-    status: oldRank >= targetRank ? oldStatus : targetCard.status,
-    easiness_factor: Math.max(oldEf, targetCard.easiness_factor),
-    stability: Math.max(oldStability, targetCard.stability),
-    difficulty: Math.min(oldDifficulty, targetCard.difficulty),
-    interval_days: Math.max(oldInterval, targetCard.interval_days),
+    ...latest,
     repetitions: Math.max(oldReps, targetCard.repetitions),
     lapses: oldLapses + targetCard.lapses,
-    correct_streak: Math.max(oldStreak, targetCard.correct_streak),
     total_reviews: combinedReviews,
     total_correct: oldCorrect + targetCard.total_correct,
     avg_response_ms: mergedAvgMs,
-    last_reviewed_at: lastReviewed,
-    next_review_at: nextReview,
     meaning_qualified: Math.max(oldMeaningQualified, targetCard.meaning_qualified ?? 0),
   };
 }

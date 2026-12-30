@@ -10,6 +10,7 @@ import {
   RawSqliteDb,
 } from "./clientSchemaBootstrap";
 import { readSeedContentTables, upsertBundledContent } from "./clientContentSync";
+import { prepareSrsStorage } from "./srsSchemaBootstrap";
 
 const DB_NAME = "surayt.db";
 
@@ -78,6 +79,7 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
     ensureRuntimeTables(rawDb);
     ensureSentenceSchema(rawDb);
     backfillSrsMeaningQualified(rawDb);
+    prepareSrsStorage(rawDb);
 
     drizzleInstance = drizzle(db, { schema });
     return drizzleInstance;

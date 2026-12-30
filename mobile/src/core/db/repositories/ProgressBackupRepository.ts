@@ -1,11 +1,13 @@
-import { asc, eq, inArray, like, sql } from "drizzle-orm";
+import { asc, eq, getTableColumns, inArray, like, ne, sql } from "drizzle-orm";
 import {
   appMeta,
   dailyActivity,
   examResults,
   examSessions,
+  sentencePractice,
   speakingProgress,
   srsCards,
+  srsItemPillars,
   srsReviewLogs,
   studyMilestones,
 } from "../../../db/schema";
@@ -51,6 +53,9 @@ const USER_META_KEYS_TO_RESET: readonly string[] = [
   SAVE_OFFER_META_KEY,
   REMINDER_META_KEY,
 ];
+
+/** `archived_at` follows from the content on the device that restores the file. */
+const { archivedAt: _archivedAt, ...BACKUP_CARD_COLUMNS } = getTableColumns(srsCards);
 
 /**
  * Drizzle ORM repository for exporting, restoring, and resetting learner progress
@@ -287,14 +292,15 @@ export class ProgressBackupRepository extends BaseRepository {
   }
 
   /**
-   * Exports all 6 learner progress tables and allowlisted `app_meta` keys.
+   * Exports all 7 learner progress tables and allowlisted `app_meta` keys.
    * Filters out untouched bundled `status = 'new'` `srs_cards` placeholders and compacts
-   * `srs_review_logs` to at most one latest row per `(itemId, skillPillar, isCorrect)`.
+   * `srs_review_logs` to at most one latest row per `(itemId, skillPillar, isCorrect, attemptType)`, without
+   * retries. Pillars are not exported, because restoring rebuilds them from these logs.
    * Explicitly excludes `feedback_outbox`, `exam_sessions`, and static curriculum tables.
    */
   public exportProgressSnapshot(exportedAtMs: number = Date.now()): ProgressBackupPayload {
     const cards = this.db
-      .select()
+      .select(BACKUP_CARD_COLUMNS)
       .from(srsCards)
       .where(STUDIED_SRS_CARD_WHERE)
       .orderBy(asc(srsCards.itemId))
@@ -308,15 +314,31 @@ export class ProgressBackupRepository extends BaseRepository {
         isCorrect: srsReviewLogs.isCorrect,
         responseTimeMs: srsReviewLogs.responseTimeMs,
         reviewedAt: sql<number>`max(${srsReviewLogs.reviewedAt})`,
+        attemptType: srsReviewLogs.attemptType,
       })
       .from(srsReviewLogs)
-      .groupBy(srsReviewLogs.itemId, srsReviewLogs.skillPillar, srsReviewLogs.isCorrect)
+      .where(ne(srsReviewLogs.attemptType, "retry"))
+      .groupBy(
+        srsReviewLogs.itemId,
+        srsReviewLogs.skillPillar,
+        srsReviewLogs.isCorrect,
+        srsReviewLogs.attemptType
+      )
       .orderBy(
         asc(sql`max(${srsReviewLogs.reviewedAt})`),
         asc(srsReviewLogs.itemId),
         asc(srsReviewLogs.skillPillar),
-        asc(srsReviewLogs.isCorrect)
+        asc(srsReviewLogs.isCorrect),
+        asc(srsReviewLogs.attemptType)
       )
+      .all()
+      .map(({ attemptType, ...log }) =>
+        attemptType === "scheduled" ? log : { ...log, attemptType }
+      );
+    const sentenceRows = this.db
+      .select()
+      .from(sentencePractice)
+      .orderBy(asc(sentencePractice.sentenceId))
       .all();
 
     const activity = this.db.select().from(dailyActivity).orderBy(asc(dailyActivity.dateIso)).all();
@@ -339,6 +361,7 @@ export class ProgressBackupRepository extends BaseRepository {
       exportedAtMs: Math.floor(exportedAtMs),
       srsCards: cards,
       srsReviewLogs: logs,
+      sentencePractice: sentenceRows,
       dailyActivity: activity,
       examResults: exams,
       studyMilestones: milestones,
@@ -367,6 +390,8 @@ export class ProgressBackupRepository extends BaseRepository {
   public resetAllUserProgress(): void {
     this.db.transaction((tx) => {
       tx.delete(srsReviewLogs).run();
+      tx.delete(srsItemPillars).run();
+      tx.delete(sentencePractice).run();
       tx.update(srsCards).set(DEFAULT_NEW_SRS_CARD_RESET).where(STUDIED_SRS_CARD_WHERE).run();
       tx.delete(dailyActivity).run();
       tx.delete(examSessions).run();

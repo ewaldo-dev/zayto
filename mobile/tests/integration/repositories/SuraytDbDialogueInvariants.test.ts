@@ -4,6 +4,8 @@ import initSqlJs from "sql.js";
 import { drizzle } from "drizzle-orm/sql-js";
 import { eq } from "drizzle-orm";
 import * as schema from "../../../src/db/schema";
+import { ensureSrsSchema } from "../../../src/db/srsSchemaBootstrap";
+import { createRawSqliteAdapter } from "../../setup/rawSqliteAdapter";
 import { BUNDLED_CONTENT_VERSION } from "../../../src/db/client";
 import { LessonRepository } from "../../../src/core/db/repositories/LessonRepository";
 import {
@@ -23,6 +25,7 @@ async function openReadOnlyBundledDb() {
   });
   const fileBuffer = fs.readFileSync(BUNDLED_DB_PATH);
   const sqlDb = new SQL.Database(fileBuffer);
+  ensureSrsSchema(createRawSqliteAdapter(sqlDb));
   try {
     sqlDb.run("ALTER TABLE srs_cards ADD COLUMN meaning_qualified INTEGER NOT NULL DEFAULT 0;");
   } catch {

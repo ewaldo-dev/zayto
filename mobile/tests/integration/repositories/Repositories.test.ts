@@ -1,4 +1,5 @@
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
+import { writePillarsFromLogs } from "../../setup/srsFixtures";
 import {
   AlphabetRepository,
   AnalyticsRepository,
@@ -236,6 +237,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
         reviewedAt: nowMs - 5000,
       })
       .run();
+    writePillarsFromLogs(db);
 
     // Card 2: learned card, NOT due yet (future nextReviewAt)
     db.insert(srsCards)

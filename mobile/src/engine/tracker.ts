@@ -228,16 +228,16 @@ export interface RecordDialogueAttemptOptions {
   responseTimeMs?: number;
   xpReward?: number;
   skillPillar?: SkillPillar;
-  /** When true, logs srs_review_logs + XP without updating srs_cards (avoids D1+D2 double-count). */
+  /** When true, only logs the step and books XP, so D1 and D2 count as one practice. */
   skipSrsCardUpdate?: boolean;
-  /** Optional composite pass outcome for srs_cards (e.g. d1Correct && d2Correct). */
+  /** Composite outcome of the whole dialogue (d1Correct && d2Correct). */
   srsCardIsCorrect?: boolean;
 }
 
 /**
  * Persists a completed dialogue listening (D1) or sentence build (D2) question to SQLite:
- * - Updates srs_cards (itemType = "sentence") unless skipSrsCardUpdate is true,
- *   and always logs srs_review_logs with the step's skillPillar ("listening" or "grammar_roots").
+ * - Updates sentence_practice unless skipSrsCardUpdate is true, and always logs the step with
+ *   its skillPillar ("listening" or "grammar_roots"). Sentences never become SRS cards.
  * - Grants XP via daily_activity (10 XP in lessons, 0 XP in exams where exam XP applies).
  */
 export async function recordDialogueAttempt(
@@ -250,47 +250,24 @@ export async function recordDialogueAttempt(
   const xpEarned = isCorrect ? (options?.xpReward ?? 10) : 0;
   const responseTimeMs = Math.max(300, options?.responseTimeMs ?? 4000);
   const skillPillar: SkillPillar = options?.skillPillar ?? "listening";
-  const skipSrsCardUpdate = Boolean(options?.skipSrsCardUpdate);
-  const effectiveCardCorrect = options?.srsCardIsCorrect ?? isCorrect;
-
-  const logRating = deriveRatingFromPerformance(isCorrect);
-  const cardRating = deriveRatingFromPerformance(effectiveCardCorrect);
-
-  const writeCard = Boolean(options?.sentenceId) && !skipSrsCardUpdate;
-  const writeLog = Boolean(options?.sentenceId);
   const writeActivity = xpEarned > 0 || options?.xpReward !== 0;
 
-  if (writeCard || writeLog || writeActivity) {
-    trackerRepository.applyDialogueAttempt(
-      {
-        sentenceId: options?.sentenceId ?? null,
-        skillPillar,
-        isCorrect,
-        responseTimeMs,
-        cardRating,
-        logRating,
-        writeCard,
-        writeLog,
-        writeActivity,
-        nowMs,
-        todayIso,
-        xpEarned,
-        studySeconds: 8,
-      },
-      (card) => {
-        const nextState = calculateNextSrsState({
-          card,
-          rating: cardRating,
-          responseTimeMs,
-          nowMs,
-        });
-        // Sentences never promote via the 3-pillar word mastery gate.
-        if (nextState.status === "mastered") {
-          nextState.status = "review";
-        }
-        return nextState;
-      }
-    );
+  if (options?.sentenceId || writeActivity) {
+    trackerRepository.applyDialogueAttempt({
+      sentenceId: options?.sentenceId ?? null,
+      skillPillar,
+      isCorrect,
+      responseTimeMs,
+      rating: deriveRatingFromPerformance(isCorrect),
+      practiceIsCorrect: options?.skipSrsCardUpdate
+        ? null
+        : (options?.srsCardIsCorrect ?? isCorrect),
+      writeActivity,
+      nowMs,
+      todayIso,
+      xpEarned,
+      studySeconds: 8,
+    });
   }
 
   const synced = refreshStatsAfterActivity();

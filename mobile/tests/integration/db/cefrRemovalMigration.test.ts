@@ -8,6 +8,7 @@ import {
   ensureSchemaV2,
   RawSqliteDb,
 } from "../../../src/db/clientSchemaBootstrap";
+import { ensureSrsSchema } from "../../../src/db/srsSchemaBootstrap";
 import { SeedWordRecord, SqliteParam } from "../../../src/db/seedReconciliation";
 import { SURAYT_DB_V29_SCHEMA_SQL } from "../../fixtures/suraytDbV29Schema";
 
@@ -204,6 +205,8 @@ describe("legacy CEFR column removal migration", () => {
        VALUES ('chapter_lesson_03_slomo', 'chapter', '[{"id":"q1"}]', '[]', 1, 0, 1700000000000, 240, 'in_progress')`
     );
 
+    // Added up front, so the comparison below covers every column.
+    ensureSrsSchema(rawDb);
     const before = snapshotUserTables(sqlDb);
 
     // The migration must run before content sync ever touches the local database.

@@ -12,6 +12,7 @@ import {
 } from "../../../db/schema";
 import { toLocalIsoDate } from "../../utils/localDate";
 import { BaseRepository } from "./BaseRepository";
+import { queryPillarsByItem } from "./srsCardQueries";
 import { mapLetterRow, mapVowelRow } from "./AlphabetRepository";
 import type { AlphabetLetterItem, AlphabetVowelItem } from "./AlphabetRepository";
 import { isWordLearnedForCurriculum } from "./wordQualification";
@@ -151,21 +152,7 @@ export class AnalyticsRepository extends BaseRepository {
     if (!slice.length) return [];
 
     const itemIds = slice.map((s) => s.word.id);
-    const passedLogs = this.db
-      .selectDistinct({
-        itemId: srsReviewLogs.itemId,
-        skillPillar: srsReviewLogs.skillPillar,
-      })
-      .from(srsReviewLogs)
-      .where(and(inArray(srsReviewLogs.itemId, itemIds), eq(srsReviewLogs.isCorrect, 1)))
-      .all();
-
-    const pillarsByItem = new Map<string, Set<SkillPillar>>();
-    for (const log of passedLogs) {
-      const set = pillarsByItem.get(log.itemId) ?? new Set<SkillPillar>();
-      set.add(log.skillPillar);
-      pillarsByItem.set(log.itemId, set);
-    }
+    const pillarsByItem = queryPillarsByItem(this.db, itemIds);
 
     return slice.map(({ word, card }) => ({
       word,
@@ -175,7 +162,7 @@ export class AnalyticsRepository extends BaseRepository {
       repetitions: card.repetitions,
       lapses: card.lapses,
       avgResponseMs: card.avgResponseMs,
-      passedPillars: Array.from(pillarsByItem.get(word.id) ?? []),
+      passedPillars: pillarsByItem.get(word.id) ?? [],
     }));
   }
 
@@ -248,30 +235,23 @@ export class AnalyticsRepository extends BaseRepository {
     if (!valid.length) return [];
 
     const itemIds = valid.map(({ card }) => card.itemId);
-    const passedRows = this.db
-      .selectDistinct({
-        itemId: srsReviewLogs.itemId,
-        skillPillar: srsReviewLogs.skillPillar,
-      })
-      .from(srsReviewLogs)
-      .where(and(inArray(srsReviewLogs.itemId, itemIds), eq(srsReviewLogs.isCorrect, 1)))
-      .all();
+    const pillarsByItem = queryPillarsByItem(this.db, itemIds);
     const incorrectRows = this.db
       .select({
         itemId: srsReviewLogs.itemId,
         lastIncorrectAt: sql<number>`max(${srsReviewLogs.reviewedAt})`,
       })
       .from(srsReviewLogs)
-      .where(and(inArray(srsReviewLogs.itemId, itemIds), eq(srsReviewLogs.isCorrect, 0)))
+      .where(
+        and(
+          inArray(srsReviewLogs.itemId, itemIds),
+          eq(srsReviewLogs.isCorrect, 0),
+          ne(srsReviewLogs.attemptType, "retry")
+        )
+      )
       .groupBy(srsReviewLogs.itemId)
       .all();
 
-    const pillarsByItem = new Map<string, SkillPillar[]>();
-    for (const row of passedRows) {
-      const list = pillarsByItem.get(row.itemId) ?? [];
-      list.push(row.skillPillar);
-      pillarsByItem.set(row.itemId, list);
-    }
     const lastIncorrectByItem = new Map<string, number>(
       incorrectRows.map((row) => [row.itemId, Number(row.lastIncorrectAt)])
     );

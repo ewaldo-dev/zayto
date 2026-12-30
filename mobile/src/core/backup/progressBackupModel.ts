@@ -3,6 +3,7 @@ import type {
   SkillPillar,
   SpeakingItemKind,
   SpeakingStatus,
+  SrsAttemptType,
   SrsItemType,
   SrsStatus,
   StudyMilestoneStatus,
@@ -106,6 +107,15 @@ export interface BackupSrsReviewLogRecord {
   isCorrect: number;
   responseTimeMs: number;
   reviewedAt: number;
+  /** Absent for `scheduled`, the only type that older app versions wrote. */
+  attemptType?: SrsAttemptType;
+}
+
+export interface BackupSentencePracticeRecord {
+  sentenceId: string;
+  correctStreak: number;
+  lapses: number;
+  lastPracticedAt: number | null;
 }
 
 export interface BackupDailyActivityRecord {
@@ -155,6 +165,8 @@ export interface ProgressBackupPayload {
   exportedAtMs: number;
   srsCards: BackupSrsCardRecord[];
   srsReviewLogs: BackupSrsReviewLogRecord[];
+  /** Absent in files from app versions that kept sentences in `srsCards`. */
+  sentencePractice?: BackupSentencePracticeRecord[];
   dailyActivity: BackupDailyActivityRecord[];
   examResults: BackupExamResultRecord[];
   studyMilestones: BackupStudyMilestoneRecord[];
@@ -168,6 +180,12 @@ const VALID_SRS_ITEM_TYPES = new Set<SrsItemType>([
   "conjugation",
   "letter",
   "vowel",
+]);
+const VALID_ATTEMPT_TYPES = new Set<SrsAttemptType>([
+  "scheduled",
+  "extra_practice",
+  "retry",
+  "contextual_practice",
 ]);
 const VALID_SRS_STATUSES = new Set<SrsStatus>(["new", "learning", "review", "mastered"]);
 const VALID_SKILL_PILLARS = new Set<SkillPillar>([
@@ -258,6 +276,21 @@ function parseSrsReviewLog(raw: unknown): BackupSrsReviewLogRecord | null {
     isCorrect: asBinaryFlag(raw.isCorrect, 0),
     responseTimeMs: asNonNegativeInt(raw.responseTimeMs, 0),
     reviewedAt,
+    ...(VALID_ATTEMPT_TYPES.has(raw.attemptType as SrsAttemptType)
+      ? { attemptType: raw.attemptType as SrsAttemptType }
+      : {}),
+  };
+}
+
+function parseSentencePractice(raw: unknown): BackupSentencePracticeRecord | null {
+  if (!isPlainObject(raw)) return null;
+  const sentenceId = asNonEmptyString(raw.sentenceId);
+  if (!sentenceId) return null;
+  return {
+    sentenceId,
+    correctStreak: asNonNegativeInt(raw.correctStreak, 0),
+    lapses: asNonNegativeInt(raw.lapses, 0),
+    lastPracticedAt: asNullableInt(raw.lastPracticedAt),
   };
 }
 
@@ -382,6 +415,9 @@ export function inspectProgressBackup(raw: string): ProgressBackupInspection {
     exportedAtMs,
     srsCards: parseRecordArray(parsed.srsCards, parseSrsCard),
     srsReviewLogs: parseRecordArray(parsed.srsReviewLogs, parseSrsReviewLog),
+    ...(Array.isArray(parsed.sentencePractice)
+      ? { sentencePractice: parseRecordArray(parsed.sentencePractice, parseSentencePractice) }
+      : {}),
     dailyActivity: parseRecordArray(parsed.dailyActivity, parseDailyActivity),
     examResults: parseRecordArray(parsed.examResults, parseExamResult),
     studyMilestones: parseRecordArray(parsed.studyMilestones, parseStudyMilestone),
@@ -392,6 +428,7 @@ export function inspectProgressBackup(raw: string): ProgressBackupInspection {
     countRows(parsed.srsCards) -
     payload.srsCards.length +
     (countRows(parsed.srsReviewLogs) - payload.srsReviewLogs.length) +
+    (countRows(parsed.sentencePractice) - (payload.sentencePractice?.length ?? 0)) +
     (countRows(parsed.dailyActivity) - payload.dailyActivity.length) +
     (countRows(parsed.examResults) - payload.examResults.length) +
     (countRows(parsed.studyMilestones) - payload.studyMilestones.length) +

@@ -14,11 +14,8 @@ const MIN_COVERAGE_RATIO = 1.0;
 export const MAX_DISTRACTOR_WORD_DELTA = 3;
 
 export interface SentenceSrsSummary {
-  status: string;
-  repetitions: number;
   lapses: number;
   correctStreak: number;
-  intervalDays: number;
 }
 
 export interface SentenceWordLink {

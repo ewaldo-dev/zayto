@@ -3,6 +3,7 @@ import { LessonRepository } from "../../../src/core/db/repositories/LessonReposi
 import {
   lessonWords,
   lessons,
+  sentencePractice,
   sentences,
   sentenceWords,
   srsCards,
@@ -227,6 +228,7 @@ describe("Dialogue fallback, order/repetition gating, and sentence SRS isolation
           },
         ])
         .run();
+      db.insert(sentencePractice).values({ sentenceId: "s_prior_1", correctStreak: 1 }).run();
 
       expect(analyticsRepo.getVocabularyBreakdown()).toEqual(beforeVocab);
       expect(analyticsRepo.getDueReviewQueue(20)).toEqual(beforeDue);
@@ -259,9 +261,7 @@ describe("Dialogue fallback, order/repetition gating, and sentence SRS isolation
       expect(firstPick?.sentence.id).toBe("s_prior_1");
 
       // After 2nd clean hit on s_prior_1, fallback must retire and return null
-      db.update(srsCards)
-        .set({ status: "review", repetitions: 2, correctStreak: 2, intervalDays: 4 })
-        .run();
+      db.update(sentencePractice).set({ correctStreak: 2 }).run();
       const roundAfterMastery = lessonRepo.getRoundData("lesson_06_bayto", 2);
       const secondPick = selectComprehensibleDialogueWithSource(
         roundAfterMastery!.dialogueSentences,

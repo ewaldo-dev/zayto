@@ -2,6 +2,7 @@ import { and, asc, eq, gte, inArray, isNotNull, like, lt, lte, ne } from "drizzl
 import {
   lessons,
   lessonWords,
+  sentencePractice,
   SentenceRow,
   sentences,
   sentenceWords,
@@ -298,8 +299,8 @@ export function queryLessonOrderMap(db: SuraytDrizzleDb): Record<string, number>
 }
 
 /**
- * Loads SRS summary state for dialogue sentences (itemType = "sentence").
- * Queries by itemType instead of a large IN(...) clause to stay clear of SQLite's bind limit.
+ * Loads practice state for dialogue sentences. Reads the whole small table instead of a large
+ * IN(...) clause to stay clear of SQLite's bind limit.
  */
 export function querySentenceSrsStates(
   db: SuraytDrizzleDb,
@@ -309,27 +310,17 @@ export function querySentenceSrsStates(
   const filterSet = sentenceIds ? new Set(sentenceIds) : null;
   const rows = db
     .select({
-      itemId: srsCards.itemId,
-      status: srsCards.status,
-      repetitions: srsCards.repetitions,
-      lapses: srsCards.lapses,
-      correctStreak: srsCards.correctStreak,
-      intervalDays: srsCards.intervalDays,
+      sentenceId: sentencePractice.sentenceId,
+      lapses: sentencePractice.lapses,
+      correctStreak: sentencePractice.correctStreak,
     })
-    .from(srsCards)
-    .where(eq(srsCards.itemType, "sentence"))
+    .from(sentencePractice)
     .all();
 
   const map: Record<string, SentenceSrsSummary> = {};
   for (const r of rows) {
-    if (filterSet && !filterSet.has(r.itemId)) continue;
-    map[r.itemId] = {
-      status: r.status,
-      repetitions: r.repetitions,
-      lapses: r.lapses,
-      correctStreak: r.correctStreak,
-      intervalDays: r.intervalDays,
-    };
+    if (filterSet && !filterSet.has(r.sentenceId)) continue;
+    map[r.sentenceId] = { lapses: r.lapses, correctStreak: r.correctStreak };
   }
   return map;
 }
