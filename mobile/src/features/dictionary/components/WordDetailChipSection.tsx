@@ -39,9 +39,9 @@ export const WordDetailChipSection: React.FC<WordDetailChipSectionProps> = ({
           const dotColor =
             item.learningState === "mastered"
               ? theme.successText
-              : item.learningState === "learning"
-                ? theme.saffronIndicator
-                : theme.border;
+              : item.learningState === "new"
+                ? theme.border
+                : theme.saffronIndicator;
           return (
             <Pressable
               key={item.word.id}

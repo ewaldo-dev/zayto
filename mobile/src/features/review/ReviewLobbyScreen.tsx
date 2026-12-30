@@ -27,6 +27,7 @@ import { ReviewEmptyStateCard } from "./components/ReviewEmptyStateCard";
 import { ReviewCaughtUpCard, ReviewDueHeroCard } from "./components/ReviewLobbyStatusCards";
 import { buildReviewLobbyViewModel } from "./reviewLobbyModel";
 import { resolvePlannedReviewCounts } from "./model/reviewDueModel";
+import { countLearnedWords } from "../../engine/srsMastery";
 
 interface ReviewLobbyState {
   breakdown: VocabularyBreakdown;
@@ -85,8 +86,7 @@ export default function ReviewLobbyScreen() {
 
   const wordDueCount = state.breakdown.dueNowCount;
   const scriptDueCount = state.scriptDueCount;
-  const learnedCount =
-    state.breakdown.learningCount + state.breakdown.reviewCount + state.breakdown.masteredCount;
+  const learnedCount = countLearnedWords(state.breakdown);
   const planned = resolvePlannedReviewCounts(wordDueCount, scriptDueCount);
   const totalDueCount = wordDueCount + scriptDueCount;
   const earlyRoundSize = Math.min(10, learnedCount);

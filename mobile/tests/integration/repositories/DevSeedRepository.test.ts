@@ -81,7 +81,10 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
     expect(scriptSummary.isSkipped).toBe(false);
 
     // 3. Chapter states & learning progress integration
+    // Mastery fades over time, so progress is read at the moment it was seeded.
+    const clock = jest.spyOn(Date, "now").mockReturnValue(fixedDate.getTime());
     const allLessons = lessonRepo.getAllWithProgress();
+    clock.mockRestore();
     const byOrder = new Map(allLessons.map((l) => [l.orderIndex, l]));
 
     expect(byOrder.get(1)?.chapterState).toBe("passed");

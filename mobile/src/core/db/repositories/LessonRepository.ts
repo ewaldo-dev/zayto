@@ -10,6 +10,7 @@ import {
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
+import { queryStrongWordMastery } from "./srsCardQueries";
 import { isWordLearnedForCurriculum } from "./wordQualification";
 import {
   chunkArray,
@@ -199,6 +200,7 @@ export class LessonRepository extends BaseRepository {
 
     const useJunction = hasLessonWordsMapping(this.db);
     const wordProgressRows = queryLessonWordProgress(this.db, useJunction);
+    const strongMastery = queryStrongWordMastery(this.db, Date.now());
 
     const allExams = this.db.select().from(examResults).all();
     const examByKey = new Map(allExams.map((e) => [e.examKey, e]));
@@ -214,7 +216,7 @@ export class LessonRepository extends BaseRepository {
       cur.total += 1;
       const isLearned = isWordLearnedForCurriculum(r.repetitions, r.meaningQualified);
       if (isLearned) cur.learned += 1;
-      if (isLearned && r.status === "mastered") cur.mastered += 1;
+      if (isLearned && strongMastery.get(r.wordId) === "mastered") cur.mastered += 1;
       countsByLesson.set(r.lessonId, cur);
     }
 
@@ -266,7 +268,7 @@ export class LessonRepository extends BaseRepository {
   /**
    * Collects normalized vocabulary keys from eligible learned words
    * (excluding `priority_tier = 3`, enforcing `order_index <= maxOrderIndex` and
-   * `repetitions >= 2` for earlier lessons when `maxOrderIndex` is provided).
+   * two correct answers without an open lapse for earlier lessons when `maxOrderIndex` is provided).
    */
   getCumulativeKnownWordKeys(
     extraWords: readonly WordRow[] = [],

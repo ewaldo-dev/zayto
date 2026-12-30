@@ -1,19 +1,13 @@
-import { SkillPillar, SrsCardRow, SrsItemType } from "../db/schema";
-import {
-  calculateNextSrsState,
-  calculateRetryRecoveryState,
-  deriveRatingFromPerformance,
-  ReviewRating,
-} from "./srs";
-import { ScriptItemKind } from "./scriptItemKind";
+import { SkillPillar, SrsItemType } from "../db/schema";
+import { calculateNextSrsState, deriveRatingFromPerformance, ReviewRating } from "./srs";
 import { getSrsItemPolicy } from "./srsItemPolicy";
 import { getLevelProgress } from "./levels";
 import { SyncedUserStats, useAppStore } from "../store/useAppStore";
 import {
   isMeaningQualifyingPillar,
   trackerRepository,
+  ComputeNextCard,
   TrackerBatchAttemptEntry,
-  TrackerCardDecision,
 } from "../core/db/repositories";
 import {
   markProgressBackupDirty,
@@ -94,6 +88,8 @@ export interface RecordExerciseParams {
   explicitRating?: ReviewRating;
   studyDurationSeconds?: number;
   isRetry?: boolean;
+  /** Practice the learner started without a planned review (early, difficult words, writing). */
+  isVoluntaryPractice?: boolean;
   immediateLevelUpModal?: boolean;
 }
 
@@ -102,7 +98,9 @@ function buildExerciseAttemptEntry(
   nowMs: number,
   todayIso: string
 ): { entry: TrackerBatchAttemptEntry; xpEarned: number; rating: ReviewRating } {
-  const rating = params.explicitRating ?? deriveRatingFromPerformance(params.isCorrect);
+  const rating = params.isCorrect
+    ? (params.explicitRating ?? deriveRatingFromPerformance(true))
+    : 1;
 
   // Balanced anti-farming XP economy:
   // 0 XP on error or retry; +8 XP for harder modalities; +5 XP for basic recognition
@@ -112,43 +110,28 @@ function buildExerciseAttemptEntry(
   const addedSeconds =
     params.studyDurationSeconds ?? Math.max(2, Math.round(params.responseTimeMs / 1000));
 
-  const computeNext = (
-    card: SrsCardRow,
-    passedPillars: readonly SkillPillar[],
-    resolvedItemType: SrsItemType,
-    resolvedScriptItemKind?: ScriptItemKind
-  ): TrackerCardDecision => {
-    const nextState = params.isRetry
-      ? calculateRetryRecoveryState({
-          card,
-          isCorrect: params.isCorrect,
-          responseTimeMs: params.responseTimeMs,
-          nowMs,
-        })
-      : calculateNextSrsState({
-          card,
-          rating,
-          responseTimeMs: params.responseTimeMs,
-          nowMs,
-        });
+  const computeNext: ComputeNextCard = ({
+    card,
+    itemType,
+    scriptItemKind,
+    attemptType,
+    allowSameDayUpdate,
+  }) => {
+    const nextState = calculateNextSrsState({
+      card,
+      policy: getSrsItemPolicy(itemType, scriptItemKind),
+      rating,
+      attemptType,
+      allowSameDayUpdate,
+      responseTimeMs: params.responseTimeMs,
+      nowMs,
+    });
 
     const meaningQualified =
       card.meaningQualified === 1 ||
       (params.isCorrect && isMeaningQualifyingPillar(params.skillPillar))
         ? 1
         : 0;
-
-    // Multi-channel mastery gate
-    const { requiredPillars } = getSrsItemPolicy(resolvedItemType, resolvedScriptItemKind);
-    if (nextState.status === "mastered") {
-      const pillarSet = new Set<SkillPillar>(passedPillars);
-      if (params.isCorrect && !params.isRetry) {
-        pillarSet.add(params.skillPillar);
-      }
-      if (pillarSet.size < requiredPillars) {
-        nextState.status = "review";
-      }
-    }
 
     return { nextState, meaningQualified };
   };
@@ -164,6 +147,7 @@ function buildExerciseAttemptEntry(
         rating,
         isCorrect: params.isCorrect,
         isRetry: Boolean(params.isRetry),
+        isVoluntaryPractice: Boolean(params.isVoluntaryPractice),
         responseTimeMs: params.responseTimeMs,
         nowMs,
         todayIso,
@@ -176,7 +160,7 @@ function buildExerciseAttemptEntry(
 }
 
 /**
- * Processes an answered question with anti-farming XP economy and Multi-Channel Mastery Gate.
+ * Processes an answered question with the anti-farming XP economy.
  */
 export async function recordExerciseAttempt(params: RecordExerciseParams) {
   const nowMs = Date.now();

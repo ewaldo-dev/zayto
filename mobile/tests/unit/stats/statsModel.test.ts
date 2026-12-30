@@ -79,6 +79,7 @@ function makeBreakdown(overrides: Partial<VocabularyBreakdown> = {}): Vocabulary
     newCount: 0,
     learningCount: 0,
     reviewCount: 0,
+    almostMasteredCount: 0,
     masteredCount: 0,
     dueNowCount: 0,
     avgFluencyMs: 0,
@@ -163,7 +164,13 @@ describe("statsModel", () => {
     const part2Kpi = resolvePhaseAwareLearnedKpi(
       makeProgress(false),
       mastery,
-      makeBreakdown({ learningCount: 5, reviewCount: 3, masteredCount: 2, total: 10 })
+      makeBreakdown({
+        learningCount: 4,
+        reviewCount: 3,
+        almostMasteredCount: 1,
+        masteredCount: 2,
+        total: 10,
+      })
     );
     expect(part2Kpi).toEqual({
       shortLabelNl: "10 woorden geleerd",

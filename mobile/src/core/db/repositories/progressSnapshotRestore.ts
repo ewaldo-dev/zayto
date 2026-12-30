@@ -14,6 +14,7 @@ import {
   CLASSIFY_REVIEW_LOGS_SQL,
   REBUILD_ITEM_PILLARS_SQL,
   RECONCILE_SRS_REGISTRY_SQL,
+  SRS_FSRS5_MIGRATED_META_KEY,
 } from "../../../db/srsSchemaBootstrap";
 import {
   BACKUP_RECONCILED_META_KEY,
@@ -35,6 +36,8 @@ import {
   parseOnboardingPreferences,
 } from "../../preferences/onboardingPreferencesModel";
 import { ONBOARDING_PREFS_META_KEY } from "../../preferences/userPreferencesModel";
+import { convertLegacyCard } from "../../../engine/srs";
+import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import type { SuraytDrizzleDb } from "./BaseRepository";
 
 type BackupTransaction = Parameters<Parameters<SuraytDrizzleDb["transaction"]>[0]>[0];
@@ -144,7 +147,15 @@ export function restoreSnapshotInTransaction(
     }
   };
 
-  insertChunked(studiedCards, (batch) => {
+  const memoryCards =
+    payload.srsModel === "fsrs5"
+      ? studiedCards
+      : studiedCards.map((card) =>
+          card.status === "new" || card.itemType === "sentence"
+            ? card
+            : { ...card, ...convertLegacyCard(card, getSrsItemPolicy(card.itemType).retention) }
+        );
+  insertChunked(memoryCards, (batch) => {
     tx.insert(srsCards)
       .values(batch)
       .onConflictDoUpdate({
@@ -268,6 +279,7 @@ export function restoreSnapshotInTransaction(
       : []),
     [WELCOME_BACK_PENDING_META_KEY, showWelcomeBack ? "1" : "0"],
     [SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY, "1"],
+    [SRS_FSRS5_MIGRATED_META_KEY, "1"],
     [BACKUP_RECONCILED_META_KEY, "1"],
   ];
   if (payload.speakingProgress.length > 0) {

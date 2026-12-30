@@ -330,7 +330,7 @@ describe("Word qualification and Option 1b SRS filtering", () => {
       {
         word: target,
         status: "learning",
-        easinessFactor: 2.5,
+        correctStreak: 1,
         intervalDays: 1,
         repetitions: 1,
         lapses: 0,
@@ -384,6 +384,31 @@ describe("Word qualification and Option 1b SRS filtering", () => {
     expect(dialogueStep).toBeDefined();
     expect("word" in dialogueStep!).toBe(false);
     expect(dialogueStep?.sentence.id).toBeTruthy();
+  });
+
+  test("a word that lapsed no longer unlocks dialogues of later lessons", async () => {
+    const { db } = await createTestDrizzleDb();
+    db.insert(lessons).values([BASE_LESSON, SECOND_LESSON]).run();
+    const known = makeWord("w_known", BASE_LESSON.id, "šlomo", "hallo");
+    const lapsed = makeWord("w_lapsed", BASE_LESSON.id, "tawdi", "bedankt");
+    db.insert(words).values([known, lapsed]).run();
+    db.insert(lessonWords)
+      .values([known, lapsed].map((w) => ({ lessonId: BASE_LESSON.id, wordId: w.id })))
+      .run();
+    const card = { repetitions: 4, meaningQualified: 1, nextReviewAt: 0, lapses: 1 };
+    db.insert(srsCards)
+      .values([
+        { ...card, itemId: known.id, status: "review", correctStreak: 1 },
+        { ...card, itemId: lapsed.id, status: "learning", correctStreak: 0 },
+      ])
+      .run();
+    const keys = new LessonRepository(db as any).getCumulativeKnownWordKeys(
+      [],
+      SECOND_LESSON.orderIndex,
+      SECOND_LESSON.id
+    );
+    expect(keys).toContain("slomo");
+    expect(keys).not.toContain("tawdi");
   });
 
   test("chapter keeps needs_remediation state when an exam word lapses to repetitions = 0", async () => {

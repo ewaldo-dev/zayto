@@ -1,6 +1,11 @@
+import { convertLegacyCard } from "../engine/srs";
+import { getSrsItemPolicy } from "../engine/srsItemPolicy";
 import type { RawSqliteDb } from "./clientSchemaBootstrap";
+import type { SrsItemType, SrsStatus } from "./schema";
 
 const PROGRESS_TABLES_MIGRATED_KEY = "srs_progress_tables_migrated";
+/** `1` once every studied card holds an FSRS-5 memory state. */
+export const SRS_FSRS5_MIGRATED_META_KEY = "srs_fsrs5_migrated";
 
 const CARD_COLUMNS = { archived_at: "INTEGER" };
 
@@ -101,13 +106,25 @@ export function ensureSrsSchema(db: Pick<RawSqliteDb, "execSync" | "getAllSync">
   `);
 }
 
-/** One-time move of sentence cards and logged pillars into their own tables. */
-export function migrateSrsProgressTables(db: RawSqliteDb): void {
+/** Runs a data step and marks it as done in one transaction, unless it already ran. */
+function runOnce(db: RawSqliteDb, flagKey: string, migrate: () => void): void {
   const flag = db.getFirstSync<{ value: string }>("SELECT value FROM app_meta WHERE key = ?", [
-    PROGRESS_TABLES_MIGRATED_KEY,
+    flagKey,
   ]);
   if (flag?.value === "1") return;
   db.withTransactionSync(() => {
+    migrate();
+    db.runSync(
+      `INSERT INTO app_meta (key, value) VALUES (?, '1')
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      [flagKey]
+    );
+  });
+}
+
+/** One-time move of sentence cards and logged pillars into their own tables. */
+export function migrateSrsProgressTables(db: RawSqliteDb): void {
+  runOnce(db, PROGRESS_TABLES_MIGRATED_KEY, () => {
     db.execSync(`
       INSERT OR IGNORE INTO sentence_practice
         (sentence_id, correct_streak, lapses, last_practiced_at)
@@ -117,11 +134,60 @@ export function migrateSrsProgressTables(db: RawSqliteDb): void {
     for (const statement of [...CLASSIFY_REVIEW_LOGS_SQL, ...REBUILD_ITEM_PILLARS_SQL]) {
       db.execSync(statement);
     }
-    db.runSync(
-      `INSERT INTO app_meta (key, value) VALUES (?, '1')
-       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-      [PROGRESS_TABLES_MIGRATED_KEY]
+  });
+}
+
+interface LegacyCardRow {
+  item_id: string;
+  item_type: SrsItemType;
+  status: SrsStatus;
+  interval_days: number;
+  repetitions: number;
+  total_correct: number;
+  last_reviewed_at: number | null;
+  next_review_at: number;
+}
+
+/**
+ * One-time conversion of cards from the SM-2 model. After a failed run the app keeps working, so
+ * a card with a planned review in the new model already holds a valid state and is skipped.
+ */
+export function migrateSrsToFsrs5(db: RawSqliteDb): void {
+  runOnce(db, SRS_FSRS5_MIGRATED_META_KEY, () => {
+    const cards = db.getAllSync<LegacyCardRow>(
+      `SELECT item_id, item_type, status, interval_days, repetitions, total_correct,
+              last_reviewed_at, next_review_at
+       FROM srs_cards
+       WHERE status <> 'new' AND item_type <> 'sentence' AND NOT EXISTS (
+         SELECT 1 FROM srs_review_logs l
+         WHERE l.item_id = srs_cards.item_id AND l.attempt_type = 'scheduled'
+           AND l.stability_after IS NOT NULL)`
     );
+    for (const card of cards) {
+      const converted = convertLegacyCard(
+        {
+          status: card.status,
+          intervalDays: card.interval_days,
+          repetitions: card.repetitions,
+          totalCorrect: card.total_correct,
+          lastReviewedAt: card.last_reviewed_at,
+          nextReviewAt: card.next_review_at,
+        },
+        getSrsItemPolicy(card.item_type).retention
+      );
+      db.runSync(
+        `UPDATE srs_cards SET status = ?, stability = ?, difficulty = ?, repetitions = ?,
+           last_reviewed_at = ? WHERE item_id = ?`,
+        [
+          converted.status,
+          converted.stability,
+          converted.difficulty,
+          converted.repetitions,
+          converted.lastReviewedAt,
+          card.item_id,
+        ]
+      );
+    }
   });
 }
 
@@ -135,6 +201,11 @@ export function prepareSrsStorage(db: RawSqliteDb): void {
     migrateSrsProgressTables(db);
   } catch (err) {
     console.warn("Failed to migrate SRS progress tables:", err);
+  }
+  try {
+    migrateSrsToFsrs5(db);
+  } catch (err) {
+    console.warn("Failed to migrate SRS cards to FSRS-5:", err);
   }
   try {
     db.withTransactionSync(() => {

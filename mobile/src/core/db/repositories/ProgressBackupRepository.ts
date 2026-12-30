@@ -31,6 +31,7 @@ import {
   SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY,
   WELCOME_BACK_PENDING_META_KEY,
 } from "../../backup/progressBackupModel";
+import { SRS_FSRS5_MIGRATED_META_KEY } from "../../../db/srsSchemaBootstrap";
 import { BaseRepository } from "./BaseRepository";
 import { REMINDER_META_KEY } from "./ReminderRepository";
 import {
@@ -203,6 +204,8 @@ export class ProgressBackupRepository extends BaseRepository {
     const cardAgg = this.db
       .select({
         count: sql<number>`count(*)`,
+        // Whole hundredths, because sums of fractions depend on the row order.
+        stability: sql<number>`coalesce(sum(cast(${srsCards.stability} * 100 as integer)), 0)`,
         reps: sql<number>`coalesce(sum(${srsCards.repetitions}), 0)`,
         reviews: sql<number>`coalesce(sum(${srsCards.totalReviews}), 0)`,
         lapses: sql<number>`coalesce(sum(${srsCards.lapses}), 0)`,
@@ -359,6 +362,9 @@ export class ProgressBackupRepository extends BaseRepository {
     return {
       schemaVersion: PROGRESS_BACKUP_SCHEMA_VERSION,
       exportedAtMs: Math.floor(exportedAtMs),
+      ...(this.getMetaValue(SRS_FSRS5_MIGRATED_META_KEY) === "1"
+        ? { srsModel: "fsrs5" as const }
+        : {}),
       srsCards: cards,
       srsReviewLogs: logs,
       sentencePractice: sentenceRows,

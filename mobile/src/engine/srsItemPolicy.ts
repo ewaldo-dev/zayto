@@ -1,6 +1,10 @@
 import { SrsItemType } from "../db/schema";
 import { ScriptItemKind } from "./scriptItemKind";
 
+export const MAX_INTERVAL_DAYS = 365;
+export const MASTERY_STABILITY_DAYS = 21;
+export const MASTERY_MIN_RETRIEVABILITY = 0.85;
+
 export interface SrsItemPolicy {
   /** Recall chance at which the item comes back. */
   retention: number;

@@ -7,6 +7,7 @@ import {
   serializeProgressBackup,
 } from "../../../src/core/backup/progressBackupModel";
 import {
+  appMeta,
   SrsAttemptType,
   sentencePractice,
   SkillPillar,
@@ -208,6 +209,58 @@ describe("backup of pillars and sentence practice", () => {
       .values({ ...makeCard({}), archivedAt: 9 })
       .run();
     expect(repo.exportProgressSnapshot(1).srsCards).toEqual([makeCard({})]);
+  });
+
+  test("a full FSRS file keeps every memory value", async () => {
+    const source = await openRepo();
+    const card = makeCard({ stability: 12.3456, difficulty: 6.789, intervalDays: 1 });
+    source.db.insert(srsCards).values(card).run();
+    source.db.insert(appMeta).values({ key: "srs_fsrs5_migrated", value: "1" }).run();
+    const payload = throughFile(source.repo.exportProgressSnapshot(1_700_000_000_000));
+    expect(payload.srsModel).toBe("fsrs5");
+
+    const target = await openRepo();
+    target.repo.restoreProgressSnapshot(payload, "import");
+    expect(target.repo.exportProgressSnapshot(1)).toMatchObject({
+      srsModel: "fsrs5",
+      srsCards: [card],
+    });
+  });
+
+  test.each(["import", "startup"] as const)(
+    "a file from the old model is converted once in %s mode",
+    async (mode) => {
+      const source = await openRepo();
+      source.db
+        .insert(srsCards)
+        .values([
+          makeCard({ itemId: "l_1", itemType: "letter", intervalDays: 10, stability: 99 }),
+          makeCard({ itemId: "w_1", status: "mastered", intervalDays: 30, stability: 99 }),
+          makeCard({ itemId: "w_2", intervalDays: 0, repetitions: 0, totalCorrect: 1 }),
+        ])
+        .run();
+      // Without the migration flag the cards still hold values of the old model.
+      const payload = throughFile(source.repo.exportProgressSnapshot(1_700_000_000_000));
+      expect(payload).not.toHaveProperty("srsModel");
+
+      const target = await openRepo();
+      target.repo.restoreProgressSnapshot(payload, mode);
+      const restored = target.repo.exportProgressSnapshot(1);
+      expect(restored.srsModel).toBe("fsrs5");
+      const byId = new Map(restored.srsCards.map((card) => [card.itemId, card]));
+      expect(byId.get("l_1")?.stability).toBeCloseTo(21.7126, 4);
+      expect(byId.get("w_1")).toMatchObject({ status: "review", intervalDays: 30 });
+      expect(byId.get("w_1")?.stability).toBeCloseTo(30, 6);
+      expect(byId.get("w_2")).toMatchObject({ stability: 0.40255, repetitions: 1 });
+    }
+  );
+
+  test("a changed stability changes the signature, so the stored copy is rewritten", async () => {
+    const { db, repo } = await openRepo();
+    db.insert(srsCards).values(makeCard({})).run();
+    const before = repo.getProgressStateSignature();
+    db.update(srsCards).set({ stability: 4.5 }).run();
+    expect(repo.getProgressStateSignature()).not.toBe(before);
   });
 
   test("a full reset empties pillars and sentence practice", async () => {

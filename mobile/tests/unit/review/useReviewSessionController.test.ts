@@ -48,7 +48,7 @@ jest.mock("../../../src/core/db/repositories", () => {
         {
           word: SAMPLE_WORDS[0],
           status: "learning",
-          easinessFactor: 2.5,
+          correctStreak: 1,
           intervalDays: 1,
           repetitions: 1,
           lapses: 0,
@@ -130,6 +130,27 @@ describe("useReviewSessionController final-card completion guard", () => {
       1.0,
       word.audioAltUrl
     );
+  });
+
+  test("only rounds that the learner starts early count as voluntary practice", async () => {
+    mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 10 });
+    mockCountDueWords.mockReturnValue(1);
+    const cards = analyticsRepository.getStruggleReviewCards();
+    jest.spyOn(analyticsRepository, "getDueReviewQueue").mockReturnValue(cards);
+    jest.spyOn(analyticsRepository, "getLearnedPracticeQueue").mockReturnValue(cards);
+    for (const [mode, isVoluntaryPractice] of [
+      ["due", false],
+      ["early", true],
+      ["struggle", true],
+    ] as const) {
+      const { result } = await renderHook(() => useReviewSessionController(mode, true));
+      await act(async () => {
+        void result.current.handleTileSubmit(true);
+      });
+      expect(mockRecordExerciseAttempt).toHaveBeenLastCalledWith(
+        expect.objectContaining({ isVoluntaryPractice })
+      );
+    }
   });
 
   test("unmutes writing through its own session state", async () => {

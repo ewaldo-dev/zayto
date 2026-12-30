@@ -23,6 +23,7 @@ import { resolveScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculu
 import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
 import { hydrateStoreFromReplacedProgress } from "../../backup/engine/hydrateStoreFlags";
 import { describeProgressSummary, RESTORE_ERROR_MESSAGES_NL } from "../../backup/model/backupCopy";
+import { countLearnedWords } from "../../../engine/srsMastery";
 
 export interface WelcomeBackSummary {
   levelProgress: LevelProgress;
@@ -71,7 +72,7 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
       scriptPhase
     );
 
-    const wordLearned = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
+    const wordLearned = countLearnedWords(breakdown);
     const useWordMetric = wordLearned > 0 || scriptPhase.isSkipped;
     const learnedCount = useWordMetric ? wordLearned : scriptLearnedCount;
     const learnedLabel = useWordMetric

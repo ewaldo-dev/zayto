@@ -16,9 +16,11 @@ import {
   queryExtraWordPool,
   wordSrsJoinCondition,
 } from "./lessonWordQueries";
+import { queryStrongWordMastery } from "./srsCardQueries";
 import { isWordLearnedForCurriculum } from "./wordQualification";
+import { toLocalIsoDate } from "../../utils/localDate";
 
-export type DictionaryLearningState = "new" | "learning" | "mastered";
+export type DictionaryLearningState = "new" | "learning" | "almost_mastered" | "mastered";
 
 export interface WordLessonRef {
   lessonId: string;
@@ -252,7 +254,6 @@ export class WordRepository extends BaseRepository {
     const rows = this.db
       .select({
         word: words,
-        srsStatus: srsCards.status,
         repetitions: srsCards.repetitions,
         meaningQualified: srsCards.meaningQualified,
       })
@@ -262,14 +263,15 @@ export class WordRepository extends BaseRepository {
       .orderBy(asc(words.suraytLat))
       .all();
 
+    const strongMastery = queryStrongWordMastery(this.db, Date.now());
     return rows.map((row) => {
       const repetitions = row.repetitions ?? 0;
       const isLearned = isWordLearnedForCurriculum(repetitions, row.meaningQualified);
       let learningState: DictionaryLearningState = "new";
-      if (isLearned && row.srsStatus === "mastered") {
-        learningState = "mastered";
-      } else if (isLearned) {
-        learningState = "learning";
+      if (isLearned) {
+        const mastery = strongMastery.get(row.word.id);
+        learningState =
+          mastery === "mastered" || mastery === "almost_mastered" ? mastery : "learning";
       }
 
       const linkedLessons = lessonsByWordId.get(row.word.id) ?? [];
@@ -300,8 +302,6 @@ export class WordRepository extends BaseRepository {
         lapses: sql<number>`coalesce(sum(${srsCards.lapses}), 0)`,
         learning: sql<number>`coalesce(sum(case when ${srsCards.status} = 'learning' then 1 else 0 end), 0)`,
         review: sql<number>`coalesce(sum(case when ${srsCards.status} = 'review' then 1 else 0 end), 0)`,
-        relearning: sql<number>`coalesce(sum(case when ${srsCards.status} = 'relearning' then 1 else 0 end), 0)`,
-        mastered: sql<number>`coalesce(sum(case when ${srsCards.status} = 'mastered' then 1 else 0 end), 0)`,
         lastReviewedAt: sql<number>`coalesce(max(${srsCards.lastReviewedAt}), 0)`,
       })
       .from(srsCards)
@@ -315,9 +315,9 @@ export class WordRepository extends BaseRepository {
       row?.lapses ?? 0,
       row?.learning ?? 0,
       row?.review ?? 0,
-      row?.relearning ?? 0,
-      row?.mastered ?? 0,
       row?.lastReviewedAt ?? 0,
+      // Mastery can expire overnight without a write.
+      toLocalIsoDate(),
     ].join(":");
   }
 

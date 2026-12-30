@@ -174,7 +174,7 @@ export function computeDictionaryItemLayouts(items: DictionaryListItem[]): Dicti
 }
 
 function isLearnedEntry(entry: DictionaryWordEntry): boolean {
-  return entry.learningState === "learning" || entry.learningState === "mastered";
+  return entry.learningState !== "new";
 }
 
 /**

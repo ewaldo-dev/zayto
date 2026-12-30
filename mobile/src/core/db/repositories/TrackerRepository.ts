@@ -1,20 +1,21 @@
-import { and, desc, eq, gt, inArray, lt, or, SQL, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, lt, ne, or, SQL, sql } from "drizzle-orm";
 import {
   alphabetLetters,
   dailyActivity,
   sentencePractice,
   SkillPillar,
+  SrsAttemptType,
   SrsCardRow,
   srsCards,
   srsItemPillars,
   srsReviewLogs,
   SrsItemType,
 } from "../../../db/schema";
+import { getElapsedDays } from "../../../engine/srs";
 import type { ReviewRating, SrsCalculationResult } from "../../../engine/srs";
 import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptItemKind";
-import { toLocalIsoDate } from "../../utils/localDate";
+import { isSameLocalDay, toLocalIsoDate } from "../../utils/localDate";
 import { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
-import { queryPillarsByItem } from "./srsCardQueries";
 
 type TrackerTx = Parameters<Parameters<SuraytDrizzleDb["transaction"]>[0]>[0];
 
@@ -34,6 +35,7 @@ export interface TrackerAttemptInput {
   rating: ReviewRating;
   isCorrect: boolean;
   isRetry?: boolean;
+  isVoluntaryPractice?: boolean;
   responseTimeMs: number;
   nowMs: number;
   todayIso: string;
@@ -46,17 +48,18 @@ export interface TrackerCardDecision {
   meaningQualified: number;
 }
 
-/**
- * Pure card decision executed inside the repository transaction. It receives the stored
- * card (or a fresh default), the pillars passed so far, the resolved item type, and
- * for script items the DB-resolved kind (`base_letter`, `variant`, or `vowel`).
- */
-export type ComputeNextCard = (
-  card: SrsCardRow,
-  passedPillars: readonly SkillPillar[],
-  resolvedItemType: SrsItemType,
-  resolvedScriptItemKind?: ScriptItemKind
-) => TrackerCardDecision;
+export interface TrackerCardContext {
+  /** The stored card, or a fresh default. */
+  card: SrsCardRow;
+  itemType: SrsItemType;
+  /** Kind of a script item according to the content tables. */
+  scriptItemKind?: ScriptItemKind;
+  attemptType: Exclude<SrsAttemptType, "contextual_practice">;
+  allowSameDayUpdate: boolean;
+}
+
+/** Pure card decision executed inside the repository transaction. */
+export type ComputeNextCard = (context: TrackerCardContext) => TrackerCardDecision;
 
 export interface TrackerBatchAttemptEntry {
   input: TrackerAttemptInput;
@@ -213,19 +216,25 @@ export class TrackerRepository extends BaseRepository {
     const resolvedItemType: SrsItemType = existing?.itemType ?? input.itemType ?? "word";
     const currentCard = existing ?? buildDefaultCard(input.itemId, resolvedItemType);
 
-    const passedPillars = queryPillarsByItem(tx, [input.itemId]).get(input.itemId) ?? [];
-    const resolvedScriptItemKind = this.resolveScriptItemKindInTx(
-      tx,
-      input.itemId,
-      resolvedItemType,
-      letterMetaById
-    );
-    const decision = computeNext(
-      currentCard,
-      passedPillars,
-      resolvedItemType,
-      resolvedScriptItemKind
-    );
+    const { lastReviewedAt } = currentCard;
+    // Only the first answer of a local day plans the next review.
+    const isAnsweredToday = lastReviewedAt !== null && isSameLocalDay(lastReviewedAt, input.nowMs);
+    const attemptType = input.isRetry ? "retry" : isAnsweredToday ? "extra_practice" : "scheduled";
+    const decision = computeNext({
+      card: currentCard,
+      itemType: resolvedItemType,
+      scriptItemKind: this.resolveScriptItemKindInTx(
+        tx,
+        input.itemId,
+        resolvedItemType,
+        letterMetaById
+      ),
+      attemptType,
+      allowSameDayUpdate:
+        attemptType === "extra_practice" &&
+        Boolean(input.isVoluntaryPractice) &&
+        !this.hasSameDayUpdate(tx, input),
+    });
 
     tx.insert(srsCards)
       .values({
@@ -247,15 +256,22 @@ export class TrackerRepository extends BaseRepository {
       .values({
         itemId: input.itemId,
         itemType: currentCard.itemType,
-        attemptType: input.isRetry ? "retry" : "scheduled",
+        attemptType,
         skillPillar: input.skillPillar,
         rating: input.rating,
         isCorrect: input.isCorrect ? 1 : 0,
         responseTimeMs: input.responseTimeMs,
         reviewedAt: input.nowMs,
+        elapsedDays: lastReviewedAt === null ? null : getElapsedDays(currentCard, input.nowMs),
+        stabilityBefore: currentCard.stability,
+        stabilityAfter: decision.nextState.stability,
+        difficultyBefore: currentCard.difficulty,
+        difficultyAfter: decision.nextState.difficulty,
+        intervalDaysBefore: currentCard.intervalDays,
+        intervalDaysAfter: decision.nextState.intervalDays,
       })
       .run();
-    if (!input.isRetry) this.updatePillars(tx, input);
+    this.updatePillars(tx, input, attemptType);
 
     this.upsertDailyActivity(tx, {
       dateIso: input.todayIso,
@@ -428,9 +444,36 @@ export class TrackerRepository extends BaseRepository {
     return { currentStreak, longestStreak, lastActiveDateIso };
   }
 
-  /** A correct answer proves its pillar; a lapse means every pillar must be proven again. */
-  private updatePillars(tx: TrackerTx, input: TrackerAttemptInput): void {
+  /** Whether voluntary practice already moved the memory state of this item today. */
+  private hasSameDayUpdate(tx: TrackerTx, input: TrackerAttemptInput): boolean {
+    const latest = tx
+      .select({ reviewedAt: srsReviewLogs.reviewedAt })
+      .from(srsReviewLogs)
+      .where(
+        and(
+          eq(srsReviewLogs.itemId, input.itemId),
+          eq(srsReviewLogs.attemptType, "extra_practice"),
+          ne(srsReviewLogs.stabilityBefore, srsReviewLogs.stabilityAfter)
+        )
+      )
+      .orderBy(desc(srsReviewLogs.reviewedAt))
+      .limit(1)
+      .get();
+    return latest !== undefined && isSameLocalDay(latest.reviewedAt, input.nowMs);
+  }
+
+  /**
+   * A correct answer proves its pillar. Only a planned mistake is a lapse, after which every
+   * pillar must be proven again.
+   */
+  private updatePillars(
+    tx: TrackerTx,
+    input: TrackerAttemptInput,
+    attemptType: SrsAttemptType
+  ): void {
+    if (attemptType === "retry") return;
     if (!input.isCorrect) {
+      if (attemptType !== "scheduled") return;
       tx.delete(srsItemPillars).where(eq(srsItemPillars.itemId, input.itemId)).run();
       return;
     }

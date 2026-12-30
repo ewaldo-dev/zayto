@@ -18,12 +18,20 @@ jest.mock("../../../src/db/client", () => ({ getDb: jest.fn() }));
 
 type TestDb = Awaited<ReturnType<typeof createTestDrizzleDb>>["db"];
 const FAR_FUTURE = 8_000_000_000_000;
+const DAY_MS = 86_400_000;
 let db: TestDb;
+let nowMs: number;
+let clock: jest.SpyInstance;
 
 beforeEach(async () => {
+  // Distinct timestamps, because rebuilding pillars orders answers by time.
+  nowMs = 1_700_000_000_000;
+  clock = jest.spyOn(Date, "now").mockImplementation(() => (nowMs += 1000));
   ({ db } = await createTestDrizzleDb());
   (getDb as unknown as jest.Mock).mockReturnValue(db);
 });
+
+afterEach(() => clock.mockRestore());
 
 function pillarsOf(itemId: string): string[] {
   return db
@@ -80,6 +88,7 @@ describe("review audit trail", () => {
     expect(pillarsOf("w_1")).toEqual(["listening", "vocabulary"]);
 
     await answer("serto_reading", true, false, "w_other");
+    nowMs += DAY_MS;
     await answer("serto_reading", false);
     expect(pillarsOf("w_1")).toEqual([]);
     expect(pillarsOf("w_other")).toEqual(["serto_reading"]);
@@ -90,17 +99,11 @@ describe("review audit trail", () => {
   });
 
   test("rebuilding from logs gives the pillars that were written answer by answer", async () => {
-    // Distinct timestamps, because the rebuild orders answers by time.
-    let nowMs = 1_700_000_000_000;
-    const clock = jest.spyOn(Date, "now").mockImplementation(() => (nowMs += 1000));
-    try {
-      await answer("vocabulary", true);
-      await answer("listening", false);
-      await answer("listening", true, true);
-      await answer("serto_reading", true);
-    } finally {
-      clock.mockRestore();
-    }
+    await answer("vocabulary", true);
+    nowMs += DAY_MS;
+    await answer("listening", false);
+    await answer("listening", true, true);
+    await answer("serto_reading", true);
     const written = db.select().from(srsItemPillars).all();
     expect(written.map((row) => row.skillPillar)).toEqual(["serto_reading"]);
     writePillarsFromLogs(db);

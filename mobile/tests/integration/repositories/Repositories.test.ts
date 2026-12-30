@@ -19,12 +19,14 @@ import {
   readingTexts,
   sentences,
   srsCards,
+  srsItemPillars,
   srsReviewLogs,
   verbConjugations,
   words,
 } from "../../../src/db/schema";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 import { buildWordDetailContext } from "../../../src/features/dictionary/wordContextGraph";
+import { countLearnedWords } from "../../../src/engine/srsMastery";
 
 describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
   test("ExamRepository persists and resumes sessions and tracks bestScore and remediation", async () => {
@@ -277,7 +279,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
     const statuses = ["new", "learning", "review", "mastered"] as const;
     const isLearned = () => {
       const counts = analyticsRepo.getVocabularyBreakdown(nowMs);
-      return counts.learningCount + counts.reviewCount + counts.masteredCount > 0;
+      return countLearnedWords(counts) > 0;
     };
 
     expect(analyticsRepo.hasLearnedWord()).toBe(false);
@@ -688,13 +690,18 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
         {
           itemId: "w_dict_3",
           itemType: "word",
-          status: "mastered",
+          status: "review",
+          stability: 30,
           repetitions: 5,
+          lastReviewedAt: Date.now(),
           nextReviewAt: 1_700_000_000_000,
           meaningQualified: 1,
         },
       ])
       .run();
+    for (const skillPillar of ["vocabulary", "listening", "serto_reading"] as const) {
+      db.insert(srsItemPillars).values({ itemId: "w_dict_3", skillPillar, passedAt: 1 }).run();
+    }
 
     db.insert(sentences)
       .values([

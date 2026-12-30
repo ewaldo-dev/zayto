@@ -69,7 +69,7 @@ function makeWordCard(idx: number): DueReviewCard {
   return {
     word: SAMPLE_WORDS[idx % SAMPLE_WORDS.length],
     status: "review",
-    easinessFactor: 2.5,
+    correctStreak: 2,
     intervalDays: 4,
     repetitions: 2,
     lapses: 0,

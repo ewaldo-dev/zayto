@@ -33,9 +33,9 @@ export const DictionaryWordRow: React.FC<DictionaryWordRowProps> = React.memo(
     const statusBarColor =
       learningState === "mastered"
         ? theme.successText
-        : learningState === "learning"
-          ? theme.saffronIndicator
-          : "transparent";
+        : learningState === "new"
+          ? "transparent"
+          : theme.saffronIndicator;
 
     return (
       <View

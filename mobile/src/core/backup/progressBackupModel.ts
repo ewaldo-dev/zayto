@@ -163,6 +163,8 @@ export interface BackupAppMetaRecord {
 export interface ProgressBackupPayload {
   schemaVersion: number;
   exportedAtMs: number;
+  /** Absent when the cards hold values of the older SM-2 model; restoring converts those. */
+  srsModel?: "fsrs5";
   srsCards: BackupSrsCardRecord[];
   srsReviewLogs: BackupSrsReviewLogRecord[];
   /** Absent in files from app versions that kept sentences in `srsCards`. */
@@ -413,6 +415,7 @@ export function inspectProgressBackup(raw: string): ProgressBackupInspection {
   const payload: ProgressBackupPayload = {
     schemaVersion,
     exportedAtMs,
+    ...(parsed.srsModel === "fsrs5" ? { srsModel: "fsrs5" as const } : {}),
     srsCards: parseRecordArray(parsed.srsCards, parseSrsCard),
     srsReviewLogs: parseRecordArray(parsed.srsReviewLogs, parseSrsReviewLog),
     ...(Array.isArray(parsed.sentencePractice)

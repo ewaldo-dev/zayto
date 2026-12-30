@@ -197,6 +197,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
             responseTimeMs: ctx.responseTimeMs,
             explicitRating: ctx.explicitRating,
             isRetry,
+            isVoluntaryPractice: mode !== "due",
             immediateLevelUpModal: false,
           })
         : await recordExerciseAttempt({
@@ -206,11 +207,12 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
             responseTimeMs: ctx.responseTimeMs,
             explicitRating: ctx.explicitRating,
             isRetry,
+            isVoluntaryPractice: mode !== "due",
             immediateLevelUpModal: false,
           });
       return res.xpEarned;
     },
-    [currentStep]
+    [currentStep, mode]
   );
 
   const quizState = useQuizStepState({

@@ -35,6 +35,7 @@ const EMPTY_VOCAB: VocabularyBreakdown = {
   newCount: 0,
   learningCount: 0,
   reviewCount: 0,
+  almostMasteredCount: 0,
   masteredCount: 0,
   dueNowCount: 0,
   avgFluencyMs: 0,

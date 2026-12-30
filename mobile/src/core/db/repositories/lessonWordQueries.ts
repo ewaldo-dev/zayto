@@ -21,14 +21,13 @@ const STATUS_PRIORITY: Record<string, number> = {
   new: 1,
   learning: 2,
   review: 3,
-  mastered: 4,
 };
 
 export interface LessonWordProgressRow {
   lessonId: string | null;
+  wordId: string;
   repetitions: number | null;
   meaningQualified: number | null;
-  status: string | null;
 }
 
 export interface RoundWordWithSrs {
@@ -56,9 +55,9 @@ export function queryLessonWordProgress(
     ? db
         .select({
           lessonId: lessonWords.lessonId,
+          wordId: words.id,
           repetitions: srsCards.repetitions,
           meaningQualified: srsCards.meaningQualified,
-          status: srsCards.status,
         })
         .from(lessonWords)
         .innerJoin(words, eq(words.id, lessonWords.wordId))
@@ -67,9 +66,9 @@ export function queryLessonWordProgress(
     : db
         .select({
           lessonId: words.lessonId,
+          wordId: words.id,
           repetitions: srsCards.repetitions,
           meaningQualified: srsCards.meaningQualified,
-          status: srsCards.status,
         })
         .from(words)
         .leftJoin(srsCards, wordSrsJoinCondition())

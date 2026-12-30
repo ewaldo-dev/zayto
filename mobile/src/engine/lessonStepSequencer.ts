@@ -252,7 +252,8 @@ export function buildWordWritingSteps(
 /**
  * SRS Modality Rotation: selects the next unmastered skill channel per review card
  * (Listening -> Pure Serto -> Tile Builder / Typing / Progressive Word Writing)
- * with automatic Zow'e fading for review/mastered cards.
+ * with automatic Zow'e fading once a card is past learning. Support follows the current streak,
+ * so a lapsed word gets its Latin script back.
  */
 export function buildReviewStepForCard(
   card: DueReviewCard,
@@ -265,18 +266,16 @@ export function buildReviewStepForCard(
   const hasMeaningPillar =
     passed.has("vocabulary") || passed.has("serto_reading") || passed.has("listening");
   const graphemes = splitSertoGraphemes(card.word.suraytSerto);
-  const useUnvocalized = card.status === "review" || card.status === "mastered";
+  const useUnvocalized = card.status !== "new" && card.status !== "learning";
   const canWriteCard =
-    allowWriting &&
-    (card.repetitions >= 2 || card.status === "review" || card.status === "mastered") &&
-    isWordWritable(card.word);
+    allowWriting && (card.correctStreak >= 2 || useUnvocalized) && isWordWritable(card.word);
   const writingStage: WritingStage =
-    card.status === "mastered" ? "freehand" : card.status === "review" ? "copy" : "guided";
+    card.status === "mastered" ? "freehand" : useUnvocalized ? "copy" : "guided";
 
   let type: WordLessonStepType;
   if (!hasMeaningPillar) {
     type = "surayt_to_nl";
-  } else if (card.repetitions === 0 && !passed.has("vocabulary")) {
+  } else if (card.correctStreak === 0 && !passed.has("vocabulary")) {
     type = "surayt_to_nl";
   } else if (!silentMode && !passed.has("listening") && card.word.audioUrl) {
     type = "audio_only";
@@ -314,7 +313,7 @@ export function buildReviewStepForCard(
       word: card.word,
       options: [],
       skillPillar: "grammar_roots",
-      repetitions: card.repetitions,
+      repetitions: card.correctStreak,
       useUnvocalizedSerto: useUnvocalized,
       writingStage: type === "word_write" ? writingStage : undefined,
     };
@@ -331,7 +330,7 @@ export function buildReviewStepForCard(
       : type === "serto_only_to_nl"
         ? "serto_reading"
         : "vocabulary",
-    repetitions: card.repetitions,
+    repetitions: card.correctStreak,
     useUnvocalizedSerto: useUnvocalized,
   };
 }

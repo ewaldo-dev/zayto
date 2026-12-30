@@ -154,6 +154,7 @@ export function useWritingTrainer({
           isCorrect: true,
           responseTimeMs,
           explicitRating: recordConfig.explicitRating,
+          isVoluntaryPractice: true,
         })
           .then((res) => {
             if (isMountedRef.current && trackedItemIdRef.current === expectedItemId) {

@@ -167,7 +167,7 @@ const ExampleRow: React.FC<ExampleRowProps> = React.memo(
     const statusDotColor =
       isExpression && item.entry.learningState === "mastered"
         ? theme.successText
-        : isExpression && item.entry.learningState === "learning"
+        : isExpression && item.entry.learningState !== "new"
           ? theme.saffronIndicator
           : null;
 

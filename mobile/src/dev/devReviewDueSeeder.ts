@@ -90,6 +90,7 @@ export function applyReviewDueSeeding(input: ApplyReviewDueSeedingInput): Review
       card.correctStreak = 0;
       card.status = "learning";
       card.intervalDays = 1;
+      card.stability = 1;
       card.totalReviews = totalReviews;
       card.totalCorrect = Math.max(0, Math.min(baseCorrect, totalReviews - targetLapses));
       logRows.push({

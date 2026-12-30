@@ -12,18 +12,20 @@ import {
 } from "../../../db/schema";
 import { toLocalIsoDate } from "../../utils/localDate";
 import { BaseRepository } from "./BaseRepository";
-import { queryPillarsByItem } from "./srsCardQueries";
+import { queryPillarCounts, queryPillarsByItem, queryStrongWordMastery } from "./srsCardQueries";
 import { mapLetterRow, mapVowelRow } from "./AlphabetRepository";
 import type { AlphabetLetterItem, AlphabetVowelItem } from "./AlphabetRepository";
 import { isWordLearnedForCurriculum } from "./wordQualification";
 import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptItemKind";
+import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
+import { deriveMasteryStatus, MasteryStatus } from "../../../engine/srsMastery";
 
 export interface DueReviewCard {
   word: WordRow;
-  status: string;
-  easinessFactor: number;
+  status: MasteryStatus;
   intervalDays: number;
   repetitions: number;
+  correctStreak: number;
   lapses: number;
   avgResponseMs: number;
   passedPillars: SkillPillar[];
@@ -48,6 +50,7 @@ export interface VocabularyBreakdown {
   newCount: number;
   learningCount: number;
   reviewCount: number;
+  almostMasteredCount: number;
   masteredCount: number;
   dueNowCount: number;
   avgFluencyMs: number;
@@ -88,7 +91,7 @@ export interface ScriptMasteryItem {
   serto: string;
   sound: string;
   nameLat: string;
-  status: SrsStatus;
+  status: MasteryStatus;
   isLearned: boolean;
   lapses: number;
   totalReviews: number;
@@ -111,7 +114,6 @@ const REVIEW_STATUS_ORDER: Record<string, number> = {
   learning: 1,
   review: 2,
   new: 3,
-  mastered: 4,
 };
 
 function isCardDueForReview(status: string, nextReviewAt: number, nowMs: number): boolean {
@@ -147,23 +149,28 @@ function isStruggleCard(card: StruggleCardFields): boolean {
 
 export class AnalyticsRepository extends BaseRepository {
   private hydrateDueCards(
-    slice: { word: WordRow; card: typeof srsCards.$inferSelect }[]
+    slice: { word: WordRow; card: typeof srsCards.$inferSelect }[],
+    nowMs = Date.now()
   ): DueReviewCard[] {
     if (!slice.length) return [];
 
     const itemIds = slice.map((s) => s.word.id);
     const pillarsByItem = queryPillarsByItem(this.db, itemIds);
 
-    return slice.map(({ word, card }) => ({
-      word,
-      status: card.status,
-      easinessFactor: card.easinessFactor,
-      intervalDays: card.intervalDays,
-      repetitions: card.repetitions,
-      lapses: card.lapses,
-      avgResponseMs: card.avgResponseMs,
-      passedPillars: pillarsByItem.get(word.id) ?? [],
-    }));
+    const policy = getSrsItemPolicy("word");
+    return slice.map(({ word, card }) => {
+      const passedPillars = pillarsByItem.get(word.id) ?? [];
+      return {
+        word,
+        status: deriveMasteryStatus(card, passedPillars.length, policy, nowMs),
+        intervalDays: card.intervalDays,
+        repetitions: card.repetitions,
+        correctStreak: card.correctStreak,
+        lapses: card.lapses,
+        avgResponseMs: card.avgResponseMs,
+        passedPillars,
+      };
+    });
   }
 
   getDueScriptReviewQueue(
@@ -379,7 +386,7 @@ export class AnalyticsRepository extends BaseRepository {
       return a.card.nextReviewAt - b.card.nextReviewAt;
     });
 
-    return this.hydrateDueCards(joined.slice(0, limit));
+    return this.hydrateDueCards(joined.slice(0, limit), nowMs);
   }
 
   getLearnedPracticeQueue(limit = 10): DueReviewCard[] {
@@ -453,17 +460,21 @@ export class AnalyticsRepository extends BaseRepository {
     let newCount = 0;
     let learningCount = 0;
     let reviewCount = 0;
+    let almostMasteredCount = 0;
     let masteredCount = 0;
     let dueNowCount = 0;
     let msSum = 0;
     let msCount = 0;
+    const strongMastery = queryStrongWordMastery(this.db, nowMs);
 
     for (const c of cards) {
+      const mastery = strongMastery.get(c.itemId);
       const isLearned = isWordLearnedForCurriculum(c.repetitions, c.meaningQualified);
       if (c.status === "new" || !isLearned) newCount += 1;
+      else if (mastery === "mastered") masteredCount += 1;
+      else if (mastery === "almost_mastered") almostMasteredCount += 1;
       else if (c.status === "learning") learningCount += 1;
-      else if (c.status === "review") reviewCount += 1;
-      else if (c.status === "mastered") masteredCount += 1;
+      else reviewCount += 1;
 
       if (isLearned && isCardDueForReview(c.status, c.nextReviewAt, nowMs)) {
         dueNowCount += 1;
@@ -479,6 +490,7 @@ export class AnalyticsRepository extends BaseRepository {
       newCount,
       learningCount,
       reviewCount,
+      almostMasteredCount,
       masteredCount,
       dueNowCount,
       avgFluencyMs: msCount > 0 ? Math.round(msSum / msCount) : 0,
@@ -599,7 +611,7 @@ export class AnalyticsRepository extends BaseRepository {
     return result;
   }
 
-  getScriptMasteryBreakdown(): ScriptMasteryBreakdown {
+  getScriptMasteryBreakdown(nowMs = Date.now()): ScriptMasteryBreakdown {
     const letters = this.db
       .select()
       .from(alphabetLetters)
@@ -619,6 +631,13 @@ export class AnalyticsRepository extends BaseRepository {
       .where(inArray(srsCards.itemType, ["letter", "vowel"]))
       .all();
     const cardById = new Map(cards.map((c) => [c.itemId, c]));
+    const pillarCounts = queryPillarCounts(this.db);
+    const resolveStatus = (itemId: string, kind: ScriptItemKind): MasteryStatus => {
+      const card = cardById.get(itemId);
+      if (!card) return "new";
+      const policy = getSrsItemPolicy(card.itemType, kind);
+      return deriveMasteryStatus(card, pillarCounts.get(itemId) ?? 0, policy, nowMs);
+    };
 
     const baseLetters: ScriptCategoryProgress = { learned: 0, mastered: 0, total: 0 };
     const variants: ScriptCategoryProgress = { learned: 0, mastered: 0, total: 0 };
@@ -631,7 +650,7 @@ export class AnalyticsRepository extends BaseRepository {
       bucket.total += 1;
 
       const card = cardById.get(letter.id);
-      const status: SrsStatus = card?.status ?? "new";
+      const status = resolveStatus(letter.id, isVariant ? "variant" : "base_letter");
       const isLearned = Boolean(card && card.repetitions >= 1);
       if (isLearned) bucket.learned += 1;
       if (status === "mastered") bucket.mastered += 1;
@@ -657,7 +676,7 @@ export class AnalyticsRepository extends BaseRepository {
     for (const vowel of vowels) {
       vowelProg.total += 1;
       const card = cardById.get(vowel.id);
-      const status: SrsStatus = card?.status ?? "new";
+      const status = resolveStatus(vowel.id, "vowel");
       const isLearned = Boolean(card && card.repetitions >= 1);
       if (isLearned) vowelProg.learned += 1;
       if (status === "mastered") vowelProg.mastered += 1;

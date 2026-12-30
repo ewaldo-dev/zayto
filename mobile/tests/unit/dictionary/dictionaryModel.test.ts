@@ -105,6 +105,12 @@ describe("dictionaryModel", () => {
     ]);
   });
 
+  test("almost mastered words count as learned", () => {
+    const almost = prepareDictionaryEntries([makeEntry(1, { learningState: "almost_mastered" })]);
+    expect(computePreparedCounts(almost, "").learned).toBe(1);
+    expect(filterPreparedEntries(almost, "", "learned")).toHaveLength(1);
+  });
+
   test("computes accurate live counts for all and learned filters", () => {
     expect(computePreparedCounts(prepared, "")).toEqual({
       all: 3,

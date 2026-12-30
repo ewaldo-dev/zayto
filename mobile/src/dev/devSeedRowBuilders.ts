@@ -161,7 +161,7 @@ export function appendChapterWordRows(
     cardRows.push({
       itemId: wordId,
       itemType: "word",
-      status: "mastered",
+      status: "review",
       easinessFactor: 2.7,
       stability: 28.0,
       difficulty: 3.0,
@@ -295,11 +295,11 @@ export function appendScriptRowsFromTargets(
         cardRows.push({
           itemId: target.id,
           itemType: target.itemType,
-          status: "mastered",
+          status: "review",
           easinessFactor: 2.7,
           stability: 24.0,
           difficulty: 3.0,
-          intervalDays: 21,
+          intervalDays: 11,
           repetitions: 4,
           lapses: 0,
           correctStreak: 4,
@@ -307,7 +307,7 @@ export function appendScriptRowsFromTargets(
           totalCorrect: 4,
           avgResponseMs: 1400,
           lastReviewedAt: nowMs - 3 * DAY_MS,
-          nextReviewAt: nowMs + 18 * DAY_MS,
+          nextReviewAt: nowMs + 8 * DAY_MS,
         });
         const pillars =
           target.itemKind === "base_letter"
@@ -331,7 +331,7 @@ export function appendScriptRowsFromTargets(
           easinessFactor: 2.6,
           stability: 8.0,
           difficulty: 4.0,
-          intervalDays: 8,
+          intervalDays: 4,
           repetitions: 3,
           lapses: 0,
           correctStreak: 3,
@@ -339,7 +339,7 @@ export function appendScriptRowsFromTargets(
           totalCorrect: 3,
           avgResponseMs: 1800,
           lastReviewedAt: nowMs - 2 * DAY_MS,
-          nextReviewAt: nowMs + 6 * DAY_MS,
+          nextReviewAt: nowMs + 2 * DAY_MS,
         });
         logRows.push({
           itemId: target.id,
