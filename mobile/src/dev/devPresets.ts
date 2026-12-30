@@ -5,6 +5,7 @@ import {
   DevExperienceConfig,
   DevPresetConfig,
   DevScriptPhaseConfig,
+  DevSrsWordGroup,
 } from "./devProfileTypes";
 
 const MAX_ACTIVE_CHAPTER_ORDER = Math.max(...LEARNING_PHASES.map((phase) => phase.maxOrder));
@@ -13,6 +14,7 @@ const phaseEndOrder = (phaseId: number) =>
 const PHASE_1_END = phaseEndOrder(1);
 const PHASE_2_END = phaseEndOrder(2);
 const PART_2_CORE_END = 34;
+const ALL_WORD_PILLARS: DevSrsWordGroup["pillars"] = ["vocabulary", "serto_reading", "listening"];
 
 function scriptPreset(
   scriptPhase: DevScriptPhaseConfig,
@@ -111,6 +113,29 @@ export const DEV_PRESETS = {
     level: 3,
     todayXp: 55,
     reviewDue: { dueWordCount: 8, struggleWordCount: 2, listeningPassed: true },
+  }),
+  // Large mixed backlog (ADR-024). The first round takes 8 words of the first group (tier first,
+  // then fastest forgetting) and the 2 words of the last group (lowest recall chance).
+  srs_backlog: chapterPreset(4, {
+    chapters: { 98: "passed" },
+    srsWordGroups: [
+      { count: 12, priorityTier: 1, stability: 3, answeredDaysAgo: 4, pillars: ["vocabulary"] },
+      { count: 6, priorityTier: 1, stability: 20, answeredDaysAgo: 25, pillars: ["vocabulary"] },
+      { count: 8, priorityTier: 2, stability: 2, answeredDaysAgo: 5, pillars: ["vocabulary"] },
+      { count: 4, priorityTier: 2, stability: 10, answeredDaysAgo: 120, pillars: ["vocabulary"] },
+      { count: 2, priorityTier: 3, stability: 5, answeredDaysAgo: 200, pillars: ["vocabulary"] },
+    ],
+  }),
+  // One round with every mastery state (ADR-024), in this order: mastered and not due, mastered
+  // and due, almost mastered without listening, almost mastered without reading, and expired.
+  srs_mastery: chapterPreset(3, {
+    srsWordGroups: [
+      { count: 4, stability: 28, answeredDaysAgo: 3, pillars: ALL_WORD_PILLARS },
+      { count: 2, stability: 28, answeredDaysAgo: 28, pillars: ALL_WORD_PILLARS },
+      { count: 2, stability: 28, answeredDaysAgo: 28, pillars: ["vocabulary", "serto_reading"] },
+      { count: 2, stability: 28, answeredDaysAgo: 28, pillars: ["vocabulary", "listening"] },
+      { count: 2, stability: 28, answeredDaysAgo: 60, pillars: ALL_WORD_PILLARS },
+    ],
   }),
   // Practice reminders. Progress counts as practiced on the day of seeding, so emulator scenarios
   // seed these a day earlier (`npm run device -- run reminders`).

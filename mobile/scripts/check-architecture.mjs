@@ -5,6 +5,7 @@ import {
   checkSourceFilePlacement,
   checkUiImportBoundary,
   extractModuleSpecifiers,
+  hasUntypedDrizzleSql,
 } from "./architectureImportBoundary.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -100,8 +101,8 @@ for (const filePath of sourceFiles) {
     errors.push(`Forbidden getRawSqlite() usage outside client*.ts: ${relPath}`);
   }
 
-  if (/\bsql\.raw\s*\(/.test(stripped)) {
-    errors.push(`Forbidden Drizzle sql.raw() usage (use parameterized sql tags): ${relPath}`);
+  if (hasUntypedDrizzleSql(stripped)) {
+    errors.push(`Forbidden SQL string for Drizzle (use sql tags with schema columns): ${relPath}`);
   }
 
   for (const { specifier, line } of extractModuleSpecifiers(content, filePath)) {

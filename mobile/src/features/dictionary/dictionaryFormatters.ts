@@ -4,7 +4,6 @@ export const DICT_LAYOUT_HEIGHTS = {
   quickLinks: 46,
   header: 40,
   wordCompact: 69,
-  wordStacked: 125,
 } as const;
 
 export const DICTIONARY_SEARCH_EXAMPLES = ["huis", "slomo", "bayto"] as const;

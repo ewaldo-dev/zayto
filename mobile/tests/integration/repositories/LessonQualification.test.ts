@@ -330,11 +330,8 @@ describe("Word qualification and Option 1b SRS filtering", () => {
       {
         word: target,
         status: "learning",
-        easinessFactor: 2.5,
-        intervalDays: 1,
+        correctStreak: 1,
         repetitions: 1,
-        lapses: 0,
-        avgResponseMs: 1500,
         passedPillars: ["grammar_roots"],
       },
       pool,
@@ -384,6 +381,34 @@ describe("Word qualification and Option 1b SRS filtering", () => {
     expect(dialogueStep).toBeDefined();
     expect("word" in dialogueStep!).toBe(false);
     expect(dialogueStep?.sentence.id).toBeTruthy();
+  });
+
+  test("a word whose last answer was wrong no longer unlocks dialogues of later lessons", async () => {
+    const { db } = await createTestDrizzleDb();
+    db.insert(lessons).values([BASE_LESSON, SECOND_LESSON]).run();
+    const known = makeWord("w_known", BASE_LESSON.id, "šlomo", "hallo");
+    const lapsed = makeWord("w_lapsed", BASE_LESSON.id, "tawdi", "bedankt");
+    const missedToday = makeWord("w_missed", BASE_LESSON.id, "bayto", "huis");
+    db.insert(words).values([known, lapsed, missedToday]).run();
+    db.insert(lessonWords)
+      .values([known, lapsed, missedToday].map((w) => ({ lessonId: BASE_LESSON.id, wordId: w.id })))
+      .run();
+    const card = { repetitions: 4, meaningQualified: 1, nextReviewAt: 0, lapses: 1 };
+    db.insert(srsCards)
+      .values([
+        { ...card, itemId: known.id, status: "review", correctStreak: 1 },
+        { ...card, itemId: lapsed.id, status: "learning", correctStreak: 0 },
+        { ...card, itemId: missedToday.id, status: "review", correctStreak: 0, lapses: 0 },
+      ])
+      .run();
+    const keys = new LessonRepository(db as any).getCumulativeKnownWordKeys(
+      [],
+      SECOND_LESSON.orderIndex,
+      SECOND_LESSON.id
+    );
+    expect(keys).toContain("slomo");
+    expect(keys).not.toContain("tawdi");
+    expect(keys).not.toContain("bayto");
   });
 
   test("chapter keeps needs_remediation state when an exam word lapses to repetitions = 0", async () => {

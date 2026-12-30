@@ -10,6 +10,7 @@ import {
   ensureSentenceSchema,
   RawSqliteDb,
 } from "./clientSchemaBootstrap";
+import { prepareSrsStorage } from "./srsSchemaBootstrap";
 
 let sqlJsDbInstance: Database | null = null;
 let drizzleInstance: SQLJsDatabase<typeof schema> | null = null;
@@ -178,6 +179,7 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
   } catch {
     // Ignore if app_meta is absent in minimal synthetic DBs.
   }
+  prepareSrsStorage(rawSqliteAdapter);
 
   // 5. Initialize Drizzle ORM with the sql.js driver
   drizzleInstance = drizzle(sqlJsDbInstance, { schema });

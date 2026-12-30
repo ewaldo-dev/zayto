@@ -1,55 +1,38 @@
-import { and, asc, desc, eq, gt, gte, inArray, lte, ne, sql } from "drizzle-orm";
-import {
-  alphabetLetters,
-  alphabetVowels,
-  dailyActivity,
-  SkillPillar,
-  srsCards,
-  srsReviewLogs,
-  SrsStatus,
-  WordRow,
-  words,
-} from "../../../db/schema";
+import { and, desc, gte, SQL, sql } from "drizzle-orm";
+import { dailyActivity, srsCards } from "../../../db/schema";
+import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
+import { deriveMasteryStatus } from "../../../engine/srsMastery";
 import { toLocalIsoDate } from "../../utils/localDate";
 import { BaseRepository } from "./BaseRepository";
-import { mapLetterRow, mapVowelRow } from "./AlphabetRepository";
-import type { AlphabetLetterItem, AlphabetVowelItem } from "./AlphabetRepository";
+import {
+  DUE_SCRIPT_CARD_WHERE,
+  DueReviewCard,
+  DueScriptReviewCard,
+  queryDueScriptCards,
+  queryDueWordCards,
+  queryLearnedPracticeCards,
+  queryStruggleReviewCards,
+  queryStruggleRows,
+  STRUGGLE_WORD_WHERE,
+} from "./reviewQueueQueries";
+import { queryScriptMasteryBreakdown, ScriptMasteryBreakdown } from "./scriptMasteryQueries";
+import {
+  ACTIVE_LEARNED_WORD_WHERE,
+  ACTIVE_SCRIPT_CARD_WHERE,
+  ACTIVE_WORD_CARD_WHERE,
+  dueOn,
+  queryPillarCounts,
+} from "./srsCardQueries";
 import { isWordLearnedForCurriculum } from "./wordQualification";
-import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptItemKind";
-
-export interface DueReviewCard {
-  word: WordRow;
-  status: string;
-  easinessFactor: number;
-  intervalDays: number;
-  repetitions: number;
-  lapses: number;
-  avgResponseMs: number;
-  passedPillars: SkillPillar[];
-}
-
-export interface DueScriptReviewCard {
-  itemId: string;
-  itemType: "letter" | "vowel";
-  itemKind: ScriptItemKind;
-  letter?: AlphabetLetterItem;
-  vowel?: AlphabetVowelItem;
-  status: SrsStatus;
-  repetitions: number;
-  lapses: number;
-  nextReviewAt: number;
-  passedPillars: SkillPillar[];
-  lastIncorrectAt: number | null;
-}
 
 export interface VocabularyBreakdown {
   total: number;
   newCount: number;
   learningCount: number;
   reviewCount: number;
+  almostMasteredCount: number;
   masteredCount: number;
   dueNowCount: number;
-  avgFluencyMs: number;
 }
 
 export interface StruggleWordItem {
@@ -63,8 +46,6 @@ export interface StruggleWordItem {
   lapses: number;
   totalReviews: number;
   totalCorrect: number;
-  errorRatePercent: number;
-  avgResponseMs: number;
 }
 
 export interface HeatmapDayCell {
@@ -75,423 +56,63 @@ export interface HeatmapDayCell {
   intensity: 0 | 1 | 2 | 3 | 4;
 }
 
-export interface ScriptCategoryProgress {
-  learned: number;
-  mastered: number;
-  total: number;
-}
-
-export interface ScriptMasteryItem {
-  id: string;
-  kind: "base_letter" | "variant" | "vowel";
-  serto: string;
-  sound: string;
-  nameLat: string;
-  status: SrsStatus;
-  isLearned: boolean;
-  lapses: number;
-  totalReviews: number;
-  totalCorrect: number;
-  errorRatePercent: number;
-}
-
-export interface ScriptMasteryBreakdown {
-  baseLetters: ScriptCategoryProgress;
-  variants: ScriptCategoryProgress;
-  vowels: ScriptCategoryProgress;
-  totalItems: number;
-  learnedTotal: number;
-  masteredTotal: number;
-  weakItems: ScriptMasteryItem[];
-  allItems: ScriptMasteryItem[];
-}
-
-const REVIEW_STATUS_ORDER: Record<string, number> = {
-  learning: 1,
-  review: 2,
-  new: 3,
-  mastered: 4,
-};
-
-function isCardDueForReview(status: string, nextReviewAt: number, nowMs: number): boolean {
-  return status !== "new" && nextReviewAt <= nowMs;
-}
-
-/** SQL twin of `isWordLearnedForCurriculum` for words that left the "new" status. */
-const LEARNED_WORD_WHERE = and(
-  eq(srsCards.itemType, "word"),
-  ne(srsCards.status, "new"),
-  gte(srsCards.repetitions, 1),
-  ne(srsCards.meaningQualified, 0)
-);
-
-const STRUGGLE_WORD_CANDIDATES = and(
-  eq(srsCards.itemType, "word"),
-  ne(srsCards.status, "new"),
-  eq(srsCards.meaningQualified, 1),
-  gt(srsCards.totalReviews, 0)
-);
-
-type StruggleCardFields = Pick<
-  typeof srsCards.$inferSelect,
-  "repetitions" | "meaningQualified" | "lapses" | "totalReviews" | "totalCorrect"
->;
-
-function isStruggleCard(card: StruggleCardFields): boolean {
-  return (
-    isWordLearnedForCurriculum(card.repetitions, card.meaningQualified) &&
-    (card.lapses > 0 || card.totalCorrect < card.totalReviews)
-  );
-}
-
 export class AnalyticsRepository extends BaseRepository {
-  private hydrateDueCards(
-    slice: { word: WordRow; card: typeof srsCards.$inferSelect }[]
-  ): DueReviewCard[] {
-    if (!slice.length) return [];
-
-    const itemIds = slice.map((s) => s.word.id);
-    const passedLogs = this.db
-      .selectDistinct({
-        itemId: srsReviewLogs.itemId,
-        skillPillar: srsReviewLogs.skillPillar,
-      })
-      .from(srsReviewLogs)
-      .where(and(inArray(srsReviewLogs.itemId, itemIds), eq(srsReviewLogs.isCorrect, 1)))
-      .all();
-
-    const pillarsByItem = new Map<string, Set<SkillPillar>>();
-    for (const log of passedLogs) {
-      const set = pillarsByItem.get(log.itemId) ?? new Set<SkillPillar>();
-      set.add(log.skillPillar);
-      pillarsByItem.set(log.itemId, set);
-    }
-
-    return slice.map(({ word, card }) => ({
-      word,
-      status: card.status,
-      easinessFactor: card.easinessFactor,
-      intervalDays: card.intervalDays,
-      repetitions: card.repetitions,
-      lapses: card.lapses,
-      avgResponseMs: card.avgResponseMs,
-      passedPillars: Array.from(pillarsByItem.get(word.id) ?? []),
-    }));
+  /** Due letters and vowels for one round; see `selectDueItems` for the order. */
+  getDueScriptReviewQueue(limit = 2, nowMs = Date.now()): DueScriptReviewCard[] {
+    return queryDueScriptCards(this.db, limit, nowMs);
   }
 
-  getDueScriptReviewQueue(
-    limit = 2,
-    nowMs = Date.now(),
-    includeScript = true
-  ): DueScriptReviewCard[] {
-    if (!includeScript || limit <= 0) return [];
-
-    const cards = this.db
-      .select()
-      .from(srsCards)
-      .where(
-        and(
-          inArray(srsCards.itemType, ["letter", "vowel"]),
-          ne(srsCards.status, "new"),
-          lte(srsCards.nextReviewAt, nowMs)
-        )
-      )
-      .all();
-    if (!cards.length) return [];
-
-    const dueLetterIds = cards.filter((c) => c.itemType === "letter").map((c) => c.itemId);
-    const dueVowelIds = cards.filter((c) => c.itemType === "vowel").map((c) => c.itemId);
-
-    const letters = dueLetterIds.length
-      ? this.db
-          .select()
-          .from(alphabetLetters)
-          .where(inArray(alphabetLetters.id, dueLetterIds))
-          .all()
-          .map(mapLetterRow)
-      : [];
-    const vowels = dueVowelIds.length
-      ? this.db
-          .select()
-          .from(alphabetVowels)
-          .where(and(eq(alphabetVowels.system, "surayt"), inArray(alphabetVowels.id, dueVowelIds)))
-          .all()
-          .filter((v) => Boolean(v.symbolSerto && v.latinValue))
-          .map(mapVowelRow)
-      : [];
-    const letterById = new Map(letters.map((letter) => [letter.id, letter]));
-    const vowelById = new Map(vowels.map((vowel) => [vowel.id, vowel]));
-
-    const valid: {
-      card: typeof srsCards.$inferSelect;
-      itemType: "letter" | "vowel";
-      itemKind: ScriptItemKind;
-      letter?: AlphabetLetterItem;
-      vowel?: AlphabetVowelItem;
-    }[] = [];
-    for (const card of cards) {
-      if (card.itemType === "letter") {
-        const letter = letterById.get(card.itemId);
-        if (!letter) continue;
-        valid.push({
-          card,
-          itemType: "letter",
-          itemKind: isScriptVariantLetter(letter) ? "variant" : "base_letter",
-          letter,
-        });
-        continue;
-      }
-      const vowel = vowelById.get(card.itemId);
-      if (!vowel) continue;
-      valid.push({ card, itemType: "vowel", itemKind: "vowel", vowel });
-    }
-    if (!valid.length) return [];
-
-    const itemIds = valid.map(({ card }) => card.itemId);
-    const passedRows = this.db
-      .selectDistinct({
-        itemId: srsReviewLogs.itemId,
-        skillPillar: srsReviewLogs.skillPillar,
-      })
-      .from(srsReviewLogs)
-      .where(and(inArray(srsReviewLogs.itemId, itemIds), eq(srsReviewLogs.isCorrect, 1)))
-      .all();
-    const incorrectRows = this.db
-      .select({
-        itemId: srsReviewLogs.itemId,
-        lastIncorrectAt: sql<number>`max(${srsReviewLogs.reviewedAt})`,
-      })
-      .from(srsReviewLogs)
-      .where(and(inArray(srsReviewLogs.itemId, itemIds), eq(srsReviewLogs.isCorrect, 0)))
-      .groupBy(srsReviewLogs.itemId)
-      .all();
-
-    const pillarsByItem = new Map<string, SkillPillar[]>();
-    for (const row of passedRows) {
-      const list = pillarsByItem.get(row.itemId) ?? [];
-      list.push(row.skillPillar);
-      pillarsByItem.set(row.itemId, list);
-    }
-    const lastIncorrectByItem = new Map<string, number>(
-      incorrectRows.map((row) => [row.itemId, Number(row.lastIncorrectAt)])
-    );
-
-    const hydrated = valid.map(({ card, itemType, itemKind, letter, vowel }) => ({
-      itemId: card.itemId,
-      itemType,
-      itemKind,
-      letter,
-      vowel,
-      status: card.status,
-      repetitions: card.repetitions,
-      lapses: card.lapses,
-      nextReviewAt: card.nextReviewAt,
-      passedPillars: pillarsByItem.get(card.itemId) ?? [],
-      lastIncorrectAt: lastIncorrectByItem.get(card.itemId) ?? null,
-    }));
-
-    hydrated.sort((a, b) => {
-      const errorA = a.lapses > 0 ? 1 : 0;
-      const errorB = b.lapses > 0 ? 1 : 0;
-      if (errorA !== errorB) return errorB - errorA;
-      if ((a.lastIncorrectAt ?? -1) !== (b.lastIncorrectAt ?? -1)) {
-        return (b.lastIncorrectAt ?? -1) - (a.lastIncorrectAt ?? -1);
-      }
-      if (a.lapses !== b.lapses) return b.lapses - a.lapses;
-      if (a.nextReviewAt !== b.nextReviewAt) return a.nextReviewAt - b.nextReviewAt;
-      return a.itemId.localeCompare(b.itemId);
-    });
-
-    return hydrated.slice(0, limit);
-  }
-
-  private countValidScriptCards(cards: readonly { itemId: string; itemType: string }[]): number {
-    if (!cards.length) return 0;
-    const letterIds = cards.filter((c) => c.itemType === "letter").map((c) => c.itemId);
-    const vowelIds = cards.filter((c) => c.itemType === "vowel").map((c) => c.itemId);
-
-    const validLetterIds = new Set(
-      letterIds.length
-        ? this.db
-            .select({ id: alphabetLetters.id })
-            .from(alphabetLetters)
-            .where(inArray(alphabetLetters.id, letterIds))
-            .all()
-            .map((r) => r.id)
-        : []
-    );
-    const validVowelIds = new Set(
-      vowelIds.length
-        ? this.db
-            .select({
-              id: alphabetVowels.id,
-              symbolSerto: alphabetVowels.symbolSerto,
-              latinValue: alphabetVowels.latinValue,
-            })
-            .from(alphabetVowels)
-            .where(and(eq(alphabetVowels.system, "surayt"), inArray(alphabetVowels.id, vowelIds)))
-            .all()
-            .filter((v) => Boolean(v.symbolSerto && v.latinValue))
-            .map((r) => r.id)
-        : []
-    );
-
-    let count = 0;
-    for (const card of cards) {
-      if (card.itemType === "letter" && validLetterIds.has(card.itemId)) count += 1;
-      else if (card.itemType === "vowel" && validVowelIds.has(card.itemId)) count += 1;
-    }
-    return count;
-  }
-
-  getDueScriptReviewCount(nowMs = Date.now(), includeScript = true): number {
-    if (!includeScript) return 0;
-    const dueCards = this.db
-      .select({ itemId: srsCards.itemId, itemType: srsCards.itemType })
-      .from(srsCards)
-      .where(
-        and(
-          inArray(srsCards.itemType, ["letter", "vowel"]),
-          ne(srsCards.status, "new"),
-          lte(srsCards.nextReviewAt, nowMs)
-        )
-      )
-      .all();
-    return this.countValidScriptCards(dueCards);
+  getDueScriptReviewCount(nowMs = Date.now()): number {
+    return this.countCards(and(DUE_SCRIPT_CARD_WHERE, dueOn(nowMs)));
   }
 
   getScriptLearnedCount(): number {
-    const learnedCards = this.db
-      .select({ itemId: srsCards.itemId, itemType: srsCards.itemType })
-      .from(srsCards)
-      .where(and(inArray(srsCards.itemType, ["letter", "vowel"]), gte(srsCards.repetitions, 1)))
-      .all();
-    return this.countValidScriptCards(learnedCards);
+    return this.countCards(and(ACTIVE_SCRIPT_CARD_WHERE, gte(srsCards.repetitions, 1)));
   }
 
+  /** Due words for one round; see `selectDueItems` for the order. */
   getDueReviewQueue(limit = 10, nowMs = Date.now()): DueReviewCard[] {
-    const joined = this.db
-      .select({
-        word: words,
-        card: srsCards,
-      })
-      .from(srsCards)
-      .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(
-        and(
-          eq(srsCards.itemType, "word"),
-          ne(srsCards.status, "new"),
-          eq(srsCards.meaningQualified, 1),
-          lte(srsCards.nextReviewAt, nowMs)
-        )
-      )
-      .all()
-      .filter((r) => isWordLearnedForCurriculum(r.card.repetitions, r.card.meaningQualified));
-
-    joined.sort((a, b) => {
-      const sA = REVIEW_STATUS_ORDER[a.card.status] ?? 4;
-      const sB = REVIEW_STATUS_ORDER[b.card.status] ?? 4;
-      if (sA !== sB) return sA - sB;
-      const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
-      if (tierDiff !== 0) return tierDiff;
-      const lapseDiff = b.card.lapses - a.card.lapses;
-      if (lapseDiff !== 0) return lapseDiff;
-      return a.card.nextReviewAt - b.card.nextReviewAt;
-    });
-
-    return this.hydrateDueCards(joined.slice(0, limit));
+    return queryDueWordCards(this.db, limit, nowMs);
   }
 
   getLearnedPracticeQueue(limit = 10): DueReviewCard[] {
-    const joined = this.db
-      .select({
-        word: words,
-        card: srsCards,
-      })
-      .from(srsCards)
-      .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(
-        and(
-          eq(srsCards.itemType, "word"),
-          ne(srsCards.status, "new"),
-          eq(srsCards.meaningQualified, 1)
-        )
-      )
-      .all()
-      .filter((r) => isWordLearnedForCurriculum(r.card.repetitions, r.card.meaningQualified));
-
-    joined.sort((a, b) => {
-      const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
-      if (tierDiff !== 0) return tierDiff;
-      const lapseDiff = b.card.lapses - a.card.lapses;
-      if (lapseDiff !== 0) return lapseDiff;
-      const reviewedA = a.card.lastReviewedAt ?? 0;
-      const reviewedB = b.card.lastReviewedAt ?? 0;
-      if (reviewedA !== reviewedB) return reviewedA - reviewedB;
-      return a.card.nextReviewAt - b.card.nextReviewAt;
-    });
-
-    return this.hydrateDueCards(joined.slice(0, limit));
+    return queryLearnedPracticeCards(this.db, limit, Date.now());
   }
 
   getStruggleReviewCards(limit = 10): DueReviewCard[] {
-    const rows = this.db
-      .select({
-        word: words,
-        card: srsCards,
-      })
-      .from(srsCards)
-      .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(
-        and(
-          eq(srsCards.itemType, "word"),
-          ne(srsCards.status, "new"),
-          eq(srsCards.meaningQualified, 1),
-          gt(srsCards.totalReviews, 0)
-        )
-      )
-      .all()
-      .filter(
-        ({ card }) =>
-          isWordLearnedForCurriculum(card.repetitions, card.meaningQualified) &&
-          (card.lapses > 0 || card.totalCorrect < card.totalReviews)
-      );
-
-    rows.sort((a, b) => {
-      if (b.card.lapses !== a.card.lapses) return b.card.lapses - a.card.lapses;
-      const errA = (a.card.totalReviews - a.card.totalCorrect) / a.card.totalReviews;
-      const errB = (b.card.totalReviews - b.card.totalCorrect) / b.card.totalReviews;
-      if (errB !== errA) return errB - errA;
-      return b.card.avgResponseMs - a.card.avgResponseMs;
-    });
-
-    return this.hydrateDueCards(rows.slice(0, limit));
+    return queryStruggleReviewCards(this.db, limit, Date.now());
   }
 
   getVocabularyBreakdown(nowMs = Date.now()): VocabularyBreakdown {
-    const cards = this.db.select().from(srsCards).where(eq(srsCards.itemType, "word")).all();
+    const cards = this.db
+      .select({
+        itemId: srsCards.itemId,
+        status: srsCards.status,
+        stability: srsCards.stability,
+        intervalDays: srsCards.intervalDays,
+        lastReviewedAt: srsCards.lastReviewedAt,
+        repetitions: srsCards.repetitions,
+        meaningQualified: srsCards.meaningQualified,
+      })
+      .from(srsCards)
+      .where(ACTIVE_WORD_CARD_WHERE)
+      .all();
     let newCount = 0;
     let learningCount = 0;
     let reviewCount = 0;
+    let almostMasteredCount = 0;
     let masteredCount = 0;
-    let dueNowCount = 0;
-    let msSum = 0;
-    let msCount = 0;
+    const pillarCounts = queryPillarCounts(this.db);
+    const policy = getSrsItemPolicy("word");
 
     for (const c of cards) {
+      const mastery = deriveMasteryStatus(c, pillarCounts.get(c.itemId) ?? 0, policy, nowMs);
       const isLearned = isWordLearnedForCurriculum(c.repetitions, c.meaningQualified);
       if (c.status === "new" || !isLearned) newCount += 1;
+      else if (mastery === "mastered") masteredCount += 1;
+      else if (mastery === "almost_mastered") almostMasteredCount += 1;
       else if (c.status === "learning") learningCount += 1;
-      else if (c.status === "review") reviewCount += 1;
-      else if (c.status === "mastered") masteredCount += 1;
-
-      if (isLearned && isCardDueForReview(c.status, c.nextReviewAt, nowMs)) {
-        dueNowCount += 1;
-      }
-      if (isLearned && c.avgResponseMs > 0) {
-        msSum += c.avgResponseMs;
-        msCount += 1;
-      }
+      else reviewCount += 1;
     }
 
     return {
@@ -499,27 +120,31 @@ export class AnalyticsRepository extends BaseRepository {
       newCount,
       learningCount,
       reviewCount,
+      almostMasteredCount,
       masteredCount,
-      dueNowCount,
-      avgFluencyMs: msCount > 0 ? Math.round(msSum / msCount) : 0,
+      dueNowCount: this.countDueWords(nowMs),
     };
+  }
+
+  private countCards(where: SQL | undefined): number {
+    const row = this.db
+      .select({ count: sql<number>`count(*)` })
+      .from(srsCards)
+      .where(where)
+      .get();
+    return row?.count ?? 0;
   }
 
   /** Same number as `getVocabularyBreakdown().dueNowCount`, without loading the cards. */
   countDueWords(nowMs = Date.now()): number {
-    const row = this.db
-      .select({ count: sql<number>`count(*)` })
-      .from(srsCards)
-      .where(and(LEARNED_WORD_WHERE, lte(srsCards.nextReviewAt, nowMs)))
-      .get();
-    return row?.count ?? 0;
+    return this.countCards(and(ACTIVE_LEARNED_WORD_WHERE, dueOn(nowMs)));
   }
 
   hasLearnedWord(): boolean {
     const row = this.db
       .select({ found: sql<number>`1` })
       .from(srsCards)
-      .where(LEARNED_WORD_WHERE)
+      .where(ACTIVE_LEARNED_WORD_WHERE)
       .limit(1)
       .get();
     return row !== undefined;
@@ -527,42 +152,11 @@ export class AnalyticsRepository extends BaseRepository {
 
   /** Number of struggle words up to `limit`, without loading the words themselves. */
   countStruggleWords(limit: number): number {
-    const cards = this.db
-      .select({
-        repetitions: srsCards.repetitions,
-        meaningQualified: srsCards.meaningQualified,
-        lapses: srsCards.lapses,
-        totalReviews: srsCards.totalReviews,
-        totalCorrect: srsCards.totalCorrect,
-      })
-      .from(srsCards)
-      .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(STRUGGLE_WORD_CANDIDATES)
-      .all();
-    return Math.min(limit, cards.filter(isStruggleCard).length);
+    return Math.min(limit, this.countCards(STRUGGLE_WORD_WHERE));
   }
 
   getStruggleWords(limit = 10): StruggleWordItem[] {
-    const rows = this.db
-      .select({
-        word: words,
-        card: srsCards,
-      })
-      .from(srsCards)
-      .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(STRUGGLE_WORD_CANDIDATES)
-      .all()
-      .filter(({ card }) => isStruggleCard(card));
-
-    rows.sort((a, b) => {
-      if (b.card.lapses !== a.card.lapses) return b.card.lapses - a.card.lapses;
-      const errA = (a.card.totalReviews - a.card.totalCorrect) / a.card.totalReviews;
-      const errB = (b.card.totalReviews - b.card.totalCorrect) / b.card.totalReviews;
-      if (errB !== errA) return errB - errA;
-      return b.card.avgResponseMs - a.card.avgResponseMs;
-    });
-
-    return rows.slice(0, limit).map(({ word, card }) => ({
+    return queryStruggleRows(this.db, limit).map(({ word, card }) => ({
       id: word.id,
       suraytLat: word.suraytLat,
       suraytSerto: word.suraytSerto,
@@ -573,11 +167,6 @@ export class AnalyticsRepository extends BaseRepository {
       lapses: card.lapses,
       totalReviews: card.totalReviews,
       totalCorrect: card.totalCorrect,
-      errorRatePercent:
-        card.totalReviews > 0
-          ? Math.round(((card.totalReviews - card.totalCorrect) / card.totalReviews) * 100)
-          : 0,
-      avgResponseMs: card.avgResponseMs,
     }));
   }
 
@@ -619,107 +208,7 @@ export class AnalyticsRepository extends BaseRepository {
     return result;
   }
 
-  getScriptMasteryBreakdown(): ScriptMasteryBreakdown {
-    const letters = this.db
-      .select()
-      .from(alphabetLetters)
-      .orderBy(asc(alphabetLetters.orderSyriac))
-      .all();
-    const vowels = this.db
-      .select()
-      .from(alphabetVowels)
-      .where(eq(alphabetVowels.system, "surayt"))
-      .orderBy(asc(alphabetVowels.orderIndex))
-      .all()
-      .filter((v) => Boolean(v.symbolSerto && v.latinValue));
-
-    const cards = this.db
-      .select()
-      .from(srsCards)
-      .where(inArray(srsCards.itemType, ["letter", "vowel"]))
-      .all();
-    const cardById = new Map(cards.map((c) => [c.itemId, c]));
-
-    const baseLetters: ScriptCategoryProgress = { learned: 0, mastered: 0, total: 0 };
-    const variants: ScriptCategoryProgress = { learned: 0, mastered: 0, total: 0 };
-    const vowelProg: ScriptCategoryProgress = { learned: 0, mastered: 0, total: 0 };
-    const allItems: ScriptMasteryItem[] = [];
-
-    for (const letter of letters) {
-      const isVariant = isScriptVariantLetter(letter);
-      const bucket = isVariant ? variants : baseLetters;
-      bucket.total += 1;
-
-      const card = cardById.get(letter.id);
-      const status: SrsStatus = card?.status ?? "new";
-      const isLearned = Boolean(card && card.repetitions >= 1);
-      if (isLearned) bucket.learned += 1;
-      if (status === "mastered") bucket.mastered += 1;
-
-      const totalReviews = card?.totalReviews ?? 0;
-      const totalCorrect = card?.totalCorrect ?? 0;
-      allItems.push({
-        id: letter.id,
-        kind: isVariant ? "variant" : "base_letter",
-        serto: letter.sertoIsolated,
-        sound: letter.latinChar,
-        nameLat: letter.nameLat,
-        status,
-        isLearned,
-        lapses: card?.lapses ?? 0,
-        totalReviews,
-        totalCorrect,
-        errorRatePercent:
-          totalReviews > 0 ? Math.round(((totalReviews - totalCorrect) / totalReviews) * 100) : 0,
-      });
-    }
-
-    for (const vowel of vowels) {
-      vowelProg.total += 1;
-      const card = cardById.get(vowel.id);
-      const status: SrsStatus = card?.status ?? "new";
-      const isLearned = Boolean(card && card.repetitions >= 1);
-      if (isLearned) vowelProg.learned += 1;
-      if (status === "mastered") vowelProg.mastered += 1;
-
-      const totalReviews = card?.totalReviews ?? 0;
-      const totalCorrect = card?.totalCorrect ?? 0;
-      allItems.push({
-        id: vowel.id,
-        kind: "vowel",
-        serto: vowel.symbolSerto,
-        sound: vowel.latinValue,
-        nameLat: vowel.nameLat,
-        status,
-        isLearned,
-        lapses: card?.lapses ?? 0,
-        totalReviews,
-        totalCorrect,
-        errorRatePercent:
-          totalReviews > 0 ? Math.round(((totalReviews - totalCorrect) / totalReviews) * 100) : 0,
-      });
-    }
-
-    const weakItems = allItems
-      .filter(
-        (item) =>
-          item.totalReviews > 0 && (item.lapses > 0 || item.totalCorrect < item.totalReviews)
-      )
-      .sort((a, b) => {
-        if (b.lapses !== a.lapses) return b.lapses - a.lapses;
-        return b.errorRatePercent - a.errorRatePercent;
-      })
-      .slice(0, 5);
-
-    return {
-      baseLetters,
-      variants,
-      vowels: vowelProg,
-      totalItems: baseLetters.total + variants.total + vowelProg.total,
-      learnedTotal: baseLetters.learned + variants.learned + vowelProg.learned,
-      masteredTotal: baseLetters.mastered + variants.mastered + vowelProg.mastered,
-      weakItems,
-      allItems,
-    };
+  getScriptMasteryBreakdown(nowMs = Date.now()): ScriptMasteryBreakdown {
+    return queryScriptMasteryBreakdown(this.db, nowMs);
   }
 }

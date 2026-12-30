@@ -49,6 +49,7 @@ const mockBreakdown = {
   dueNowCount: 0,
   learningCount: 10,
   reviewCount: 0,
+  almostMasteredCount: 0,
   masteredCount: 0,
 };
 let mockScriptLearnedCount = 0;

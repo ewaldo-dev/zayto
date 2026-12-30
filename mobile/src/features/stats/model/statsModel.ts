@@ -10,6 +10,7 @@ import { LearningProgressSnapshot, PhaseProgressSummary } from "../../../engine/
 import { LevelTier } from "../../../engine/levels";
 import { ScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
+import { countLearnedWords } from "../../../engine/srsMastery";
 
 export type InkDotState = "new" | "learning" | "mastered";
 
@@ -136,7 +137,7 @@ export function resolvePhaseAwareLearnedKpi(
       captionNl: "Tekens geleerd",
     };
   }
-  const learnedWords = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
+  const learnedWords = countLearnedWords(breakdown);
   const wordNoun = learnedWords === 1 ? "woord" : "woorden";
   return {
     shortLabelNl: `${learnedWords} ${wordNoun} geleerd`,

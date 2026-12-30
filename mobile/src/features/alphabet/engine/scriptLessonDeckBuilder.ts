@@ -257,9 +257,10 @@ export function buildScriptLessonDeck(
       }
       pushQuestion(buildVowelToSoundQuestion(v, vowelPool, rng, questions.length));
     }
-    const fallbackVowelId = vowelPool[0]?.id ?? "vowel_ftoho";
-    for (const syl of pickUnique(VOCALIZED_SYLLABLES, 3, rng)) {
-      pushQuestion(buildSyllableReadingQuestion(syl, rng, questions.length, fallbackVowelId));
+    if (vowelPool[0]) {
+      for (const syl of pickUnique(VOCALIZED_SYLLABLES, 3, rng)) {
+        pushQuestion(buildSyllableReadingQuestion(syl, rng, questions.length, vowelPool[0].id));
+      }
     }
 
     return {

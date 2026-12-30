@@ -4,11 +4,16 @@ import {
   dailyActivity,
   examResults,
   examSessions,
+  sentencePractice,
   speakingProgress,
   srsCards,
   srsReviewLogs,
   studyMilestones,
 } from "../../../db/schema";
+import {
+  SRS_FSRS5_MIGRATED_META_KEY,
+  SRS_PROGRESS_TABLES_MIGRATED_META_KEY,
+} from "../../../db/srsSchemaBootstrap";
 import {
   BACKUP_RECONCILED_META_KEY,
   BACKUP_RESTORE_ISSUE_META_KEY,
@@ -29,7 +34,14 @@ import {
   parseOnboardingPreferences,
 } from "../../preferences/onboardingPreferencesModel";
 import { ONBOARDING_PREFS_META_KEY } from "../../preferences/userPreferencesModel";
+import { convertLegacyCard } from "../../../engine/srs";
+import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import type { SuraytDrizzleDb } from "./BaseRepository";
+import {
+  classifyReviewLogs,
+  rebuildItemPillars,
+  reconcileSrsRegistry,
+} from "./srsMaintenanceQueries";
 
 type BackupTransaction = Parameters<Parameters<SuraytDrizzleDb["transaction"]>[0]>[0];
 
@@ -96,8 +108,19 @@ export function restoreSnapshotInTransaction(
       ? Math.floor(payload.exportedAtMs)
       : null;
   const studiedCards = payload.srsCards.filter(isStudiedSrsCard);
+  const sentenceRows =
+    payload.sentencePractice ??
+    studiedCards
+      .filter((card) => card.itemType === "sentence")
+      .map((card) => ({
+        sentenceId: card.itemId,
+        correctStreak: card.correctStreak,
+        lapses: card.lapses,
+        lastPracticedAt: card.lastReviewedAt,
+      }));
 
   tx.delete(srsReviewLogs).run();
+  tx.delete(sentencePractice).run();
   tx.update(srsCards).set(DEFAULT_NEW_SRS_CARD_RESET).where(STUDIED_SRS_CARD_WHERE).run();
   tx.delete(dailyActivity).run();
   tx.delete(examResults).run();
@@ -127,7 +150,15 @@ export function restoreSnapshotInTransaction(
     }
   };
 
-  insertChunked(studiedCards, (batch) => {
+  const needsConversion = payload.srsModel !== "fsrs5";
+  const memoryCards = studiedCards.map((card) => ({
+    ...card,
+    status: card.status === "mastered" ? ("review" as const) : card.status,
+    ...(needsConversion && card.status !== "new" && card.itemType !== "sentence"
+      ? convertLegacyCard(card, getSrsItemPolicy(card.itemType).retention)
+      : {}),
+  }));
+  insertChunked(memoryCards, (batch) => {
     tx.insert(srsCards)
       .values(batch)
       .onConflictDoUpdate({
@@ -157,6 +188,14 @@ export function restoreSnapshotInTransaction(
     tx.insert(srsReviewLogs).values(batch).onConflictDoNothing().run();
   });
 
+  insertChunked(sentenceRows, (batch) => {
+    tx.insert(sentencePractice).values(batch).onConflictDoNothing().run();
+  });
+
+  classifyReviewLogs(tx);
+  rebuildItemPillars(tx);
+  reconcileSrsRegistry(tx);
+
   insertChunked(payload.dailyActivity, (batch) => {
     tx.insert(dailyActivity).values(batch).onConflictDoNothing().run();
   });
@@ -176,6 +215,7 @@ export function restoreSnapshotInTransaction(
   if (isImport) {
     const expectedCounts = [
       [srsReviewLogs, payload.srsReviewLogs.length],
+      [sentencePractice, sentenceRows.length],
       [dailyActivity, payload.dailyActivity.length],
       [examResults, payload.examResults.length],
       [studyMilestones, payload.studyMilestones.length],
@@ -238,6 +278,8 @@ export function restoreSnapshotInTransaction(
       : []),
     [WELCOME_BACK_PENDING_META_KEY, showWelcomeBack ? "1" : "0"],
     [SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY, "1"],
+    [SRS_FSRS5_MIGRATED_META_KEY, "1"],
+    [SRS_PROGRESS_TABLES_MIGRATED_META_KEY, "1"],
     [BACKUP_RECONCILED_META_KEY, "1"],
   ];
   if (payload.speakingProgress.length > 0) {

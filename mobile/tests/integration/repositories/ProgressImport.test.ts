@@ -97,7 +97,10 @@ describe("ProgressBackupRepository import mode", () => {
       repo.restoreProgressSnapshot(payload, "import");
 
       const exported = repo.exportProgressSnapshot(1);
-      expect(exported.srsCards).toEqual(payload.srsCards);
+      expect(exported.srsCards).toEqual([
+        // A file without `srsModel` holds a card of the old model, so its memory is converted.
+        { ...STUDIED_CARD, stability: expect.closeTo(6, 6), difficulty: expect.closeTo(5.282, 3) },
+      ]);
       expect(exported.srsReviewLogs).toEqual(payload.srsReviewLogs);
       expect(exported.dailyActivity).toEqual(payload.dailyActivity);
       expect(repo.getRestoredSnapshotAtMs()).toBe(1700000009000);

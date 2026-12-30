@@ -236,8 +236,12 @@ export const lessonExercises = sqliteTable("lesson_exercises", {
   itemsJson: text("items_json").notNull().default("[]"),
 });
 
-export type SrsStatus = "new" | "learning" | "review" | "mastered";
+export type SrsStatus = "new" | "learning" | "review";
+/** Cards and backups from before FSRS-5 stored mastery, which is now derived on read. */
+export type LegacySrsStatus = SrsStatus | "mastered";
 export type SrsItemType = "word" | "sentence" | "conjugation" | "letter" | "vowel";
+/** How an answer relates to the planned reviews; only `scheduled` answers drive planning. */
+export type SrsAttemptType = "scheduled" | "extra_practice" | "retry" | "contextual_practice";
 export type SkillPillar = "serto_reading" | "listening" | "vocabulary" | "grammar_roots";
 
 export const srsCards = sqliteTable(
@@ -246,6 +250,7 @@ export const srsCards = sqliteTable(
     itemId: text("item_id").primaryKey().notNull(),
     itemType: text("item_type").$type<SrsItemType>().notNull().default("word"),
     status: text("status").$type<SrsStatus>().notNull().default("new"),
+    /** SM-2 leftover: unused, but NOT NULL in shipped databases and read by older app versions. */
     easinessFactor: real("easiness_factor").notNull().default(2.5),
     stability: real("stability").notNull().default(0.0),
     difficulty: real("difficulty").notNull().default(5.0),
@@ -259,6 +264,8 @@ export const srsCards = sqliteTable(
     lastReviewedAt: integer("last_reviewed_at"),
     nextReviewAt: integer("next_review_at").notNull(),
     meaningQualified: integer("meaning_qualified").notNull().default(0),
+    /** Set while the item has no active content; the progress itself is kept. */
+    archivedAt: integer("archived_at"),
   },
   (table) => ({
     nextReviewIdx: index("idx_srs_next_review").on(table.nextReviewAt),
@@ -276,12 +283,42 @@ export const srsReviewLogs = sqliteTable(
     isCorrect: integer("is_correct").notNull(), // 1 or 0
     responseTimeMs: integer("response_time_ms").notNull(),
     reviewedAt: integer("reviewed_at").notNull(), // Unix timestamp in ms
+    attemptType: text("attempt_type").$type<SrsAttemptType>().notNull().default("scheduled"),
+    itemType: text("item_type").$type<SrsItemType>(),
+    elapsedDays: real("elapsed_days"),
+    stabilityBefore: real("stability_before"),
+    stabilityAfter: real("stability_after"),
+    difficultyBefore: real("difficulty_before"),
+    difficultyAfter: real("difficulty_after"),
+    intervalDaysBefore: integer("interval_days_before"),
+    intervalDaysAfter: integer("interval_days_after"),
   },
   (table) => ({
     reviewedAtIdx: index("idx_logs_reviewed_at").on(table.reviewedAt),
     itemIdIdx: index("idx_logs_item_id").on(table.itemId),
   })
 );
+
+/** Skill pillars passed since the last lapse of an item. */
+export const srsItemPillars = sqliteTable(
+  "srs_item_pillars",
+  {
+    itemId: text("item_id").notNull(),
+    skillPillar: text("skill_pillar").$type<SkillPillar>().notNull(),
+    passedAt: integer("passed_at").notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.itemId, table.skillPillar] }),
+  })
+);
+
+/** Dialogue sentences are practised in context and never planned as SRS cards. */
+export const sentencePractice = sqliteTable("sentence_practice", {
+  sentenceId: text("sentence_id").primaryKey().notNull(),
+  correctStreak: integer("correct_streak").notNull().default(0),
+  lapses: integer("lapses").notNull().default(0),
+  lastPracticedAt: integer("last_practiced_at"),
+});
 
 export const dailyActivity = sqliteTable("daily_activity", {
   dateIso: text("date_iso").primaryKey().notNull(), // YYYY-MM-DD

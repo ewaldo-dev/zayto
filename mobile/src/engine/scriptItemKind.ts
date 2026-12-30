@@ -14,7 +14,3 @@ export function isScriptVariantLetter(letter: {
   if (typeof letter.isVariant === "number") return letter.isVariant === 1;
   return isScriptVariantOrder(letter.orderSyriac);
 }
-
-export function requiredScriptPillars(kind: ScriptItemKind): number {
-  return kind === "base_letter" ? 2 : 1;
-}

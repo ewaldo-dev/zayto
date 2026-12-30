@@ -31,30 +31,36 @@ import {
   feedbackOutbox,
   lessons,
   lessonWords,
+  sentencePractice,
   speakingProgress,
   srsCards,
+  srsItemPillars,
   srsReviewLogs,
   studyMilestones,
   words,
 } from "../db/schema";
-import { DevApplyMode, DevScriptExamState, ResolvedDevExperienceProfile } from "./devProfileTypes";
 import {
-  applyReviewDueSeeding,
-  ReviewDueSeedingSummary,
-  SeededWordReviewMeta,
-} from "./devReviewDueSeeder";
+  classifyReviewLogs,
+  rebuildItemPillars,
+} from "../core/db/repositories/srsMaintenanceQueries";
+import { DevApplyMode, DevScriptExamState, ResolvedDevExperienceProfile } from "./devProfileTypes";
+import { SeededWordReviewMeta, shouldPreferWordMeta } from "./devReviewCandidates";
+import { applyReviewDueSeeding, ReviewDueSeedingSummary } from "./devReviewDueSeeder";
 import {
   appendChapterWordRows,
   appendScriptRowsFromTargets,
   buildDailyActivityRows,
   DAY_MS,
 } from "./devSeedRowBuilders";
+import { applySrsWordGroups } from "./devSrsWordGroupSeeder";
 
 export const DEV_SEED_FINGERPRINT_KEY = "dev_seed_fingerprint";
 const INSERT_CHUNK_SIZE = 40;
 /** Learner progress in delete order; shared with the emulator seeder. */
 export const USER_PROGRESS_TABLES = [
   srsReviewLogs,
+  srsItemPillars,
+  sentencePractice,
   srsCards,
   dailyActivity,
   examSessions,
@@ -99,24 +105,6 @@ export interface DevSeedApplySummary {
   passedPhasesCount: number;
   seededCardsCount: number;
   reviewDue: ReviewDueSeedingSummary;
-}
-
-function isPassedState(state: string | undefined): boolean {
-  return state === "passed" || state === "mastered";
-}
-
-function shouldPreferWordMeta(
-  candidate: SeededWordReviewMeta,
-  existing: SeededWordReviewMeta,
-  chapterStates: Readonly<Record<number, string>>
-): boolean {
-  const candPassed = isPassedState(chapterStates[candidate.lessonOrderIndex]);
-  const existPassed = isPassedState(chapterStates[existing.lessonOrderIndex]);
-  if (candPassed !== existPassed) return candPassed;
-  if (candidate.lessonOrderIndex !== existing.lessonOrderIndex) {
-    return candidate.lessonOrderIndex < existing.lessonOrderIndex;
-  }
-  return candidate.orderIndex < existing.orderIndex;
 }
 
 /**
@@ -377,14 +365,15 @@ export class DevSeedRepository extends BaseRepository {
       const uniqueCardRows = Array.from(dedupedCardsById.values());
       uniqueCardsCount = uniqueCardRows.length;
 
-      reviewDueSummary = applyReviewDueSeeding({
+      const seedingInput = {
         cardRows: uniqueCardRows,
         logRows,
-        reviewDue: profile.reviewDue,
         wordMetaById,
         chapterStates: profile.chapters,
         nowMs,
-      });
+      };
+      reviewDueSummary = applyReviewDueSeeding({ ...seedingInput, reviewDue: profile.reviewDue });
+      applySrsWordGroups({ ...seedingInput, groups: profile.srsWordGroups });
 
       for (let i = 0; i < uniqueCardRows.length; i += INSERT_CHUNK_SIZE) {
         tx.insert(srsCards)
@@ -396,6 +385,8 @@ export class DevSeedRepository extends BaseRepository {
           .values(logRows.slice(i, i + INSERT_CHUNK_SIZE))
           .run();
       }
+      classifyReviewLogs(tx);
+      rebuildItemPillars(tx);
       for (let i = 0; i < examRows.length; i += INSERT_CHUNK_SIZE) {
         tx.insert(examResults)
           .values(examRows.slice(i, i + INSERT_CHUNK_SIZE))

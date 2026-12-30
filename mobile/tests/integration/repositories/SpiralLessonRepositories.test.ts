@@ -361,7 +361,7 @@ describe("Spiral lesson repository integrity", () => {
         {
           itemId: "w_dyn_1",
           itemType: "word",
-          status: "mastered",
+          status: "review",
           repetitions: 5,
           lapses: 0,
           avgResponseMs: 900,
@@ -414,7 +414,7 @@ describe("Spiral lesson repository integrity", () => {
         {
           itemId: "w_dyn_5",
           itemType: "word",
-          status: "mastered",
+          status: "review",
           repetitions: 4,
           lapses: 0,
           avgResponseMs: 800,

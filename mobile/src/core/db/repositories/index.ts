@@ -57,11 +57,7 @@ export {
   EnqueueFeedbackInput,
   MAX_FEEDBACK_ATTEMPTS,
 } from "./FeedbackRepository";
-export {
-  MEANING_QUALIFYING_PILLARS,
-  isMeaningQualifyingPillar,
-  isWordLearnedForCurriculum,
-} from "./wordQualification";
+export { isMeaningQualifyingPillar, isWordLearnedForCurriculum } from "./wordQualification";
 export { WordRepository } from "./WordRepository";
 export {
   LessonRepository,
@@ -73,15 +69,16 @@ export { ProgressBackupRepository } from "./ProgressBackupRepository";
 export { RestoreProgressSnapshotResult } from "./progressSnapshotRestore";
 export {
   AnalyticsRepository,
-  DueReviewCard,
-  DueScriptReviewCard,
   VocabularyBreakdown,
   StruggleWordItem,
   HeatmapDayCell,
+} from "./AnalyticsRepository";
+export { DueReviewCard, DueScriptReviewCard } from "./reviewQueueQueries";
+export {
   ScriptCategoryProgress,
   ScriptMasteryItem,
   ScriptMasteryBreakdown,
-} from "./AnalyticsRepository";
+} from "./scriptMasteryQueries";
 
 export {
   ChapterStoryRepository,
@@ -114,9 +111,7 @@ export {
   TrackerActivityInput,
   TrackerCardDecision,
   TrackerDialogueAttemptInput,
-  TrackerStats,
   ComputeNextCard,
-  ComputeNextDialogueCard,
 } from "./TrackerRepository";
 export {
   ReminderRepository,
@@ -158,3 +153,4 @@ export const saveOfferRepository = new SaveOfferRepository();
 export const storeReviewRepository = new StoreReviewRepository();
 export const trackerRepository = new TrackerRepository();
 export const userPreferencesRepository = new UserPreferencesRepository();
+export type { TrackerStats } from "./activityStatsQueries";

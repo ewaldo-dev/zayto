@@ -6,10 +6,12 @@ import { useAppStore } from "../../../src/store/useAppStore";
 const mockLoadRound = jest.fn();
 const mockUpdateUserPreferences = jest.fn();
 const mockRecordLessonCompletion = jest.fn();
+const mockRecordExerciseAttempt = jest.fn();
 
 jest.mock("../../../src/engine/tracker", () => ({
   recordLessonCompletion: (...args: unknown[]) => mockRecordLessonCompletion(...args),
   recordSpeakingPractice: jest.fn(async (xp: number) => xp),
+  recordExerciseAttempt: (...args: unknown[]) => mockRecordExerciseAttempt(...args),
 }));
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
@@ -177,5 +179,38 @@ describe("useLessonController writing session lifecycle", () => {
     expect(result.current.isCompleted).toBe(true);
     expect(result.current.completionResolution).not.toBeNull();
     warnSpy.mockRestore();
+  });
+
+  test.each([
+    ["autoplay only", false, 0, false],
+    ["replay after autoplay", false, 1, true],
+    ["first play in silent mode", true, 1, false],
+  ])("%s decides whether the answer had help", async (_label, silent, plays, wasAssisted) => {
+    useAppStore.setState({ reviewSilentMode: silent });
+    mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 5 });
+    const word = { id: "w", audioUrl: "u", audioAltUrl: null };
+    mockLoadRound.mockReturnValue({
+      roundData: { batchWords: [] },
+      steps: ["one", "two"].map((stepKey) => ({ stepKey, type: "audio_only", options: [], word })),
+      isCompleted: false,
+      completionResolution: null,
+    });
+    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+    const answer = () => act(async () => result.current.handleTileSubmit(true));
+
+    await act(async () => {
+      for (let i = 0; i < plays; i += 1) result.current.markManualPlay();
+    });
+    await answer();
+    expect(mockRecordExerciseAttempt).toHaveBeenLastCalledWith(
+      expect.objectContaining({ wasAssisted })
+    );
+
+    // The clip that plays after a correct answer must not count for the next step.
+    await act(async () => result.current.handleContinue());
+    await answer();
+    expect(mockRecordExerciseAttempt).toHaveBeenLastCalledWith(
+      expect.objectContaining({ wasAssisted: false })
+    );
   });
 });

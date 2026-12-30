@@ -10,6 +10,7 @@ import {
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
+import { ACTIVE_LEARNED_WORD_WHERE, queryStrongWordMastery } from "./srsCardQueries";
 import { isWordLearnedForCurriculum } from "./wordQualification";
 import {
   chunkArray,
@@ -19,7 +20,7 @@ import {
   queryEligibleKnownWordIds,
   queryFallbackDialogueSentencesForPriorLessons,
   queryLessonOrderMap,
-  querySentenceSrsStates,
+  querySentencePracticeStates,
   querySentenceWordLinks,
 } from "./lessonDialogueQueries";
 import {
@@ -36,7 +37,7 @@ import {
 import {
   isSentenceShortEnough,
   selectComprehensibleDialogueWithSource,
-  SentenceSrsSummary,
+  SentencePracticeSummary,
   SentenceWordLink,
 } from "../../../engine/dialogueSelector";
 import { planAnchorGuidedBatch } from "../../../engine/anchorBatchPlanner";
@@ -64,7 +65,7 @@ export interface LessonRoundData {
   distractorPool: WordRow[];
   dialogueSentences: SentenceRow[];
   fallbackDialogueSentences: SentenceRow[];
-  sentenceSrsStates: Record<string, SentenceSrsSummary>;
+  sentencePracticeStates: Record<string, SentencePracticeSummary>;
   roundNumber: number;
   totalRounds: number;
   totalLessonWords: number;
@@ -122,7 +123,7 @@ export class LessonRepository extends BaseRepository {
           .select({
             lessonId: lessonWords.lessonId,
             total: sql<number>`count(*)`,
-            learned: sql<number>`coalesce(sum(case when ${srsCards.repetitions} >= 1 and ${srsCards.meaningQualified} = 1 then 1 else 0 end), 0)`,
+            learned: sql<number>`coalesce(sum(case when ${ACTIVE_LEARNED_WORD_WHERE} then 1 else 0 end), 0)`,
           })
           .from(lessonWords)
           .innerJoin(words, eq(words.id, lessonWords.wordId))
@@ -135,7 +136,7 @@ export class LessonRepository extends BaseRepository {
           .select({
             lessonId: words.lessonId,
             total: sql<number>`count(*)`,
-            learned: sql<number>`coalesce(sum(case when ${srsCards.repetitions} >= 1 and ${srsCards.meaningQualified} = 1 then 1 else 0 end), 0)`,
+            learned: sql<number>`coalesce(sum(case when ${ACTIVE_LEARNED_WORD_WHERE} then 1 else 0 end), 0)`,
           })
           .from(words)
           .innerJoin(lessons, eq(lessons.id, words.lessonId))
@@ -199,6 +200,7 @@ export class LessonRepository extends BaseRepository {
 
     const useJunction = hasLessonWordsMapping(this.db);
     const wordProgressRows = queryLessonWordProgress(this.db, useJunction);
+    const strongMastery = queryStrongWordMastery(this.db, Date.now());
 
     const allExams = this.db.select().from(examResults).all();
     const examByKey = new Map(allExams.map((e) => [e.examKey, e]));
@@ -214,7 +216,7 @@ export class LessonRepository extends BaseRepository {
       cur.total += 1;
       const isLearned = isWordLearnedForCurriculum(r.repetitions, r.meaningQualified);
       if (isLearned) cur.learned += 1;
-      if (isLearned && r.status === "mastered") cur.mastered += 1;
+      if (isLearned && strongMastery.get(r.wordId) === "mastered") cur.mastered += 1;
       countsByLesson.set(r.lessonId, cur);
     }
 
@@ -266,7 +268,7 @@ export class LessonRepository extends BaseRepository {
   /**
    * Collects normalized vocabulary keys from eligible learned words
    * (excluding `priority_tier = 3`, enforcing `order_index <= maxOrderIndex` and
-   * `repetitions >= 2` for earlier lessons when `maxOrderIndex` is provided).
+   * two correct answers, the last answer included, for earlier lessons when `maxOrderIndex` is provided).
    */
   getCumulativeKnownWordKeys(
     extraWords: readonly WordRow[] = [],
@@ -292,14 +294,7 @@ export class LessonRepository extends BaseRepository {
       .select({ word: words })
       .from(srsCards)
       .innerJoin(words, eq(words.id, srsCards.itemId))
-      .where(
-        and(
-          eq(srsCards.itemType, "word"),
-          gte(srsCards.repetitions, 1),
-          eq(srsCards.meaningQualified, 1),
-          ne(words.priorityTier, 3)
-        )
-      )
+      .where(and(ACTIVE_LEARNED_WORD_WHERE, ne(words.priorityTier, 3)))
       .all();
 
     return extractNormalizedWordKeys([...learnedRows.map((r) => r.word), ...extraWords]);
@@ -320,8 +315,8 @@ export class LessonRepository extends BaseRepository {
     return queryFallbackDialogueSentencesForPriorLessons(this.db, currentOrderIndex, excludeIds);
   }
 
-  getSentenceSrsStates(sentenceIds?: readonly string[]): Record<string, SentenceSrsSummary> {
-    return querySentenceSrsStates(this.db, sentenceIds);
+  getSentencePracticeStates(): Record<string, SentencePracticeSummary> {
+    return querySentencePracticeStates(this.db);
   }
 
   getRoundData(lessonId: string, batchSize = 4): LessonRoundData | null {
@@ -336,7 +331,7 @@ export class LessonRepository extends BaseRepository {
     const learnedLessonWords = learned.length;
 
     const dialogueSentences = this.getDialogueSentencesForLessons([lessonId]);
-    const sentenceSrsStates = this.getSentenceSrsStates();
+    const sentencePracticeStates = this.getSentencePracticeStates();
     const ownLinks = querySentenceWordLinks(
       this.db,
       dialogueSentences.map((s) => s.id)
@@ -355,7 +350,7 @@ export class LessonRepository extends BaseRepository {
       priorKnownWordIds,
       dialogueSentences,
       sentenceWordLinks: ownLinks,
-      sentenceSrsStates,
+      sentencePracticeStates,
       baseBatchSize: batchSize,
       maxAnchorBatchSize: Math.max(batchSize, 5),
     });
@@ -419,7 +414,7 @@ export class LessonRepository extends BaseRepository {
             batchWordIds,
             batchWordKeys,
             sentenceWordLinks: ownLinks,
-            sentenceStates: sentenceSrsStates,
+            sentenceStates: sentencePracticeStates,
             alreadyFiltered: true,
           })
         : null;
@@ -451,7 +446,7 @@ export class LessonRepository extends BaseRepository {
       distractorPool,
       dialogueSentences,
       fallbackDialogueSentences,
-      sentenceSrsStates,
+      sentencePracticeStates,
       roundNumber,
       totalRounds,
       totalLessonWords,

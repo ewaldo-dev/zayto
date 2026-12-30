@@ -1,4 +1,5 @@
 import type { SqliteParam, SyncSqliteExecutor } from "./seedReconciliation";
+import { ensureSrsSchema } from "./srsSchemaBootstrap";
 
 /**
  * Minimal synchronous SQLite handle shared by client bootstrap/sync modules so
@@ -325,6 +326,7 @@ export function ensureSchemaV2(db: RawSqliteDb): void {
   }
   ensureSentenceSchema(db);
   backfillSrsMeaningQualified(db);
+  ensureSrsSchema(db);
   db.execSync("PRAGMA user_version = 2;");
 }
 

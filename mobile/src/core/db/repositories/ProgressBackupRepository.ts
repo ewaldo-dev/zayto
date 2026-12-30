@@ -1,11 +1,13 @@
-import { asc, eq, inArray, like, sql } from "drizzle-orm";
+import { asc, eq, getTableColumns, inArray, like, ne, sql } from "drizzle-orm";
 import {
   appMeta,
   dailyActivity,
   examResults,
   examSessions,
+  sentencePractice,
   speakingProgress,
   srsCards,
+  srsItemPillars,
   srsReviewLogs,
   studyMilestones,
 } from "../../../db/schema";
@@ -29,6 +31,10 @@ import {
   SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY,
   WELCOME_BACK_PENDING_META_KEY,
 } from "../../backup/progressBackupModel";
+import {
+  SRS_FSRS5_MIGRATED_META_KEY,
+  SRS_PROGRESS_TABLES_MIGRATED_META_KEY,
+} from "../../../db/srsSchemaBootstrap";
 import { BaseRepository } from "./BaseRepository";
 import { REMINDER_META_KEY } from "./ReminderRepository";
 import {
@@ -51,6 +57,9 @@ const USER_META_KEYS_TO_RESET: readonly string[] = [
   SAVE_OFFER_META_KEY,
   REMINDER_META_KEY,
 ];
+
+/** `archived_at` follows from the content on the device that restores the file. */
+const { archivedAt: _archivedAt, ...BACKUP_CARD_COLUMNS } = getTableColumns(srsCards);
 
 /**
  * Drizzle ORM repository for exporting, restoring, and resetting learner progress
@@ -198,6 +207,8 @@ export class ProgressBackupRepository extends BaseRepository {
     const cardAgg = this.db
       .select({
         count: sql<number>`count(*)`,
+        // Whole hundredths, because sums of fractions depend on the row order.
+        stability: sql<number>`coalesce(sum(cast(${srsCards.stability} * 100 as integer)), 0)`,
         reps: sql<number>`coalesce(sum(${srsCards.repetitions}), 0)`,
         reviews: sql<number>`coalesce(sum(${srsCards.totalReviews}), 0)`,
         lapses: sql<number>`coalesce(sum(${srsCards.lapses}), 0)`,
@@ -287,14 +298,15 @@ export class ProgressBackupRepository extends BaseRepository {
   }
 
   /**
-   * Exports all 6 learner progress tables and allowlisted `app_meta` keys.
+   * Exports all 7 learner progress tables and allowlisted `app_meta` keys.
    * Filters out untouched bundled `status = 'new'` `srs_cards` placeholders and compacts
-   * `srs_review_logs` to at most one latest row per `(itemId, skillPillar, isCorrect)`.
+   * `srs_review_logs` to at most one latest row per
+   * `(itemId, skillPillar, isCorrect, attemptType)`, without retries. Pillars are not exported, because restoring rebuilds them from these logs.
    * Explicitly excludes `feedback_outbox`, `exam_sessions`, and static curriculum tables.
    */
   public exportProgressSnapshot(exportedAtMs: number = Date.now()): ProgressBackupPayload {
     const cards = this.db
-      .select()
+      .select(BACKUP_CARD_COLUMNS)
       .from(srsCards)
       .where(STUDIED_SRS_CARD_WHERE)
       .orderBy(asc(srsCards.itemId))
@@ -308,15 +320,31 @@ export class ProgressBackupRepository extends BaseRepository {
         isCorrect: srsReviewLogs.isCorrect,
         responseTimeMs: srsReviewLogs.responseTimeMs,
         reviewedAt: sql<number>`max(${srsReviewLogs.reviewedAt})`,
+        attemptType: srsReviewLogs.attemptType,
       })
       .from(srsReviewLogs)
-      .groupBy(srsReviewLogs.itemId, srsReviewLogs.skillPillar, srsReviewLogs.isCorrect)
+      .where(ne(srsReviewLogs.attemptType, "retry"))
+      .groupBy(
+        srsReviewLogs.itemId,
+        srsReviewLogs.skillPillar,
+        srsReviewLogs.isCorrect,
+        srsReviewLogs.attemptType
+      )
       .orderBy(
         asc(sql`max(${srsReviewLogs.reviewedAt})`),
         asc(srsReviewLogs.itemId),
         asc(srsReviewLogs.skillPillar),
-        asc(srsReviewLogs.isCorrect)
+        asc(srsReviewLogs.isCorrect),
+        asc(srsReviewLogs.attemptType)
       )
+      .all()
+      .map(({ attemptType, ...log }) =>
+        attemptType === "scheduled" ? log : { ...log, attemptType }
+      );
+    const sentenceRows = this.db
+      .select()
+      .from(sentencePractice)
+      .orderBy(asc(sentencePractice.sentenceId))
       .all();
 
     const activity = this.db.select().from(dailyActivity).orderBy(asc(dailyActivity.dateIso)).all();
@@ -337,8 +365,15 @@ export class ProgressBackupRepository extends BaseRepository {
     return {
       schemaVersion: PROGRESS_BACKUP_SCHEMA_VERSION,
       exportedAtMs: Math.floor(exportedAtMs),
+      ...(this.getMetaValue(SRS_FSRS5_MIGRATED_META_KEY) === "1"
+        ? { srsModel: "fsrs5" as const }
+        : {}),
       srsCards: cards,
       srsReviewLogs: logs,
+      // Before the table migration the sentence cards above still hold this progress.
+      ...(this.getMetaValue(SRS_PROGRESS_TABLES_MIGRATED_META_KEY) === "1"
+        ? { sentencePractice: sentenceRows }
+        : {}),
       dailyActivity: activity,
       examResults: exams,
       studyMilestones: milestones,
@@ -367,6 +402,8 @@ export class ProgressBackupRepository extends BaseRepository {
   public resetAllUserProgress(): void {
     this.db.transaction((tx) => {
       tx.delete(srsReviewLogs).run();
+      tx.delete(srsItemPillars).run();
+      tx.delete(sentencePractice).run();
       tx.update(srsCards).set(DEFAULT_NEW_SRS_CARD_RESET).where(STUDIED_SRS_CARD_WHERE).run();
       tx.delete(dailyActivity).run();
       tx.delete(examSessions).run();

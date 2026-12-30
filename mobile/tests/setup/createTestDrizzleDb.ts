@@ -3,6 +3,8 @@ import path from "path";
 import initSqlJs from "sql.js";
 import { drizzle } from "drizzle-orm/sql-js";
 import * as schema from "../../src/db/schema";
+import { ensureSrsSchema } from "../../src/db/srsSchemaBootstrap";
+import { createRawSqliteAdapter } from "./rawSqliteAdapter";
 
 export const TEST_SCHEMA_SQL = `
 CREATE TABLE IF NOT EXISTS app_meta (
@@ -298,6 +300,7 @@ export async function createTestDrizzleDb() {
   });
   const sqlDb = new SQL.Database();
   sqlDb.exec(TEST_SCHEMA_SQL);
+  ensureSrsSchema(createRawSqliteAdapter(sqlDb));
   const db = drizzle(sqlDb, { schema });
   return { db, sqlDb };
 }

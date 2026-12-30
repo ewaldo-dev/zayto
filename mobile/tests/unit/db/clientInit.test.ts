@@ -9,6 +9,7 @@ const mockEnsureSchemaV2 = jest.fn();
 const mockBackfillSrsMeaningQualified = jest.fn();
 const mockReadSeedContentTables = jest.fn();
 const mockUpsertBundledContent = jest.fn();
+const mockPrepareSrsStorage = jest.fn();
 
 jest.mock("expo-sqlite", () => ({
   openDatabaseSync: (...args: unknown[]) => mockOpenDatabaseSync(...args),
@@ -32,6 +33,10 @@ jest.mock("../../../src/db/clientSchemaBootstrap", () => ({
 jest.mock("../../../src/db/clientContentSync", () => ({
   readSeedContentTables: (...args: unknown[]) => mockReadSeedContentTables(...args),
   upsertBundledContent: (...args: unknown[]) => mockUpsertBundledContent(...args),
+}));
+
+jest.mock("../../../src/db/srsSchemaBootstrap", () => ({
+  prepareSrsStorage: (...args: unknown[]) => mockPrepareSrsStorage(...args),
 }));
 
 interface FakeHandle {
@@ -84,6 +89,7 @@ describe("initializeDatabase native handle lifecycle", () => {
     );
     expect(mockEnsureLegacyCefrColumnsRemoved).not.toHaveBeenCalled();
     expect(mockEnsureRuntimeTables).toHaveBeenCalledWith(fresh);
+    expect(mockPrepareSrsStorage).toHaveBeenCalledWith(fresh);
     expect(mockDrizzle).toHaveBeenCalledWith(fresh, expect.any(Object));
   });
 
@@ -105,6 +111,7 @@ describe("initializeDatabase native handle lifecycle", () => {
     expect(mockImportDatabaseFromAssetAsync).not.toHaveBeenCalled();
     expect(mockEnsureLegacyCefrColumnsRemoved).toHaveBeenCalledWith(local);
     expect(mockEnsureRuntimeTables).toHaveBeenCalledWith(local);
+    expect(mockPrepareSrsStorage).toHaveBeenCalledWith(local);
     expect(local.closeSync).not.toHaveBeenCalled();
     expect(mockDrizzle).toHaveBeenCalledWith(local, expect.any(Object));
   });
@@ -141,6 +148,7 @@ describe("initializeDatabase native handle lifecycle", () => {
     expect(local.closeSync).not.toHaveBeenCalled();
     expect(mockDeleteDatabaseSync).toHaveBeenCalledWith("surayt_seed_tmp.db");
     expect(mockEnsureRuntimeTables).toHaveBeenCalledWith(local);
+    expect(mockPrepareSrsStorage).toHaveBeenCalledWith(local);
     expect(mockDrizzle).toHaveBeenCalledWith(local, expect.any(Object));
   });
 });

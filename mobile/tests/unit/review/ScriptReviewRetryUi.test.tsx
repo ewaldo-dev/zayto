@@ -36,11 +36,12 @@ describe("script review retry and feedback UI", () => {
       correctNameLat: "Beth",
       skillPillar: "serto_reading",
       repetitions: 1,
-      lapses: 1,
       isRetry: true,
     };
 
-    const { getByText } = await render(<ScriptReviewPromptCard step={step} silentMode={false} />);
+    const { getByText } = await render(
+      <ScriptReviewPromptCard step={step} onManualPlay={jest.fn()} />
+    );
     expect(getByText("Klank: b")).toBeTruthy();
   });
 

@@ -38,8 +38,8 @@ jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
   useAudioItemPlaybackStatus: () => "idle",
 }));
 
-jest.mock("../../../src/features/dictionary/components/WordDetailChipSection", () => ({
-  WordDetailChipSection: () => null,
+jest.mock("../../../src/features/dictionary/components/WordDetailLinkedWords", () => ({
+  WordDetailLinkedWords: () => null,
 }));
 
 jest.mock("../../../src/features/dictionary/components/WordDetailExamplesCard", () => ({
@@ -162,4 +162,18 @@ describe("WordDetailModal", () => {
     expect(getHintOpacity()).toBe(1);
     expect(getPaddingBottom()).toBe(initialPaddingBottom);
   });
+});
+
+test("tells the learner when a word is almost mastered", async () => {
+  const entry = { ...makeEntry("w_1", "hallo"), learningState: "almost_mastered", repetitions: 5 };
+  const screen = await render(
+    <WordDetailModal
+      entry={entry as DictionaryWordEntry}
+      context={null}
+      onClose={jest.fn()}
+      onOpenConjugations={jest.fn()}
+      onSelectRelatedWord={jest.fn()}
+    />
+  );
+  expect(screen.getByText("Bijna beheerst (5x herhaald)")).toBeTruthy();
 });

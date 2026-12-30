@@ -12,6 +12,7 @@ import {
 } from "../../../src/features/review/model/reviewDueModel";
 import {
   buildMixedReviewBatch,
+  getReviewStepItemId,
   interleaveReviewSteps,
   isScriptReviewStep,
 } from "../../../src/features/review/model/reviewBatchBuilder";
@@ -69,11 +70,8 @@ function makeWordCard(idx: number): DueReviewCard {
   return {
     word: SAMPLE_WORDS[idx % SAMPLE_WORDS.length],
     status: "review",
-    easinessFactor: 2.5,
-    intervalDays: 4,
+    correctStreak: 2,
     repetitions: 2,
-    lapses: 0,
-    avgResponseMs: 1500,
     passedPillars: ["vocabulary"],
   };
 }
@@ -95,10 +93,7 @@ function makeScriptCard(
     vowel,
     status: "review",
     repetitions: 2,
-    lapses: 0,
-    nextReviewAt: 1,
     passedPillars: [],
-    lastIncorrectAt: null,
     ...overrides,
   };
 }
@@ -234,8 +229,8 @@ describe("mixed review batch", () => {
   const vowels = makeVowels();
   const wordCards = Array.from({ length: 10 }, (_, idx) => makeWordCard(idx));
   const scriptCards = [
-    makeScriptCard("letter_2", "letter", letters, vowels, { lapses: 2 }),
-    makeScriptCard("letter_3", "letter", letters, vowels, { lapses: 1 }),
+    makeScriptCard("letter_2", "letter", letters, vowels),
+    makeScriptCard("letter_3", "letter", letters, vowels),
     makeScriptCard("vowel_1", "vowel", letters, vowels),
   ];
 
@@ -258,6 +253,41 @@ describe("mixed review batch", () => {
     expect(result.steps.filter(isScriptReviewStep)).toHaveLength(2);
     expect(result.steps).toHaveLength(12);
     expect(result.steps[4].type).toBe("script_review");
+  });
+
+  const buildSteps = (words: DueReviewCard[], script: DueScriptReviewCard[]) =>
+    buildMixedReviewBatch({
+      mode: "due",
+      silentMode: true,
+      writingMuted: true,
+      wordDue: words.length,
+      scriptDue: script.length,
+      wordCards: words,
+      scriptCards: script,
+      wordPool: SAMPLE_WORDS,
+      allLetters: letters,
+      allVowels: vowels,
+      rng: () => 0.42,
+    }).steps.map(getReviewStepItemId);
+
+  test("alternates words from different lessons", () => {
+    const card = (id: string, lessonId: string | null, rootRadicals: string | null = null) => ({
+      ...makeWordCard(0),
+      word: { ...SAMPLE_WORDS[0], id, lessonId, rootRadicals },
+    });
+    expect(
+      buildSteps([card("a1", "A"), card("a2", "A"), card("b1", "B"), card("b2", "B")], [])
+    ).toEqual(["a1", "b1", "a2", "b2"]);
+    expect(
+      buildSteps([card("r1", "A", "k-t-w"), card("r2", "B", "k-t-w"), card("c", null)], [])
+    ).toEqual(["r1", "c", "r2"]);
+  });
+
+  test("keeps a soft letter away from its base letter", () => {
+    const script = ["letter_4", "letter_2", "letter_3"].map((id) =>
+      makeScriptCard(id, "letter", letters, vowels)
+    );
+    expect(buildSteps([], script)).toEqual(["letter_2", "letter_4", "letter_3"]);
   });
 
   test("uses up to 8 script steps when no words are due", () => {

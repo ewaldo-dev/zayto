@@ -52,6 +52,11 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
       })
     : "";
 
+  const playByHand = (playbackRate: number) => {
+    ctrl.markManualPlay();
+    ctrl.handlePlayAudio(playbackRate);
+  };
+
   return (
     <>
       <Text style={[styles.promptLabel, { color: theme.textSecondary }]}>{promptLabel}</Text>
@@ -141,8 +146,8 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
               word={step.word}
               repetitions={reps}
               latinHintRevealed={ctrl.latinHintRevealed}
-              onRevealLatinHint={() => ctrl.setLatinHintRevealed(true)}
-              onPlayAudio={() => ctrl.handlePlayAudio(1.0)}
+              onRevealLatinHint={ctrl.revealLatinHint}
+              onPlayAudio={() => playByHand(1.0)}
             />
           )}
 
@@ -168,8 +173,8 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
           {(step.type === "audio_only" || step.type === "dialogue_listen") && (
             <AudioPromptCard
               itemId={isSentenceLessonStep(step) ? step.sentence.id : step.word.id}
-              onPlayNormal={() => ctrl.handlePlayAudio(1.0)}
-              onPlaySlow={() => ctrl.handlePlayAudio(0.75)}
+              onPlayNormal={() => playByHand(1.0)}
+              onPlaySlow={() => playByHand(0.75)}
             />
           )}
 

@@ -1,44 +1,30 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  alphabetRepository,
-  analyticsRepository,
-  examRepository,
-  scriptSpeakingRepository,
-  ScriptSpeakingMode,
-  wordRepository,
-} from "../../../core/db/repositories";
+import { ScriptSpeakingMode } from "../../../core/db/repositories";
 import {
   triggerNotificationHaptic,
   triggerSelectionHaptic,
 } from "../../../core/utils/hapticsUtils";
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
-import { SkillPillar, SrsItemType } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
-import { recordExerciseAttempt, recordSpeakingPractice } from "../../../engine/tracker";
+import { recordSpeakingPractice } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { useMonotonicStepProgress } from "../../quiz/hooks/useMonotonicStepProgress";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
 import { SpeakStepResult } from "../components/ScriptSpeakStage";
 import {
-  buildScriptLessonDeck,
-  buildScriptRemediationDeck,
-  buildScriptSpeakingCatchUpDeck,
-  buildSingleItemWeakDeck,
   convertAudioStepsForSilentMode,
   convertWriteStepsForSkipMode,
   getNextScriptLesson,
-  SCRIPT_LESSONS,
   ScriptLessonStep,
 } from "../engine/scriptCurriculum";
-import { SCRIPT_PHASE_EXAM_KEY } from "../engine/scriptExamEngine";
-import { ALL_SPEAK_ANCHOR_WORD_IDS } from "../engine/scriptPronunciationMeta";
 import { buildSilentSoundCheck } from "../engine/scriptSpeakingSelector";
+import { resolveIntroNavigation } from "../model/letterJoiningModel";
 import {
-  ALL_ENRICHMENT_WORD_IDS,
-  enrichLettersWithDictionaryWords,
-} from "../model/alphabetHubModel";
-import { resolveJoiningIntroCta, resolveJoiningStepBack } from "../model/letterJoiningModel";
-import { completeScriptLessonSession } from "../model/scriptLessonCompletionModel";
+  completeScriptLessonSession,
+  recordScriptSpeakOutcome,
+} from "../model/scriptLessonCompletionModel";
+import { loadScriptLessonContent, loadScriptLessonDeck } from "../model/scriptLessonDeckLoader";
+import { useScriptStepAttempt } from "./useScriptStepAttempt";
 
 export type QueuedScriptStep = ScriptLessonStep & { isRetry?: boolean };
 
@@ -64,10 +50,6 @@ interface UseScriptLessonControllerParams {
   skipBriefing?: boolean;
 }
 
-function nowMs(): number {
-  return Date.now();
-}
-
 export function useScriptLessonController({
   id,
   mode,
@@ -85,85 +67,26 @@ export function useScriptLessonController({
   const autoPlayAudio = useAppStore((s) => s.scriptAutoPlayAudio);
   const speakingMode = useAppStore((s) => s.scriptSpeakingMode);
 
-  const anchorWords = useMemo(() => wordRepository.getByIds([...ALL_SPEAK_ANCHOR_WORD_IDS]), []);
-
-  const letters = useMemo(() => {
-    const raw = alphabetRepository.getAllLetters("syriac");
-    const dictWords = wordRepository.getByIds(ALL_ENRICHMENT_WORD_IDS);
-    return enrichLettersWithDictionaryWords(raw, dictWords);
-  }, []);
-  const vowels = useMemo(() => alphabetRepository.getAllVowels(), []);
-  const allScriptItemIds = useMemo(() => {
-    const suraytVowelIds = vowels
-      .filter((v) => v.system === "surayt" && Boolean(v.symbolSerto && v.latinValue))
-      .map((v) => v.id);
-    return [...letters.map((l) => l.id), ...suraytVowelIds];
-  }, [letters, vowels]);
+  const { letters, vowels, anchorWords, allScriptItemIds } = useMemo(
+    () => loadScriptLessonContent(),
+    []
+  );
 
   const buildDeckForParams = useCallback(
-    (overrideSilentMode: boolean, overrideWritingMuted?: boolean) => {
-      const writingMuted =
-        overrideWritingMuted === undefined ? writingMutedForSession : overrideWritingMuted;
-      const speakingStates = scriptSpeakingRepository.getAllStates();
-      if (isSpeakingCatchUpMode) {
-        return buildScriptSpeakingCatchUpDeck(letters, vowels, speakingStates, anchorWords);
-      }
-      if (isRemediationMode || isWeakMode) {
-        const targetExamKey = examKey || SCRIPT_PHASE_EXAM_KEY;
-        const targetIds = isRemediationMode
-          ? (examRepository.getResult(targetExamKey)?.remediationWordIds ?? [])
-          : itemId
-            ? [itemId]
-            : analyticsRepository.getScriptMasteryBreakdown().weakItems.map((i) => i.id);
-
-        if (isWeakMode && targetIds.length === 1) {
-          const singleDeck = buildSingleItemWeakDeck(targetIds[0], letters, vowels, {
-            silentMode: overrideSilentMode,
-            writingMuted,
-          });
-          if (singleDeck) return singleDeck;
-        }
-
-        const questions = buildScriptRemediationDeck(targetIds, letters, vowels, {
-          silentMode: overrideSilentMode,
-          count: 5,
-        });
-        return {
-          lesson: {
-            ...SCRIPT_LESSONS[0],
-            titleNl: isRemediationMode ? "Fouten oefenen: Het schrift" : "Zwakke tekens oefenen",
-          },
-          steps: questions.map((question): ScriptLessonStep => ({ kind: "quiz", question })),
-          introCards: [],
-          questions,
-          speakPrompts: [],
-          writePrompts: [],
-          totalQuizQuestions: questions.length,
-        };
-      }
-      return id
-        ? buildScriptLessonDeck(id, letters, vowels, {
-            silentMode: overrideSilentMode,
-            speakingMode,
-            speakingStates,
-            writingMuted,
-            anchorWords,
-          })
-        : null;
-    },
-    [
-      id,
-      isSpeakingCatchUpMode,
-      isRemediationMode,
-      isWeakMode,
-      examKey,
-      itemId,
-      letters,
-      vowels,
-      anchorWords,
-      speakingMode,
-      writingMutedForSession,
-    ]
+    (overrideSilentMode: boolean, writingMuted = writingMutedForSession) =>
+      loadScriptLessonDeck({
+        id,
+        mode,
+        examKey,
+        itemId,
+        letters,
+        vowels,
+        anchorWords,
+        speakingMode,
+        silentMode: overrideSilentMode,
+        writingMuted,
+      }),
+    [id, mode, examKey, itemId, letters, vowels, anchorWords, speakingMode, writingMutedForSession]
   );
 
   const paramsKey = `${id ?? ""}|${mode ?? ""}|${examKey ?? ""}|${itemId ?? ""}|${skipBriefing ? "1" : "0"}`;
@@ -188,18 +111,11 @@ export function useScriptLessonController({
   const [completedWriteCount, setCompletedWriteCount] = useState(0);
   const [sessionSpeakingMuted, setSessionSpeakingMuted] = useState(false);
   const [summaryMeta, setSummaryMeta] = useState<ScriptLessonSummaryMeta | null>(null);
-  const stepStartRef = useRef<number>(0);
   const completedSpeakStepRef = useRef<Set<number>>(new Set());
   const pendingSpeakPersistRef = useRef<Promise<unknown>>(Promise.resolve());
   const finishingRef = useRef<boolean>(false);
 
-  if (paramsKey !== trackedParamsKey) {
-    const freshDeck = buildDeckForParams(silentMode, false);
-    setTrackedParamsKey(paramsKey);
-    setWritingMutedForSession(false);
-    setDeck(freshDeck);
-    setQueue(freshDeck ? [...freshDeck.steps] : []);
-    setShowBriefing(!isTargetedMode && !skipBriefing);
+  const resetSteps = () => {
     setStepIndex(0);
     setSelectedId(null);
     setJoiningIndex(0);
@@ -208,6 +124,16 @@ export function useScriptLessonController({
     setSpeakBonusXp(0);
     setSpokenCountThisRun(0);
     setCompletedWriteCount(0);
+  };
+
+  if (paramsKey !== trackedParamsKey) {
+    const freshDeck = buildDeckForParams(silentMode, false);
+    setTrackedParamsKey(paramsKey);
+    setWritingMutedForSession(false);
+    setDeck(freshDeck);
+    setQueue(freshDeck ? [...freshDeck.steps] : []);
+    setShowBriefing(!isTargetedMode && !skipBriefing);
+    resetSteps();
     setSessionSpeakingMuted(false);
     setSummaryMeta(null);
   }
@@ -221,64 +147,28 @@ export function useScriptLessonController({
   const prevStep = stepIndex > 0 ? (queue[stepIndex - 1] ?? null) : null;
   const nextStep = queue[stepIndex + 1] ?? null;
   const nextScriptLesson = !isTargetedMode && deck ? getNextScriptLesson(deck.lesson.id) : null;
-  const isJoiningIntro = Boolean(activeStep?.kind === "intro" && activeStep.card.forms);
-  const prevStepFormCount =
-    prevStep?.kind === "intro" && prevStep.card.forms
-      ? prevStep.card.joiningType === "right_only"
-        ? 2
-        : 4
-      : 0;
-  const stepBackAction = resolveJoiningStepBack({
-    isJoiningIntro,
+  const { stepBackAction, joiningCta } = resolveIntroNavigation({
+    activeStep,
+    prevStep,
+    nextStep,
     joiningIndex,
-    hasPrevIntroStep: prevStep?.kind === "intro",
-    prevStepFormCount,
+    visitedJoiningIndices,
   });
   const canGoBackIntro = activeStep?.kind === "intro" && stepBackAction.kind !== "none";
-  const joiningCta = resolveJoiningIntroCta({
-    hasForms: isJoiningIntro,
-    joiningType: activeStep?.kind === "intro" ? activeStep.card.joiningType : undefined,
-    visitedIndices: visitedJoiningIndices,
-    nextStepIsQuiz: nextStep?.kind === "quiz",
-  });
-  const introCtaLabel = joiningCta.ctaLabel;
-  const introCtaIsJoiningStep = joiningCta.isJoiningStep;
 
   const activeSilentCheck = useMemo(() => {
     if (activeStep?.kind !== "speak") return undefined;
     return buildSilentSoundCheck(activeStep.prompt, letters, vowels);
   }, [activeStep, letters, vowels]);
 
-  useEffect(() => {
-    stepStartRef.current = nowMs();
-  }, [stepIndex, showBriefing]);
-
-  useEffect(() => {
-    if (showBriefing || !activeStep || summaryMeta || silentMode) return;
-    if (activeStep.kind === "intro") {
-      if (autoPlayAudio && (activeStep.card.audioUrl || activeStep.card.audioAltUrl)) {
-        suraytAudio.playPronunciation(
-          activeStep.card.id,
-          activeStep.card.audioUrl,
-          1.0,
-          activeStep.card.audioAltUrl
-        );
-      }
-      return;
-    }
-    if (activeStep.kind === "speak" || activeStep.kind === "write") return;
-    if (
-      activeStep.question.type === "audio_to_serto" &&
-      (activeStep.question.audioUrl || activeStep.question.audioAltUrl)
-    ) {
-      suraytAudio.playPronunciation(
-        activeStep.question.id,
-        activeStep.question.audioUrl,
-        1.0,
-        activeStep.question.audioAltUrl
-      );
-    }
-  }, [activeStep, summaryMeta, silentMode, autoPlayAudio, showBriefing]);
+  const { markManualPlay, recordQuizAttempt, recordWriteAttempt } = useScriptStepAttempt({
+    activeStep,
+    stepIndex,
+    showBriefing,
+    isFinished: summaryMeta !== null,
+    silentMode,
+    autoPlayAudio,
+  });
 
   const finishLesson = async (finalCorrect: number, finalSpeakBonusXp = speakBonusXp) => {
     if (!deck || finishingRef.current) return;
@@ -312,14 +202,7 @@ export function useScriptLessonController({
     completedSpeakStepRef.current = new Set();
     finishingRef.current = false;
     stepProgress.resetProgress();
-    setStepIndex(0);
-    setSelectedId(null);
-    setJoiningIndex(0);
-    setVisitedJoiningIndices([0]);
-    setFirstPassCorrect(0);
-    setSpeakBonusXp(0);
-    setSpokenCountThisRun(0);
-    setCompletedWriteCount(0);
+    resetSteps();
     setShowBriefing(false);
   };
 
@@ -364,31 +247,19 @@ export function useScriptLessonController({
     setVisitedJoiningIndices([0]);
   };
 
+  const handleReplayQuestionAudio = () => {
+    if (activeStep?.kind !== "quiz") return;
+    const { id: questionId, audioUrl, audioAltUrl } = activeStep.question;
+    markManualPlay();
+    suraytAudio.playPronunciation(questionId, audioUrl, 1.0, audioAltUrl);
+  };
+
   const handleSelectOption = (optionId: string) => {
     if (!activeStep || activeStep.kind !== "quiz" || selectedId !== null) return;
     setSelectedId(optionId);
     const q = activeStep.question;
     const isRight = optionId === q.correctOptionId;
-    const responseTimeMs =
-      stepStartRef.current > 0 ? Math.max(400, nowMs() - stepStartRef.current) : 400;
-
-    if (q.correctOptionId && !q.correctOptionId.startsWith("syl_")) {
-      const itemType: SrsItemType = q.type === "vowel_to_sound" ? "vowel" : "letter";
-      const skillPillar: SkillPillar =
-        q.type === "audio_to_serto"
-          ? "listening"
-          : q.type === "joining_to_letter"
-            ? "grammar_roots"
-            : "serto_reading";
-      recordExerciseAttempt({
-        itemId: q.correctOptionId,
-        itemType,
-        skillPillar,
-        isCorrect: isRight,
-        responseTimeMs,
-        isRetry: Boolean(activeStep.isRetry),
-      }).catch(() => {});
-    }
+    recordQuizAttempt(activeStep, isRight, Boolean(activeStep.isRetry));
 
     if (isRight) {
       if (!activeStep.isRetry) {
@@ -415,24 +286,7 @@ export function useScriptLessonController({
     }
     completedSpeakStepRef.current.add(stepIndex);
 
-    let xpDelta = 0;
-    let spokenDelta = 0;
-
-    try {
-      if (result.outcome === "confident") {
-        scriptSpeakingRepository.recordSpeakingOutcome(result.itemId, "confident");
-        xpDelta = 5;
-        spokenDelta = 1;
-      } else if (result.outcome === "needs_practice") {
-        scriptSpeakingRepository.recordSpeakingOutcome(result.itemId, "needs_practice");
-        xpDelta = 3;
-        spokenDelta = 1;
-      } else {
-        scriptSpeakingRepository.markDeferred(result.itemId);
-      }
-    } catch (err) {
-      console.warn("Failed to record speaking state:", err);
-    }
+    const { xpDelta, spokenDelta } = recordScriptSpeakOutcome(result);
 
     const nextBonus = speakBonusXp + xpDelta;
     const nextSpoken = spokenCountThisRun + spokenDelta;
@@ -459,18 +313,8 @@ export function useScriptLessonController({
 
   const handleCompleteWriteStep = (outcome: WritingExerciseOutcome) => {
     if (!activeStep || activeStep.kind !== "write") return;
-    const responseTimeMs =
-      stepStartRef.current > 0 ? Math.max(400, nowMs() - stepStartRef.current) : 400;
-
     const prompt = activeStep.prompt;
-    recordExerciseAttempt({
-      itemId: prompt.itemId,
-      itemType: prompt.itemType,
-      skillPillar: "serto_reading",
-      isCorrect: outcome.passed,
-      responseTimeMs,
-      isRetry: Boolean(activeStep.isRetry),
-    }).catch(() => {});
+    recordWriteAttempt(activeStep, outcome, Boolean(activeStep.isRetry));
 
     const nextCorrect =
       outcome.passed && !activeStep.isRetry ? firstPassCorrect + 1 : firstPassCorrect;
@@ -518,14 +362,7 @@ export function useScriptLessonController({
     stepProgress.resetProgress();
     setDeck(refreshed);
     setQueue(refreshed ? [...refreshed.steps] : []);
-    setStepIndex(0);
-    setSelectedId(null);
-    setJoiningIndex(0);
-    setVisitedJoiningIndices([0]);
-    setFirstPassCorrect(0);
-    setSpeakBonusXp(0);
-    setSpokenCountThisRun(0);
-    setCompletedWriteCount(0);
+    resetSteps();
     setSessionSpeakingMuted(false);
     setSummaryMeta(null);
     setShowBriefing(false);
@@ -583,8 +420,8 @@ export function useScriptLessonController({
     selectedId,
     joiningIndex,
     visitedJoiningIndices,
-    introCtaLabel,
-    introCtaIsJoiningStep,
+    introCtaLabel: joiningCta.ctaLabel,
+    introCtaIsJoiningStep: joiningCta.isJoiningStep,
     summaryMeta,
     spokenCountThisRun,
     silentMode,
@@ -597,6 +434,7 @@ export function useScriptLessonController({
     handleSelectJoiningIndex,
     handleStepBack,
     handleAdvance,
+    handleReplayQuestionAudio,
     handleSelectOption,
     handleCompleteSpeakStep,
     handleCompleteWriteStep,

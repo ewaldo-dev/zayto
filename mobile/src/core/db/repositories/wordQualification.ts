@@ -5,7 +5,7 @@ import { SkillPillar } from "../../../db/schema";
  * or heard/read it receptively. Pure writing/production ("grammar_roots") alone does
  * not prove meaning recall (e.g. /dictionary/write or ?mode=write before a lesson).
  */
-export const MEANING_QUALIFYING_PILLARS: readonly SkillPillar[] = [
+const MEANING_QUALIFYING_PILLARS: readonly SkillPillar[] = [
   "vocabulary",
   "serto_reading",
   "listening",

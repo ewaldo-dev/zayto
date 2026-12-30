@@ -47,6 +47,7 @@ jest.mock("../../../src/features/dashboard/hooks/useDashboardSnapshot", () => ({
       newCount: 90,
       learningCount: 5,
       reviewCount: 3,
+      almostMasteredCount: 0,
       masteredCount: 2,
       dueNowCount: 3,
     },

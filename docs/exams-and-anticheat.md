@@ -4,7 +4,7 @@
 
 | Exam Type | Key Format | Questions | Time Limit | Content Composition |
 |---|---|---|---|---|
-| **Chapter Exam** | `chapter_<lessonId>` | 12 | 240s (4 min) | Up to 50% weakest chapter words (`lapses DESC, avgResponseMs DESC`), 2 spiral review words from earlier chapters (`orderIndex > 1`), remainder from chapter. `>= 50%` open production (`nl_to_surayt_type` + `serto_tile_build` with 2 extra distractor tiles), 3 `serto_only_to_nl`, 3 `audio_only`. |
+| **Chapter Exam** | `chapter_<lessonId>` | 12 | 240s (4 min) | Up to 50% weakest chapter words (unsolved mistakes first per `compareStruggle`, then fewest repetitions), 2 spiral review words from earlier chapters (`orderIndex > 1`), remainder from chapter. `>= 50%` open production (`nl_to_surayt_type` + `serto_tile_build` with 2 extra distractor tiles), 3 `serto_only_to_nl`, 3 `audio_only`. |
 | **Phase Exam** | `phase_<phaseId>` | 20 | 420s (7 min) | 18 mixed words across the 4 chapters of the phase (`>= 50%` open production) + 2 real `dialogue_listen` sentences (falls back to `audio_only` if fewer than 4 sentences exist). |
 
 **Conjunctive Scoring (`mobile/src/features/exam/engine/examEvaluator.ts`):**
@@ -63,12 +63,18 @@ stateDiagram-v2
     }
 
     state "SRS Card Lifecycle (srs.ts + tracker.ts)" as SRS {
-        new --> learning : "1st review"
-        learning --> review : "repetitions >= 2"
-        review --> mastered : "intervalDays >= 21 AND correctStreak >= 4 AND passedPillars >= 3"
-        review --> learning : "lapse (rating == 1)"
-        mastered --> learning : "lapse (rating == 1)"
+        new --> learning : "1st answer"
+        learning --> review : "correct answer AND repetitions >= 2"
+        review --> learning : "lapse (first answer of the day is wrong)"
+    }
+
+    state "Mastery, derived on read (srsMastery.ts)" as MS {
+        strong : strong memory (stability >= 21 AND recall chance >= 0.85)
+        strong --> mastered : "enough pillars since the last lapse"
+        strong --> almost_mastered : "a pillar is missing"
     }
 ```
+
+Words need 3 pillars, base letters 2, and letter variants and vowels 1. Mastery fades without a write once the recall chance drops below 85%, and returns after a successful review. See ADR-024 in [decisions.md](decisions.md).
 
 Completed (`passed`) chapters open a compact Action Sheet on the Learning Path offering **Snel opfrissen** (`?mode=refresh`, 8 quiz-only questions), **Hoofdstuktoets opnieuw**, and the **Hoofdstuk-woordenlijst** with direct audio playback.

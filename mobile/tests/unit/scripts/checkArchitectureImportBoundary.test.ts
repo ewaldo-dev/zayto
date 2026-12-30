@@ -17,6 +17,7 @@ interface ArchitectureImportBoundaryModule {
     srcRoot: string;
   }) => string | null;
   checkSourceFilePlacement: (input: { filePath: string; srcRoot: string }) => string | null;
+  hasUntypedDrizzleSql: (sourceText: string) => boolean;
 }
 
 function loadArchitectureImportBoundary(): ArchitectureImportBoundaryModule {
@@ -463,4 +464,25 @@ describe("architectureImportBoundary file placement", () => {
     expect(place("app", "settings", "index.tsx")).toBeNull();
     expect(place("features", "lesson", "LessonScreen.tsx")).toBeNull();
   });
+});
+
+describe("hasUntypedDrizzleSql", () => {
+  const { hasUntypedDrizzleSql } = loadArchitectureImportBoundary();
+
+  test.each([
+    "tx.run(statement);",
+    'this.db.run("DELETE FROM words");',
+    "db.all(`SELECT * FROM words`)",
+    "tx.get(QUERIES.first)",
+    "db.run(\n  statement\n)",
+    "db.run(sql.raw(statement))",
+  ])("rejects %j", (source) => expect(hasUntypedDrizzleSql(source)).toBe(true));
+
+  test.each([
+    "tx.run(sql`DELETE FROM ${words}`);",
+    "tx.delete(words).run();",
+    "tx.insert(words).values(rows).run();",
+    "wordById.get(id)",
+    "db.runSync(statement)",
+  ])("allows %j", (source) => expect(hasUntypedDrizzleSql(source)).toBe(false));
 });

@@ -13,7 +13,6 @@ export interface WritingRecordConfig {
   skillPillar: "grammar_roots" | "serto_reading";
   recordKey: string;
   shouldRecord: boolean;
-  explicitRating: 2 | 3;
 }
 
 export interface UseWritingTrainerConfig {
@@ -46,6 +45,8 @@ export function useWritingTrainer({
   const [isDrawing, setIsDrawing] = useState(false);
   const [earnedXp, setEarnedXp] = useState(0);
   const recordedKeysRef = useRef<Set<string>>(new Set());
+  /** Record keys that needed a hint or a second freehand check; restarting a stage keeps them. */
+  const assistedKeysRef = useRef<Set<string>>(new Set());
   const attemptStartRef = useRef<number>(0);
   const isMountedRef = useRef<boolean>(true);
   const trackedItemIdRef = useRef<string | null>(trackedItemId);
@@ -124,6 +125,11 @@ export function useWritingTrainer({
     [ctrl]
   );
 
+  const recordKey = recordConfig?.recordKey;
+  const markAssisted = useCallback(() => {
+    if (recordKey) assistedKeysRef.current.add(recordKey);
+  }, [recordKey]);
+
   const handlePrimaryPress = useCallback(() => {
     if (ctrl.canAdvance) {
       setEarnedXp(0);
@@ -141,7 +147,12 @@ export function useWritingTrainer({
     }
 
     const result = ctrl.checkDrawing();
-    if (result?.tier === "pass" && ctrl.stage === "freehand" && recordConfig?.shouldRecord) {
+    if (!result || ctrl.stage !== "freehand") return;
+    if (result.tier !== "pass") {
+      markAssisted();
+      return;
+    }
+    if (recordConfig?.shouldRecord) {
       if (!recordedKeysRef.current.has(recordConfig.recordKey)) {
         recordedKeysRef.current.add(recordConfig.recordKey);
         const responseTimeMs =
@@ -153,7 +164,7 @@ export function useWritingTrainer({
           skillPillar: recordConfig.skillPillar,
           isCorrect: true,
           responseTimeMs,
-          explicitRating: recordConfig.explicitRating,
+          wasAssisted: assistedKeysRef.current.has(recordConfig.recordKey),
         })
           .then((res) => {
             if (isMountedRef.current && trackedItemIdRef.current === expectedItemId) {
@@ -163,7 +174,14 @@ export function useWritingTrainer({
           .catch(() => {});
       }
     }
-  }, [ctrl, isPartCompleted, onCompletedPrimaryPress, onResetTransientState, recordConfig]);
+  }, [
+    ctrl,
+    isPartCompleted,
+    markAssisted,
+    onCompletedPrimaryPress,
+    onResetTransientState,
+    recordConfig,
+  ]);
 
   return {
     ctrl,
@@ -177,6 +195,7 @@ export function useWritingTrainer({
     handleSelectStage,
     handleStrokeStart,
     handlePrimaryPress,
+    markAssisted,
   };
 }
 

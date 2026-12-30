@@ -162,10 +162,7 @@ function makeDueCard(
     word,
     status,
     repetitions,
-    intervalDays: status === "mastered" ? 30 : status === "review" ? 7 : 1,
-    easinessFactor: 2.5,
-    lapses: 0,
-    avgResponseMs: 1200,
+    correctStreak: repetitions,
     passedPillars,
   };
 }

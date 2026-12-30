@@ -24,10 +24,8 @@ const WEAK_ITEM: ScriptMasteryItem = {
   nameLat: "Alap",
   status: "learning",
   isLearned: true,
-  lapses: 2,
   totalReviews: 5,
   totalCorrect: 3,
-  errorRatePercent: 40,
 };
 
 const MASTERY: ScriptMasteryBreakdown = {

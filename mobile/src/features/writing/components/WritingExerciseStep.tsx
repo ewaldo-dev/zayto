@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Eye, PenOff, RotateCcw } from "lucide-react-native";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { Pill, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
+import { Pill, PILL_ICON_SIZE, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -21,7 +21,8 @@ export interface WritingExerciseOutcome {
   passed: boolean;
   score: number;
   feedbackNl: string;
-  usedHint?: boolean;
+  /** A hint or more than one check was needed. */
+  wasAssisted: boolean;
 }
 
 interface WritingExerciseStepProps {
@@ -71,6 +72,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
   const [attempts, setAttempts] = useState(0);
   const [finalized, setFinalized] = useState(false);
   const [hintRevealed, setHintRevealed] = useState(false);
+  const [heardHiddenSound, setHeardHiddenSound] = useState(false);
 
   const isLocked = disabled || finalized;
   const showSertoHint = stage !== "freehand" || isLocked || ctrl.evaluation !== null;
@@ -80,6 +82,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
     !isLocked &&
     ctrl.evaluation === null &&
     !hintRevealed;
+  const usedHint = hintRevealed || heardHiddenSound;
   const hasAudio = !silentMode && Boolean(audioUrl || audioAltUrl);
 
   const handleCheck = () => {
@@ -93,7 +96,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
         passed: true,
         score: result.totalScore,
         feedbackNl: `${result.feedbackNl} (${result.totalScore}%)`,
-        usedHint: hintRevealed,
+        wasAssisted: usedHint || attempts > 0,
       });
     }
   };
@@ -107,7 +110,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
       passed: false,
       score,
       feedbackNl: `Score ${score}% (nodig: ${WRITING_PASS_THRESHOLD}%). Bekijk de juiste vorm hierboven.`,
-      usedHint: hintRevealed,
+      wasAssisted: true,
     });
   };
 
@@ -151,6 +154,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
             <BoundAudioIconButton
               itemId={audioItemId}
               onPress={() => {
+                if (isSubtitleHidden) setHeardHiddenSound(true);
                 suraytAudio.togglePronunciation(audioItemId, audioUrl ?? null, 1.0, audioAltUrl);
               }}
               variant="surface"
@@ -213,20 +217,16 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
 
       {/* Temporary session skip ("Kan nu niet schrijven") */}
       {!isLocked && onSkipWritingSession && (
-        <Pressable
-          onPress={() => {
-            triggerSelectionHaptic();
-            onSkipWritingSession();
-          }}
-          hitSlop={8}
-          accessibilityRole="button"
-          style={styles.skipLink}
-        >
-          <PenOff size={14} color={theme.textMuted} />
-          <Text style={[styles.skipLinkText, { color: theme.textMuted }]}>
-            Kan nu niet schrijven
-          </Text>
-        </Pressable>
+        <View style={styles.skipRow}>
+          <Pill
+            label="Kan nu niet schrijven"
+            tone="neutral"
+            haptic
+            accessibilityLabel="Kan nu niet schrijven"
+            leadingIcon={<PenOff size={PILL_ICON_SIZE.sm} color={theme.textMuted} />}
+            onPress={onSkipWritingSession}
+          />
+        </View>
       )}
     </View>
   );
@@ -283,15 +283,5 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 116,
   },
-  skipLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 6,
-  },
-  skipLinkText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-  },
+  skipRow: { alignItems: "center" },
 });

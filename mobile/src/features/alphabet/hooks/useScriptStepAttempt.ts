@@ -1,0 +1,106 @@
+import { useEffect, useRef } from "react";
+import type { SkillPillar } from "../../../db/schema";
+import { suraytAudio } from "../../../engine/audio";
+import { recordExerciseAttempt } from "../../../engine/tracker";
+import { useAnswerAssistance } from "../../quiz/hooks/useAnswerAssistance";
+import type { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
+import type { ScriptLessonStep } from "../engine/scriptCurriculum";
+import { isSyllableId } from "../engine/scriptExamEngine";
+
+type QuizStep = Extract<ScriptLessonStep, { kind: "quiz" }>;
+type WriteStep = Extract<ScriptLessonStep, { kind: "write" }>;
+
+const MIN_RESPONSE_MS = 400;
+
+function nowMs(): number {
+  return Date.now();
+}
+
+function resolveQuizPillar(type: QuizStep["question"]["type"]): SkillPillar {
+  if (type === "audio_to_serto") return "listening";
+  return type === "joining_to_letter" ? "grammar_roots" : "serto_reading";
+}
+
+interface UseScriptStepAttemptParams {
+  activeStep: ScriptLessonStep | null;
+  stepIndex: number;
+  showBriefing: boolean;
+  isFinished: boolean;
+  silentMode: boolean;
+  autoPlayAudio: boolean;
+}
+
+/** Plays the sound of a new step, times the answer, and logs it with the help that was used. */
+export function useScriptStepAttempt({
+  activeStep,
+  stepIndex,
+  showBriefing,
+  isFinished,
+  silentMode,
+  autoPlayAudio,
+}: UseScriptStepAttemptParams) {
+  const stepStartRef = useRef<number>(0);
+  const { resetAssistance, markAudioAutoplayed, markManualPlay, getWasAssisted } =
+    useAnswerAssistance();
+
+  useEffect(() => {
+    stepStartRef.current = nowMs();
+  }, [stepIndex, showBriefing]);
+
+  useEffect(() => {
+    resetAssistance();
+  }, [activeStep, resetAssistance]);
+
+  useEffect(() => {
+    if (showBriefing || !activeStep || isFinished || silentMode) return;
+    if (activeStep.kind === "intro") {
+      const { id, audioUrl, audioAltUrl } = activeStep.card;
+      if (autoPlayAudio && (audioUrl || audioAltUrl)) {
+        suraytAudio.playPronunciation(id, audioUrl, 1.0, audioAltUrl);
+      }
+      return;
+    }
+    if (activeStep.kind !== "quiz") return;
+    const { id, type, audioUrl, audioAltUrl } = activeStep.question;
+    if (type === "audio_to_serto" && (audioUrl || audioAltUrl)) {
+      markAudioAutoplayed();
+      suraytAudio.playPronunciation(id, audioUrl, 1.0, audioAltUrl);
+    }
+  }, [activeStep, isFinished, silentMode, autoPlayAudio, showBriefing, markAudioAutoplayed]);
+
+  const getResponseTimeMs = () =>
+    stepStartRef.current > 0
+      ? Math.max(MIN_RESPONSE_MS, nowMs() - stepStartRef.current)
+      : MIN_RESPONSE_MS;
+
+  const recordQuizAttempt = ({ question }: QuizStep, isCorrect: boolean, isRetry: boolean) => {
+    if (!question.correctOptionId || isSyllableId(question.correctOptionId)) return;
+    recordExerciseAttempt({
+      itemId: question.correctOptionId,
+      itemType: question.type === "vowel_to_sound" ? "vowel" : "letter",
+      skillPillar: resolveQuizPillar(question.type),
+      isCorrect,
+      responseTimeMs: getResponseTimeMs(),
+      wasAssisted: getWasAssisted(),
+      isRetry,
+    }).catch(() => {});
+  };
+
+  const recordWriteAttempt = (
+    { prompt }: WriteStep,
+    outcome: WritingExerciseOutcome,
+    isRetry: boolean
+  ) => {
+    recordExerciseAttempt({
+      itemId: prompt.itemId,
+      itemType: prompt.itemType,
+      skillPillar: "serto_reading",
+      isCorrect: outcome.passed,
+      responseTimeMs: getResponseTimeMs(),
+      wasAssisted: outcome.wasAssisted,
+      isRetry,
+    }).catch(() => {});
+  };
+
+  return { markManualPlay, recordQuizAttempt, recordWriteAttempt };
+}

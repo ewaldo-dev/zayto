@@ -103,8 +103,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
                 strokeLinecap="round"
                 strokeDasharray={`${OUTER_CIRCUMFERENCE} ${OUTER_CIRCUMFERENCE}`}
                 animatedProps={outerAnimatedProps}
-                rotation={-90}
-                origin={`${CENTER}, ${CENTER}`}
+                transform={`rotate(-90 ${CENTER} ${CENTER})`}
                 fill="none"
               />
             )}
@@ -128,8 +127,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
                 strokeLinecap="round"
                 strokeDasharray={`${INNER_CIRCUMFERENCE} ${INNER_CIRCUMFERENCE}`}
                 animatedProps={innerAnimatedProps}
-                rotation={-90}
-                origin={`${CENTER}, ${CENTER}`}
+                transform={`rotate(-90 ${CENTER} ${CENTER})`}
                 fill="none"
               />
             )}

@@ -1,7 +1,8 @@
-import { and, asc, eq, gte, inArray, isNotNull, like, lt, lte, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, like, lt, lte, ne } from "drizzle-orm";
 import {
   lessons,
   lessonWords,
+  sentencePractice,
   SentenceRow,
   sentences,
   sentenceWords,
@@ -12,7 +13,7 @@ import {
 import {
   isSentenceShortEnough,
   normalizeTokenForOverlap,
-  SentenceSrsSummary,
+  SentencePracticeSummary,
   SentenceWordLink,
 } from "../../../engine/dialogueSelector";
 import {
@@ -20,6 +21,7 @@ import {
   filterEligibleDialogueSentences,
 } from "../../../engine/sentenceEligibility";
 import { SuraytDrizzleDb } from "./BaseRepository";
+import { ACTIVE_LEARNED_WORD_WHERE } from "./srsCardQueries";
 
 const PARENS_ANNOTATION_RE = /\([^)]*\)/g;
 const GRAMMAR_NOISE_KEYS = new Set(["ev", "mv", "vr", "mn", "sg", "pl", "imp", "inf"]);
@@ -218,8 +220,8 @@ export function querySentenceWordLinks(
  * Collects eligible known `word_id`s for dialogue comprehension gating:
  * - Excludes `priority_tier = 3` alphabet phonetic examples.
  * - Restricts to lessons with `order_index <= maxOrderIndex`.
- * - Requires `meaning_qualified = 1` and `repetitions >= 2` for earlier lessons
- *   (`order_index < maxOrderIndex`) to prevent shallow exposure from unlocking sentences.
+ * - Requires `meaning_qualified = 1`, `repetitions >= 2`, and a correct last answer for earlier
+ *   lessons (`order_index < maxOrderIndex`) to prevent shallow exposure from unlocking sentences.
  * - Allows `repetitions >= 1` for already-learned words in the current lesson plus
  *   all non-tier-3 words in the active round's `extraBatchWords`.
  */
@@ -235,6 +237,7 @@ export function queryEligibleKnownWordIds(
       lessonId: lessonWords.lessonId,
       orderIndex: lessons.orderIndex,
       repetitions: srsCards.repetitions,
+      correctStreak: srsCards.correctStreak,
     })
     .from(srsCards)
     .innerJoin(words, eq(words.id, srsCards.itemId))
@@ -242,9 +245,7 @@ export function queryEligibleKnownWordIds(
     .innerJoin(lessons, eq(lessons.id, lessonWords.lessonId))
     .where(
       and(
-        eq(srsCards.itemType, "word"),
-        eq(srsCards.meaningQualified, 1),
-        gte(srsCards.repetitions, 1),
+        ACTIVE_LEARNED_WORD_WHERE,
         ne(words.priorityTier, 3),
         lte(lessons.orderIndex, maxOrderIndex)
       )
@@ -255,7 +256,7 @@ export function queryEligibleKnownWordIds(
   for (const r of rows) {
     if (r.lessonId === currentLessonId || r.orderIndex === maxOrderIndex) {
       if (r.repetitions >= 1) knownIds.add(r.wordId);
-    } else if (r.repetitions >= 2) {
+    } else if (r.repetitions >= 2 && r.correctStreak > 0) {
       knownIds.add(r.wordId);
     }
   }
@@ -297,39 +298,22 @@ export function queryLessonOrderMap(db: SuraytDrizzleDb): Record<string, number>
   return map;
 }
 
-/**
- * Loads SRS summary state for dialogue sentences (itemType = "sentence").
- * Queries by itemType instead of a large IN(...) clause to stay clear of SQLite's bind limit.
- */
-export function querySentenceSrsStates(
-  db: SuraytDrizzleDb,
-  sentenceIds?: readonly string[]
-): Record<string, SentenceSrsSummary> {
-  if (sentenceIds && sentenceIds.length === 0) return {};
-  const filterSet = sentenceIds ? new Set(sentenceIds) : null;
+/** Loads the practice state of every dialogue sentence that the learner has seen. */
+export function querySentencePracticeStates(
+  db: SuraytDrizzleDb
+): Record<string, SentencePracticeSummary> {
   const rows = db
     .select({
-      itemId: srsCards.itemId,
-      status: srsCards.status,
-      repetitions: srsCards.repetitions,
-      lapses: srsCards.lapses,
-      correctStreak: srsCards.correctStreak,
-      intervalDays: srsCards.intervalDays,
+      sentenceId: sentencePractice.sentenceId,
+      lapses: sentencePractice.lapses,
+      correctStreak: sentencePractice.correctStreak,
     })
-    .from(srsCards)
-    .where(eq(srsCards.itemType, "sentence"))
+    .from(sentencePractice)
     .all();
 
-  const map: Record<string, SentenceSrsSummary> = {};
+  const map: Record<string, SentencePracticeSummary> = {};
   for (const r of rows) {
-    if (filterSet && !filterSet.has(r.itemId)) continue;
-    map[r.itemId] = {
-      status: r.status,
-      repetitions: r.repetitions,
-      lapses: r.lapses,
-      correctStreak: r.correctStreak,
-      intervalDays: r.intervalDays,
-    };
+    map[r.sentenceId] = { lapses: r.lapses, correctStreak: r.correctStreak };
   }
   return map;
 }

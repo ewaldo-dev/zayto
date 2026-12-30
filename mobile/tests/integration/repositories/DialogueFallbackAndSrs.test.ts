@@ -3,6 +3,7 @@ import { LessonRepository } from "../../../src/core/db/repositories/LessonReposi
 import {
   lessonWords,
   lessons,
+  sentencePractice,
   sentences,
   sentenceWords,
   srsCards,
@@ -227,6 +228,7 @@ describe("Dialogue fallback, order/repetition gating, and sentence SRS isolation
           },
         ])
         .run();
+      db.insert(sentencePractice).values({ sentenceId: "s_prior_1", correctStreak: 1 }).run();
 
       expect(analyticsRepo.getVocabularyBreakdown()).toEqual(beforeVocab);
       expect(analyticsRepo.getDueReviewQueue(20)).toEqual(beforeDue);
@@ -252,16 +254,14 @@ describe("Dialogue fallback, order/repetition gating, and sentence SRS isolation
           batchWordKeys: round!.batchWordKeys,
           sentenceWordLinks: round!.sentenceWordLinks,
           fallbackCandidates: round!.fallbackDialogueSentences,
-          sentenceStates: round!.sentenceSrsStates,
+          sentenceStates: round!.sentencePracticeStates,
         }
       );
       expect(firstPick?.isFallback).toBe(true);
       expect(firstPick?.sentence.id).toBe("s_prior_1");
 
       // After 2nd clean hit on s_prior_1, fallback must retire and return null
-      db.update(srsCards)
-        .set({ status: "review", repetitions: 2, correctStreak: 2, intervalDays: 4 })
-        .run();
+      db.update(sentencePractice).set({ correctStreak: 2 }).run();
       const roundAfterMastery = lessonRepo.getRoundData("lesson_06_bayto", 2);
       const secondPick = selectComprehensibleDialogueWithSource(
         roundAfterMastery!.dialogueSentences,
@@ -272,15 +272,12 @@ describe("Dialogue fallback, order/repetition gating, and sentence SRS isolation
           batchWordKeys: roundAfterMastery!.batchWordKeys,
           sentenceWordLinks: roundAfterMastery!.sentenceWordLinks,
           fallbackCandidates: roundAfterMastery!.fallbackDialogueSentences,
-          sentenceStates: roundAfterMastery!.sentenceSrsStates,
+          sentenceStates: roundAfterMastery!.sentencePracticeStates,
         }
       );
       expect(secondPick).toBeNull();
 
-      // getSentenceSrsStates handles > 1000 IDs cleanly without SQLite bind-parameter limits
-      const manyIds = Array.from({ length: 1200 }, (_, i) => `s_bulk_${i}`);
-      manyIds.push("s_prior_1");
-      expect(lessonRepo.getSentenceSrsStates(manyIds)["s_prior_1"]?.correctStreak).toBe(2);
+      expect(lessonRepo.getSentencePracticeStates()["s_prior_1"]?.correctStreak).toBe(2);
     } finally {
       sqlDb.close();
     }

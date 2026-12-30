@@ -383,7 +383,7 @@ describe("v5 seed word reconciliation (syncAndReconcileWords)", () => {
       .values({
         itemId: "w_legacy_duplicate_babo",
         itemType: "word",
-        status: "mastered",
+        status: "review",
         easinessFactor: 2.7,
         intervalDays: 30,
         repetitions: 5,
@@ -449,7 +449,7 @@ describe("v5 seed word reconciliation (syncAndReconcileWords)", () => {
     const remainingCards = db.select().from(srsCards).all();
     expect(remainingCards).toHaveLength(1);
     expect(remainingCards[0].itemId).toBe("w_v5_verified_babo");
-    expect(remainingCards[0].status).toBe("mastered");
+    expect(remainingCards[0].status).toBe("review");
     expect(remainingCards[0].repetitions).toBe(5);
     expect(remainingCards[0].intervalDays).toBe(30);
     expect(remainingCards[0].correctStreak).toBe(5);

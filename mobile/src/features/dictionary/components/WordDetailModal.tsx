@@ -11,7 +11,7 @@ import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLing
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import type { WordDetailContext } from "../wordContextGraph";
-import { WordDetailChipSection } from "./WordDetailChipSection";
+import { WordDetailLinkedWords } from "./WordDetailLinkedWords";
 import { WordDetailExamplesCard } from "./WordDetailExamplesCard";
 import { WordDetailMetaStrip } from "./WordDetailMetaStrip";
 import { WordDetailPracticeBar } from "./WordDetailPracticeBar";
@@ -72,12 +72,14 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const statusLabel =
     learningState === "mastered"
       ? `Beheerst (${repetitions}x herhaald)`
-      : learningState === "learning"
-        ? `In oefening (${repetitions}x herhaald)`
-        : "Nog niet geoefend";
+      : learningState === "almost_mastered"
+        ? `Bijna beheerst (${repetitions}x herhaald)`
+        : learningState === "learning"
+          ? `In oefening (${repetitions}x herhaald)`
+          : "Nog niet geoefend";
 
   const statusTone =
-    learningState === "mastered" ? "olive" : learningState === "learning" ? "gold" : "neutral";
+    learningState === "mastered" ? "olive" : learningState === "new" ? "neutral" : "gold";
 
   const hasWordAudioError = wordAudioStatus === "error";
 
@@ -173,7 +175,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
         )}
 
         {context && (
-          <WordDetailChipSection
+          <WordDetailLinkedWords
             title="Opgebouwd uit"
             icon={<Layers size={14} color={theme.primaryText} />}
             entries={context.componentWords}
@@ -195,7 +197,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
         )}
 
         {context && (
-          <WordDetailChipSection
+          <WordDetailLinkedWords
             title="Verwante woorden"
             entries={context.relatedWords}
             theme={theme}

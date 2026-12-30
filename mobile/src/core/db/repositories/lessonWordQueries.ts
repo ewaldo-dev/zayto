@@ -1,6 +1,7 @@
 import { and, eq, gt, inArray, lt, sql } from "drizzle-orm";
 import { lessons, lessonWords, srsCards, WordRow, words } from "../../../db/schema";
 import { PARKED_LESSON_MIN_ORDER_INDEX } from "../../../engine/learningPathMeta";
+import { compareStruggle, StruggleSignals } from "../../../engine/srsStruggle";
 import type { SuraytDrizzleDb } from "./BaseRepository";
 import { isWordLearnedForCurriculum } from "./wordQualification";
 
@@ -17,33 +18,38 @@ export function wordSrsJoinCondition() {
   return and(eq(srsCards.itemId, words.id), eq(srsCards.itemType, "word"))!;
 }
 
+const struggleColumns = {
+  lapses: srsCards.lapses,
+  totalReviews: srsCards.totalReviews,
+  totalCorrect: srsCards.totalCorrect,
+  correctStreak: srsCards.correctStreak,
+  difficulty: srsCards.difficulty,
+  status: srsCards.status,
+  intervalDays: srsCards.intervalDays,
+};
+
 const STATUS_PRIORITY: Record<string, number> = {
   new: 1,
   learning: 2,
   review: 3,
-  mastered: 4,
 };
 
 export interface LessonWordProgressRow {
   lessonId: string | null;
+  wordId: string;
   repetitions: number | null;
   meaningQualified: number | null;
-  status: string | null;
 }
 
-export interface RoundWordWithSrs {
+export interface RoundWordWithSrs extends StruggleSignals {
   word: WordRow;
   orderIndex: number;
-  status: string | null;
-  lapses: number | null;
-  avgResponseMs: number | null;
   repetitions: number | null;
   meaningQualified: number | null;
 }
 
-export interface RefreshWordWithSrs {
+export interface RefreshWordWithSrs extends StruggleSignals {
   word: WordRow;
-  lapses: number | null;
   nextReviewAt: number | null;
   repetitions: number | null;
 }
@@ -56,9 +62,9 @@ export function queryLessonWordProgress(
     ? db
         .select({
           lessonId: lessonWords.lessonId,
+          wordId: words.id,
           repetitions: srsCards.repetitions,
           meaningQualified: srsCards.meaningQualified,
-          status: srsCards.status,
         })
         .from(lessonWords)
         .innerJoin(words, eq(words.id, lessonWords.wordId))
@@ -67,9 +73,9 @@ export function queryLessonWordProgress(
     : db
         .select({
           lessonId: words.lessonId,
+          wordId: words.id,
           repetitions: srsCards.repetitions,
           meaningQualified: srsCards.meaningQualified,
-          status: srsCards.status,
         })
         .from(words)
         .leftJoin(srsCards, wordSrsJoinCondition())
@@ -86,8 +92,7 @@ export function queryWordsOrderedByWeakness(
     ? db
         .select({
           word: words,
-          lapses: srsCards.lapses,
-          avgResponseMs: srsCards.avgResponseMs,
+          ...struggleColumns,
           repetitions: srsCards.repetitions,
         })
         .from(lessonWords)
@@ -98,8 +103,7 @@ export function queryWordsOrderedByWeakness(
     : db
         .select({
           word: words,
-          lapses: srsCards.lapses,
-          avgResponseMs: srsCards.avgResponseMs,
+          ...struggleColumns,
           repetitions: srsCards.repetitions,
         })
         .from(words)
@@ -115,10 +119,8 @@ export function queryWordsOrderedByWeakness(
   });
 
   rows.sort((a, b) => {
-    const lapseDiff = (b.lapses ?? 0) - (a.lapses ?? 0);
-    if (lapseDiff !== 0) return lapseDiff;
-    const msDiff = (b.avgResponseMs ?? 0) - (a.avgResponseMs ?? 0);
-    if (msDiff !== 0) return msDiff;
+    const struggleDiff = compareStruggle(a, b);
+    if (struggleDiff !== 0) return struggleDiff;
     return (a.repetitions ?? 0) - (b.repetitions ?? 0);
   });
 
@@ -135,9 +137,7 @@ export function queryRoundWordsWithSrs(
         .select({
           word: words,
           orderIndex: lessonWords.orderIndex,
-          status: srsCards.status,
-          lapses: srsCards.lapses,
-          avgResponseMs: srsCards.avgResponseMs,
+          ...struggleColumns,
           repetitions: srsCards.repetitions,
           meaningQualified: srsCards.meaningQualified,
         })
@@ -149,9 +149,7 @@ export function queryRoundWordsWithSrs(
     : db
         .select({
           word: words,
-          status: srsCards.status,
-          lapses: srsCards.lapses,
-          avgResponseMs: srsCards.avgResponseMs,
+          ...struggleColumns,
           repetitions: srsCards.repetitions,
           meaningQualified: srsCards.meaningQualified,
         })
@@ -182,10 +180,8 @@ export function partitionAndSortRoundWords(joined: RoundWordWithSrs[]): {
       const pA = STATUS_PRIORITY[a.status ?? "learning"] ?? 4;
       const pB = STATUS_PRIORITY[b.status ?? "learning"] ?? 4;
       if (pA !== pB) return pA - pB;
-      const lapseDiff = (b.lapses ?? 0) - (a.lapses ?? 0);
-      if (lapseDiff !== 0) return lapseDiff;
-      const msDiff = (b.avgResponseMs ?? 0) - (a.avgResponseMs ?? 0);
-      if (msDiff !== 0) return msDiff;
+      const struggleDiff = compareStruggle(a, b);
+      if (struggleDiff !== 0) return struggleDiff;
       const repDiff = (a.repetitions ?? 0) - (b.repetitions ?? 0);
       if (repDiff !== 0) return repDiff;
       const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
@@ -207,7 +203,7 @@ export function queryRefreshWordsWithSrs(
     ? db
         .select({
           word: words,
-          lapses: srsCards.lapses,
+          ...struggleColumns,
           nextReviewAt: srsCards.nextReviewAt,
           repetitions: srsCards.repetitions,
         })
@@ -219,7 +215,7 @@ export function queryRefreshWordsWithSrs(
     : db
         .select({
           word: words,
-          lapses: srsCards.lapses,
+          ...struggleColumns,
           nextReviewAt: srsCards.nextReviewAt,
           repetitions: srsCards.repetitions,
         })
@@ -229,8 +225,8 @@ export function queryRefreshWordsWithSrs(
         .all();
 
   joined.sort((a, b) => {
-    const lapseDiff = (b.lapses ?? 0) - (a.lapses ?? 0);
-    if (lapseDiff !== 0) return lapseDiff;
+    const struggleDiff = compareStruggle(a, b);
+    if (struggleDiff !== 0) return struggleDiff;
     const nextDiff = (a.nextReviewAt ?? 0) - (b.nextReviewAt ?? 0);
     if (nextDiff !== 0) return nextDiff;
     return (a.repetitions ?? 0) - (b.repetitions ?? 0);

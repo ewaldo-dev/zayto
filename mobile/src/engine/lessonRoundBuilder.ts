@@ -15,7 +15,7 @@ import {
   isSentenceShortEnough,
   MAX_DISTRACTOR_WORD_DELTA,
   selectComprehensibleDialogueWithSource,
-  SentenceSrsSummary,
+  SentencePracticeSummary,
   SentenceWordLink,
 } from "./dialogueSelector";
 import { buildSentenceBuildExercise, SentenceBuildPayload } from "./sentenceBuildBuilder";
@@ -47,6 +47,7 @@ interface BaseLessonStep {
   stepKey: string;
   options: LessonOption[];
   skillPillar: SkillPillar;
+  /** Familiarity that fades out the Latin support; in review it is the correct streak. */
   repetitions?: number;
   useUnvocalizedSerto?: boolean;
   writingStage?: WritingStage;
@@ -66,7 +67,7 @@ export interface DialogueLessonStep extends BaseLessonStep {
   dialogueContextLabel?: string;
   isFallbackDialogue?: boolean;
   /** True when a paired D2 sentence_build step in this round will perform the SRS card update. */
-  deferredSrsUpdate?: boolean;
+  defersSentencePractice?: boolean;
 }
 
 export interface SentenceBuildLessonStep extends BaseLessonStep {
@@ -185,7 +186,7 @@ export interface LessonDialogueContext {
   sentenceWordLinks?: Readonly<Record<string, readonly SentenceWordLink[]>>;
   lessonOrderById?: Readonly<Record<string, number>>;
   fallbackDialogueSentences?: readonly SentenceRow[];
-  sentenceSrsStates?: Readonly<Record<string, SentenceSrsSummary>>;
+  sentencePracticeStates?: Readonly<Record<string, SentencePracticeSummary>>;
   anchorSentenceId?: string | null;
   knownDistractorWords?: readonly WordRow[];
 }
@@ -292,7 +293,7 @@ export function resolveLessonDialogueRound(
               batchWordKeys: dialogueContext.batchWordKeys,
               sentenceWordLinks: dialogueContext.sentenceWordLinks,
               fallbackCandidates: fallbackPool,
-              sentenceStates: dialogueContext.sentenceSrsStates,
+              sentenceStates: dialogueContext.sentencePracticeStates,
               alreadyFiltered: true,
             }
           );
@@ -358,7 +359,7 @@ export function resolveLessonDialogueRound(
         triedIds.add(poolEntry.s.id);
         if (
           poolEntry.isFallback &&
-          !isSentenceNeedingPractice(dialogueContext?.sentenceSrsStates?.[poolEntry.s.id])
+          !isSentenceNeedingPractice(dialogueContext?.sentencePracticeStates?.[poolEntry.s.id])
         ) {
           continue;
         }

@@ -3,6 +3,8 @@ module.exports = {
   roots: ["<rootDir>/tests"],
   testMatch: ["**/*.test.ts", "**/*.test.tsx"],
   setupFilesAfterEnv: ["<rootDir>/tests/setup/jest.setup.ts"],
+  // CI has no transform cache, so the first render of a suite can take over 5 seconds.
+  testTimeout: 15_000,
   moduleNameMapper: {
     "^@suryoye-ui$": "<rootDir>/src/components/suryoye-ui/index.ts",
     "^@/(.*)$": "<rootDir>/src/$1",

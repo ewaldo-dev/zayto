@@ -239,11 +239,8 @@ describe("dialogueSelector strict 0-unknown-core and length-matched option invar
       fallbackCandidates: [fallbackRetired],
       sentenceStates: {
         s_fb_retired: {
-          status: "review",
-          repetitions: 2,
           lapses: 0,
           correctStreak: 2,
-          intervalDays: 4,
         },
       },
     });
@@ -251,20 +248,14 @@ describe("dialogueSelector strict 0-unknown-core and length-matched option invar
 
     expect(
       isSentenceNeedingPractice({
-        status: "review",
-        repetitions: 2,
         lapses: 1,
         correctStreak: 2,
-        intervalDays: 4,
       })
     ).toBe(true);
     expect(
       isSentenceNeedingPractice({
-        status: "review",
-        repetitions: 3,
         lapses: 1,
         correctStreak: 3,
-        intervalDays: 10,
       })
     ).toBe(false);
 
@@ -272,18 +263,12 @@ describe("dialogueSelector strict 0-unknown-core and length-matched option invar
       fallbackCandidates: [fallbackRetired, fallbackOneHit],
       sentenceStates: {
         s_fb_retired: {
-          status: "review",
-          repetitions: 2,
           lapses: 0,
           correctStreak: 2,
-          intervalDays: 4,
         },
         s_fb_1hit: {
-          status: "learning",
-          repetitions: 1,
           lapses: 0,
           correctStreak: 1,
-          intervalDays: 1,
         },
       },
     });

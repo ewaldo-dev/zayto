@@ -2,10 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { MicOff, PenOff, Volume2, VolumeX } from "lucide-react-native";
-import { EmptyStateView, Pill, SessionTopBar } from "@suryoye-ui";
+import { EmptyStateView, SessionTopBar } from "@suryoye-ui";
 import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientModel";
-import { SILENT_MODE_LABEL_NL } from "../../core/config/learningPreferencesCopy";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -14,6 +12,7 @@ import { claimPostSessionOffer } from "../post-session/engine/postSessionOfferEn
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
 import { ScriptQuizStage } from "../quiz/components/ScriptQuizStage";
+import { SessionMutedPill, SessionSoundPill } from "../quiz/components/SessionTopBarPills";
 import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
 import { ScriptLessonBottomDock } from "./components/ScriptLessonBottomDock";
 import { ScriptLessonBriefingView } from "./components/ScriptLessonBriefingView";
@@ -152,47 +151,22 @@ export default function ScriptLessonScreen() {
             closeIcon="back"
             closeAccessibilityLabel="Sluiten"
             rightSlot={
-              <Pill
-                label={ctrl.silentMode ? "Stil" : "Geluid"}
-                tone={ctrl.silentMode ? "elevated" : "neutral"}
-                bordered
-                onPress={ctrl.toggleSilent}
-                accessibilityRole="switch"
-                checked={ctrl.silentMode}
-                accessibilityLabel={SILENT_MODE_LABEL_NL}
-                leadingIcon={
-                  ctrl.silentMode ? (
-                    <VolumeX size={14} color={theme.textSecondary} />
-                  ) : (
-                    <Volume2 size={14} color={theme.textSecondary} />
-                  )
-                }
-              />
+              <SessionSoundPill silentMode={ctrl.silentMode} onToggle={ctrl.toggleSilent} />
             }
             statusStrip={
               (!ctrl.showBriefing && ctrl.sessionSpeakingMuted && !ctrl.silentMode) ||
               (!ctrl.showBriefing && ctrl.writingMutedForSession) ? (
                 <>
                   {!ctrl.showBriefing && ctrl.sessionSpeakingMuted && !ctrl.silentMode && (
-                    <Pill
-                      label="Spreken uit"
-                      tone="elevated"
-                      bordered
-                      haptic
-                      onPress={ctrl.handleUnmuteSpeakingSession}
-                      accessibilityLabel="Spreken weer aanzetten"
-                      leadingIcon={<MicOff size={14} color={theme.textSecondary} />}
+                    <SessionMutedPill
+                      channel="speaking"
+                      onUnmute={ctrl.handleUnmuteSpeakingSession}
                     />
                   )}
                   {!ctrl.showBriefing && ctrl.writingMutedForSession && (
-                    <Pill
-                      label="Schrijven uit"
-                      tone="elevated"
-                      bordered
-                      haptic
-                      onPress={ctrl.handleUnmuteWritingSession}
-                      accessibilityLabel="Schrijven weer aanzetten"
-                      leadingIcon={<PenOff size={14} color={theme.textSecondary} />}
+                    <SessionMutedPill
+                      channel="writing"
+                      onUnmute={ctrl.handleUnmuteWritingSession}
                     />
                   )}
                 </>
@@ -238,6 +212,7 @@ export default function ScriptLessonScreen() {
                 isRetry={ctrl.activeStep.isRetry}
                 selectedId={ctrl.selectedId}
                 onSelectOption={ctrl.handleSelectOption}
+                onPlayAudio={ctrl.handleReplayQuestionAudio}
               />
             ) : ctrl.activeStep?.kind === "speak" ? (
               <ScriptSpeakStage

@@ -6,6 +6,8 @@ import {
 } from "../../../core/db/repositories";
 import { WordRow } from "../../../db/schema";
 import { WordLessonStep } from "../../../engine/lessonSession";
+import { interleaveByGroup } from "../../../engine/srsQueue";
+import { VARIANT_TO_BASE_ORDER } from "../../alphabet/model/alphabetHubModel";
 import { ReviewQuizSession } from "../../quiz/sessions/BaseQuizSession";
 import { PlannedReviewCounts, resolvePlannedReviewCounts } from "./reviewDueModel";
 import { buildScriptReviewStep, ScriptReviewStep } from "./scriptReviewStepBuilder";
@@ -19,6 +21,19 @@ export function isScriptReviewStep(step: ReviewStep): step is ScriptReviewStep {
 
 export function getReviewStepItemId(step: ReviewStep): string {
   return isScriptReviewStep(step) ? step.itemId : step.word.id;
+}
+
+function getWordGroupKeys({ word }: DueReviewCard): string[] {
+  return [
+    ...(word.lessonId ? [`lesson:${word.lessonId}`] : []),
+    ...(word.rootRadicals ? [`root:${word.rootRadicals}`] : []),
+  ];
+}
+
+/** A soft or extended letter is easily confused with the base letter it derives from. */
+function getScriptGroupKeys({ letter }: DueScriptReviewCard): string[] {
+  if (!letter) return [];
+  return [`letter:${VARIANT_TO_BASE_ORDER[letter.orderSyriac] ?? letter.orderSyriac}`];
 }
 
 export function interleaveReviewSteps(
@@ -67,10 +82,16 @@ export function buildMixedReviewBatch(input: MixedReviewBatchInput): {
 } {
   const planned = input.planned ?? resolvePlannedReviewCounts(input.wordDue, input.scriptDue);
   const allowScript = input.mode === "due" && planned.scriptCount > 0;
-  const wordCards = input.wordCards.slice(0, planned.wordCount);
-  const scriptCards = allowScript ? input.scriptCards.slice(0, planned.scriptCount) : [];
+  const wordCards = interleaveByGroup(
+    input.wordCards.slice(0, planned.wordCount),
+    getWordGroupKeys
+  );
+  const scriptCards = interleaveByGroup(
+    allowScript ? input.scriptCards.slice(0, planned.scriptCount) : [],
+    getScriptGroupKeys
+  );
   const wordSteps = new ReviewQuizSession(
-    [...wordCards],
+    wordCards,
     [...input.wordPool],
     input.silentMode,
     input.writingMuted

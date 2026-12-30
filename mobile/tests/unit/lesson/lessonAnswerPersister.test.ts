@@ -1,5 +1,6 @@
 import { persistLessonStepAttempt } from "../../../src/features/lesson/model/lessonAnswerPersister";
-import { recordDialogueAttempt } from "../../../src/engine/tracker";
+import { recordDialogueAttempt, recordExerciseAttempt } from "../../../src/engine/tracker";
+import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 import type { SentenceRow } from "../../../src/db/schema";
 import type { LessonStep } from "../../../src/engine/lessonSession";
 
@@ -50,7 +51,7 @@ describe("persistLessonStepAttempt paired Block D1+D2", () => {
       skillPillar: "listening",
       sentence: { ...MOCK_SENTENCE },
       options: [],
-      deferredSrsUpdate: true,
+      defersSentencePractice: true,
     };
 
     const d2Step: LessonStep = {
@@ -86,14 +87,14 @@ describe("persistLessonStepAttempt paired Block D1+D2", () => {
       sentenceId: "s_pair_1",
       responseTimeMs: 2500,
       skillPillar: "listening",
-      skipSrsCardUpdate: true,
+      skipSentencePractice: true,
       xpReward: 0,
     });
     expect(mockedRecordDialogueAttempt).toHaveBeenNthCalledWith(2, true, {
       sentenceId: "s_pair_1",
       responseTimeMs: 3200,
       skillPillar: "grammar_roots",
-      srsCardIsCorrect: true,
+      dialogueIsCorrect: true,
     });
   });
 
@@ -131,10 +132,29 @@ describe("persistLessonStepAttempt paired Block D1+D2", () => {
         sentenceId: "s_pair_missing",
         responseTimeMs: 2100,
         skillPillar: "grammar_roots",
-        srsCardIsCorrect: false,
+        dialogueIsCorrect: false,
       });
     } finally {
       warnSpy.mockRestore();
     }
   });
+});
+
+test.each([true, false])("passes help on a word step (%s)", async (wasAssisted) => {
+  const record = jest.mocked(recordExerciseAttempt);
+  record.mockResolvedValue({ xpEarned: 5 } as never);
+  await persistLessonStepAttempt({
+    step: {
+      stepKey: "w",
+      type: "audio_only",
+      skillPillar: "listening",
+      word: SAMPLE_WORDS[0],
+      options: [],
+    },
+    isCorrect: true,
+    responseTimeMs: 900,
+    wasAssisted,
+    d1OutcomesBySentence: {},
+  });
+  expect(record).toHaveBeenLastCalledWith(expect.objectContaining({ wasAssisted }));
 });

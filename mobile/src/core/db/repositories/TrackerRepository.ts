@@ -1,28 +1,29 @@
-import { and, desc, eq, gt, inArray, lt, or, SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   alphabetLetters,
   dailyActivity,
+  sentencePractice,
   SkillPillar,
+  SrsAttemptType,
   SrsCardRow,
   srsCards,
+  srsItemPillars,
   srsReviewLogs,
   SrsItemType,
 } from "../../../db/schema";
+import { getElapsedDays } from "../../../engine/srs";
 import type { ReviewRating, SrsCalculationResult } from "../../../engine/srs";
 import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptItemKind";
-import { toLocalIsoDate } from "../../utils/localDate";
+import { isSameLocalDay } from "../../utils/localDate";
+import {
+  countActiveDays,
+  queryQuickStats,
+  queryStatsSnapshot,
+  TrackerStats,
+} from "./activityStatsQueries";
 import { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
 
 type TrackerTx = Parameters<Parameters<SuraytDrizzleDb["transaction"]>[0]>[0];
-
-const STREAK_BATCH_SIZE = 60;
-
-/** Any XP, answered item, or finished lesson makes a day active for streaks and reminders. */
-export const ACTIVE_DAY_WHERE = or(
-  gt(dailyActivity.xpEarned, 0),
-  gt(dailyActivity.reviewsCompleted, 0),
-  gt(dailyActivity.lessonsCompleted, 0)
-);
 
 export interface TrackerAttemptInput {
   itemId: string;
@@ -43,17 +44,17 @@ export interface TrackerCardDecision {
   meaningQualified: number;
 }
 
-/**
- * Pure card decision executed inside the repository transaction. It receives the stored
- * card (or a fresh default), the pillars passed so far, the resolved item type, and
- * for script items the DB-resolved kind (`base_letter`, `variant`, or `vowel`).
- */
-export type ComputeNextCard = (
-  card: SrsCardRow,
-  passedPillars: readonly SkillPillar[],
-  resolvedItemType: SrsItemType,
-  resolvedScriptItemKind?: ScriptItemKind
-) => TrackerCardDecision;
+export interface TrackerCardContext {
+  /** The stored card, or a fresh default. */
+  card: SrsCardRow;
+  itemType: SrsItemType;
+  /** Kind of a script item according to the content tables. */
+  scriptItemKind?: ScriptItemKind;
+  attemptType: Exclude<SrsAttemptType, "contextual_practice">;
+}
+
+/** Pure card decision executed inside the repository transaction. */
+export type ComputeNextCard = (context: TrackerCardContext) => TrackerCardDecision;
 
 export interface TrackerBatchAttemptEntry {
   input: TrackerAttemptInput;
@@ -65,10 +66,9 @@ export interface TrackerDialogueAttemptInput {
   skillPillar: SkillPillar;
   isCorrect: boolean;
   responseTimeMs: number;
-  cardRating: ReviewRating;
-  logRating: ReviewRating;
-  writeCard: boolean;
-  writeLog: boolean;
+  rating: ReviewRating;
+  /** Outcome that counts for the sentence, or null when this step does not decide it. */
+  practiceIsCorrect: boolean | null;
   writeActivity: boolean;
   nowMs: number;
   todayIso: string;
@@ -76,29 +76,12 @@ export interface TrackerDialogueAttemptInput {
   studySeconds: number;
 }
 
-export type ComputeNextDialogueCard = (card: SrsCardRow) => SrsCalculationResult;
-
 export interface TrackerActivityInput {
   dateIso: string;
   studySeconds: number;
   reviewsCompleted: number;
   lessonsCompleted: number;
   xpEarned: number;
-}
-
-export interface TrackerStats {
-  totalXp: number;
-  todayXp: number;
-  currentStreak: number;
-  longestStreak: number;
-  lastActiveDateIso: string | null;
-}
-
-function addDaysIso(iso: string, deltaDays: number): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  const dt = new Date(y, m - 1, d);
-  dt.setDate(dt.getDate() + deltaDays);
-  return toLocalIsoDate(dt);
 }
 
 function buildDefaultCard(itemId: string, itemType: SrsItemType): SrsCardRow {
@@ -119,6 +102,7 @@ function buildDefaultCard(itemId: string, itemType: SrsItemType): SrsCardRow {
     lastReviewedAt: null,
     nextReviewAt: 0,
     meaningQualified: 0,
+    archivedAt: null,
   };
 }
 
@@ -130,7 +114,8 @@ function buildDefaultCard(itemId: string, itemType: SrsItemType): SrsCardRow {
 export class TrackerRepository extends BaseRepository {
   /**
    * Applies one answered exercise: reads the card inside the transaction, lets the caller
-   * compute the next state, then upserts the card, logs non-retry reviews and books daily activity.
+   * compute the next state, then upserts the card and its pillars, logs the attempt and books
+   * daily activity.
    */
   applyExerciseAttempt(
     input: TrackerAttemptInput,
@@ -211,19 +196,21 @@ export class TrackerRepository extends BaseRepository {
     const resolvedItemType: SrsItemType = existing?.itemType ?? input.itemType ?? "word";
     const currentCard = existing ?? buildDefaultCard(input.itemId, resolvedItemType);
 
-    const passedPillars = this.getPassedPillars(tx, input.itemId);
-    const resolvedScriptItemKind = this.resolveScriptItemKindInTx(
-      tx,
-      input.itemId,
-      resolvedItemType,
-      letterMetaById
-    );
-    const decision = computeNext(
-      currentCard,
-      passedPillars,
-      resolvedItemType,
-      resolvedScriptItemKind
-    );
+    const { lastReviewedAt } = currentCard;
+    // Only the first answer of a local day plans the next review.
+    const isAnsweredToday = lastReviewedAt !== null && isSameLocalDay(lastReviewedAt, input.nowMs);
+    const attemptType = input.isRetry ? "retry" : isAnsweredToday ? "extra_practice" : "scheduled";
+    const decision = computeNext({
+      card: currentCard,
+      itemType: resolvedItemType,
+      scriptItemKind: this.resolveScriptItemKindInTx(
+        tx,
+        input.itemId,
+        resolvedItemType,
+        letterMetaById
+      ),
+      attemptType,
+    });
 
     tx.insert(srsCards)
       .values({
@@ -241,18 +228,26 @@ export class TrackerRepository extends BaseRepository {
       })
       .run();
 
-    if (!input.isRetry) {
-      tx.insert(srsReviewLogs)
-        .values({
-          itemId: input.itemId,
-          skillPillar: input.skillPillar,
-          rating: input.rating,
-          isCorrect: input.isCorrect ? 1 : 0,
-          responseTimeMs: input.responseTimeMs,
-          reviewedAt: input.nowMs,
-        })
-        .run();
-    }
+    tx.insert(srsReviewLogs)
+      .values({
+        itemId: input.itemId,
+        itemType: currentCard.itemType,
+        attemptType,
+        skillPillar: input.skillPillar,
+        rating: input.rating,
+        isCorrect: input.isCorrect ? 1 : 0,
+        responseTimeMs: input.responseTimeMs,
+        reviewedAt: input.nowMs,
+        elapsedDays: lastReviewedAt === null ? null : getElapsedDays(currentCard, input.nowMs),
+        stabilityBefore: currentCard.stability,
+        stabilityAfter: decision.nextState.stability,
+        difficultyBefore: currentCard.difficulty,
+        difficultyAfter: decision.nextState.difficulty,
+        intervalDaysBefore: currentCard.intervalDays,
+        intervalDaysAfter: decision.nextState.intervalDays,
+      })
+      .run();
+    this.updatePillars(tx, input, attemptType);
 
     this.upsertDailyActivity(tx, {
       dateIso: input.todayIso,
@@ -267,44 +262,21 @@ export class TrackerRepository extends BaseRepository {
 
   /**
    * Applies one completed dialogue step (D1 listening or D2 sentence build) in a single
-   * transaction: optional sentence card update, review log, and daily activity.
+   * transaction: sentence practice, review log, and daily activity.
    */
-  applyDialogueAttempt(
-    input: TrackerDialogueAttemptInput,
-    computeNext: ComputeNextDialogueCard
-  ): void {
+  applyDialogueAttempt(input: TrackerDialogueAttemptInput): void {
     this.db.transaction((tx) => {
-      if (input.writeCard && input.sentenceId) {
-        const existing = tx
-          .select()
-          .from(srsCards)
-          .where(eq(srsCards.itemId, input.sentenceId))
-          .get();
-        const currentCard = existing ?? buildDefaultCard(input.sentenceId, "sentence");
-        const nextState = computeNext(currentCard);
-
-        tx.insert(srsCards)
-          .values({
-            itemId: input.sentenceId,
-            itemType: "sentence",
-            ...nextState,
-          })
-          .onConflictDoUpdate({
-            target: srsCards.itemId,
-            set: {
-              itemType: "sentence",
-              ...nextState,
-            },
-          })
-          .run();
-      }
-
-      if (input.writeLog && input.sentenceId) {
+      if (input.sentenceId) {
+        if (input.practiceIsCorrect !== null) {
+          this.updateSentencePractice(tx, input.sentenceId, input.practiceIsCorrect, input.nowMs);
+        }
         tx.insert(srsReviewLogs)
           .values({
             itemId: input.sentenceId,
+            itemType: "sentence",
+            attemptType: "contextual_practice",
             skillPillar: input.skillPillar,
-            rating: input.logRating,
+            rating: input.rating,
             isCorrect: input.isCorrect ? 1 : 0,
             responseTimeMs: input.responseTimeMs,
             reviewedAt: input.nowMs,
@@ -333,128 +305,81 @@ export class TrackerRepository extends BaseRepository {
 
   /** Full stats snapshot including the longest streak across all history. */
   getStatsSnapshot(todayIso: string): TrackerStats {
-    const streaks = this.readStreaks(todayIso, true);
-    return {
-      totalXp: this.readTotalXp(),
-      todayXp: this.readTodayXp(todayIso),
-      currentStreak: streaks.currentStreak,
-      longestStreak: streaks.longestStreak,
-      lastActiveDateIso: streaks.lastActiveDateIso,
-    };
+    return queryStatsSnapshot(this.db, todayIso);
   }
 
-  /**
-   * Cheap per-answer snapshot: stops scanning at the first gap after the active streak.
-   * Longest streak is reported as the current streak so callers keep their stored maximum.
-   */
+  /** Cheap per-answer snapshot; see `queryQuickStats`. */
   getQuickStats(todayIso: string): TrackerStats {
-    const streaks = this.readStreaks(todayIso, false);
-    return {
-      totalXp: this.readTotalXp(),
-      todayXp: this.readTodayXp(todayIso),
-      currentStreak: streaks.currentStreak,
-      longestStreak: streaks.currentStreak,
-      lastActiveDateIso: streaks.lastActiveDateIso,
-    };
-  }
-
-  private readTotalXp(): number {
-    const row = this.db
-      .select({ total: sql<number>`coalesce(sum(${dailyActivity.xpEarned}), 0)` })
-      .from(dailyActivity)
-      .get();
-    return Number(row?.total ?? 0);
-  }
-
-  private readTodayXp(todayIso: string): number {
-    const row = this.db
-      .select({ xpEarned: dailyActivity.xpEarned })
-      .from(dailyActivity)
-      .where(eq(dailyActivity.dateIso, todayIso))
-      .get();
-    return row?.xpEarned ?? 0;
+    return queryQuickStats(this.db, todayIso);
   }
 
   public countActiveLearningDays(): number {
-    return this.countDays(ACTIVE_DAY_WHERE);
+    return countActiveDays(this.db);
   }
 
   /** Counts distinct active days after the local day of `moment`; that day itself is excluded. */
   public countActiveLearningDaysAfter(moment: Date): number {
-    return this.countDays(and(gt(dailyActivity.dateIso, toLocalIsoDate(moment)), ACTIVE_DAY_WHERE));
-  }
-
-  private countDays(where: SQL | undefined): number {
-    const row = this.db
-      .select({ count: sql<number>`count(*)` })
-      .from(dailyActivity)
-      .where(where)
-      .get();
-    return Number(row?.count ?? 0);
+    return countActiveDays(this.db, moment);
   }
 
   /**
-   * The newest practice day may be tomorrow: after a trip west the local day starts over. Later
-   * days only come from a wrong device clock and are skipped, or they would block the streak.
+   * A correct answer proves its pillar and a mistake takes it back. A planned mistake is a lapse,
+   * after which every pillar must be proven again.
    */
-  private readStreaks(
-    todayIso: string,
-    includeLongest: boolean
-  ): { currentStreak: number; longestStreak: number; lastActiveDateIso: string | null } {
-    const yesterdayIso = addDaysIso(todayIso, -1);
-
-    let cursorIso = addDaysIso(todayIso, 2);
-    let previousDate: string | null = null;
-    let run = 0;
-    let longestStreak = 0;
-    let currentStreak = 0;
-    let headConnected = false;
-    let lastActiveDateIso: string | null = null;
-
-    scan: for (;;) {
-      const rows: { dateIso: string }[] = this.db
-        .select({ dateIso: dailyActivity.dateIso })
-        .from(dailyActivity)
-        .where(and(ACTIVE_DAY_WHERE, lt(dailyActivity.dateIso, cursorIso)))
-        .orderBy(desc(dailyActivity.dateIso))
-        .limit(STREAK_BATCH_SIZE)
-        .all();
-      if (rows.length === 0) break;
-
-      for (const row of rows) {
-        if (previousDate === null) {
-          lastActiveDateIso = row.dateIso;
-          headConnected = row.dateIso >= yesterdayIso;
-          if (headConnected) currentStreak = 1;
-          run = 1;
-        } else if (row.dateIso === addDaysIso(previousDate, -1)) {
-          run += 1;
-          if (headConnected) currentStreak += 1;
-        } else {
-          headConnected = false;
-          run = 1;
-        }
-
-        if (run > longestStreak) longestStreak = run;
-        previousDate = row.dateIso;
-
-        if (!includeLongest && !headConnected) break scan;
-      }
-
-      if (rows.length < STREAK_BATCH_SIZE) break;
-      cursorIso = rows[rows.length - 1].dateIso;
+  private updatePillars(
+    tx: TrackerTx,
+    input: TrackerAttemptInput,
+    attemptType: SrsAttemptType
+  ): void {
+    if (attemptType === "retry") return;
+    if (!input.isCorrect) {
+      tx.delete(srsItemPillars)
+        .where(
+          and(
+            eq(srsItemPillars.itemId, input.itemId),
+            attemptType === "scheduled"
+              ? undefined
+              : eq(srsItemPillars.skillPillar, input.skillPillar)
+          )
+        )
+        .run();
+      return;
     }
-
-    return { currentStreak, longestStreak, lastActiveDateIso };
+    tx.insert(srsItemPillars)
+      .values({
+        itemId: input.itemId,
+        skillPillar: input.skillPillar,
+        passedAt: input.nowMs,
+      })
+      .onConflictDoUpdate({
+        target: [srsItemPillars.itemId, srsItemPillars.skillPillar],
+        set: { passedAt: input.nowMs },
+      })
+      .run();
   }
 
-  private getPassedPillars(tx: TrackerTx, itemId: string): SkillPillar[] {
-    const rows = tx
-      .selectDistinct({ skillPillar: srsReviewLogs.skillPillar })
-      .from(srsReviewLogs)
-      .where(and(eq(srsReviewLogs.itemId, itemId), eq(srsReviewLogs.isCorrect, 1)))
-      .all();
-    return rows.map((r) => r.skillPillar);
+  private updateSentencePractice(
+    tx: TrackerTx,
+    sentenceId: string,
+    isCorrect: boolean,
+    nowMs: number
+  ): void {
+    tx.insert(sentencePractice)
+      .values({
+        sentenceId,
+        correctStreak: isCorrect ? 1 : 0,
+        lapses: isCorrect ? 0 : 1,
+        lastPracticedAt: nowMs,
+      })
+      .onConflictDoUpdate({
+        target: sentencePractice.sentenceId,
+        set: {
+          correctStreak: isCorrect ? sql`${sentencePractice.correctStreak} + 1` : 0,
+          lapses: isCorrect ? sql`${sentencePractice.lapses}` : sql`${sentencePractice.lapses} + 1`,
+          lastPracticedAt: nowMs,
+        },
+      })
+      .run();
   }
 
   private upsertDailyActivity(tx: TrackerTx, input: TrackerActivityInput): void {

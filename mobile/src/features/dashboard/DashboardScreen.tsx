@@ -27,6 +27,7 @@ import { DashboardHeader } from "./components/DashboardHeader";
 import { DashboardHeroCard } from "./components/DashboardHeroCard";
 import { DashboardQuickTiles } from "./components/DashboardQuickTiles";
 import { useDashboardSnapshot } from "./hooks/useDashboardSnapshot";
+import { countLearnedWords } from "../../engine/srsMastery";
 
 export default function DashboardScreen() {
   const theme = useSuryoyeTheme();
@@ -60,7 +61,7 @@ export default function DashboardScreen() {
   } = useDashboardSnapshot({ enabled: !welcomeBackPending });
   const wordDueCount = breakdown.dueNowCount;
   const totalDueCount = wordDueCount + scriptDueCount;
-  const totalLearned = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
+  const totalLearned = countLearnedWords(breakdown);
   const hasReviewActivity = totalLearned > 0 || scriptLearnedCount > 0 || totalDueCount > 0;
   const showWordOfTheDay =
     Boolean(wordOfTheDay) &&

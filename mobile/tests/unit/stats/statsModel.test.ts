@@ -28,10 +28,8 @@ function makeScriptMastery(): ScriptMasteryBreakdown {
     nameLat: "Zayn",
     status: "learning" as const,
     isLearned: true,
-    lapses: 2,
     totalReviews: 4,
     totalCorrect: 2,
-    errorRatePercent: 50,
   };
   return {
     baseLetters: { learned: 8, mastered: 2, total: 22 },
@@ -50,10 +48,8 @@ function makeScriptMastery(): ScriptMasteryBreakdown {
         nameLat: "Olaf",
         status: "mastered",
         isLearned: true,
-        lapses: 0,
         totalReviews: 8,
         totalCorrect: 8,
-        errorRatePercent: 0,
       },
       weakItem,
       {
@@ -64,10 +60,8 @@ function makeScriptMastery(): ScriptMasteryBreakdown {
         nameLat: "Pthoho",
         status: "new",
         isLearned: false,
-        lapses: 0,
         totalReviews: 0,
         totalCorrect: 0,
-        errorRatePercent: 0,
       },
     ],
   };
@@ -79,9 +73,9 @@ function makeBreakdown(overrides: Partial<VocabularyBreakdown> = {}): Vocabulary
     newCount: 0,
     learningCount: 0,
     reviewCount: 0,
+    almostMasteredCount: 0,
     masteredCount: 0,
     dueNowCount: 0,
-    avgFluencyMs: 0,
     ...overrides,
   };
 }
@@ -163,7 +157,13 @@ describe("statsModel", () => {
     const part2Kpi = resolvePhaseAwareLearnedKpi(
       makeProgress(false),
       mastery,
-      makeBreakdown({ learningCount: 5, reviewCount: 3, masteredCount: 2, total: 10 })
+      makeBreakdown({
+        learningCount: 4,
+        reviewCount: 3,
+        almostMasteredCount: 1,
+        masteredCount: 2,
+        total: 10,
+      })
     );
     expect(part2Kpi).toEqual({
       shortLabelNl: "10 woorden geleerd",

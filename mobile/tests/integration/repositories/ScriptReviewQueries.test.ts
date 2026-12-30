@@ -1,4 +1,5 @@
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
+import { reconcileRegistry, writePillarsFromLogs } from "../../setup/srsFixtures";
 import {
   AnalyticsRepository,
   ExamRepository,
@@ -81,20 +82,20 @@ function insertCard(
 }
 
 describe("script review due queries", () => {
-  test("excludes orphan cards before limit and prioritizes errors by recency and lapses", async () => {
+  test("excludes archived cards before limit and puts the fastest forgotten item first", async () => {
     const { db } = await createTestDrizzleDb();
     seedAlphabet(db);
 
-    insertCard(db, "letter_2", "letter", { lapses: 0, nextReviewAt: NOW - 4000 });
-    insertCard(db, "letter_3", "letter", { lapses: 2, nextReviewAt: NOW - 3000 });
-    insertCard(db, "vowel_1", "vowel", { lapses: 1, nextReviewAt: NOW - 2000 });
+    insertCard(db, "letter_2", "letter", { stability: 10, nextReviewAt: NOW - 4000 });
+    insertCard(db, "letter_3", "letter", { stability: 1, lapses: 2, nextReviewAt: NOW - 3000 });
+    insertCard(db, "vowel_1", "vowel", { stability: 2, lapses: 1, nextReviewAt: NOW - 2000 });
     insertCard(db, "letter_missing", "letter", { lapses: 9, nextReviewAt: NOW - 9000 });
     insertCard(db, "vowel_classical_1", "vowel", { lapses: 3, nextReviewAt: NOW - 8000 });
     insertCard(db, "letter_4", "letter", {
       status: "new",
       nextReviewAt: NOW - 9000,
     });
-    insertCard(db, "letter_5", "letter", { nextReviewAt: NOW + 5000 });
+    insertCard(db, "letter_5", "letter", { nextReviewAt: NOW + 86_400_000 });
     db.insert(srsReviewLogs)
       .values([
         {
@@ -123,26 +124,19 @@ describe("script review due queries", () => {
         },
       ])
       .run();
+    writePillarsFromLogs(db);
+    reconcileRegistry(db);
 
     const repo = new AnalyticsRepository(db as any);
-    const queue = repo.getDueScriptReviewQueue(2, NOW, true);
+    const queue = repo.getDueScriptReviewQueue(2, NOW);
     expect(queue.map((card) => card.itemId)).toEqual(["letter_3", "vowel_1"]);
     expect(queue[0].itemKind).toBe("variant");
-    expect(queue[0].passedPillars).toEqual(["serto_reading"]);
-    expect(queue[0].lastIncorrectAt).toBe(NOW - 1000);
+    // The later mistake withdraws the pillar.
+    expect(queue[0].passedPillars).toEqual([]);
     expect(queue[0].letter?.id).toBe("letter_3");
     expect(queue[1].itemKind).toBe("vowel");
     expect(queue[1].vowel?.id).toBe("vowel_1");
-    expect(repo.getDueScriptReviewCount(NOW, true)).toBe(3);
-  });
-
-  test("returns no script due cards when the shortcut guard is disabled", async () => {
-    const { db } = await createTestDrizzleDb();
-    seedAlphabet(db);
-    insertCard(db, "letter_2", "letter");
-    const repo = new AnalyticsRepository(db as any);
-    expect(repo.getDueScriptReviewQueue(2, NOW, false)).toEqual([]);
-    expect(repo.getDueScriptReviewCount(NOW, false)).toBe(0);
+    expect(repo.getDueScriptReviewCount(NOW)).toBe(3);
   });
 
   test("getStruggleWords matches getStruggleReviewCards qualification filters", async () => {
@@ -233,7 +227,7 @@ describe("shortcut placement route regressions", () => {
     expect(summary.phaseExamBestScore).toBe(92);
     expect(analyticsRepo.getScriptMasteryBreakdown().masteredTotal).toBe(0);
     expect(analyticsRepo.getScriptMasteryBreakdown().learnedTotal).toBeGreaterThan(0);
-    expect(analyticsRepo.getDueScriptReviewCount(Date.now(), false)).toBe(0);
+    expect(analyticsRepo.getDueScriptReviewCount(NOW)).toBe(0);
 
     const progress = resolveLearningProgress([], examRepo.getAllResults(), [], NOW, summary);
     expect(progress.isScriptGateActive).toBe(false);

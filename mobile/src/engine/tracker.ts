@@ -1,18 +1,13 @@
-import { SkillPillar, SrsCardRow, SrsItemType } from "../db/schema";
-import {
-  calculateNextSrsState,
-  calculateRetryRecoveryState,
-  deriveRatingFromPerformance,
-  ReviewRating,
-} from "./srs";
-import { requiredScriptPillars, ScriptItemKind } from "./scriptItemKind";
+import { SkillPillar, SrsItemType } from "../db/schema";
+import { calculateNextSrsState, deriveAutomaticRating, ReviewRating } from "./srs";
+import { getSrsItemPolicy } from "./srsItemPolicy";
 import { getLevelProgress } from "./levels";
 import { SyncedUserStats, useAppStore } from "../store/useAppStore";
 import {
   isMeaningQualifyingPillar,
   trackerRepository,
+  ComputeNextCard,
   TrackerBatchAttemptEntry,
-  TrackerCardDecision,
 } from "../core/db/repositories";
 import {
   markProgressBackupDirty,
@@ -90,8 +85,8 @@ export interface RecordExerciseParams {
   skillPillar: SkillPillar;
   isCorrect: boolean;
   responseTimeMs: number;
-  explicitRating?: ReviewRating;
-  studyDurationSeconds?: number;
+  /** The learner used a hint, an audio replay, or another try before answering correctly. */
+  wasAssisted?: boolean;
   isRetry?: boolean;
   immediateLevelUpModal?: boolean;
 }
@@ -101,60 +96,30 @@ function buildExerciseAttemptEntry(
   nowMs: number,
   todayIso: string
 ): { entry: TrackerBatchAttemptEntry; xpEarned: number; rating: ReviewRating } {
-  const rating =
-    params.explicitRating ?? deriveRatingFromPerformance(params.isCorrect, params.responseTimeMs);
+  const rating = deriveAutomaticRating(params.isCorrect, Boolean(params.wasAssisted));
 
   // Balanced anti-farming XP economy:
   // 0 XP on error or retry; +8 XP for harder modalities; +5 XP for basic recognition
   const xpEarned =
     !params.isCorrect || params.isRetry ? 0 : params.skillPillar === "vocabulary" ? 5 : 8;
 
-  const addedSeconds =
-    params.studyDurationSeconds ?? Math.max(2, Math.round(params.responseTimeMs / 1000));
+  const addedSeconds = Math.max(2, Math.round(params.responseTimeMs / 1000));
 
-  const computeNext = (
-    card: SrsCardRow,
-    passedPillars: readonly SkillPillar[],
-    resolvedItemType: SrsItemType,
-    resolvedScriptItemKind?: ScriptItemKind
-  ): TrackerCardDecision => {
-    const nextState = params.isRetry
-      ? calculateRetryRecoveryState({
-          card,
-          isCorrect: params.isCorrect,
-          responseTimeMs: params.responseTimeMs,
-          nowMs,
-        })
-      : calculateNextSrsState({
-          card,
-          rating,
-          responseTimeMs: params.responseTimeMs,
-          nowMs,
-        });
+  const computeNext: ComputeNextCard = ({ card, itemType, scriptItemKind, attemptType }) => {
+    const nextState = calculateNextSrsState({
+      card,
+      policy: getSrsItemPolicy(itemType, scriptItemKind),
+      rating,
+      attemptType,
+      responseTimeMs: params.responseTimeMs,
+      nowMs,
+    });
 
     const meaningQualified =
       card.meaningQualified === 1 ||
       (params.isCorrect && isMeaningQualifyingPillar(params.skillPillar))
         ? 1
         : 0;
-
-    // Multi-Channel Mastery Gate:
-    // Words require 3 unique passed pillars; base letters 2; variants and vowels 1.
-    const requiredPillars =
-      resolvedItemType === "letter" || resolvedItemType === "vowel"
-        ? requiredScriptPillars(
-            resolvedScriptItemKind ?? (resolvedItemType === "vowel" ? "vowel" : "base_letter")
-          )
-        : 3;
-    if (nextState.status === "mastered") {
-      const pillarSet = new Set<SkillPillar>(passedPillars);
-      if (params.isCorrect && !params.isRetry) {
-        pillarSet.add(params.skillPillar);
-      }
-      if (pillarSet.size < requiredPillars) {
-        nextState.status = "review";
-      }
-    }
 
     return { nextState, meaningQualified };
   };
@@ -182,7 +147,7 @@ function buildExerciseAttemptEntry(
 }
 
 /**
- * Processes an answered question with anti-farming XP economy and Multi-Channel Mastery Gate.
+ * Processes an answered question with the anti-farming XP economy.
  */
 export async function recordExerciseAttempt(params: RecordExerciseParams) {
   const nowMs = Date.now();
@@ -234,16 +199,16 @@ export interface RecordDialogueAttemptOptions {
   responseTimeMs?: number;
   xpReward?: number;
   skillPillar?: SkillPillar;
-  /** When true, logs srs_review_logs + XP without updating srs_cards (avoids D1+D2 double-count). */
-  skipSrsCardUpdate?: boolean;
-  /** Optional composite pass outcome for srs_cards (e.g. d1Correct && d2Correct). */
-  srsCardIsCorrect?: boolean;
+  /** When true, only logs the step and books XP, so D1 and D2 count as one practice. */
+  skipSentencePractice?: boolean;
+  /** Composite outcome of the whole dialogue (d1Correct && d2Correct). */
+  dialogueIsCorrect?: boolean;
 }
 
 /**
  * Persists a completed dialogue listening (D1) or sentence build (D2) question to SQLite:
- * - Updates srs_cards (itemType = "sentence") unless skipSrsCardUpdate is true,
- *   and always logs srs_review_logs with the step's skillPillar ("listening" or "grammar_roots").
+ * - Updates sentence_practice unless skipSentencePractice is true, and always logs the step with
+ *   its skillPillar ("listening" or "grammar_roots"). Sentences never become SRS cards.
  * - Grants XP via daily_activity (10 XP in lessons, 0 XP in exams where exam XP applies).
  */
 export async function recordDialogueAttempt(
@@ -256,47 +221,24 @@ export async function recordDialogueAttempt(
   const xpEarned = isCorrect ? (options?.xpReward ?? 10) : 0;
   const responseTimeMs = Math.max(300, options?.responseTimeMs ?? 4000);
   const skillPillar: SkillPillar = options?.skillPillar ?? "listening";
-  const skipSrsCardUpdate = Boolean(options?.skipSrsCardUpdate);
-  const effectiveCardCorrect = options?.srsCardIsCorrect ?? isCorrect;
-
-  const logRating = deriveRatingFromPerformance(isCorrect, responseTimeMs);
-  const cardRating = deriveRatingFromPerformance(effectiveCardCorrect, responseTimeMs);
-
-  const writeCard = Boolean(options?.sentenceId) && !skipSrsCardUpdate;
-  const writeLog = Boolean(options?.sentenceId);
   const writeActivity = xpEarned > 0 || options?.xpReward !== 0;
 
-  if (writeCard || writeLog || writeActivity) {
-    trackerRepository.applyDialogueAttempt(
-      {
-        sentenceId: options?.sentenceId ?? null,
-        skillPillar,
-        isCorrect,
-        responseTimeMs,
-        cardRating,
-        logRating,
-        writeCard,
-        writeLog,
-        writeActivity,
-        nowMs,
-        todayIso,
-        xpEarned,
-        studySeconds: 8,
-      },
-      (card) => {
-        const nextState = calculateNextSrsState({
-          card,
-          rating: cardRating,
-          responseTimeMs,
-          nowMs,
-        });
-        // Sentences never promote via the 3-pillar word mastery gate.
-        if (nextState.status === "mastered") {
-          nextState.status = "review";
-        }
-        return nextState;
-      }
-    );
+  if (options?.sentenceId || writeActivity) {
+    trackerRepository.applyDialogueAttempt({
+      sentenceId: options?.sentenceId ?? null,
+      skillPillar,
+      isCorrect,
+      responseTimeMs,
+      rating: deriveAutomaticRating(isCorrect, false),
+      practiceIsCorrect: options?.skipSentencePractice
+        ? null
+        : (options?.dialogueIsCorrect ?? isCorrect),
+      writeActivity,
+      nowMs,
+      todayIso,
+      xpEarned,
+      studySeconds: 8,
+    });
   }
 
   const synced = refreshStatsAfterActivity();

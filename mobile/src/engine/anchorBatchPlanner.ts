@@ -4,7 +4,7 @@ import {
   isSentenceNeedingPractice,
   isSentenceShortEnough,
   MAX_DISTRACTOR_WORD_DELTA,
-  SentenceSrsSummary,
+  SentencePracticeSummary,
   SentenceWordLink,
 } from "./dialogueSelector";
 import { parsePrecomputedBuildChunks } from "./sentenceBuildBuilder";
@@ -24,7 +24,7 @@ export interface AnchorBatchPlanInput {
   priorKnownWordIds: readonly string[];
   dialogueSentences: readonly SentenceRow[];
   sentenceWordLinks: Readonly<Record<string, readonly SentenceWordLink[]>>;
-  sentenceSrsStates: Readonly<Record<string, SentenceSrsSummary>>;
+  sentencePracticeStates: Readonly<Record<string, SentencePracticeSummary>>;
   baseBatchSize?: number;
   maxAnchorBatchSize?: number;
 }
@@ -169,7 +169,7 @@ export function planAnchorGuidedBatch(input: AnchorBatchPlanInput): AnchorBatchP
       continue;
     }
 
-    const needsPractice = isSentenceNeedingPractice(input.sentenceSrsStates[sentence.id]);
+    const needsPractice = isSentenceNeedingPractice(input.sentencePracticeStates[sentence.id]);
     const rawWords = sentenceWordCounts.get(sentence.id) ?? countRawSpokenWords(sentence);
     const inSweetSpotLength = rawWords >= 4 && rawWords <= 9;
     const allTier1 = tier1Count === missingWordIds.length;

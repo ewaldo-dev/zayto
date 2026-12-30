@@ -43,6 +43,7 @@ const mockIsScriptPhaseSkipped = jest.fn(() => false);
 const mockGetVocabularyBreakdown = jest.fn(() => ({
   learningCount: 5,
   reviewCount: 4,
+  almostMasteredCount: 0,
   masteredCount: 3,
   dueNowCount: 2,
   newCount: 100,
@@ -189,6 +190,7 @@ describe("WelcomeBackScreen", () => {
     mockGetVocabularyBreakdown.mockReturnValue({
       learningCount: 0,
       reviewCount: 0,
+      almostMasteredCount: 0,
       masteredCount: 0,
       dueNowCount: 0,
       newCount: 100,

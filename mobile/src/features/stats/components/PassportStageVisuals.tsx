@@ -7,6 +7,7 @@ import { VocabularyBreakdown } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { RADII, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
+import { countLearnedWords } from "../../../engine/srsMastery";
 
 export const PassportSealSvg: React.FC<{ size?: number }> = ({ size = 32 }) => {
   const theme = useSuryoyeTheme();
@@ -68,8 +69,8 @@ export const PassportVocabOverview: React.FC<PassportVocabOverviewProps> = ({
   dictionaryWordCount,
 }) => {
   const theme = useSuryoyeTheme();
-  const learnedWords = breakdown.learningCount + breakdown.reviewCount + breakdown.masteredCount;
-  const inProgressWords = breakdown.learningCount + breakdown.reviewCount;
+  const learnedWords = countLearnedWords(breakdown);
+  const inProgressWords = learnedWords - breakdown.masteredCount;
   const totalWords = Math.max(dictionaryWordCount, breakdown.total);
   const hasWords = totalWords > 0;
   const newWordsCount = hasWords ? Math.max(0, totalWords - learnedWords) : 0;
