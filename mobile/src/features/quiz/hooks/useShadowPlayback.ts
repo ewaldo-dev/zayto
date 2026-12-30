@@ -3,6 +3,7 @@ import type { EventSubscription } from "expo";
 import { type AudioPlayer, type AudioStatus, createAudioPlayer } from "expo-audio";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
+import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
 import {
   computeUserPlaybackFallbackMs,
   NATIVE_PLAYBACK_FALLBACK_MS,
@@ -10,7 +11,7 @@ import {
 } from "../model/shadowPrompt";
 
 export type PlaybackPhase = "idle" | "native" | "user";
-export type NativePlaybackRate = 1.0 | 0.75 | null;
+export type NativePlaybackRate = AudioPlaybackRate | null;
 
 interface UseShadowPlaybackOptions {
   prompt: ShadowPrompt;

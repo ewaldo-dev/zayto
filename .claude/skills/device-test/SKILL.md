@@ -17,9 +17,11 @@ All commands run from `mobile/`.
 ## Commands
 
 ```bash
-npm run device -- build                 # production APK into .verify/apk/ (about 1-2 min)
+npm run device -- build                 # production APK with all clips into .verify/apk/
+npm run device -- build --no-audio      # smaller APK, for tests that play nothing
 npm run device -- seed <preset>         # preset into the app, emulator stays open
-npm run device -- run <route|all>       # smoke-nav | save-offer | backup-roundtrip | reminders
+npm run device -- run <route|all>       # smoke-nav | save-offer | listening | backup-roundtrip |
+                                        # reminders
 npm run device -- run reminders --only <scenario>   # names: npm run device -- help
 ```
 
@@ -27,6 +29,13 @@ npm run device -- run reminders --only <scenario>   # names: npm run device -- h
   refuses an APK that is older than the code.
 - `build` runs `expo prebuild --clean` itself after a change in `app.json`, `plugins/`, or the
   dependencies. That recreates `mobile/android/`, so never keep manual edits there.
+- `build` needs Python with `httpx` and `ffmpeg` for the clips; `--no-audio` does not. The first
+  time it downloads every clip to `scraper/audio_cache`.
+- Do not commit during `build`: it fills `bundledAudioManifest.json` and empties it again at the
+  end, also after Ctrl+C. If the window was closed halfway, the next `build` empties it.
+- `run listening` and `run all` refuse an APK without audio. The `listening` route proves playback
+  by checking that the slow button is selected. Do not check that the error banner is absent: it
+  disappears by itself after 4.5 seconds, so that check also passes without audio.
 - `npm run device -- stop` closes the emulator. `--window` shows it, `--keep-alive` keeps it open
   after `run`, `--keep-backups` keeps the internal backup copies when seeding, and
   `--variant preview` uses the beta build (`build --variant preview` first).

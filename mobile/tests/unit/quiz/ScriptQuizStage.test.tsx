@@ -6,13 +6,11 @@ import {
   ScriptQuizStage,
 } from "../../../src/features/quiz/components/ScriptQuizStage";
 
-const mockPlayPronunciation = jest.fn();
 const mockSelectionHaptic = jest.fn();
 const mockIdleState = { activeItemId: null, status: "idle", errorItemId: null };
 
 jest.mock("../../../src/engine/audio", () => ({
   suraytAudio: {
-    playPronunciation: (...args: unknown[]) => mockPlayPronunciation(...args),
     subscribe: () => () => {},
     getPlaybackState: () => mockIdleState,
     getPlaybackRate: () => 1,
@@ -43,13 +41,14 @@ describe("ScriptQuizStage", () => {
   });
 
   it("renders HERKANSING pill and both listening speeds in lesson mode with single-owner audio haptic", async () => {
-    const onSelectOption = jest.fn();
+    const onPlayAudio = jest.fn();
     const { getByText, getByLabelText } = await render(
       <ScriptQuizStage
         question={sampleAudioQuestion}
         isRetry
         selectedId={null}
-        onSelectOption={onSelectOption}
+        onSelectOption={jest.fn()}
+        onPlayAudio={onPlayAudio}
       />
     );
 
@@ -58,11 +57,7 @@ describe("ScriptQuizStage", () => {
 
     await fireEvent.press(getByLabelText("Beluister uitspraak"));
     await fireEvent.press(getByLabelText("Langzaam afspelen"));
-    const url = "https://example.com/olaf.mp3";
-    expect(mockPlayPronunciation.mock.calls).toEqual([
-      ["q_audio_1", url, 1, null],
-      ["q_audio_1", url, 0.75, null],
-    ]);
+    expect(onPlayAudio.mock.calls).toEqual([[1], [0.75]]);
     expect(mockSelectionHaptic).not.toHaveBeenCalled();
   });
 
@@ -93,8 +88,7 @@ describe("ScriptQuizStage", () => {
     expect(audioBtn.props.hitSlop).toBe(8);
     expect(StyleSheet.flatten(audioBtn.props.style).minHeight).toBeGreaterThanOrEqual(44);
     await fireEvent.press(audioBtn);
-    expect(onPlayAudio).toHaveBeenCalledTimes(1);
-    expect(mockPlayPronunciation).not.toHaveBeenCalled();
+    expect(onPlayAudio.mock.calls).toEqual([[1]]);
     expect(mockSelectionHaptic).not.toHaveBeenCalled();
 
     // Selecting an option still works even when selectedId was passed in examMode

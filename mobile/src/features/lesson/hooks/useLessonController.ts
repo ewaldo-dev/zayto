@@ -204,11 +204,12 @@ export function useLessonController(
     suraytAudio.stop();
   }, [routeKey, id, sessionMode, examKey, loadRound]);
 
+  // Also runs before the next step autoplays, so a clip never plays on into another question.
   useEffect(() => {
     return () => {
       suraytAudio.stop();
     };
-  }, []);
+  }, [currentIdx, isCompleted]);
 
   useEffect(() => {
     if (isCompleted || !currentStepType) {

@@ -234,11 +234,12 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
     };
   }, [isCompleted, currentWordStep]);
 
+  // Also runs before the next step autoplays, so a clip never plays on into another question.
   useEffect(() => {
     return () => {
       suraytAudio.stop();
     };
-  }, []);
+  }, [currentIdx, isCompleted]);
 
   useEffect(() => {
     if (!currentStep || isCompleted) return;

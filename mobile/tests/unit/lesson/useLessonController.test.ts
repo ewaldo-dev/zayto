@@ -85,6 +85,34 @@ describe("useLessonController writing session lifecycle", () => {
     expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(itemId, "u", 0.75, "alt");
   });
 
+  test("a new step and the result both stop the previous clip", async () => {
+    const word = (id: string) => ({ id, audioUrl: "u", audioAltUrl: "alt" });
+    mockLoadRound.mockReturnValue({
+      roundData: { batchWords: [], lesson: { titleNl: "Les" } },
+      steps: ["w1", "w2"].map((id) => ({
+        stepKey: id,
+        type: "audio_only",
+        options: [],
+        word: word(id),
+      })),
+      isCompleted: false,
+      completionResolution: null,
+    });
+    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+    const stop = jest.mocked(suraytAudio.stop).mockClear();
+    const play = jest.mocked(suraytAudio.playPronunciation).mockClear();
+
+    await act(async () => result.current.handleContinue());
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(play.mock.calls).toEqual([["w2", "u", 1, "alt"]]);
+    expect(stop.mock.invocationCallOrder[0]).toBeLessThan(play.mock.invocationCallOrder[0]);
+
+    await act(async () => result.current.handleContinue());
+    expect(result.current.isCompleted).toBe(true);
+    expect(stop).toHaveBeenCalledTimes(2);
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
   test("keeps writing muted across next-round loads within the same lesson session", async () => {
     const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
     expect(mockLoadRound).toHaveBeenLastCalledWith("lesson_1", "normal", undefined, false);

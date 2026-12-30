@@ -9,6 +9,7 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { suraytAudio } from "../../engine/audio";
+import type { AudioPlaybackRate } from "../../engine/useAudioPlaybackState";
 import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientModel";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
@@ -106,7 +107,7 @@ export default function ReviewSessionScreen() {
 
   const progressPct = computeUniqueStepProgressPct(ctrl.resolvedCardCount, ctrl.initialCardCount);
   const reps = currentStep.repetitions ?? 0;
-  const playWordByHand = (word: WordRow, playbackRate: number) => {
+  const playWordByHand = (word: WordRow, playbackRate: AudioPlaybackRate) => {
     ctrl.markManualPlay();
     suraytAudio.playPronunciation(word.id, word.audioUrl, playbackRate, word.audioAltUrl);
   };

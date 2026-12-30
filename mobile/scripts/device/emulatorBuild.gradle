@@ -12,6 +12,11 @@ allprojects { project ->
     // The bundle task does not declare this variable, so a second variant would reuse the old JS.
     project.tasks.matching { it.name == "createBundleReleaseJsAndAssets" }.configureEach {
       inputs.property("expoPublicAppEnv", appEnv)
+      // It only tracks js and ts files, so a change in these would also reuse the old bundle.
+      inputs.files(project.fileTree("${project.rootDir}/../src") { include("**/*.json") })
+      inputs.files(project.fileTree("${project.rootDir}/../assets") {
+        exclude("**/*.db-shm", "**/*.db-wal")
+      })
     }
   }
 }

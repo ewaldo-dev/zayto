@@ -4,6 +4,7 @@ import { SurfaceCard } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { suraytAudio } from "../../../engine/audio";
+import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
 import { AudioPromptCard } from "../../quiz/components/AudioPromptCard";
 import { ScriptReviewStep } from "../model/scriptReviewStepBuilder";
 
@@ -18,7 +19,7 @@ export const ScriptReviewPromptCard: React.FC<ScriptReviewPromptCardProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
 
-  const playByHand = (playbackRate: number) => {
+  const playByHand = (playbackRate: AudioPlaybackRate) => {
     onManualPlay();
     suraytAudio.playPronunciation(step.itemId, step.audioUrl, playbackRate, step.audioAltUrl);
   };

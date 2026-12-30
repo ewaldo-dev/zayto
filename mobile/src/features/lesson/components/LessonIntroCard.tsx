@@ -7,11 +7,12 @@ import { SURAYT_FONTS } from "../../../theme/typography";
 import { WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { useAppStore } from "../../../store/useAppStore";
+import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
 
 interface LessonIntroCardProps {
   word: WordRow;
   showLatin: boolean;
-  onPlayAudio: (rate: number) => void;
+  onPlayAudio: (rate: AudioPlaybackRate) => void;
 }
 
 export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({

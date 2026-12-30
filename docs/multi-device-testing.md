@@ -163,11 +163,14 @@ npm run verify:android -- --headless --all-android --port 8082
 `device-test.mjs` puts a preset from `mobile/src/dev/devPresets.ts` into an installed release build and runs Maestro routes. It only uses a read-only emulator that it started itself, never a real phone. Maestro is expected on PATH or unpacked in `~/.maestro`.
 
 ```powershell
-npm run device -- build              # production APK into .verify/apk/
+npm run device -- build              # production APK with all clips into .verify/apk/
+npm run device -- build --no-audio   # smaller APK without clips
 npm run device -- seed mid_phase_1   # emulator stays open; close it with: npm run device -- stop
-npm run device -- run all            # smoke-nav, save-offer, backup-roundtrip, reminders
+npm run device -- run all            # smoke-nav, save-offer, listening, backup-roundtrip, reminders
 npm run device -- run reminders      # practice reminders with a simulated clock
 ```
+
+`build` needs Python with `httpx` and `ffmpeg` for the clips, unless you pass `--no-audio`. The `listening` route checks that a clip really plays, so `run listening` and `run all` refuse an APK without audio.
 
 The `reminders` route ([reminderScenarios.mjs](../mobile/scripts/device/reminderScenarios.mjs)) moves the emulator clock and compares the planned alarms and shown notifications with ADR-023. Evidence of a failed scenario is in `.verify/reminders/<scenario>/`.
 

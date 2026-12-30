@@ -154,4 +154,24 @@ describe("ScriptLessonSummaryView", () => {
     await fireEvent.press(getByText("Klaar"));
     expect(onBack).toHaveBeenCalledTimes(1);
   });
+
+  test("shows no numbers when the speaking coverage could not be read", async () => {
+    const { getByText, queryByText } = await render(
+      <ScriptLessonSummaryView
+        lessonTitleNl={SCRIPT_LESSONS[0].dashboardTitleNl}
+        summaryMeta={{ accuracyPct: 100, passed: true, earnedXp: 0 }}
+        isRemediationMode={false}
+        isWeakMode={false}
+        isSpeakingCatchUpMode
+        nextScriptLesson={null}
+        onStartPhaseExam={jest.fn()}
+        onOpenNextLesson={jest.fn()}
+        onRestart={jest.fn()}
+        onBack={jest.fn()}
+      />
+    );
+
+    expect(getByText("Je uitspraakronde is afgerond.")).toBeTruthy();
+    expect(queryByText(/0 van de 0/)).toBeNull();
+  });
 });

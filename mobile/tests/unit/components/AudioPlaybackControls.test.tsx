@@ -88,6 +88,11 @@ describe("AudioPlaybackControls", () => {
     expect(idleBackground()).toBe(idle);
     expect(getByLabelText(SLOW).props.accessibilityState.selected).toBe(true);
 
+    // Slow, then normal straight away: the slow choice does not stay.
+    await emit("a", "playing", 1);
+    expect(idleBackground()).not.toBe(idle);
+    expect(getByLabelText(SLOW).props.accessibilityState.selected).toBe(false);
+
     await emit("other", "playing", 0.75);
     expect(idleBackground()).toBe(idle);
     expect(getByLabelText(SLOW).props.accessibilityState.selected).toBe(false);

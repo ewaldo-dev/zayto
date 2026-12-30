@@ -90,6 +90,13 @@ export function assertFreshApk(apkMs, newestSourceMs) {
   }
 }
 
+/** Without clips a listening route could only fail on a button that never becomes active. */
+export function assertRoutesHaveAudio(routes, names, hasAudio) {
+  if (!hasAudio && names.some((name) => routes[name].some(({ needsAudio }) => needsAudio))) {
+    throw new Error("This APK has no audio. Rebuild it with: npm run device -- build");
+  }
+}
+
 /**
  * Repeats an adb command only when adb could not reach its own server on this computer. The
  * command never arrived at the emulator then, so repeating it cannot hide a failing test.

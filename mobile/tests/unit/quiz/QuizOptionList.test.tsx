@@ -34,7 +34,7 @@ describe("QuizOptionList", () => {
 
   test("sets button role, disabled/selected state, and omits hardcoded accessibilityLabel", async () => {
     const onSelect = jest.fn();
-    const { getAllByRole, rerender } = await render(
+    const { getAllByRole, getByTestId, rerender } = await render(
       <QuizOptionList options={LATIN_OPTIONS} onSelect={onSelect} />
     );
 
@@ -43,8 +43,12 @@ describe("QuizOptionList", () => {
     expect(buttons[0].props.accessibilityLabel).toBeUndefined();
     expect(buttons[0].props.accessibilityState).toEqual({ disabled: false, selected: false });
 
+    // Maestro taps options by this id (scripts/verify/maestro/listening.yaml).
+    await fireEvent.press(getByTestId("quiz-option-1"));
+    expect(onSelect).toHaveBeenLastCalledWith(LATIN_OPTIONS[1]);
+
     await fireEvent.press(buttons[0]);
-    expect(onSelect).toHaveBeenCalledWith(LATIN_OPTIONS[0]);
+    expect(onSelect).toHaveBeenLastCalledWith(LATIN_OPTIONS[0]);
     expect(triggerSelectionHaptic).not.toHaveBeenCalled();
 
     onSelect.mockClear();
