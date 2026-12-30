@@ -4,8 +4,8 @@
 
 | Exam Type | Key Format | Questions | Time Limit | Content Composition |
 |---|---|---|---|---|
-| **Chapter Exam** | `chapter_<lessonId>` | 12 | 240s (4 min) | Up to 50% weakest chapter words (unsolved mistakes first per `compareStruggle`, then fewest repetitions), 2 spiral review words from earlier chapters (`orderIndex > 1`), remainder from chapter. `>= 50%` open production (`nl_to_surayt_type` + `serto_tile_build` with 2 extra distractor tiles), 3 `serto_only_to_nl`, 3 `audio_only`. |
-| **Phase Exam** | `phase_<phaseId>` | 20 | 420s (7 min) | 18 mixed words across the 4 chapters of the phase (`>= 50%` open production) + 2 real `dialogue_listen` sentences (falls back to `audio_only` if fewer than 4 sentences exist). |
+| **Chapter Exam** | `chapter_<lessonId>` | 12 | 240s (4 min) | Up to 50% weakest chapter words (unsolved mistakes first per `compareStruggle`, then fewest repetitions), up to 2 learned spiral review words from earlier chapters (`orderIndex > 1`), remainder from chapter. `>= 50%` open production (`nl_to_surayt_type` + `serto_tile_build` with 2 extra distractor tiles), 3 `serto_only_to_nl`, 3 `audio_only`. |
+| **Phase Exam** | `phase_<phaseId>` | 20 | 420s (7 min) | 18 words, spread evenly over the chapters of the phase (`>= 50%` open production) + 2 real `dialogue_listen` sentences (falls back to `audio_only` if fewer than 4 sentences exist). Each attempt continues in a fixed mixed order per chapter (`phaseExamSelection.ts`), so words only return once a chapter runs out. |
 
 **Conjunctive Scoring (`mobile/src/features/exam/engine/examEvaluator.ts`):**
 A learner passes **only** if:
@@ -13,6 +13,20 @@ A learner passes **only** if:
 - Every tested pillar (`serto_reading`, `listening`, `production`) scores `>= 60%`.
 
 Modalities rotate across attempts (`attemptNumber`) and multiple-choice options are never reused within the same exam.
+
+### Taking a Phase Exam Early (ADR-025)
+
+The exam of the current phase is open as soon as the phase is, except Fasetoets 1. `ExamEntryScreen.tsx` decides what opens, before a clock or session exists:
+
+| Situation | Opens |
+|---|---|
+| Running or expired session | Exam (an expired one is booked as a timed-out attempt) |
+| Open remediation, lock, or all chapters passed | Exam screen with its own gate or start |
+| Some chapters not passed yet, or a corrupt session | Start screen with the consequences |
+
+- **Passed:** the next phase opens and unpassed chapters show as "Overgeslagen". They stay open, never count as pending, and never become the next action.
+- **Failed:** chapters and words stay as they were. The 5-question remediation first explains words the learner never answered.
+- **Either way:** answers earn XP and make the day active, but change no SRS card. An exam aborted before the first answer books no activity.
 
 ## 2. Defense-in-Depth Proctoring State Machine
 
@@ -43,8 +57,8 @@ stateDiagram-v2
     Evaluated --> Passed : "totalPct >= 80% AND all pillars >= 60%"
     Evaluated --> Failed : "Conjunctive threshold not met"
 
-    Passed --> [*] : "Record passed, update SRS, award +40 XP"
-    Failed --> [*] : "Set needsRemediation = 1, store missedWordIds, update SRS"
+    Passed --> [*] : "Record passed, award +40 XP, update SRS (chapter exams only)"
+    Failed --> [*] : "Set needsRemediation = 1, store missedWordIds, update SRS (chapter exams only)"
 ```
 
 ### Android Keyboard vs. Split-Screen Disambiguation

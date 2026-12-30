@@ -168,6 +168,10 @@ export const DEV_PRESETS = {
       reminder: { preset: "off", offerCount: 1, lastOfferedDaysAgo: 8 },
     }
   ),
+  // Skipping ahead (ADR-025): the first Part 2 phase is halfway, so its exam is open early.
+  phase_exam_early: atChapter(2, "in_progress", { level: 3, todayXp: 55 }),
+  // The same learner after passing that exam: chapters 2 to 4 are skipped, chapter 5 is next.
+  phase_skipped: atChapter(2, "in_progress", { level: 3, todayXp: 55, passedPhaseExams: [1] }),
   phase_1_done: chapterPreset(PHASE_1_END, { todayXp: 65, streakDays: 7 }),
   phase_2_done: chapterPreset(PHASE_2_END, { level: 7, todayXp: 70, streakDays: 10 }),
   mid_course: atChapter(15, "ready_for_exam", { level: 9, todayXp: 80, streakDays: 14 }),

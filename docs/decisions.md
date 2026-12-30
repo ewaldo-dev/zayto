@@ -27,6 +27,7 @@
 | ADR-022 | Verified Progress File Export as Primary Backup, OS Backup as Best Effort | Accepted |
 | ADR-023 | Local Practice Reminders as Dated Notifications | Accepted |
 | ADR-024 | FSRS-5 Scheduling, Derived Mastery & One Active SRS Registry | Accepted |
+| ADR-025 | Early Phase Exams & Derived Skipped Chapters | Accepted |
 
 ---
 
@@ -297,3 +298,16 @@
      bundled database takes its place, and the progress file is restored.
   9. **Backups stay version 1 (ADR-022):** New fields are optional and `srsModel: "fsrs5"` marks converted files; files without it are converted on restore. A backup keeps the latest log per item, pillar, result, and attempt type, without retries or memory states. The full audit trail stays on the device.
 - **Consequences:** Words return after about 3, 11, 35, and 101 days when answered well; letters after 1, 3, 6, and 12. After the update learners can see fewer mastered words, because old mistakes now count, and more mastered letters and vowels: 21 days of stability is a 10-day interval at 95% retention, where the old rule asked for 21 days and four correct answers in a row. FSRS-6 with per-user weights may fit better, but needs review logs that only exist from now on. SRS changes need a test on a build with real progress before release.
+
+---
+
+## ADR-025: Early Phase Exams & Derived Skipped Chapters
+- **Context:** Advanced learners had to repeat chapters they already knew, because a phase exam opened only after every chapter of the phase was passed. Opening it early must not fake knowledge or hide what was skipped.
+- **Decision:**
+  1. **An exam changes where you are, never what you know.** A phase exam books XP and an active day (`recordPhaseExamActivity`) and stores its result. It touches no SRS card, pillar, review log, or `sentence_practice`, passed or not. Chapter exams stay practice and still do. Remediation is normal practice too.
+  2. **Skipped is derived, never stored:** a chapter is skipped when it is not passed and its phase exam is. A passed chapter always wins. The one stored fact is `chapter_resumed_<lessonId>` in `study_milestones`, written right before the first answer in a skipped chapter. Deriving it from words is impossible, because chapters share words.
+  3. **One status per chapter:** `displayStatus` in `learningProgressModel.ts`. Passed, skipped, and resumed exclude each other and add up to the total of a passed phase. Skipped and resumed chapters never lock, never count as pending exams, and never become the next action.
+  4. **Consequences before the clock:** an early exam opens a start screen first (`ExamEntryScreen.tsx`). Locks point to the phase exam that is open now, or to its open remediation.
+  5. **Other questions each attempt:** without earlier practice the "weakest words" were the same every time. Each chapter now has an equal share and walks through its own words in a fixed mixed order.
+  6. **Fasetoets 1 stays closed** until all script lessons are done; the placement exam is the fast route there.
+- **Consequences:** No schema or backup version change, and older progress skips nothing on update. A chapter added later to a phase that was already passed shows as skipped. "Course completed" means every phase exam is passed, so screens show the counts instead of claiming that all chapters are done. If a phase exam is passed while a lesson round of that phase is still open, the restart is recorded in the next round.
