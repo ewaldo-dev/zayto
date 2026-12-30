@@ -98,6 +98,11 @@ export const VOCALIZED_SYLLABLES: VocalizedSyllableItem[] = [
   { id: "syl_kol", serto: "ܟܳܠ", latin: "kol", hintNl: "Kof + Zqofo (o) + Lomaḏ" },
 ];
 
+/** Syllables test reading as a whole and have no SRS card. */
+export function isSyllableId(id: string): boolean {
+  return id.startsWith("syl_");
+}
+
 function shuffleWithRng<T>(items: readonly T[], rng: () => number): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -111,7 +116,8 @@ export function buildSyllableReadingQuestion(
   target: VocalizedSyllableItem,
   rng: () => number,
   idx: number,
-  fallbackVowelId: string
+  /** Vowel that remediation shows after a mistake; the answer never counts for its card. */
+  remediationVowelId: string
 ): ScriptExamQuestion {
   const distractors = shuffleWithRng(
     VOCALIZED_SYLLABLES.filter((s) => s.id !== target.id),
@@ -137,7 +143,7 @@ export function buildSyllableReadingQuestion(
     correctOptionId: target.id,
     explanationNl: `${target.serto} lees je als "${target.latin}" (${target.hintNl}).`,
     pillar: "vowels",
-    itemId: fallbackVowelId,
+    itemId: remediationVowelId,
     itemType: "vowel",
     skillPillar: "serto_reading",
   };
@@ -275,14 +281,15 @@ function buildPillarQuestions(
     }
   }
 
-  const fallbackVowelId = shuffledVowels[0]?.id ?? "vowel_ftoho";
+  const remediationVowel = shuffledVowels[0];
+  if (!remediationVowel) return result;
   for (let i = 0; i < syllableTargetCount && i < shuffledSyllables.length; i++) {
     result.push(
       buildSyllableReadingQuestion(
         shuffledSyllables[i],
         rng,
         startIdx + result.length,
-        fallbackVowelId
+        remediationVowel.id
       )
     );
   }

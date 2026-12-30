@@ -31,7 +31,7 @@ import {
   SCRIPT_LESSONS,
   ScriptLessonStep,
 } from "../engine/scriptCurriculum";
-import { SCRIPT_PHASE_EXAM_KEY } from "../engine/scriptExamEngine";
+import { isSyllableId, SCRIPT_PHASE_EXAM_KEY } from "../engine/scriptExamEngine";
 import { ALL_SPEAK_ANCHOR_WORD_IDS } from "../engine/scriptPronunciationMeta";
 import { buildSilentSoundCheck } from "../engine/scriptSpeakingSelector";
 import {
@@ -387,7 +387,7 @@ export function useScriptLessonController({
     const responseTimeMs =
       stepStartRef.current > 0 ? Math.max(400, nowMs() - stepStartRef.current) : 400;
 
-    if (q.correctOptionId && !q.correctOptionId.startsWith("syl_")) {
+    if (q.correctOptionId && !isSyllableId(q.correctOptionId)) {
       const itemType: SrsItemType = q.type === "vowel_to_sound" ? "vowel" : "letter";
       const skillPillar: SkillPillar =
         q.type === "audio_to_serto"

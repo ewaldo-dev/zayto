@@ -22,6 +22,7 @@ import {
   evaluateScriptExam,
   generateScriptPhaseExam,
   generateScriptPlacementExam,
+  isSyllableId,
   SCRIPT_PHASE_EXAM_KEY,
   ScriptExamAnswer,
   ScriptExamEvaluation,
@@ -170,9 +171,13 @@ export function useScriptExamController(mode: ScriptExamMode) {
         }
       }
 
+      const syllableQuestionIds = new Set(
+        finalQuestions.filter((q) => isSyllableId(q.correctOptionId)).map((q) => q.id)
+      );
+      const cardAnswers = finalAnswers.filter((ans) => !syllableQuestionIds.has(ans.questionId));
       try {
         await recordExerciseAttemptsBatch(
-          finalAnswers.map((ans) => ({
+          cardAnswers.map((ans) => ({
             itemId: ans.itemId,
             itemType: ans.itemType,
             skillPillar: ans.skillPillar,

@@ -195,6 +195,48 @@ describe("useScriptExamController", () => {
     expect(mockRecordCompletion).toHaveBeenCalledWith(40);
   });
 
+  it("scores a syllable question but books it on no vowel card", async () => {
+    const syllable: ScriptExamQuestion = {
+      id: "se_syl_1_syl_shem",
+      type: "vowel_to_sound",
+      promptTitleNl: "Hoe lees je deze lettergreep?",
+      promptSerto: "ܫܶܡ",
+      options: [
+        { id: "syl_shem", label: "šem", isSerto: false },
+        { id: "syl_bab", label: "bab", isSerto: false },
+      ],
+      correctOptionId: "syl_shem",
+      explanationNl: "",
+      pillar: "vowels",
+      itemId: "vowel_1",
+      itemType: "vowel",
+      skillPillar: "serto_reading",
+    };
+    mockGeneratePlacement.mockReturnValue({
+      examKey: "placement_script",
+      mode: "placement",
+      titleNl: "Diagnostische plaatsingstoets",
+      timeLimitSec: 360,
+      questions: [syllable, sampleQuestions[0]],
+    });
+    const { result } = await renderHook(() => useScriptExamController("placement"));
+    await act(async () => {
+      result.current.submitAnswer("syl_bab");
+    });
+    await act(async () => {
+      result.current.submitAnswer("o1");
+    });
+
+    const [questions, answers] = mockEvaluateScript.mock.calls.at(-1)!;
+    expect(questions).toHaveLength(2);
+    expect(answers.map((answer: { itemId: string }) => answer.itemId)).toEqual([
+      "vowel_1",
+      "letter_1",
+    ]);
+    const [attempts] = mockRecordBatch.mock.calls[0];
+    expect(attempts.map((attempt: { itemId: string }) => attempt.itemId)).toEqual(["letter_1"]);
+  });
+
   it("credits partial placement lessons on fail without setting remediation and suppresses autoplay in silent mode", async () => {
     useAppStore.setState({ reviewSilentMode: true, saveOfferArmed: true });
     mockEvaluateScript.mockReturnValue({
