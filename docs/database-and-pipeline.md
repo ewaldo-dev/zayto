@@ -2,7 +2,7 @@
 
 ## SQLite Entity-Relationship Diagram
 
-The bundled `mobile/assets/database/surayt.db` ships with **8 build-time tables** (16 lessons, 1,329 words, 183 sentences, 1,329 pre-seeded `srs_cards`, `content_version = 2`). Two additional tables (`exam_results` and `exam_sessions`) are ensured at runtime via `CREATE TABLE IF NOT EXISTS` in `mobile/src/db/client.ts` and `mobile/src/db/client.web.ts`.
+The bundled `mobile/assets/database/surayt.db` ships with **8 build-time tables** (16 lessons, 1,329 words, 183 sentences, 1,329 pre-seeded `srs_cards`, `content_version = 2`). Two additional tables (`exam_results` and `exam_sessions`) are ensured at runtime via `CREATE TABLE IF NOT EXISTS` in `mobile/src/db/client.ts` and `mobile/src/db/client.web.ts`. The SRS tables `srs_item_pillars` and `sentence_practice`, and the newer SRS columns and indexes, are ensured on every start by `mobile/src/db/srsSchemaBootstrap.ts`.
 
 ```mermaid
 erDiagram
@@ -77,6 +77,8 @@ erDiagram
         INTEGER avg_response_ms
         INTEGER last_reviewed_at
         INTEGER next_review_at
+        INTEGER meaning_qualified
+        INTEGER archived_at
     }
     srs_review_logs {
         INTEGER id PK
@@ -86,6 +88,26 @@ erDiagram
         INTEGER is_correct
         INTEGER response_time_ms
         INTEGER reviewed_at
+        TEXT attempt_type
+        TEXT item_type
+        REAL elapsed_days
+        REAL stability_before
+        REAL stability_after
+        REAL difficulty_before
+        REAL difficulty_after
+        INTEGER interval_days_before
+        INTEGER interval_days_after
+    }
+    srs_item_pillars {
+        TEXT item_id PK
+        TEXT skill_pillar PK
+        INTEGER passed_at
+    }
+    sentence_practice {
+        TEXT sentence_id PK
+        INTEGER correct_streak
+        INTEGER lapses
+        INTEGER last_practiced_at
     }
     daily_activity {
         TEXT date_iso PK
@@ -121,11 +143,20 @@ erDiagram
     words ||--o{ verb_conjugations : "conjugates"
     words ||--o| srs_cards : "tracked_by"
     srs_cards ||--o{ srs_review_logs : "logged_in"
+    srs_cards ||--o{ srs_item_pillars : "proven_by"
+    sentences ||--o| sentence_practice : "practised_in"
 ```
+
+### SRS storage (ADR-024)
+
+- **Registry:** `srs_cards.archived_at` marks cards whose content is gone, plus old sentence cards. Every start, content sync, and restore reconciles it. Counters and queues read active cards only, through the predicates in `srsCardQueries.ts`.
+- **Audit log:** `attempt_type` is `scheduled`, `extra_practice`, `retry`, or `contextual_practice` (sentences). Logs from before FSRS-5 have no memory state before and after.
+- **Pillars:** `srs_item_pillars` holds what was proven since the last lapse, so no query scans the log for it.
+- **Migration:** `prepareSrsStorage()` runs on native and web. Each data step is one transaction with a flag in `app_meta`; after a failure it runs again on the next start.
 
 ## Native vs. Web Database Initialization & `content_version` Sync
 
-- **Native (`mobile/src/db/client.ts`):** 100% offline-first and persistent via `expo-sqlite` (`WAL` mode, foreign keys enabled). On app upgrades where the bundled `surayt.db` has a higher `content_version` in `app_meta`, `syncBundledContentIfNeeded()` executes a JS-driven `withTransactionSync` UPSERT that refreshes static content (`lessons`, `words`, `sentences`, `verb_conjugations`) and inserts missing `srs_cards` via `INSERT OR IGNORE`, preserving all user progress (`srs_cards`, `srs_review_logs`, `daily_activity`, `exam_results`, `exam_sessions`).
+- **Native (`mobile/src/db/client.ts`):** 100% offline-first and persistent via `expo-sqlite` (`WAL` mode, foreign keys enabled). On app upgrades where the bundled `surayt.db` has a higher `content_version` in `app_meta`, `syncBundledContentIfNeeded()` executes a JS-driven `withTransactionSync` UPSERT that refreshes static content (`lessons`, `words`, `sentences`, `verb_conjugations`) and inserts missing `srs_cards` via `INSERT OR IGNORE`, preserving all user progress (`srs_cards`, `srs_review_logs`, `srs_item_pillars`, `sentence_practice`, `daily_activity`, `exam_results`, `exam_sessions`). Studied cards of removed content are archived, not deleted.
 - **Web (`mobile/src/db/client.web.ts`):** Loads `sql-wasm.wasm` from jsDelivr CDN matching the installed `sql.js` version and initializes `surayt.db` into an **in-memory** `sql.js` database (intended for browser preview; non-persistent across full page reloads).
 
 ```mermaid

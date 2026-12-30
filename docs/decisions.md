@@ -9,7 +9,7 @@
 | ADR-005 | 2-3 Letter Contextual Syllable Chunking (`buildSertoTileChunks`) with ZWJ | Accepted |
 | ADR-006 | Conjunctive Exam Scoring (`>= 80%` Overall AND `>= 60%` per Pillar) | Accepted |
 | ADR-007 | Defense-in-Depth Proctoring with 350ms Split-Screen Grace Window & Effort-Gated Retry | Accepted |
-| ADR-008 | Hybrid SM-2/FSRS with Multi-Channel Mastery Gate & Local A/B Shadowing instead of ASR/ML | Accepted |
+| ADR-008 | Hybrid SM-2/FSRS with Multi-Channel Mastery Gate & Local A/B Shadowing instead of ASR/ML | Scheduler superseded by ADR-024 |
 | ADR-008b | Full 5-Part Dutch Textbook Pipeline, Acoustic Verification & Schema v2 | Accepted |
 | ADR-009 | Unified Part 1 (Het Schrift: Pre-A1) Progression & 80% Placement Gate | Accepted |
 | ADR-010 | Part 1 Phase Exam (Fasetoets 1), Script SRS Tracking & Single-Active-Card LearnPath | Accepted |
@@ -26,6 +26,7 @@
 | ADR-021 | Shared UI Subpackages, Exact Public Alias & App-Shell Error Isolation | Accepted |
 | ADR-022 | Verified Progress File Export as Primary Backup, OS Backup as Best Effort | Accepted |
 | ADR-023 | Local Practice Reminders as Dated Notifications | Accepted |
+| ADR-024 | FSRS-5 Scheduling, Derived Mastery & One Active SRS Registry | Accepted |
 
 ---
 
@@ -65,6 +66,7 @@
 - **Consequences:** Clock-manipulation-proof exam integrity without hostile UX or false positives when opening the software keyboard.
 
 ## ADR-008: Hybrid SM-2/FSRS with Multi-Channel Mastery Gate & Local A/B Shadowing
+- **Status:** The scheduler and mastery rule are superseded by ADR-024. Local shadowing instead of ASR still holds.
 - **Context:** No production-grade ASR model exists for Surayt (Turoyo), and cloud ML would break the offline-first architecture.
 - **Decision:** Combine SM-2 easiness with FSRS-inspired difficulty/fluency modifiers (`srs.ts`), require passing `>= 3` distinct `SkillPillar` channels before `mastered` (`tracker.ts`), and implement speaking practice via local hold-to-record A/B audio comparison (`useShadowRecorder.ts` + `expo-audio`).
 - **Consequences:** 100% offline-first, zero external API cost, and balanced reading, listening, and production retention.
@@ -267,3 +269,19 @@
   7. **Taps never interrupt or start an exam:** The destination is resolved at the tap: due reviews, the next lesson, otherwise the learning path. An open session, onboarding, or "Welkom terug" stays in place.
   8. **Time zone refresh:** Hermes caches the time zone and expects the app to report changes; React Native 0.88 never does. The Android module `modules/zayto-time-zone` calls `resetTimezoneCache()`. `localTimeZone.ts` triggers it when the app opens or closes, and `syncReminders()` and `syncUserStatsFromDb()` repeat it, so no listener order can bring the old day back. After a trip west the newest practice day can be tomorrow; the streak counts that day and skips anything later. Never reload the app for this: it would end an open lesson or exam. Remove the module once React Native does this itself.
 - **Consequences:** Adds native code, so a new development build is required. On iOS the module is missing, so after a trip the old time zone probably stays until the app restarts (not tested). After a forced stop on Android no reminder arrives until the app is opened again. The choice stays on the device and is not part of the backup.
+
+---
+
+## ADR-024: FSRS-5 Scheduling, Derived Mastery & One Active SRS Registry
+- **Context:** The SM-2 variant from ADR-008 stored stability and difficulty without using them, ignored elapsed time, and weighed response time twice, which held back careful Serto readers. A retry within a session overwrote the plan after a mistake, an old lucky guess counted as a skill pillar forever, and a lapsed word could drop out of every queue because its `repetitions` went back to 0.
+- **Decision:**
+  1. **Pure FSRS-5 (`fsrs5.ts`):** The 19 default weights sit in one object, checked against `ts-fsrs@4.7.1`. Retention is 0.95 for letters and vowels and 0.90 for words (`srsItemPolicy.ts`). Intervals run from 1 to 365 days and follow the plain formula; `ts-fsrs` also forces Hard below Good, so its intervals at 0.95 differ. No runtime dependency (ADR-019).
+  2. **Three automatic grades:** Wrong is 1, correct with help (hint, manual replay, or a repeated writing check) is 2, otherwise 3. Easy is never automatic. Response time is only logged, because it also reflects word length and reading skill.
+  3. **One planning answer per day:** The first answer on an item per local day is `scheduled`. Later ones are `extra_practice`: a mistake is no lapse, but brings the item back within a day. Only voluntary practice applies the FSRS same-day formula, once per item per day. A `retry` never changes planning; a correct one only marks a new item as learned.
+  4. **Mastery is derived on read (`srsMastery.ts`):** Stability of at least 21 days, a recall chance of at least 85%, and enough pillars since the last lapse. With a missing pillar the item is `almost_mastered` and the next review targets that pillar. When audio cannot play (silent mode or no recording), a meaning question replaces listening, so mastery cannot deadlock. Speaking is never required.
+  5. **`repetitions` counts correct answers and survives a lapse.** The dialogue gate of ADR-017 therefore skips earlier-lesson words that are lapsed and not yet recovered.
+  6. **Due order (`srsQueue.ts`, amends ADR-013):** Tier first, then the highest loss of recall chance per day. That order keeps passing over long forgotten items, so 20% of a round goes to the lowest recall chance in any tier. Rounding makes this 2 of 10, but 1 of 2 or 3. `reviewBatchBuilder.ts` then spreads items that share a lesson, root, or base letter; this changes the order, never the selection.
+  7. **One registry:** `srs_cards` with `archived_at` instead of a second table. Counters and queues share the predicates in `srsCardQueries.ts`. Sentences have no cards; `sentence_practice` keeps what fallback retirement needs. Studied words that a content update removes stay in `words` and stay reviewable, so only cards whose content is really gone are archived.
+  8. **Lossless migration (`srsSchemaBootstrap.ts`):** Stability is derived from the old interval at the retention of the item type and due dates do not move, so there is no review peak. Difficulty starts neutral at 5.28. A failed run rolls back and repeats on the next start, and skips cards that already have a planned FSRS review.
+  9. **Backups stay version 1 (ADR-022):** New fields are optional and `srsModel: "fsrs5"` marks converted files; files without it are converted on restore. A backup keeps the latest log per item, pillar, result, and attempt type, without retries or memory states. The full audit trail stays on the device.
+- **Consequences:** Words return after about 3, 11, 35, and 101 days when answered well; letters after 1, 3, 6, and 12. Learners can see fewer mastered items after the update, because old mistakes now count. One planned and one voluntary correct answer a day can master a vowel in about 3 days. FSRS-6 with per-user weights may fit better, but needs review logs that only exist from now on. SRS changes need a test on a build with real progress before release.

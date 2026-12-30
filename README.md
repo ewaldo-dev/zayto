@@ -31,7 +31,7 @@ Zayto has **no accounts, no ads, and no paywalls**. All learning progress stays 
   - **Parts 2 & 3 (Basiscursus & Verdieping):** Guided learning-path chapters built on the *Šlomo Surayt* textbook.
   - **Chapter Stories:** Reading and listening narratives with tap-to-gloss vocabulary help, progressive friction, and Dutch comprehension checks.
 - **Offline Audio & Database:** Verified textbook MP3 recordings with pause/resume and variable playback speed (`0.75x` / `1.0x`), backed by a local SQLite database. Release builds stage audio offline into the app bundle, with remote fallback in Expo Go and web previews.
-- **Calm, Evidence-Based Practice:** Hybrid SM-2/FSRS spaced repetition, active sentence building, hold-to-record A/B pronunciation shadowing, and proctored chapter/phase exams without timers or manipulative gamification.
+- **Calm, Evidence-Based Practice:** FSRS-5 spaced repetition, active sentence building, hold-to-record A/B pronunciation shadowing, and proctored chapter/phase exams without timers or manipulative gamification.
 
 ## Project Structure
 
