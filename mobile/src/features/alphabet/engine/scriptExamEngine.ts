@@ -9,6 +9,7 @@ import {
   buildSertoToLatinQuestion,
   buildVowelToSoundQuestion,
 } from "./alphabetQuiz";
+import type { ScriptLessonId } from "./scriptCurriculum";
 
 export type ScriptExamPillar = "base_letters" | "joining_forms" | "variants" | "vowels";
 export type ScriptExamMode = "phase" | "placement";
@@ -29,6 +30,14 @@ export const SCRIPT_PILLAR_LABELS_NL: Record<ScriptExamPillar, string> = {
   joining_forms: "Verbindingsvormen",
   variants: "Klankvarianten",
   vowels: "Klinkers & lezen",
+};
+
+/** The lessons each pillar proves, together covering every script lesson exactly once. */
+export const SCRIPT_PILLAR_LESSON_IDS: Record<ScriptExamPillar, ScriptLessonId[]> = {
+  base_letters: ["script_01_letters_a", "script_02_letters_b", "script_03_letters_c"],
+  joining_forms: ["script_04_joining_forms"],
+  variants: ["script_04_forms_begadkefat"],
+  vowels: ["script_05_vowels_zowe"],
 };
 
 export interface ScriptExamQuestion extends AlphabetQuizQuestion {
@@ -432,17 +441,9 @@ export function evaluateScriptExam(
 
   const passed = totalPct >= SCRIPT_EXAM_TOTAL_PASS_PCT && pillarScores.every((p) => p.passed);
 
-  const scoreByPillar = new Map(pillarScores.map((ps) => [ps.pillar, ps]));
-  const creditedLessonIds: string[] = [];
-  if (scoreByPillar.get("base_letters")?.passed) {
-    creditedLessonIds.push("script_01_letters_a", "script_02_letters_b", "script_03_letters_c");
-  }
-  if (scoreByPillar.get("joining_forms")?.passed && scoreByPillar.get("variants")?.passed) {
-    creditedLessonIds.push("script_04_forms_begadkefat");
-  }
-  if (scoreByPillar.get("vowels")?.passed) {
-    creditedLessonIds.push("script_05_vowels_zowe");
-  }
+  const creditedLessonIds = pillarScores
+    .filter((score) => score.passed)
+    .flatMap((score) => SCRIPT_PILLAR_LESSON_IDS[score.pillar]);
 
   return {
     totalCorrect,
