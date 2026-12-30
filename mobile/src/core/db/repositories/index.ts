@@ -73,15 +73,16 @@ export { ProgressBackupRepository } from "./ProgressBackupRepository";
 export { RestoreProgressSnapshotResult } from "./progressSnapshotRestore";
 export {
   AnalyticsRepository,
-  DueReviewCard,
-  DueScriptReviewCard,
   VocabularyBreakdown,
   StruggleWordItem,
   HeatmapDayCell,
+} from "./AnalyticsRepository";
+export { DueReviewCard, DueScriptReviewCard } from "./reviewQueueQueries";
+export {
   ScriptCategoryProgress,
   ScriptMasteryItem,
   ScriptMasteryBreakdown,
-} from "./AnalyticsRepository";
+} from "./scriptMasteryQueries";
 
 export {
   ChapterStoryRepository,

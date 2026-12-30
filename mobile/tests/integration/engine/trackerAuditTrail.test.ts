@@ -110,7 +110,7 @@ describe("review audit trail", () => {
     expect(db.select().from(srsItemPillars).all()).toEqual(written);
   });
 
-  test("a correct retry adds no pillar or error date to the review queues or the export", async () => {
+  test("a correct retry adds no pillar to the review queues or the export", async () => {
     db.insert(words)
       .values({
         id: "w_1",
@@ -153,7 +153,7 @@ describe("review audit trail", () => {
     const [word] = analytics.getDueReviewQueue(10, FAR_FUTURE);
     expect(word).toMatchObject({ word: { id: "w_1" }, passedPillars: [] });
     const [letter] = analytics.getDueScriptReviewQueue(10, FAR_FUTURE);
-    expect(letter).toMatchObject({ itemId: "letter_1", passedPillars: [], lastIncorrectAt: 5 });
+    expect(letter).toMatchObject({ itemId: "letter_1", passedPillars: [] });
 
     const { srsReviewLogs: exported } = new ProgressBackupRepository(db).exportProgressSnapshot(1);
     expect(exported.map((log) => [log.itemId, log.isCorrect])).toEqual([

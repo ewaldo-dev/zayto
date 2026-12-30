@@ -1,8 +1,30 @@
-import { and, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 import { SkillPillar, srsCards, srsItemPillars } from "../../../db/schema";
 import { getSrsItemPolicy, MASTERY_STABILITY_DAYS } from "../../../engine/srsItemPolicy";
 import { deriveMasteryStatus, MasteryStatus } from "../../../engine/srsMastery";
 import type { SuraytDrizzleDb } from "./BaseRepository";
+
+/**
+ * Cards whose content still exists. The registry reconcile keeps `archived_at` right on every
+ * start, content sync, and restore, so all counters and queues read this one source.
+ */
+export const ACTIVE_WORD_CARD_WHERE = and(
+  eq(srsCards.itemType, "word"),
+  isNull(srsCards.archivedAt)
+);
+
+/** SQL twin of `isWordLearnedForCurriculum` for active words that left the "new" status. */
+export const ACTIVE_LEARNED_WORD_WHERE = and(
+  ACTIVE_WORD_CARD_WHERE,
+  ne(srsCards.status, "new"),
+  gte(srsCards.repetitions, 1),
+  ne(srsCards.meaningQualified, 0)
+);
+
+export const ACTIVE_SCRIPT_CARD_WHERE = and(
+  inArray(srsCards.itemType, ["letter", "vowel"]),
+  isNull(srsCards.archivedAt)
+);
 
 /** Pillars passed since the last lapse, for the given items only. */
 export function queryPillarsByItem(
@@ -42,7 +64,7 @@ export function queryStrongWordMastery(
   const cards = db
     .select()
     .from(srsCards)
-    .where(and(eq(srsCards.itemType, "word"), gte(srsCards.stability, MASTERY_STABILITY_DAYS)))
+    .where(and(ACTIVE_WORD_CARD_WHERE, gte(srsCards.stability, MASTERY_STABILITY_DAYS)))
     .all();
   if (!cards.length) return new Map();
   const pillarCounts = queryPillarCounts(db);

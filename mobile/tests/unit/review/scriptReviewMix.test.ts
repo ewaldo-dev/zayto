@@ -98,7 +98,6 @@ function makeScriptCard(
     lapses: 0,
     nextReviewAt: 1,
     passedPillars: [],
-    lastIncorrectAt: null,
     ...overrides,
   };
 }

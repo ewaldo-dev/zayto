@@ -1,5 +1,5 @@
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
-import { writePillarsFromLogs } from "../../setup/srsFixtures";
+import { reconcileRegistry, writePillarsFromLogs } from "../../setup/srsFixtures";
 import {
   AnalyticsRepository,
   ExamRepository,
@@ -82,13 +82,13 @@ function insertCard(
 }
 
 describe("script review due queries", () => {
-  test("excludes orphan cards before limit and prioritizes errors by recency and lapses", async () => {
+  test("excludes archived cards before limit and puts the fastest forgotten item first", async () => {
     const { db } = await createTestDrizzleDb();
     seedAlphabet(db);
 
-    insertCard(db, "letter_2", "letter", { lapses: 0, nextReviewAt: NOW - 4000 });
-    insertCard(db, "letter_3", "letter", { lapses: 2, nextReviewAt: NOW - 3000 });
-    insertCard(db, "vowel_1", "vowel", { lapses: 1, nextReviewAt: NOW - 2000 });
+    insertCard(db, "letter_2", "letter", { stability: 10, nextReviewAt: NOW - 4000 });
+    insertCard(db, "letter_3", "letter", { stability: 1, lapses: 2, nextReviewAt: NOW - 3000 });
+    insertCard(db, "vowel_1", "vowel", { stability: 2, lapses: 1, nextReviewAt: NOW - 2000 });
     insertCard(db, "letter_missing", "letter", { lapses: 9, nextReviewAt: NOW - 9000 });
     insertCard(db, "vowel_classical_1", "vowel", { lapses: 3, nextReviewAt: NOW - 8000 });
     insertCard(db, "letter_4", "letter", {
@@ -125,6 +125,7 @@ describe("script review due queries", () => {
       ])
       .run();
     writePillarsFromLogs(db);
+    reconcileRegistry(db);
 
     const repo = new AnalyticsRepository(db as any);
     const queue = repo.getDueScriptReviewQueue(2, NOW, true);
@@ -132,7 +133,6 @@ describe("script review due queries", () => {
     expect(queue[0].itemKind).toBe("variant");
     // The later mistake withdraws the pillar.
     expect(queue[0].passedPillars).toEqual([]);
-    expect(queue[0].lastIncorrectAt).toBe(NOW - 1000);
     expect(queue[0].letter?.id).toBe("letter_3");
     expect(queue[1].itemKind).toBe("vowel");
     expect(queue[1].vowel?.id).toBe("vowel_1");
