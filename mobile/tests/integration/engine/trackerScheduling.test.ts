@@ -155,23 +155,36 @@ describe("mistakes", () => {
   });
 });
 
-describe("voluntary practice", () => {
-  const voluntary = { isVoluntaryPractice: true };
+describe("extra practice on the same day", () => {
+  /** Answers `perDay` times at noon for two weeks and returns the final card. */
+  const practiseDaily = async (itemId: string, perDay: number) => {
+    const noon = new Date(2026, 5, 10, 12, 0).getTime();
+    for (let day = 0; day < 14; day += 1) {
+      nowMs = noon + day * DAY_MS;
+      for (let i = 0; i < perDay; i += 1) {
+        await answer(true, { itemId, itemType: "vowel", skillPillar: "serto_reading" });
+      }
+    }
+    return db.select().from(srsCards).where(eq(srsCards.itemId, itemId)).get()!;
+  };
 
-  test("moves the memory once a day, also within one batch", async () => {
-    await answer(true, voluntary);
-    expect(readCard().stability).toBeCloseTo(3.173, 6);
-    await recordExerciseAttemptsBatch([attempt(true, voluntary), attempt(true, voluntary)]);
-    expect(readCard().stability).toBeCloseTo(4.46685806, 6);
-    await answer(false, voluntary);
-    expect(readCard().stability).toBeCloseTo(4.46685806, 6);
-    expect(readCard()).toMatchObject({ lapses: 0, intervalDays: 1 });
+  test("two correct answers a day plan the same as one", async () => {
+    const once = await practiseDaily("v_once", 1);
+    const twice = await practiseDaily("v_twice", 2);
+    expect(twice.stability).toBeCloseTo(once.stability, 2);
+    expect(twice.intervalDays).toBe(once.intervalDays);
+    expect(twice.repetitions).toBe(28);
+  });
 
-    nowMs += DAY_MS;
-    await answer(true, voluntary);
-    const planned = readCard().stability;
-    await answer(true, voluntary);
-    expect(readCard().stability).toBeGreaterThan(planned);
+  test("a correct answer after a mistake keeps the word due tomorrow", async () => {
+    insertStableCard(100);
+    await answer(true);
+    await answer(false);
+    const dueAt = readCard().nextReviewAt;
+    expect(dueAt - nowMs).toBeLessThanOrEqual(DAY_MS);
+    await answer(true);
+    await answer(true);
+    expect(readCard()).toMatchObject({ nextReviewAt: dueAt, intervalDays: 1 });
   });
 });
 

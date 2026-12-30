@@ -1,5 +1,6 @@
 /**
- * FSRS-5 memory model (difficulty, stability, retrievability) without short-term scheduling.
+ * FSRS-5 memory model (difficulty, stability, retrievability) without short-term scheduling:
+ * the last two weights belong to the same-day formula, which ADR-024 leaves out.
  * Reference: https://github.com/open-spaced-repetition/ts-fsrs/tree/v4.7.1
  */
 export type FsrsGrade = 1 | 2 | 3 | 4; // 1 = Again, 2 = Hard, 3 = Good, 4 = Easy
@@ -89,14 +90,6 @@ export function nextMemory(
   return {
     stability: clampStability(nextStability),
     difficulty: nextDifficulty(difficulty, grade),
-  };
-}
-
-/** Update for voluntary extra practice on the day the item was already reviewed. */
-export function sameDayMemory(memory: MemoryState, grade: FsrsGrade): MemoryState {
-  return {
-    stability: clampStability(memory.stability * Math.exp(W[17] * (grade - 3 + W[18]))),
-    difficulty: nextDifficulty(memory.difficulty, grade),
   };
 }
 

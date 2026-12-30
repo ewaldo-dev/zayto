@@ -82,7 +82,6 @@ function seedMasteryReadyCard(itemId: string, itemType: "word" | "letter" | "vow
 const RETRY = {
   policy: getSrsItemPolicy("word"),
   attemptType: "retry",
-  allowSameDayUpdate: false,
 } as const;
 
 /** Mastery status as the word and script screens read it right after an answer. */
@@ -801,7 +800,6 @@ describe("tracker persistence (in-memory sql.js)", () => {
       card: seeded,
       policy: getSrsItemPolicy("word"),
       attemptType: "scheduled",
-      allowSameDayUpdate: false,
       rating: 3,
       responseTimeMs: 2000,
       nowMs,

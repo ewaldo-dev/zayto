@@ -18,7 +18,7 @@ jest.mock("../../../src/features/writing/hooks/useWritingController", () => ({
   }),
 }));
 
-test("writing practice that the learner opened counts as voluntary", async () => {
+test("records a passed freehand drawing once", async () => {
   const { result } = await renderHook(() =>
     useWritingTrainer({
       target: null,
@@ -39,6 +39,6 @@ test("writing practice that the learner opened counts as voluntary", async () =>
   );
   await act(async () => result.current.handlePrimaryPress());
   expect(recordExerciseAttempt).toHaveBeenCalledWith(
-    expect.objectContaining({ itemId: "w_1", isVoluntaryPractice: true })
+    expect.objectContaining({ itemId: "w_1", isCorrect: true })
   );
 });

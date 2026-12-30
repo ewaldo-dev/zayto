@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, lt, ne, or, SQL, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, lt, or, SQL, sql } from "drizzle-orm";
 import {
   alphabetLetters,
   dailyActivity,
@@ -35,7 +35,6 @@ export interface TrackerAttemptInput {
   rating: ReviewRating;
   isCorrect: boolean;
   isRetry?: boolean;
-  isVoluntaryPractice?: boolean;
   responseTimeMs: number;
   nowMs: number;
   todayIso: string;
@@ -55,7 +54,6 @@ export interface TrackerCardContext {
   /** Kind of a script item according to the content tables. */
   scriptItemKind?: ScriptItemKind;
   attemptType: Exclude<SrsAttemptType, "contextual_practice">;
-  allowSameDayUpdate: boolean;
 }
 
 /** Pure card decision executed inside the repository transaction. */
@@ -230,10 +228,6 @@ export class TrackerRepository extends BaseRepository {
         letterMetaById
       ),
       attemptType,
-      allowSameDayUpdate:
-        attemptType === "extra_practice" &&
-        Boolean(input.isVoluntaryPractice) &&
-        !this.hasSameDayUpdate(tx, input),
     });
 
     tx.insert(srsCards)
@@ -442,24 +436,6 @@ export class TrackerRepository extends BaseRepository {
     }
 
     return { currentStreak, longestStreak, lastActiveDateIso };
-  }
-
-  /** Whether voluntary practice already moved the memory state of this item today. */
-  private hasSameDayUpdate(tx: TrackerTx, input: TrackerAttemptInput): boolean {
-    const latest = tx
-      .select({ reviewedAt: srsReviewLogs.reviewedAt })
-      .from(srsReviewLogs)
-      .where(
-        and(
-          eq(srsReviewLogs.itemId, input.itemId),
-          eq(srsReviewLogs.attemptType, "extra_practice"),
-          ne(srsReviewLogs.stabilityBefore, srsReviewLogs.stabilityAfter)
-        )
-      )
-      .orderBy(desc(srsReviewLogs.reviewedAt))
-      .limit(1)
-      .get();
-    return latest !== undefined && isSameLocalDay(latest.reviewedAt, input.nowMs);
   }
 
   /**

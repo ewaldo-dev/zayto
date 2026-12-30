@@ -32,6 +32,5 @@ export function buildAlphabetPracticeAttempt(
     isCorrect,
     responseTimeMs: Math.max(400, responseTimeMs),
     isRetry: false,
-    isVoluntaryPractice: true,
   };
 }

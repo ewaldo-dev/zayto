@@ -90,8 +90,6 @@ export interface RecordExerciseParams {
   wasAssisted?: boolean;
   studyDurationSeconds?: number;
   isRetry?: boolean;
-  /** Practice the learner started without a planned review (early, difficult words, writing). */
-  isVoluntaryPractice?: boolean;
   immediateLevelUpModal?: boolean;
 }
 
@@ -112,19 +110,12 @@ function buildExerciseAttemptEntry(
   const addedSeconds =
     params.studyDurationSeconds ?? Math.max(2, Math.round(params.responseTimeMs / 1000));
 
-  const computeNext: ComputeNextCard = ({
-    card,
-    itemType,
-    scriptItemKind,
-    attemptType,
-    allowSameDayUpdate,
-  }) => {
+  const computeNext: ComputeNextCard = ({ card, itemType, scriptItemKind, attemptType }) => {
     const nextState = calculateNextSrsState({
       card,
       policy: getSrsItemPolicy(itemType, scriptItemKind),
       rating,
       attemptType,
-      allowSameDayUpdate,
       responseTimeMs: params.responseTimeMs,
       nowMs,
     });
@@ -149,7 +140,6 @@ function buildExerciseAttemptEntry(
         rating,
         isCorrect: params.isCorrect,
         isRetry: Boolean(params.isRetry),
-        isVoluntaryPractice: Boolean(params.isVoluntaryPractice),
         responseTimeMs: params.responseTimeMs,
         nowMs,
         todayIso,

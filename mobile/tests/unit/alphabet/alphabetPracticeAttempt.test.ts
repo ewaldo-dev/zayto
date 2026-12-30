@@ -82,7 +82,6 @@ describe("buildAlphabetPracticeAttempt", () => {
     expect(attempt?.itemType).toBe(expected.itemType);
     expect(attempt?.skillPillar).toBe(expected.skillPillar);
     expect(attempt?.responseTimeMs).toBe(400);
-    expect(attempt?.isVoluntaryPractice).toBe(true);
   }
 
   test("logs every real alphabetical question and writing type with the right item and pillar", () => {

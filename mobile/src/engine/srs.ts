@@ -5,7 +5,6 @@ import {
   intervalForRetention,
   MemoryState,
   nextMemory,
-  sameDayMemory,
   stabilityForInterval,
 } from "./fsrs5";
 import { MAX_INTERVAL_DAYS, SrsItemPolicy } from "./srsItemPolicy";
@@ -17,8 +16,6 @@ export interface SrsTransitionInput {
   policy: SrsItemPolicy;
   rating: ReviewRating;
   attemptType: Exclude<SrsAttemptType, "contextual_practice">;
-  /** Voluntary extra practice may move the memory state once a day. */
-  allowSameDayUpdate: boolean;
   responseTimeMs: number;
   nowMs: number;
 }
@@ -73,8 +70,9 @@ function readMemory(card: SrsCardRow): MemoryState | null {
 /**
  * Computes the next state of a card after one answer:
  * - `scheduled`: the first answer of the day, the only one that plans the next review.
- * - `extra_practice`: a later answer that day. A mistake is no lapse, but brings the item back
- *   tomorrow. Voluntary practice may also update the memory once.
+ * - `extra_practice`: a later answer that day. It never changes the memory state, because daily
+ *   cramming would otherwise push an item out of review. A mistake is no lapse, but brings the
+ *   item back tomorrow.
  * - `retry`: corrects a mistake in the same session. It can only mark the item as learned.
  */
 export function calculateNextSrsState(input: SrsTransitionInput): SrsCalculationResult {
@@ -127,28 +125,17 @@ export function calculateNextSrsState(input: SrsTransitionInput): SrsCalculation
     };
   }
 
-  const updated = input.allowSameDayUpdate && memory ? sameDayMemory(memory, rating) : null;
   // A lapsed item stays in learning until its next planned review succeeds.
   const isLearnedToday = isCorrect && repetitions >= 2 && card.lapses === 0;
-  const plan = {
+  return {
     ...answered,
-    status: isLearnedToday ? ("review" as const) : card.status,
-    stability: updated?.stability ?? card.stability,
-    difficulty: updated?.difficulty ?? card.difficulty,
+    status: isLearnedToday ? "review" : card.status,
+    stability: card.stability,
+    difficulty: card.difficulty,
     lapses: card.lapses,
+    intervalDays: isCorrect ? card.intervalDays : 1,
+    nextReviewAt: isCorrect ? card.nextReviewAt : Math.min(card.nextReviewAt, nowMs + MS_PER_DAY),
   };
-  if (!isCorrect) {
-    return {
-      ...plan,
-      intervalDays: 1,
-      nextReviewAt: Math.min(card.nextReviewAt, nowMs + MS_PER_DAY),
-    };
-  }
-  if (!updated) {
-    return { ...plan, intervalDays: card.intervalDays, nextReviewAt: card.nextReviewAt };
-  }
-  const intervalDays = intervalForRetention(updated.stability, policy.retention, MAX_INTERVAL_DAYS);
-  return { ...plan, intervalDays, nextReviewAt: nowMs + intervalDays * MS_PER_DAY };
 }
 
 export type LegacyCardState = Pick<

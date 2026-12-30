@@ -65,7 +65,6 @@ function transition(card: SrsCardRow, input: Partial<SrsTransitionInput> = {}) {
     policy: getSrsItemPolicy(card.itemType),
     rating: 3,
     attemptType: "scheduled",
-    allowSameDayUpdate: false,
     responseTimeMs: 2000,
     nowMs: NOW,
     ...input,
@@ -253,7 +252,7 @@ describe("extra practice on the same day", () => {
   const today = (stability: number, overrides: Partial<SrsCardRow> = {}) =>
     makeReviewedCard(stability, 0.01, overrides);
 
-  test("a correct answer in a lesson or exam counts, but leaves the plan alone", () => {
+  test("a correct answer counts, but leaves the plan alone", () => {
     const card = today(3.173, { status: "learning", repetitions: 1, correctStreak: 1 });
     const next = transition(card, { attemptType: "extra_practice" });
     expect(next).toMatchObject({
@@ -292,22 +291,6 @@ describe("extra practice on the same day", () => {
     const card = today(3, { nextReviewAt: NOW + 1000 });
     const next = transition(card, { attemptType: "extra_practice", rating: 1 });
     expect(next.nextReviewAt).toBe(NOW + 1000);
-  });
-
-  test("voluntary practice updates the memory once", () => {
-    const card = today(3.173);
-    const good = transition(card, { attemptType: "extra_practice", allowSameDayUpdate: true });
-    expect(good.stability).toBeCloseTo(4.46685806, 6);
-    expect(good.intervalDays).toBe(4);
-    expect(good.nextReviewAt).toBe(NOW + 4 * DAY_MS);
-
-    const again = transition(card, {
-      attemptType: "extra_practice",
-      allowSameDayUpdate: true,
-      rating: 1,
-    });
-    expect(again.stability).toBeCloseTo(1.58976351, 6);
-    expect(again).toMatchObject({ intervalDays: 1, lapses: 0, nextReviewAt: NOW + DAY_MS });
   });
 });
 

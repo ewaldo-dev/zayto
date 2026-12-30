@@ -183,13 +183,12 @@ describe("migrateSrsToFsrs5", () => {
           xpEarned: 5,
           studySeconds: 2,
         },
-        ({ card, itemType, attemptType, allowSameDayUpdate }) => ({
+        ({ card, itemType, attemptType }) => ({
           nextState: calculateNextSrsState({
             card,
             policy: getSrsItemPolicy(itemType),
             rating: 3,
             attemptType,
-            allowSameDayUpdate,
             responseTimeMs: 900,
             nowMs: NOW,
           }),

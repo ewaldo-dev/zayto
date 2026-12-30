@@ -7,7 +7,6 @@ import {
   MemoryState,
   nextMemory,
   retrievability,
-  sameDayMemory,
   stabilityForInterval,
 } from "../../../src/engine/fsrs5";
 
@@ -81,17 +80,6 @@ describe("FSRS-5", () => {
     }
   });
 
-  test.each([
-    [1, 2.50514262, 6.60703511],
-    [2, 4.19920687, 5.7994339],
-    [3, 7.03885607, 4.99183271],
-    [4, 11.79877447, 4.18423151],
-  ] as const)("same-day update with grade %i", (grade, stability, difficulty) => {
-    const next = sameDayMemory({ stability: 5, difficulty: 5 }, grade);
-    expect(next.stability).toBeCloseTo(stability, 7);
-    expect(next.difficulty).toBeCloseTo(difficulty, 7);
-  });
-
   test("Good chain at 90% retention", () => {
     const chain = runChain([3, 3, 3, 3, 3, 3, 3], 0.9);
     expect(chain.map((step) => step.interval)).toEqual([3, 11, 35, 101, 269, 365, 365]);
@@ -151,16 +139,11 @@ describe("FSRS-5", () => {
       for (const difficulty of [1, 10]) {
         for (const elapsedDays of [0, 1e6]) {
           for (const grade of GRADES) {
-            const memory = { stability, difficulty };
-            for (const next of [
-              nextMemory(memory, elapsedDays, grade),
-              sameDayMemory(memory, grade),
-            ]) {
-              expect(next.stability).toBeGreaterThanOrEqual(0.01);
-              expect(next.stability).toBeLessThanOrEqual(36500);
-              expect(next.difficulty).toBeGreaterThanOrEqual(1);
-              expect(next.difficulty).toBeLessThanOrEqual(10);
-            }
+            const next = nextMemory({ stability, difficulty }, elapsedDays, grade);
+            expect(next.stability).toBeGreaterThanOrEqual(0.01);
+            expect(next.stability).toBeLessThanOrEqual(36500);
+            expect(next.difficulty).toBeGreaterThanOrEqual(1);
+            expect(next.difficulty).toBeLessThanOrEqual(10);
           }
         }
       }
