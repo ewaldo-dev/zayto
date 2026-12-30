@@ -18,9 +18,10 @@ import {
 } from "./lessonWordQueries";
 import { queryStrongWordMastery } from "./srsCardQueries";
 import { isWordLearnedForCurriculum } from "./wordQualification";
+import type { MasteryStatus } from "../../../engine/srsMastery";
 import { toLocalIsoDate } from "../../utils/localDate";
 
-export type DictionaryLearningState = "new" | "learning" | "almost_mastered" | "mastered";
+export type DictionaryLearningState = MasteryStatus;
 
 export interface WordLessonRef {
   lessonId: string;
@@ -254,6 +255,7 @@ export class WordRepository extends BaseRepository {
     const rows = this.db
       .select({
         word: words,
+        status: srsCards.status,
         repetitions: srsCards.repetitions,
         meaningQualified: srsCards.meaningQualified,
       })
@@ -269,9 +271,8 @@ export class WordRepository extends BaseRepository {
       const isLearned = isWordLearnedForCurriculum(repetitions, row.meaningQualified);
       let learningState: DictionaryLearningState = "new";
       if (isLearned) {
-        const mastery = strongMastery.get(row.word.id);
         learningState =
-          mastery === "mastered" || mastery === "almost_mastered" ? mastery : "learning";
+          strongMastery.get(row.word.id) ?? (row.status === "learning" ? "learning" : "review");
       }
 
       const linkedLessons = lessonsByWordId.get(row.word.id) ?? [];

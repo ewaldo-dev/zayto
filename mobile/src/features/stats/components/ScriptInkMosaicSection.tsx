@@ -8,6 +8,7 @@ import { ScriptMasteryBreakdown } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { formatVowelCarrierSerto } from "../../alphabet/engine/alphabetQuiz";
+import { InkMosaicLegend } from "./InkMosaicLegend";
 import { formatWeakItemsButtonLabel, InkMosaicGroup, InkMosaicItem } from "../model/statsModel";
 
 interface ScriptInkMosaicSectionProps {
@@ -169,40 +170,7 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
             ))}
           </View>
 
-          <View style={styles.legendRow}>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendSwatch, { backgroundColor: theme.olive }]} />
-              <Text style={[styles.legendText, { color: theme.textSecondary }]}>Beheerst</Text>
-            </View>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendSwatch, { backgroundColor: theme.saffronIndicator }]} />
-              <Text style={[styles.legendText, { color: theme.textSecondary }]}>Aan het leren</Text>
-            </View>
-            <View style={styles.legendItem}>
-              <View
-                style={[
-                  styles.legendSwatch,
-                  { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
-                ]}
-              />
-              <Text style={[styles.legendText, { color: theme.textSecondary }]}>Nieuw</Text>
-            </View>
-            {hasWeakItems && (
-              <View style={styles.legendItem}>
-                <View
-                  style={[
-                    styles.legendSwatch,
-                    {
-                      backgroundColor: theme.saffronIndicator,
-                      borderWidth: 1.8,
-                      borderColor: theme.primary,
-                    },
-                  ]}
-                />
-                <Text style={[styles.legendText, { color: theme.textSecondary }]}>Herhalen</Text>
-              </View>
-            )}
-          </View>
+          <InkMosaicLegend hasWeakItems={hasWeakItems} />
         </>
       )}
 
@@ -337,26 +305,6 @@ const styles = StyleSheet.create({
   groupCount: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
-  },
-  legendRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-    paddingTop: 2,
-  },
-  legendItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  legendSwatch: {
-    width: 10,
-    height: 10,
-    borderRadius: 3,
-  },
-  legendText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
   },
   weakSection: {
     marginTop: 4,

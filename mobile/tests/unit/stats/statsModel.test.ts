@@ -189,7 +189,7 @@ describe("statsModel", () => {
         attempts: 1,
         needsRemediation: false,
         remediationWordIds: [],
-        passedAt: 1700000000000,
+        passedAt: new Date(2023, 10, 14, 12).getTime(),
       },
     };
     const skippedStages = buildPassportStages(
@@ -198,7 +198,7 @@ describe("statsModel", () => {
       makeScriptMastery(),
       examResults
     );
-    expect(skippedStages[0].summaryMetaNl).toBe("Schrift aangetoond");
+    expect(skippedStages[0].summaryMetaNl).toBe("Aangetoond op 14 nov 2023");
     expect(skippedStages[0].stampLabelNl).toBe("92%");
     expect(skippedStages[0].scriptShortcut).toBe(true);
 
@@ -216,9 +216,73 @@ describe("statsModel", () => {
         [SCRIPT_PHASE_EXAM_KEY]: { ...examResults[SCRIPT_PHASE_EXAM_KEY], bestScore: 95 },
       }
     );
-    expect(regularStages[0].summaryMetaNl).toBe("38/38 tekens geleerd");
+    expect(regularStages[0].summaryMetaNl).toBe("Behaald op 14 nov 2023");
     expect(regularStages[0].stampLabelNl).toBe("95%");
     expect(regularStages[0].scriptShortcut).toBe(false);
+  });
+
+  test.each([null, 0, NaN])("keeps the counts when the exam date is %p", (passedAt) => {
+    const exam: ExamResultRow = {
+      examKey: SCRIPT_PHASE_EXAM_KEY,
+      examType: "phase",
+      passed: true,
+      bestScore: 92,
+      attempts: 1,
+      needsRemediation: false,
+      remediationWordIds: [],
+      passedAt,
+    };
+    const examResults = { [SCRIPT_PHASE_EXAM_KEY]: exam };
+    const mastery = makeScriptMastery();
+    const [regular] = buildPassportStages(
+      makeProgress(false),
+      makeScriptPhase(true),
+      mastery,
+      examResults
+    );
+    const [placement] = buildPassportStages(
+      makeProgress(false),
+      { ...makeScriptPhase(true), isSkipped: true },
+      mastery,
+      examResults
+    );
+    expect(regular.summaryMetaNl).toBe("20/38 tekens geleerd");
+    expect(placement.summaryMetaNl).toBe("Schrift aangetoond");
+    expect(regular.stampLabelNl).toBe("92%");
+  });
+
+  test("dates a passed phase and marks the active chapter only in the active phase", () => {
+    const progress = { ...makeProgress(false), activeLessonId: "lesson_03_slomo" };
+    const [, activePhase] = buildPassportStages(
+      progress,
+      makeScriptPhase(true),
+      makeScriptMastery(),
+      {}
+    );
+    expect(activePhase.summaryMetaNl).toBe("0/4 hoofdstukken");
+    expect(activePhase.activeLessonId).toBe("lesson_03_slomo");
+
+    const passedPhase = { ...progress.phases[0], phaseExamPassed: true, phaseExamBestScore: 95 };
+    const [, passed] = buildPassportStages(
+      { ...progress, phases: [passedPhase], currentPhase: null },
+      makeScriptPhase(true),
+      makeScriptMastery(),
+      {
+        phase_1: {
+          examKey: "phase_1",
+          examType: "phase",
+          passed: true,
+          bestScore: 95,
+          attempts: 2,
+          needsRemediation: false,
+          remediationWordIds: [],
+          passedAt: new Date(2026, 11, 14, 12).getTime(),
+        },
+      }
+    );
+    expect(passed.summaryMetaNl).toBe("Behaald op 14 dec 2026");
+    expect(passed.stampLabelNl).toBe("95%");
+    expect(passed.activeLessonId).toBeNull();
   });
 
   test("builds passport stages with only active phase expanded and completed Part 1 stamped", () => {

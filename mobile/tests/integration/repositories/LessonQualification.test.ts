@@ -313,7 +313,7 @@ describe("Word qualification and Option 1b SRS filtering", () => {
     expect(lessonRepo.getRoundData(BASE_LESSON.id, 4)?.learnedLessonWords).toBe(1);
     expect(analyticsRepo.getDueReviewQueue(10, 10000).map((c) => c.word.id)).toEqual([w.id]);
     expect(wordRepo.getDictionaryCatalog().find((d) => d.word.id === w.id)?.learningState).toBe(
-      "learning"
+      "review"
     );
   });
 

@@ -1,3 +1,4 @@
+import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { ScriptMasteryBreakdown, ScriptMasteryItem } from "../../../src/core/db/repositories";
@@ -7,7 +8,14 @@ import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
+  ChevronDown: () => null,
   ChevronRight: () => null,
+  X: () => null,
+}));
+
+jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaProvider: ({ children }: { children?: React.ReactNode }) => children,
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
 jest.mock("react-native-svg", () => ({
@@ -95,6 +103,7 @@ describe("ScriptInkMosaicSection shortcut mode", () => {
     expect(queryByText("Tekens bekijken of opfrissen")).toBeNull();
     expect(queryByText("Tekens verbergen")).toBeNull();
     expect(queryByText("Letters")).toBeNull();
+    expect(queryByText("Wat betekenen deze stappen?")).toBeNull();
     expect(queryByText("1/1 geleerd")).toBeNull();
     expect(queryByText("Geleerd 1/1")).toBeNull();
     expect(queryByText("Beheerst 0/1")).toBeNull();
@@ -171,5 +180,17 @@ describe("ScriptInkMosaicSection shortcut mode", () => {
 
     await fireEvent.press(getByText("Open alfabet"));
     expect(handlers.onOpenAlphabet).toHaveBeenCalledTimes(1);
+  });
+
+  test("explains the grouped dot colour and opens the steps", async () => {
+    const { getByText, queryByText } = await renderSection({ shortcutMode: false });
+
+    expect(getByText("Beheerst")).toBeTruthy();
+    expect(getByText("Geleerd, nog niet beheerst")).toBeTruthy();
+    expect(getByText("Nieuw")).toBeTruthy();
+    expect(queryByText("Aan het leren")).toBeNull();
+
+    await fireEvent.press(getByText("Wat betekenen deze stappen?"));
+    expect(getByText("Bijna beheerst")).toBeTruthy();
   });
 });

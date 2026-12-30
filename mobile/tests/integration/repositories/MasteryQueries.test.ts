@@ -112,14 +112,14 @@ describe("mastery is derived when it is read", () => {
     expect(lesson).toMatchObject({ learnedWords: 4, masteredWords: 1 });
   });
 
-  test("the dictionary tells almost mastered from mastered", () => {
+  test("the dictionary uses the same steps as the vocabulary breakdown", () => {
     insertWordSet();
     const catalog = new WordRepository(db as never).getDictionaryCatalog();
     expect(Object.fromEntries(catalog.map((e) => [e.word.id, e.learningState]))).toEqual({
       w_almost: "almost_mastered",
-      w_faded: "learning",
+      w_faded: "review",
       w_mastered: "mastered",
-      w_weak: "learning",
+      w_weak: "review",
     });
   });
 

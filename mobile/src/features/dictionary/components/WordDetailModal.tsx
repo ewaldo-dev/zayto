@@ -4,6 +4,7 @@ import { ArrowLeft, BookText, Layers } from "lucide-react-native";
 import { BottomSheet, Pill, PILL_ROW_HIT_SLOP, SheetHeader, SuryoyeButton } from "@suryoye-ui";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import type { WordRow } from "../../../db/schema";
+import { getMasteryLabelNl } from "../../../core/progress/masteryLabels";
 import { suraytAudio } from "../../../engine/audio";
 import { useAudioItemPlaybackStatus } from "../../../engine/useAudioPlaybackState";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
@@ -69,14 +70,9 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
   const sertoDisplay = padSertoText(cleanSertoDisplay(word.suraytSerto));
   const latinDisplay = cleanLatinDisplay(word.suraytLat);
 
+  const masteryLabel = getMasteryLabelNl(learningState);
   const statusLabel =
-    learningState === "mastered"
-      ? `Beheerst (${repetitions}x herhaald)`
-      : learningState === "almost_mastered"
-        ? `Bijna beheerst (${repetitions}x herhaald)`
-        : learningState === "learning"
-          ? `In oefening (${repetitions}x herhaald)`
-          : "Nog niet geoefend";
+    learningState === "new" ? masteryLabel : `${masteryLabel} (${repetitions}x goed)`;
 
   const statusTone =
     learningState === "mastered" ? "olive" : learningState === "new" ? "neutral" : "gold";
