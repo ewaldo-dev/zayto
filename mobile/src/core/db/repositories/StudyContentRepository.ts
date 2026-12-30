@@ -16,6 +16,7 @@ import {
   parseOnboardingPreferences,
 } from "../../preferences/onboardingPreferencesModel";
 import { ONBOARDING_PREFS_META_KEY } from "../../preferences/userPreferencesModel";
+import { CHAPTER_RESUMED_MILESTONE_PREFIX } from "../../../engine/chapterStateModel";
 import { BaseRepository } from "./BaseRepository";
 import {
   mapCultureRow,
@@ -420,6 +421,15 @@ export class StudyContentRepository extends BaseRepository {
       };
     }
     return result;
+  }
+
+  /** Keeps the first start time when the chapter was already marked. */
+  public markChapterResumed(lessonId: string): void {
+    this.db
+      .insert(studyMilestones)
+      .values({ key: `${CHAPTER_RESUMED_MILESTONE_PREFIX}${lessonId}`, completedAt: Date.now() })
+      .onConflictDoNothing()
+      .run();
   }
 
   public isScriptPhaseSkipped(): boolean {

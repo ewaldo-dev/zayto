@@ -39,6 +39,12 @@ jest.mock("../../../src/engine/audio", () => ({
   },
 }));
 
+const mockMarkChapterResumed = jest.fn();
+
+jest.mock("../../../src/engine/chapterResume", () => ({
+  markChapterResumedIfSkipped: (...args: unknown[]) => mockMarkChapterResumed(...args),
+}));
+
 const mockRecordExerciseAttempt = jest.fn();
 const mockRecordExerciseAttemptsBatch = jest.fn().mockResolvedValue(undefined);
 const mockRecordDialogueAttempt = jest.fn().mockResolvedValue(undefined);
@@ -266,5 +272,27 @@ describe("useExamController fallback phase exam titles", () => {
     await act(async () => result.current.handlePlayExamAudio());
     expect(suraytAudio.playPronunciation).toHaveBeenCalledTimes(2);
     expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(...expectedArgs);
+  });
+
+  test.each([
+    ["chapter_lesson_1", true, [["lesson_1"]]],
+    ["chapter_lesson_1", false, []],
+    ["phase_1", true, []],
+  ])("%s with an answer: %s marks %j as started", async (examKey, hasAnswer, expected) => {
+    mockGetResult.mockReturnValue(null);
+    mockGetActiveSession.mockReturnValue({
+      ...makeActiveSession(examKey),
+      startedAt: hasAnswer ? Date.now() : Date.now() - 600_000,
+    });
+    const { result } = await renderHook(() => useExamController(examKey));
+    if (hasAnswer) await act(async () => result.current.submitAnswer(false));
+
+    expect(mockRecordOutcome).toHaveBeenCalledTimes(1);
+    expect(mockMarkChapterResumed.mock.calls).toEqual(expected);
+    if (expected.length > 0) {
+      expect(mockMarkChapterResumed.mock.invocationCallOrder[0]).toBeLessThan(
+        mockRecordOutcome.mock.invocationCallOrder[0]
+      );
+    }
   });
 });

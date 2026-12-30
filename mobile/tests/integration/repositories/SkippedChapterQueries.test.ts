@@ -1,44 +1,11 @@
+import { seedCourseLessons } from "../../setup/courseSeed";
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 import { LessonRepository } from "../../../src/core/db/repositories";
-import { examResults, lessons, lessonWords, studyMilestones, words } from "../../../src/db/schema";
+import { examResults, studyMilestones } from "../../../src/db/schema";
 
 async function seedCourse(orders: number[]) {
   const { db } = await createTestDrizzleDb();
-  for (const order of orders) {
-    const id = `lesson_${order}`;
-    const wordId = `w_${order}`;
-    db.insert(lessons)
-      .values({
-        id,
-        slug: id,
-        titleNl: id,
-        titleSuraytLat: id,
-        titleSuraytSerto: "",
-        locationTheme: "Midyat",
-        orderIndex: order,
-        coursePart: 1,
-        sourceSection: `${order}.1`,
-        descriptionNl: id,
-      })
-      .run();
-    db.insert(words)
-      .values({
-        id: wordId,
-        lessonId: id,
-        suraytLat: wordId,
-        suraytLatSearch: wordId,
-        suraytSerto: "ܫܠܳܡܐ",
-        suraytSertoUnvocalized: "ܫܠܡܐ",
-        partOfSpeech: "noun",
-        translationNl: wordId,
-        translationEn: wordId,
-        translationDe: "",
-        audioUrl: `${wordId}.mp3`,
-        category: "alledaags",
-      })
-      .run();
-    db.insert(lessonWords).values({ lessonId: id, wordId, orderIndex: 1 }).run();
-  }
+  seedCourseLessons(db, orders);
   return { db, repo: new LessonRepository(db as any) };
 }
 

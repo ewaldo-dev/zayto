@@ -57,6 +57,23 @@ export class WordRepository extends BaseRepository {
     return this.db.select().from(words).where(inArray(words.id, wordIds)).all();
   }
 
+  /** Words without a single stored answer. Seeing an intro card is not an answer. */
+  getUnansweredWordIds(wordIds: string[]): Set<string> {
+    const answered = this.db
+      .select({ id: srsCards.itemId })
+      .from(srsCards)
+      .where(
+        and(
+          eq(srsCards.itemType, "word"),
+          inArray(srsCards.itemId, wordIds),
+          isNotNull(srsCards.lastReviewedAt)
+        )
+      )
+      .all();
+    const answeredIds = new Set(answered.map((row) => row.id));
+    return new Set(wordIds.filter((id) => !answeredIds.has(id)));
+  }
+
   getForLesson(lessonId: string): WordRow[] {
     const mapped = this.db
       .select({ word: words })

@@ -7,6 +7,7 @@ import { examRepository, lessonRepository } from "../../../core/db/repositories"
 import { triggerNotificationHaptic } from "../../../core/utils/hapticsUtils";
 import { ExamType } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
+import { markChapterResumedIfSkipped } from "../../../engine/chapterResume";
 import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import {
   buildReplacementQuestion,
@@ -150,6 +151,9 @@ export function useExamController(examKey: string) {
       finalEval: ExamEvaluation
     ) => {
       if (!parsed) return;
+      if (parsed.examType === "chapter" && finalAnswers.length > 0) {
+        markChapterResumedIfSkipped(parsed.targetId);
+      }
       examRepository.recordOutcome({
         examKey,
         examType: parsed.examType,

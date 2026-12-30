@@ -157,7 +157,11 @@ function loadRemediationRound(lessonId: string, examKey: string): LoadedLessonRo
   const targetSlice = combined.slice(0, 5);
   const pool =
     refreshData.pool.length >= 6 ? refreshData.pool : wordRepository.getDistractorPool(16);
-  const session = new RemediationQuizSession(targetSlice, pool);
+  const session = new RemediationQuizSession(
+    targetSlice,
+    pool,
+    wordRepository.getUnansweredWordIds(targetSlice.map((w) => w.id))
+  );
   return {
     roundData: makeMinimalRoundData(lesson, targetSlice, pool),
     steps: session.getSteps(),
