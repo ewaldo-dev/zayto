@@ -142,12 +142,29 @@ describe("backup of pillars and sentence practice", () => {
       { sentenceId: "s_2", correctStreak: 0, lapses: 3, lastPracticedAt: null },
     ];
     source.db.insert(sentencePractice).values(rows).run();
+    source.db.insert(appMeta).values({ key: "srs_progress_tables_migrated", value: "1" }).run();
     const target = await openRepo();
     target.repo.restoreProgressSnapshot(
       throughFile(source.repo.exportProgressSnapshot(1_700_000_000_000)),
       "import"
     );
     expect(target.db.select().from(sentencePractice).all()).toEqual(rows);
+  });
+
+  test("a backup made after a failed table migration keeps the sentence progress", async () => {
+    const source = await openRepo();
+    source.db
+      .insert(srsCards)
+      .values(makeCard({ itemId: "s_1", itemType: "sentence", correctStreak: 2, lapses: 1 }))
+      .run();
+    const payload = throughFile(source.repo.exportProgressSnapshot(1_700_000_000_000));
+    expect(payload).not.toHaveProperty("sentencePractice");
+
+    const target = await openRepo();
+    target.repo.restoreProgressSnapshot(payload, "import");
+    expect(target.repo.exportProgressSnapshot(1).sentencePractice).toEqual([
+      { sentenceId: "s_1", correctStreak: 2, lapses: 1, lastPracticedAt: 100 },
+    ]);
   });
 
   test("a file from an older app turns sentence cards into sentence practice", async () => {

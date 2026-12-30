@@ -15,6 +15,7 @@ import {
   REBUILD_ITEM_PILLARS_SQL,
   RECONCILE_SRS_REGISTRY_SQL,
   SRS_FSRS5_MIGRATED_META_KEY,
+  SRS_PROGRESS_TABLES_MIGRATED_META_KEY,
 } from "../../../db/srsSchemaBootstrap";
 import {
   BACKUP_RECONCILED_META_KEY,
@@ -280,6 +281,7 @@ export function restoreSnapshotInTransaction(
     [WELCOME_BACK_PENDING_META_KEY, showWelcomeBack ? "1" : "0"],
     [SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY, "1"],
     [SRS_FSRS5_MIGRATED_META_KEY, "1"],
+    [SRS_PROGRESS_TABLES_MIGRATED_META_KEY, "1"],
     [BACKUP_RECONCILED_META_KEY, "1"],
   ];
   if (payload.speakingProgress.length > 0) {

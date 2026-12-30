@@ -3,7 +3,8 @@ import { getSrsItemPolicy } from "../engine/srsItemPolicy";
 import type { RawSqliteDb } from "./clientSchemaBootstrap";
 import type { SrsItemType, SrsStatus } from "./schema";
 
-const PROGRESS_TABLES_MIGRATED_KEY = "srs_progress_tables_migrated";
+/** `1` once sentence cards and logged pillars live in their own tables. */
+export const SRS_PROGRESS_TABLES_MIGRATED_META_KEY = "srs_progress_tables_migrated";
 /** `1` once every studied card holds an FSRS-5 memory state. */
 export const SRS_FSRS5_MIGRATED_META_KEY = "srs_fsrs5_migrated";
 
@@ -127,7 +128,7 @@ function runOnce(db: RawSqliteDb, flagKey: string, migrate: () => void): void {
 
 /** One-time move of sentence cards and logged pillars into their own tables. */
 export function migrateSrsProgressTables(db: RawSqliteDb): void {
-  runOnce(db, PROGRESS_TABLES_MIGRATED_KEY, () => {
+  runOnce(db, SRS_PROGRESS_TABLES_MIGRATED_META_KEY, () => {
     db.execSync(`
       INSERT OR IGNORE INTO sentence_practice
         (sentence_id, correct_streak, lapses, last_practiced_at)

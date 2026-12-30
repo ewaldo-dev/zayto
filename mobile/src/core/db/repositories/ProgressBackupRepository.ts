@@ -31,7 +31,10 @@ import {
   SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY,
   WELCOME_BACK_PENDING_META_KEY,
 } from "../../backup/progressBackupModel";
-import { SRS_FSRS5_MIGRATED_META_KEY } from "../../../db/srsSchemaBootstrap";
+import {
+  SRS_FSRS5_MIGRATED_META_KEY,
+  SRS_PROGRESS_TABLES_MIGRATED_META_KEY,
+} from "../../../db/srsSchemaBootstrap";
 import { BaseRepository } from "./BaseRepository";
 import { REMINDER_META_KEY } from "./ReminderRepository";
 import {
@@ -297,8 +300,8 @@ export class ProgressBackupRepository extends BaseRepository {
   /**
    * Exports all 7 learner progress tables and allowlisted `app_meta` keys.
    * Filters out untouched bundled `status = 'new'` `srs_cards` placeholders and compacts
-   * `srs_review_logs` to at most one latest row per `(itemId, skillPillar, isCorrect, attemptType)`, without
-   * retries. Pillars are not exported, because restoring rebuilds them from these logs.
+   * `srs_review_logs` to at most one latest row per
+   * `(itemId, skillPillar, isCorrect, attemptType)`, without retries. Pillars are not exported, because restoring rebuilds them from these logs.
    * Explicitly excludes `feedback_outbox`, `exam_sessions`, and static curriculum tables.
    */
   public exportProgressSnapshot(exportedAtMs: number = Date.now()): ProgressBackupPayload {
@@ -367,7 +370,10 @@ export class ProgressBackupRepository extends BaseRepository {
         : {}),
       srsCards: cards,
       srsReviewLogs: logs,
-      sentencePractice: sentenceRows,
+      // Before the table migration the sentence cards above still hold this progress.
+      ...(this.getMetaValue(SRS_PROGRESS_TABLES_MIGRATED_META_KEY) === "1"
+        ? { sentencePractice: sentenceRows }
+        : {}),
       dailyActivity: activity,
       examResults: exams,
       studyMilestones: milestones,
