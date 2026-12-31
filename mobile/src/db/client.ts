@@ -10,6 +10,7 @@ import {
   RawSqliteDb,
 } from "./clientSchemaBootstrap";
 import { readSeedContentTables, upsertBundledContent } from "./clientContentSync";
+import { isDamagedDatabaseError, setDamagedDatabaseAside } from "./damagedDatabase";
 import { prepareSrsStorage } from "./srsSchemaBootstrap";
 
 const DB_NAME = "surayt.db";
@@ -31,21 +32,41 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
     return drizzleInstance;
   }
 
-  let isPopulated = false;
-  let db: SQLite.SQLiteDatabase | null = null;
   try {
-    db = SQLite.openDatabaseSync(DB_NAME);
+    return await openAndPrepareDatabase();
+  } catch (err) {
+    // A locked or busy database reaches the retry screen. A damaged one never recovers, so it is
+    // set aside and replaced, and the startup restore brings the saved progress back.
+    if (!isDamagedDatabaseError(err)) throw err;
+    console.warn("Local database is damaged, setting it aside:", err);
+    setDamagedDatabaseAside(SQLite.defaultDatabaseDirectory, DB_NAME);
+    return openAndPrepareDatabase();
+  }
+}
+
+async function openAndPrepareDatabase(): Promise<ExpoSQLiteDatabase<typeof schema>> {
+  let isPopulated = false;
+  let db: SQLite.SQLiteDatabase;
+  // Only a probe that succeeds may replace the file, because importing the asset over a locked
+  // or damaged file would erase all progress.
+  db = SQLite.openDatabaseSync(DB_NAME);
+  try {
     const row = db.getFirstSync<{ count: number }>(
       "SELECT count(*) as count FROM sqlite_master WHERE type='table' AND name='lessons';"
     );
     isPopulated = (row?.count ?? 0) > 0;
-  } catch {
-    isPopulated = false;
+  } catch (probeErr) {
+    try {
+      db.closeSync();
+    } catch {
+      // Ignore secondary close error while rethrowing the probe failure.
+    }
+    throw probeErr;
   }
 
   if (!isPopulated) {
     try {
-      db?.closeSync();
+      db.closeSync();
     } catch {
       // Ignore secondary close error on probe handle before importing the asset.
     }
@@ -57,7 +78,7 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
     freshDatabaseImportedOnInit = true;
   } else {
     freshDatabaseImportedOnInit = false;
-    const localDb = db!;
+    const localDb = db;
     try {
       ensureLegacyCefrColumnsRemoved(localDb as unknown as RawSqliteDb);
     } catch (migrateErr) {
@@ -70,9 +91,6 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
     }
   }
 
-  if (!db) {
-    throw new Error("Failed to open local database.");
-  }
   sqliteInstance = db;
   try {
     const rawDb = db as unknown as RawSqliteDb;

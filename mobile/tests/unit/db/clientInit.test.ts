@@ -10,11 +10,31 @@ const mockBackfillSrsMeaningQualified = jest.fn();
 const mockReadSeedContentTables = jest.fn();
 const mockUpsertBundledContent = jest.fn();
 const mockPrepareSrsStorage = jest.fn();
+const mockMoveSync = jest.fn();
+let mockExistingFiles = new Set<string>();
 
 jest.mock("expo-sqlite", () => ({
   openDatabaseSync: (...args: unknown[]) => mockOpenDatabaseSync(...args),
   importDatabaseFromAssetAsync: (...args: unknown[]) => mockImportDatabaseFromAssetAsync(...args),
   deleteDatabaseSync: (...args: unknown[]) => mockDeleteDatabaseSync(...args),
+  defaultDatabaseDirectory: "/data/SQLite",
+}));
+
+jest.mock("expo-file-system", () => ({
+  File: class {
+    name: string;
+    constructor(_directory: string, name: string) {
+      this.name = name;
+    }
+    get exists() {
+      return mockExistingFiles.has(this.name);
+    }
+    moveSync(target: { name: string }) {
+      mockMoveSync(this.name, target.name);
+      mockExistingFiles.delete(this.name);
+      mockExistingFiles.add(target.name);
+    }
+  },
 }));
 
 jest.mock("drizzle-orm/expo-sqlite", () => ({
@@ -66,6 +86,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockImportDatabaseFromAssetAsync.mockResolvedValue(undefined);
   mockDrizzle.mockReturnValue({ mockedDrizzle: true });
+  mockExistingFiles = new Set(["surayt.db", "surayt.db-wal", "surayt.db-shm"]);
 });
 
 describe("initializeDatabase native handle lifecycle", () => {
@@ -150,5 +171,89 @@ describe("initializeDatabase native handle lifecycle", () => {
     expect(mockEnsureRuntimeTables).toHaveBeenCalledWith(local);
     expect(mockPrepareSrsStorage).toHaveBeenCalledWith(local);
     expect(mockDrizzle).toHaveBeenCalledWith(local, expect.any(Object));
+  });
+
+  test("a probe that fails once never overwrites the learner's database", async () => {
+    const probe = makeHandle({
+      getFirstSync: jest.fn(() => {
+        throw new Error("database is locked");
+      }),
+    });
+    mockOpenDatabaseSync.mockReturnValueOnce(probe);
+
+    const { initializeDatabase } = loadClient();
+
+    await expect(initializeDatabase()).rejects.toThrow("database is locked");
+    expect(probe.closeSync).toHaveBeenCalledTimes(1);
+    expect(mockImportDatabaseFromAssetAsync).not.toHaveBeenCalled();
+  });
+
+  test("a database that cannot be opened for another reason is left alone", async () => {
+    mockOpenDatabaseSync.mockImplementationOnce(() => {
+      throw new Error("unable to open database file");
+    });
+
+    const { initializeDatabase } = loadClient();
+
+    await expect(initializeDatabase()).rejects.toThrow("unable to open database file");
+    expect(mockMoveSync).not.toHaveBeenCalled();
+    expect(mockImportDatabaseFromAssetAsync).not.toHaveBeenCalled();
+  });
+
+  const damaged = (message: string) =>
+    makeHandle({
+      getFirstSync: jest.fn(() => {
+        throw new Error(message);
+      }),
+    });
+
+  test.each(["Error code : file is not a database", "database disk image is malformed"])(
+    "a damaged database (%s) is set aside with its journals and replaced",
+    async (message) => {
+      const broken = damaged(message);
+      const empty = makeHandle({ getFirstSync: jest.fn(() => ({ count: 0 })) });
+      const fresh = makeHandle();
+      mockOpenDatabaseSync
+        .mockReturnValueOnce(broken)
+        .mockReturnValueOnce(empty)
+        .mockReturnValueOnce(fresh);
+      jest.spyOn(console, "warn").mockImplementation(() => {});
+      jest.spyOn(Date, "now").mockReturnValue(42);
+
+      const { initializeDatabase, consumeFreshDatabaseImportFlag } = loadClient();
+      await initializeDatabase();
+
+      expect(mockMoveSync.mock.calls).toEqual([
+        ["surayt.db-wal", "surayt-damaged-42.db-wal"],
+        ["surayt.db-shm", "surayt-damaged-42.db-shm"],
+        ["surayt.db", "surayt-damaged-42.db"],
+      ]);
+      expect(broken.closeSync).toHaveBeenCalled();
+      expect(mockImportDatabaseFromAssetAsync).toHaveBeenCalledTimes(1);
+      // The startup restore of the progress file only runs for a fresh import.
+      expect(consumeFreshDatabaseImportFlag()).toBe(true);
+      jest.restoreAllMocks();
+    }
+  );
+
+  test("damage found after the probe is handled too, without replacing an earlier copy", async () => {
+    mockExistingFiles.add("surayt-damaged-42.db");
+    const local = makeHandle({ getFirstSync: jest.fn(() => ({ count: 1 })) });
+    const empty = makeHandle({ getFirstSync: jest.fn(() => ({ count: 0 })) });
+    mockOpenDatabaseSync
+      .mockReturnValueOnce(local)
+      .mockReturnValueOnce(empty)
+      .mockReturnValueOnce(makeHandle());
+    mockEnsureRuntimeTables.mockImplementationOnce(() => {
+      throw new Error("database disk image is malformed");
+    });
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    jest.spyOn(Date, "now").mockReturnValue(42);
+
+    const { initializeDatabase } = loadClient();
+    await initializeDatabase();
+
+    expect(mockMoveSync).toHaveBeenCalledWith("surayt.db", "surayt-damaged-43.db");
+    jest.restoreAllMocks();
   });
 });

@@ -5,7 +5,7 @@ import {
   reconcileSrsRegistry,
   SrsStatementRunner,
 } from "../core/db/repositories/srsMaintenanceQueries";
-import { convertLegacyCard } from "../engine/srs";
+import { convertLegacyCard, HiddenCard, planHiddenCardRevival } from "../engine/srs";
 import { getSrsItemPolicy } from "../engine/srsItemPolicy";
 import type { RawSqliteDb } from "./clientSchemaBootstrap";
 import type { LegacySrsStatus, SrsItemType } from "./schema";
@@ -115,8 +115,6 @@ interface LegacyCardRow {
   item_type: SrsItemType;
   status: LegacySrsStatus;
   interval_days: number;
-  repetitions: number;
-  total_correct: number;
   last_reviewed_at: number | null;
   next_review_at: number;
 }
@@ -128,8 +126,7 @@ interface LegacyCardRow {
 export function migrateSrsToFsrs5(db: RawSqliteDb): void {
   runOnce(db, SRS_FSRS5_MIGRATED_META_KEY, () => {
     const cards = db.getAllSync<LegacyCardRow>(
-      `SELECT item_id, item_type, status, interval_days, repetitions, total_correct,
-              last_reviewed_at, next_review_at
+      `SELECT item_id, item_type, status, interval_days, last_reviewed_at, next_review_at
        FROM srs_cards
        WHERE status <> 'new' AND item_type <> 'sentence' AND NOT EXISTS (
          SELECT 1 FROM srs_review_logs l
@@ -141,21 +138,18 @@ export function migrateSrsToFsrs5(db: RawSqliteDb): void {
         {
           status: card.status,
           intervalDays: card.interval_days,
-          repetitions: card.repetitions,
-          totalCorrect: card.total_correct,
           lastReviewedAt: card.last_reviewed_at,
           nextReviewAt: card.next_review_at,
         },
         getSrsItemPolicy(card.item_type).retention
       );
       db.runSync(
-        `UPDATE srs_cards SET status = ?, stability = ?, difficulty = ?, repetitions = ?,
-           last_reviewed_at = ? WHERE item_id = ?`,
+        `UPDATE srs_cards SET status = ?, stability = ?, difficulty = ?, last_reviewed_at = ?
+         WHERE item_id = ?`,
         [
           converted.status,
           converted.stability,
           converted.difficulty,
-          converted.repetitions,
           converted.lastReviewedAt,
           card.item_id,
         ]
@@ -165,10 +159,43 @@ export function migrateSrsToFsrs5(db: RawSqliteDb): void {
 }
 
 /**
+ * Brings back cards that the old model hid from review. It runs on every start, because a lapse in
+ * an older app version hides a card again after the migrations have run.
+ */
+export function reviveHiddenCards(db: RawSqliteDb, nowMs: number): void {
+  // The rule of `backfillSrsMeaningQualified`, which ran while these words were still hidden.
+  const proven = `(EXISTS (SELECT 1 FROM srs_review_logs l WHERE l.item_id = c.item_id
+      AND l.is_correct = 1 AND l.skill_pillar IN ('vocabulary', 'serto_reading', 'listening'))
+    OR NOT EXISTS (SELECT 1 FROM srs_review_logs l WHERE l.item_id = c.item_id))`;
+  const hidden = db.getAllSync<HiddenCard & { qualifies: number }>(
+    `SELECT c.item_id AS itemId, c.next_review_at AS nextReviewAt,
+            c.item_type = 'word' AND ${proven} AS qualifies,
+            CASE WHEN c.item_type = 'word' AND (c.meaning_qualified <> 0 OR ${proven})
+              THEN w.priority_tier END AS priorityTier
+     FROM srs_cards c LEFT JOIN words w ON w.id = c.item_id
+     WHERE c.status <> 'new' AND c.item_type <> 'sentence' AND c.archived_at IS NULL
+       AND c.total_correct > 0
+       AND (c.repetitions = 0
+         OR (c.item_type = 'word' AND c.meaning_qualified = 0 AND ${proven}))`
+  );
+  if (!hidden.length) return;
+  const qualified = new Set(hidden.filter((card) => card.qualifies).map((card) => card.itemId));
+  db.withTransactionSync(() => {
+    for (const card of planHiddenCardRevival(hidden, nowMs)) {
+      db.runSync(
+        `UPDATE srs_cards SET repetitions = MAX(repetitions, 1), next_review_at = ?,
+           meaning_qualified = MAX(meaning_qualified, ?) WHERE item_id = ?`,
+        [card.nextReviewAt, qualified.has(card.itemId) ? 1 : 0, card.itemId]
+      );
+    }
+  });
+}
+
+/**
  * Prepares SRS storage on every start, native and web. Only the DDL may stop the app: a failed
  * data step rolls back, is reported, and runs again on the next start.
  */
-export function prepareSrsStorage(db: RawSqliteDb): void {
+export function prepareSrsStorage(db: RawSqliteDb, nowMs: number = Date.now()): void {
   ensureSrsSchema(db);
   try {
     migrateSrsProgressTables(db);
@@ -184,5 +211,10 @@ export function prepareSrsStorage(db: RawSqliteDb): void {
     db.withTransactionSync(() => reconcileSrsRegistry(createStatementRunner(db)));
   } catch (err) {
     console.warn("Failed to reconcile the SRS registry:", err);
+  }
+  try {
+    reviveHiddenCards(db, nowMs);
+  } catch (err) {
+    console.warn("Failed to bring back hidden SRS cards:", err);
   }
 }
