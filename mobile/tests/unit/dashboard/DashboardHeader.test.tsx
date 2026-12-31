@@ -143,7 +143,7 @@ describe("DashboardHeader greeting modes and accessibility", () => {
     const view = await renderHeader({ latinOnlyGreeting: false });
 
     const headerGroup = view.getByRole("header");
-    expect(headerGroup.props.accessibilityLabel).toBe("Šlomo ʻalux, Goedemiddag");
+    expect(headerGroup.props.accessibilityLabel).toBe("Šlomo ʻalux, Vrede zij met je");
 
     const sertoNode = view.getByText(/\u072B\u0720\u0733\u0721\u0710/);
     const sertoStyle = StyleSheet.flatten(sertoNode.props.style);
@@ -152,8 +152,8 @@ describe("DashboardHeader greeting modes and accessibility", () => {
 
     const subtitleNode = view.getByTestId("dashboard-greeting-subtitle");
     expect(subtitleNode.type).toBe("Text");
-    expect(view.getByText("(goedemiddag)")).toBeTruthy();
-    expect(view.queryByText("GOEDEMIDDAG")).toBeNull();
+    expect(view.getByText("(vrede zij met je)")).toBeTruthy();
+    expect(view.queryByText("VREDE ZIJ MET JE")).toBeNull();
   });
 
   test.each<ScriptDisplayMode>(["dual", "serto_only", "latin_only"])(
@@ -162,11 +162,13 @@ describe("DashboardHeader greeting modes and accessibility", () => {
       useAppStore.setState({ scriptMode });
       const view = await renderHeader({ latinOnlyGreeting: true });
 
-      expect(view.getByRole("header").props.accessibilityLabel).toBe("Šlomo ʻalux, Goedemiddag");
+      expect(view.getByRole("header").props.accessibilityLabel).toBe(
+        "Šlomo ʻalux, Vrede zij met je"
+      );
       expect(view.getByText("Šlomo ʻalux")).toBeTruthy();
-      expect(view.getByText("Goedemiddag")).toBeTruthy();
+      expect(view.getByText("Vrede zij met je")).toBeTruthy();
       expect(view.queryByText(/\u072B\u0720\u0733\u0721\u0710/)).toBeNull();
-      expect(view.queryByText("(goedemiddag)")).toBeNull();
+      expect(view.queryByText("(vrede zij met je)")).toBeNull();
     }
   );
 
@@ -174,11 +176,11 @@ describe("DashboardHeader greeting modes and accessibility", () => {
     useAppStore.setState({ scriptMode: "serto_only" });
     const view = await renderHeader({ latinOnlyGreeting: false });
 
-    expect(view.getByRole("header").props.accessibilityLabel).toBe("Šlomo ʻalux, Goedemiddag");
+    expect(view.getByRole("header").props.accessibilityLabel).toBe("Šlomo ʻalux, Vrede zij met je");
     expect(view.getByText(/\u072B\u0720\u0733\u0721\u0710/)).toBeTruthy();
-    expect(view.getByText("Goedemiddag")).toBeTruthy();
+    expect(view.getByText("Vrede zij met je")).toBeTruthy();
     expect(view.queryByText("Šlomo ʻalux")).toBeNull();
-    expect(view.queryByText("(goedemiddag)")).toBeNull();
+    expect(view.queryByText("(vrede zij met je)")).toBeNull();
   });
 });
 
