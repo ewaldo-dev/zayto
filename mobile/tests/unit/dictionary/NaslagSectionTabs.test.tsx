@@ -29,7 +29,7 @@ describe("NaslagSectionTabs", () => {
     mockUseWindowDimensions.mockReset();
   });
 
-  test("renders compact animated 4-tab track with inline icons on normal phones (width 360)", async () => {
+  test("renders compact animated 4-tab track without icons on normal phones (width 360)", async () => {
     mockWindow(360);
     const { getByTestId, getByText, queryByTestId } = await render(
       <NaslagSectionTabs activeSection="words" onSelectSection={jest.fn()} />
@@ -47,7 +47,7 @@ describe("NaslagSectionTabs", () => {
       expect(style.flexDirection).toBe("row");
       expect(tab.props.hitSlop).toEqual({ top: 3, bottom: 3, left: 0, right: 0 });
       expect(style.flex).toBe(1);
-      expect(getByTestId(`icon-${key}`)).toBeTruthy();
+      expect(queryByTestId(`icon-${key}`)).toBeNull();
     }
 
     for (const label of TAB_LABELS) {
@@ -61,6 +61,19 @@ describe("NaslagSectionTabs", () => {
     expect(getByTestId("naslag-tab-alphabet").props.accessibilityLabel).toBe(
       "Olafbeṯ, alfabet en schrijfgids"
     );
+  });
+
+  test("shows inline icons to the left of labels on wide screens (width 768)", async () => {
+    mockWindow(768);
+    const { getByTestId } = await render(
+      <NaslagSectionTabs activeSection="words" onSelectSection={jest.fn()} />
+    );
+
+    for (const key of TAB_KEYS) {
+      expect(getByTestId(`icon-${key}`)).toBeTruthy();
+      const style = StyleSheet.flatten(getByTestId(`naslag-tab-${key}`).props.style);
+      expect(style.flexDirection).toBe("row");
+    }
   });
 
   test("hides icons and falls back to horizontal scroll on small screens (width 320)", async () => {

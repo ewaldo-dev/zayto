@@ -6,7 +6,7 @@ import { SegmentedControl, type SegmentedControlOption } from "@suryoye-ui";
 export type NaslagSection = "words" | "readings" | "surcofo" | "alphabet";
 
 const SCROLL_WIDTH_BREAKPOINT = 340;
-const ICON_WIDTH_BREAKPOINT = 360;
+const ICON_WIDTH_BREAKPOINT = 520;
 const COMPACT_FONT_SCALE_THRESHOLD = 1.15;
 
 interface NaslagSectionTabsProps {
@@ -16,8 +16,8 @@ interface NaslagSectionTabsProps {
 
 /**
  * Compact 4-tab segmented control for Naslag with a Reanimated sliding pill on
- * standard widths, inline icons to the left of labels on normal/wide screens (>= 360dp),
- * and automatic icon hiding / horizontal scroll on small screens or enlarged fonts.
+ * standard widths, inline icons to the left of labels on wide screens (>= 520dp),
+ * and an automatic horizontal-scroll fallback on ultra-narrow screens or enlarged fonts.
  */
 export const NaslagSectionTabs: React.FC<NaslagSectionTabsProps> = ({
   activeSection,
