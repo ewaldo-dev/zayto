@@ -1,3 +1,4 @@
+import { renderHook } from "@testing-library/react-native";
 import { createAudioPlayer } from "expo-audio";
 import { Platform } from "react-native";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
@@ -6,6 +7,7 @@ import { setVoiceActive, stopCue } from "../../../src/engine/cueClock";
 import { FEEDBACK_CUE_DURATION_MS, FeedbackCue } from "../../../src/engine/feedbackCueModel";
 import { playCue } from "../../../src/engine/feedbackSounds";
 import { signalSessionEnd } from "../../../src/engine/sessionFeedback";
+import { useAnswerFeedback } from "../../../src/hooks/useAnswerFeedback";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockResolveSource = jest.fn(async (_dir: unknown, _id: string, url?: string | null) => url);
@@ -106,6 +108,72 @@ afterEach(async () => {
   jest.clearAllMocks();
   jest.useRealTimers();
   (Platform as { OS: string }).OS = originalOs;
+});
+
+async function openFeedback() {
+  const { result } = await renderHook(() => useAnswerFeedback());
+  return result.current;
+}
+
+describe("an answer or a finished step makes speech stop", () => {
+  test.each([
+    ["a right answer", "answered"],
+    ["a finished step", "completed"],
+  ] as const)(
+    "%s while a word loads sounds at once, and the word never starts",
+    async (_l, how) => {
+      mockResolveSource.mockImplementationOnce(
+        (_dir, _id, url) => new Promise((resolve) => setTimeout(() => resolve(url), 300))
+      );
+      const feedback = await openFeedback();
+      const start = Date.now();
+      say();
+      await pass(100);
+      if (how === "answered") feedback.answered(true);
+      else feedback.completed();
+      await pass(1_000);
+      expect(timeline).toEqual([`cue@${start + 100}`]);
+    }
+  );
+
+  test("an answer while the word plays cuts it, and a replay waits for the cue", async () => {
+    const feedback = await openFeedback();
+    say();
+    await pass(100);
+    const answeredAt = Date.now();
+    feedback.answered(true);
+    say();
+    await pass(1_000);
+    expect(timeline.slice(1)).toEqual([`cue@${answeredAt}`, `voice@${answeredAt + 180}`]);
+    expect(overlaps).toEqual([]);
+  });
+
+  test.each([{ soundEffects: false }, { reviewSilentMode: true }])(
+    "the word plays on when no cue can sound: %j",
+    async (settings) => {
+      useAppStore.setState(settings);
+      const feedback = await openFeedback();
+      say();
+      await pass(100);
+      feedback.answered(true);
+      feedback.completed();
+      await pass(100);
+      expect(soundsNow()).toEqual(["voice"]);
+      expect(timeline).toHaveLength(1);
+    }
+  );
+
+  test("a recording keeps every cue silent", async () => {
+    const feedback = await openFeedback();
+    const recording = Symbol("recording");
+    setVoiceActive(recording, true);
+    feedback.answered(true);
+    feedback.completed();
+    await pass(500);
+    setVoiceActive(recording, false);
+    await pass(500);
+    expect(timeline).toEqual([]);
+  });
 });
 
 describe("a cue and spoken Surayt never overlap", () => {
@@ -263,11 +331,14 @@ describe("a cue and spoken Surayt never overlap", () => {
         if (random() < 0.5) await new Promise((resolve) => setTimeout(resolve, random() * 250));
         return url;
       });
+      const feedback = await openFeedback();
       const recording = Symbol("recording");
       const actions: (() => void)[] = [
         () => playCue(CUE_NAMES[Math.floor(random() * CUE_NAMES.length)]),
+        () => feedback.answered(random() < 0.5),
+        () => feedback.completed(),
         () => {
-          playCue("correct-2");
+          feedback.answered(true);
           say("after-answer");
         },
         () => {

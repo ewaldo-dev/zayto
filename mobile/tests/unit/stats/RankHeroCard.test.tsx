@@ -8,7 +8,7 @@ const mockView = (props: object) => <View {...props} />;
 
 jest.mock("lucide-react-native", () => ({
   BookCheck: () => null,
-  Flame: () => null,
+  Flame: (props: object) => mockView({ testID: "flame", ...props }),
   Moon: () => null,
   Target: (props: object) => mockView({ testID: "goal-icon", ...props }),
 }));
@@ -200,6 +200,21 @@ describe("RankHeroCard", () => {
       });
       expect(view.queryByText(/Eén goed antwoord/)).toBeNull();
       expect(view.getByText("Vandaag: 0/30 XP")).toBeTruthy();
+    });
+
+    test.each([
+      [true, "oliveText"],
+      [false, "saffronText"],
+    ] as const)("streak flame with today active %s is %s", async (practicedToday, token) => {
+      const view = await renderStreak({
+        todayXp: 0,
+        currentStreak: 2,
+        practicedToday,
+        restDays: 0,
+      });
+      expect(view.getAllByTestId("flame").at(-1)?.props.color).toBe(
+        buildSuryoyeTheme("light")[token]
+      );
     });
 
     test("shows the saved rest days as plain text", async () => {

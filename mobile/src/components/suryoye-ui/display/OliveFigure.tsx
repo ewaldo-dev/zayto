@@ -61,7 +61,7 @@ const EYES_BOX: Box = [45, 69, 30, 12];
 const MOUTH_BOX: Box = [53, 82, 14, 7];
 const LAUGH_BOX: Box = [43, 69, 34, 25];
 /** A circle that is flattened, because a rounded View cannot be an ellipse. */
-const SHADOW = { y: 122, radius: 25, flatness: 3.6 / 25, opacity: 0.13 };
+const SHADOW = { y: 122, radius: 25, flatness: 3.6 / 25 };
 
 /** Places a tight drawing in the box of the figure, or in a parent that starts at `origin`. */
 function Part({
@@ -92,7 +92,7 @@ interface MovingPartProps {
   theme: SuryoyeTheme;
 }
 
-function leafPaths(length: number, halfWidth: number) {
+export function leafPaths(length: number, halfWidth: number) {
   const tip = `${length} 0`;
   const near = length * 0.22;
   const far = length * 0.68;
@@ -137,11 +137,12 @@ function Leaf({ name, pose, scale, theme }: MovingPartProps & { name: OliveLeafN
 }
 
 function Shadow({ pose, scale, theme }: MovingPartProps) {
+  const restOpacity = theme.isDark ? 0.1 : 0.13;
   const follow = useAnimatedStyle(() => {
     const { x, y, stretch } = pose.value;
     const lift = Math.max(0, -y);
     return {
-      opacity: SHADOW.opacity * (1 - lift / 60),
+      opacity: restOpacity * (1 - lift / 60),
       transform: [
         { translateX: x * scale },
         { scaleX: (1 - lift / 90) * (1 + (1 - stretch) * 0.75) },
@@ -151,6 +152,7 @@ function Shadow({ pose, scale, theme }: MovingPartProps) {
   });
   return (
     <Animated.View
+      testID="olive-shadow"
       style={[
         styles.part,
         {
@@ -159,7 +161,8 @@ function Shadow({ pose, scale, theme }: MovingPartProps) {
           width: 2 * SHADOW.radius * scale,
           height: 2 * SHADOW.radius * scale,
           borderRadius: SHADOW.radius * scale,
-          backgroundColor: theme.onSaffron,
+          // On the dark disc a dark shadow would not show.
+          backgroundColor: theme.isDark ? theme.onSolid : theme.onSaffron,
         },
         follow,
       ]}

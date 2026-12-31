@@ -61,8 +61,8 @@ export const OLIVE_TIMELINES: Record<OliveTimelineName, OliveTimeline> = {
         [0, 0], [110, 0], [275, -24, "rise"], [440, 0, "in"], [1300, 0],
       ],
       stretch: [
-        [0, 0.9], [100, 0.78, "io"], [150, 1.12, "out"], [275, 1, "io"], [440, 1.08, "in"],
-        [490, 0.82, "out"], [980, 1, "spring"],
+        [0, 0.9], [70, 0.78, "io"], [110, 0.78], [150, 1.12, "out"], [275, 1, "io"],
+        [440, 1.08, "in"], [490, 0.82, "out"], [980, 1, "spring"],
       ],
       perk: [
         [0, 0], [100, 9, "io"], [215, -22, "out"], [335, -4, "io"], [470, 24, "out"],
@@ -91,8 +91,8 @@ export const OLIVE_TIMELINES: Record<OliveTimelineName, OliveTimeline> = {
         [0, 0], [90, 0], [220, -12, "rise"], [350, 0, "in"], [1400, 0],
       ],
       stretch: [
-        [0, 0.9], [90, 0.83, "io"], [140, 1.08, "out"], [350, 1.03, "io"], [400, 0.92, "out"],
-        [820, 1, "spring"],
+        [0, 0.9], [55, 0.83, "io"], [90, 0.83], [140, 1.08, "out"], [350, 1.03, "io"],
+        [400, 0.92, "out"], [820, 1, "spring"],
       ],
       lean: [
         [0, 0], [190, 0], [430, -9, "io"], [1040, -9], [1280, 0, "io"],
@@ -131,9 +131,9 @@ export const OLIVE_TIMELINES: Record<OliveTimelineName, OliveTimeline> = {
         [820, 0], [1400, 0],
       ],
       stretch: [
-        [0, 0.9], [90, 0.83, "io"], [140, 1.07, "out"], [310, 1.03, "io"], [345, 0.88, "out"],
-        [400, 1.05, "io"], [580, 1.03, "io"], [615, 0.88, "out"], [670, 1.04, "io"],
-        [820, 1.02, "io"], [860, 0.9, "out"], [1240, 1, "spring"],
+        [0, 0.9], [55, 0.83, "io"], [90, 0.83], [140, 1.07, "out"], [310, 1.03, "io"],
+        [345, 0.88, "out"], [400, 1.05, "io"], [580, 1.03, "io"], [615, 0.88, "out"],
+        [670, 1.04, "io"], [820, 1.02, "io"], [860, 0.9, "out"], [1240, 1, "spring"],
       ],
       lean: [
         [0, 0], [90, 0], [310, -12, "io"], [370, -12], [580, 12, "io"], [640, 12],
@@ -170,9 +170,9 @@ export const OLIVE_TIMELINES: Record<OliveTimelineName, OliveTimeline> = {
         [860, 0, "in"], [1800, 0],
       ],
       stretch: [
-        [0, 0.88], [130, 0.68, "io"], [185, 1.12, "out"], [325, 1, "io"], [520, 1.1, "in"],
-        [575, 0.74, "out"], [640, 0.84, "io"], [685, 1.08, "out"], [860, 1.03, "io"],
-        [910, 0.88, "out"], [1400, 1, "spring"],
+        [0, 0.88], [90, 0.68, "io"], [130, 0.68], [185, 1.12, "out"], [325, 1, "io"],
+        [520, 1.1, "in"], [575, 0.74, "out"], [640, 0.84, "io"], [685, 1.08, "out"],
+        [860, 1.03, "io"], [910, 0.88, "out"], [1400, 1, "spring"],
       ],
       perk: [
         [0, 0], [130, 14, "io"], [245, -26, "out"], [390, 0, "io"], [555, 28, "out"],
@@ -202,9 +202,9 @@ export const OLIVE_TIMELINES: Record<OliveTimelineName, OliveTimeline> = {
         [900, 0, "in"], [1900, 0],
       ],
       stretch: [
-        [0, 0.88], [120, 0.74, "io"], [170, 1.13, "out"], [290, 1.02, "io"], [420, 1.14, "in"],
-        [455, 0.68, "out"], [580, 0.74, "io"], [680, 1.12, "out"], [900, 1.04, "io"],
-        [950, 0.86, "out"], [1380, 1, "spring"],
+        [0, 0.88], [80, 0.74, "io"], [120, 0.74], [170, 1.13, "out"], [290, 1.02, "io"],
+        [420, 1.14, "in"], [455, 0.68, "out"], [580, 0.74, "io"], [680, 1.12, "out"],
+        [900, 1.04, "io"], [950, 0.86, "out"], [1380, 1, "spring"],
       ],
       lean: [
         [0, 0], [620, 0], [770, 12, "io"], [940, -7, "io"], [1320, 0, "spring"],
@@ -274,12 +274,36 @@ export const OLIVE_TIMELINES: Record<OliveTimelineName, OliveTimeline> = {
   },
 };
 
-/** Lower first jump for the small olive, which has less free space above it. */
+/** Lower first jump and calmer crest for the small olive, which has less free space above it. */
 // prettier-ignore
-export const LOW_LEAP_Y: OliveTrack = [
-  [0, 0], [130, 0], [325, -27.2, "rise"], [520, 0, "in"], [640, 0], [750, -14, "rise"],
-  [860, 0, "in"], [1800, 0],
-];
+export const LOW_LEAP = {
+  y: [
+    [0, 0], [130, 0], [325, -27.2, "rise"], [520, 0, "in"], [640, 0], [750, -14, "rise"],
+    [860, 0, "in"], [1800, 0],
+  ],
+  perk: [
+    [0, 0], [130, 14, "io"], [245, -26, "out"], [390, 0, "io"], [555, 20, "out"],
+    [640, -18, "io"], [780, 10, "io"], [900, 20, "io"], [1480, 4, "spring"],
+  ],
+} satisfies OliveTimeline["tracks"];
+
+/** Lower jumps for the small olive on a passed script exam, close under the top edge. */
+// prettier-ignore
+export const LOW_STAMP = {
+  y: [
+    [0, 0], [120, 0], [285, -16, "rise"], [420, 0, "in"], [640, 0], [770, -9, "rise"],
+    [900, 0, "in"], [1900, 0],
+  ],
+  stretch: [
+    [0, 0.88], [80, 0.74, "io"], [120, 0.74], [170, 1.13, "out"], [290, 1.02, "io"],
+    [420, 1.1, "in"], [455, 0.68, "out"], [580, 0.74, "io"], [680, 1.12, "out"],
+    [900, 1.04, "io"], [950, 0.86, "out"], [1380, 1, "spring"],
+  ],
+  perk: [
+    [0, 0], [120, 14, "io"], [235, -26, "out"], [345, 0, "io"], [455, 8, "out"],
+    [560, -20, "io"], [770, -12, "io"], [940, 12, "out"], [1480, 0, "spring"],
+  ],
+} satisfies OliveTimeline["tracks"];
 
 /** Shorter step beside the seal for the olives that are wider than the smallest one. */
 // prettier-ignore

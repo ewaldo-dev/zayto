@@ -1,5 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { useAnswerFeedback } from "../../hooks/useAnswerFeedback";
 import type { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -28,6 +29,16 @@ export const SpeakingStudioDrawer: React.FC<SpeakingStudioDrawerProps> = ({
   onNeedsPractice,
 }) => {
   const theme = useSuryoyeTheme();
+  const { completed } = useAnswerFeedback();
+
+  const handleComplete = () => {
+    completed();
+    onComplete();
+  };
+  const handleNeedsPractice = () => {
+    completed();
+    onNeedsPractice?.();
+  };
 
   return (
     <View style={styles.container}>
@@ -45,8 +56,8 @@ export const SpeakingStudioDrawer: React.FC<SpeakingStudioDrawerProps> = ({
         kinestheticCheckNl={kinestheticCheckNl}
         doneLabelNl={onNeedsPractice ? "Zeker" : "Klaar"}
         needsPracticeLabelNl="Bewaar"
-        onNeedsPractice={onNeedsPractice}
-        onComplete={onComplete}
+        onNeedsPractice={onNeedsPractice && handleNeedsPractice}
+        onComplete={handleComplete}
       />
     </View>
   );

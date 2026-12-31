@@ -79,8 +79,8 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
   useEffect(() => {
     // 3-step haptic celebration pattern
     triggerNotificationHaptic("success");
-    const h1 = setTimeout(() => triggerImpactHaptic("medium"), 180);
-    const h2 = setTimeout(() => triggerImpactHaptic("heavy"), 340);
+    const h1 = setTimeout(() => triggerImpactHaptic("medium"), 260);
+    const h2 = setTimeout(() => triggerImpactHaptic("heavy"), 540);
     return () => {
       clearTimeout(h1);
       clearTimeout(h2);

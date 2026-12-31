@@ -64,12 +64,12 @@ describe("feedbackSounds", () => {
     jest.useRealTimers();
   });
 
-  test("preloading twice creates each of the seven players once", async () => {
+  test("preloading twice creates each of the eleven players once", async () => {
     const { preloadFeedbackSounds } = loadModules();
     preloadFeedbackSounds();
     preloadFeedbackSounds();
     await flush();
-    expect(createPlayer).toHaveBeenCalledTimes(7);
+    expect(createPlayer).toHaveBeenCalledTimes(11);
     expect(players.every((player) => player.play.mock.calls.length === 0)).toBe(true);
   });
 

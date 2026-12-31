@@ -49,6 +49,7 @@ describe("@suryoye-ui public API", () => {
     expect(ui.NavRowCard).toBeDefined();
     expect(ui.NoticeBox).toBeDefined();
     expect(ui.OliveCelebration).toBeDefined();
+    expect(ui.OliveTwig).toBeDefined();
     expect(ui.OpenSettingsButton).toBeDefined();
     expect(ui.OptionSheet).toBeDefined();
     expect(ui.OptionSheetSection).toBeDefined();

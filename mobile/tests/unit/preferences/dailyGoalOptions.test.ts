@@ -11,15 +11,16 @@ describe("dailyGoalOptions", () => {
       30, 60, 100,
     ]);
     for (const { goal, subtitleNl } of buildDailyGoalOptions()) {
-      expect(subtitleNl).toContain(`(${DAILY_GOAL_XP[goal]} XP)`);
+      expect(subtitleNl).toContain(`(${DAILY_GOAL_XP[goal]}\u00a0XP)`);
     }
   });
 
-  test("promises a number of answers that fits 5 to 8 XP per correct answer", () => {
+  test("promises a number of answers that fits 5 to 10 XP per correct answer", () => {
     for (const { goal, subtitleNl } of buildDailyGoalOptions()) {
       const answers = Number(/(\d+) goede/.exec(subtitleNl)?.[1]);
-      expect(answers).toBeGreaterThanOrEqual(Math.ceil(DAILY_GOAL_XP[goal] / 8));
+      expect(answers).toBeGreaterThanOrEqual(Math.ceil(DAILY_GOAL_XP[goal] / 10));
       expect(answers).toBeLessThanOrEqual(Math.ceil(DAILY_GOAL_XP[goal] / 5));
+      expect(subtitleNl).toContain("Zo'n ");
     }
   });
 

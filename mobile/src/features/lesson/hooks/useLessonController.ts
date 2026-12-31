@@ -285,6 +285,7 @@ export function useLessonController(
       const stepId = `${currentIdx}_${currentStep?.stepKey ?? ""}`;
       if (lastAdvancedStepRef.current === stepId) return;
       lastAdvancedStepRef.current = stepId;
+      if (currentStep?.type === "intro") quizState.completeStep();
       if (!quizState.isAnswered && currentStep) {
         setResolvedStepCount((prev) => prev + 1);
       }
@@ -323,6 +324,7 @@ export function useLessonController(
   const handleSpeakingComplete = async (outcome: SpeakingCompletionOutcome = "confident") => {
     if (speakingCompletingRef.current) return;
     speakingCompletingRef.current = true;
+    if (outcome !== "deferred" && currentIdx + 1 < steps.length) quizState.completeStep();
 
     const wordId =
       currentStep && !isSentenceLessonStep(currentStep) ? currentStep.word.id : undefined;

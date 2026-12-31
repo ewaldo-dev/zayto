@@ -60,7 +60,7 @@ export const StoryCompletionView: React.FC<StoryCompletionViewProps> = ({
           kicker="VERHAAL AFGEROND"
           title={storyTitleNl}
           subtitle={`${correctCount} van ${totalCount} begripsvragen goed`}
-          tone={allRight ? "olive" : "primary"}
+          tone="olive"
           size="md"
         >
           {awardedXp > 0 && (

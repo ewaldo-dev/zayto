@@ -208,11 +208,15 @@ describe("LevelUpModal", () => {
     expect(triggerNotificationHaptic).toHaveBeenCalledWith("success");
     expect(triggerImpactHaptic).not.toHaveBeenCalled();
 
-    jest.advanceTimersByTime(180);
-    expect(triggerImpactHaptic).toHaveBeenCalledWith("medium");
+    jest.advanceTimersByTime(259);
+    expect(triggerImpactHaptic).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1);
+    expect(triggerImpactHaptic).toHaveBeenLastCalledWith("medium");
 
-    jest.advanceTimersByTime(160);
-    expect(triggerImpactHaptic).toHaveBeenCalledWith("heavy");
+    jest.advanceTimersByTime(279);
+    expect(triggerImpactHaptic).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(1);
+    expect(triggerImpactHaptic).toHaveBeenLastCalledWith("heavy");
 
     unmount();
   });

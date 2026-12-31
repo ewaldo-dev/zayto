@@ -53,7 +53,7 @@ describe("SilentCheckOptions", () => {
     expect(buttons[1].props.accessibilityState).toEqual({ disabled: false, selected: false });
   });
 
-  test("triggers a single selection haptic and calls onSelect on first pick", async () => {
+  test("reports the first pick and leaves the haptic to the answer feedback", async () => {
     const onSelect = jest.fn();
     const { getByText } = await render(
       <SilentCheckOptions
@@ -65,7 +65,7 @@ describe("SilentCheckOptions", () => {
     );
 
     await fireEvent.press(getByText("Hallo / Vrede"));
-    expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
+    expect(triggerSelectionHaptic).not.toHaveBeenCalled();
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith("opt_correct");
   });

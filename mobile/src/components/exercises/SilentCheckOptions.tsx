@@ -1,7 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { CheckCircle2, XCircle } from "lucide-react-native";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { getAnswerOptionVisualState } from "../../features/quiz/model/answerOptionVisualState";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -21,7 +20,7 @@ export interface SilentCheckOptionsProps {
 
 /**
  * Shared multiple-choice list used in silent speaking fallbacks.
- * Disables all options after the first pick and enforces a single selection haptic.
+ * Disables all options after the first pick and leaves the haptic to the caller.
  */
 export const SilentCheckOptions: React.FC<SilentCheckOptionsProps> = ({
   questionNl,
@@ -50,9 +49,7 @@ export const SilentCheckOptions: React.FC<SilentCheckOptionsProps> = ({
               key={opt.id}
               disabled={showOutcome}
               onPress={() => {
-                if (showOutcome) return;
-                triggerSelectionHaptic();
-                onSelect(opt.id);
+                if (!showOutcome) onSelect(opt.id);
               }}
               accessibilityRole="button"
               accessibilityState={{ disabled: showOutcome, selected: isPicked }}

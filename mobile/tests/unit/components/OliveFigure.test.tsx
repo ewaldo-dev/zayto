@@ -46,12 +46,29 @@ describe("OliveFigure", () => {
     }
   });
 
-  test.each(["OliveFigure", "OliveBurst", "OliveSeal", "OliveCelebration", "LevelUpEmblem"])(
-    "%s has no fixed colors and no endless motion",
-    (name) => {
-      const source = fs.readFileSync(path.join(display, `${name}.tsx`), "utf8");
-      expect(source).not.toMatch(/#[0-9A-Fa-f]{3,8}\b|rgba?\(/);
-      expect(source).not.toMatch(/withRepeat/);
-    }
-  );
+  test.each([
+    ["light", "onSaffron", 0.13],
+    ["dark", "onSolid", 0.1],
+  ] as const)("casts a shadow that shows on a %s disc", async (mode, color, opacity) => {
+    const theme = buildSuryoyeTheme(mode);
+    const view = await render(<Subject at={0} theme={theme} />);
+    const shadow = view.getByTestId("olive-shadow", { includeHiddenElements: true });
+    expect(StyleSheet.flatten(shadow.props.style)).toMatchObject({
+      backgroundColor: theme[color],
+      opacity,
+    });
+  });
+
+  test.each([
+    "OliveFigure",
+    "OliveBurst",
+    "OliveSeal",
+    "OliveCelebration",
+    "OliveTwig",
+    "LevelUpEmblem",
+  ])("%s has no fixed colors and no endless motion", (name) => {
+    const source = fs.readFileSync(path.join(display, `${name}.tsx`), "utf8");
+    expect(source).not.toMatch(/#[0-9A-Fa-f]{3,8}\b|rgba?\(/);
+    expect(source).not.toMatch(/withRepeat/);
+  });
 });

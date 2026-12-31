@@ -5,6 +5,7 @@ import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconBu
 import { Pill, PILL_ICON_SIZE, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
+import { useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { useWritingController } from "../hooks/useWritingController";
@@ -69,6 +70,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const ctrl = useWritingController(target, stage);
+  const { answered } = useAnswerFeedback();
   const [attempts, setAttempts] = useState(0);
   const [finalized, setFinalized] = useState(false);
   const [hintRevealed, setHintRevealed] = useState(false);
@@ -98,6 +100,9 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
         feedbackNl: `${result.feedbackNl} (${result.totalScore}%)`,
         wasAssisted: usedHint || attempts > 0,
       });
+    } else if (!ctrl.evaluation) {
+      // Once per drawing. The session itself sounds the pass.
+      answered(false, { haptic: false });
     }
   };
 

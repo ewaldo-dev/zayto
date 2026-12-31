@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { SkillPillar } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { recordExerciseAttempt, RecordExerciseParams } from "../../../engine/tracker";
@@ -44,7 +44,7 @@ export function useScriptStepAttempt({
   const answerXpRef = useRef(0);
   const { resetAssistance, markAudioAutoplayed, markManualPlay, getWasAssisted } =
     useAnswerAssistance();
-  const { answered, reset: resetFeedback } = useAnswerFeedback();
+  const { answered, completed, reset: resetFeedback } = useAnswerFeedback();
 
   useEffect(() => {
     stepStartRef.current = nowMs();
@@ -54,11 +54,10 @@ export function useScriptStepAttempt({
     resetAssistance();
   }, [activeStep, resetAssistance]);
 
-  useEffect(() => {
-    if (stepIndex !== 0 || isFinished) return;
+  const resetRun = useCallback(() => {
     resetFeedback();
     answerXpRef.current = 0;
-  }, [stepIndex, showBriefing, isFinished, resetFeedback]);
+  }, [resetFeedback]);
 
   useEffect(() => {
     if (showBriefing || !activeStep || isFinished || silentMode) return;
@@ -107,10 +106,10 @@ export function useScriptStepAttempt({
   const recordWriteAttempt = (
     { prompt }: WriteStep,
     outcome: WritingExerciseOutcome,
-    isRetry: boolean
+    { isRetry, endsSession }: { isRetry: boolean; endsSession: boolean }
   ) => {
-    // The writing check already gave the haptic.
-    answered(outcome.passed, { haptic: false });
+    // The writing check already gave the haptic, and the sound of each failed drawing.
+    answered(outcome.passed, { haptic: false, sound: outcome.passed && !endsSession });
     logAttempt({
       itemId: prompt.itemId,
       itemType: prompt.itemType,
@@ -125,5 +124,12 @@ export function useScriptStepAttempt({
   /** XP already booked per answer in this run; the lesson bonus comes on top. */
   const getAnswerXp = () => answerXpRef.current;
 
-  return { markManualPlay, recordQuizAttempt, recordWriteAttempt, getAnswerXp };
+  return {
+    markManualPlay,
+    recordQuizAttempt,
+    recordWriteAttempt,
+    completeStep: completed,
+    getAnswerXp,
+    resetRun,
+  };
 }

@@ -33,11 +33,7 @@ describe("OnboardingReadyStep", () => {
     );
     expect(beginner.queryByText("JE BENT ER BIJNA")).toBeNull();
     expect(beginner.getByText("Klaar voor je eerste les")).toBeTruthy();
-    expect(
-      beginner.getByText(
-        "Je begint bij de basis van het Serto-schrift. Je keuzes hieronder pas je later aan in Instellingen."
-      )
-    ).toBeTruthy();
+    expect(beginner.getByText("Je begint bij de basis van het Serto-schrift.")).toBeTruthy();
 
     const heritage = await render(
       <OnboardingReadyStep
@@ -51,9 +47,7 @@ describe("OnboardingReadyStep", () => {
     );
     expect(heritage.getByText("Klaar voor je eerste les")).toBeTruthy();
     expect(
-      heritage.getByText(
-        "Je koppelt bekende klanken direct aan het Serto-schrift. Je keuzes hieronder pas je later aan in Instellingen."
-      )
+      heritage.getByText("Je koppelt bekende klanken direct aan het Serto-schrift.")
     ).toBeTruthy();
 
     const reader = await render(
@@ -68,9 +62,7 @@ describe("OnboardingReadyStep", () => {
     );
     expect(reader.getByText("Klaar voor je leestest")).toBeTruthy();
     expect(
-      reader.getByText(
-        "We starten met een korte leestest om je startpunt te bepalen. Je keuzes hieronder pas je later aan in Instellingen."
-      )
+      reader.getByText("We starten met een korte leestest om je startpunt te bepalen.")
     ).toBeTruthy();
   });
 
@@ -148,6 +140,9 @@ describe("OnboardingReadyStep", () => {
       />
     );
     expect(view.getByText("Kies je dagdoel")).toBeTruthy();
+    expect(
+      view.getByText("Met goede antwoorden verdien je XP. Je past dit later aan in Instellingen.")
+    ).toBeTruthy();
     const radios = view.getAllByRole("radio");
     expect(radios.map((radio) => radio.props.accessibilityState.checked)).toEqual([
       false,
@@ -160,7 +155,7 @@ describe("OnboardingReadyStep", () => {
       serialized.indexOf("Uitspraak automatisch")
     );
 
-    await fireEvent.press(view.getByText("Ongeveer 15 goede antwoorden (100 XP)"));
+    await fireEvent.press(view.getByText("Zo'n 15 goede antwoorden (100\u00a0XP)"));
     expect(onDailyGoalChange).toHaveBeenCalledWith("intensive");
   });
 });

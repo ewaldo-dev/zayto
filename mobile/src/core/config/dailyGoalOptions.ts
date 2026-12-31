@@ -1,6 +1,6 @@
 import type { DailyGoal } from "../preferences/userPreferencesModel";
 
-/** XP per day for each goal. One correct answer gives 5 or 8 XP. */
+/** XP per day for each goal. Most correct answers give 5, 8, or 10 XP. */
 export const DAILY_GOAL_XP: Readonly<Record<DailyGoal, number>> = {
   calm: 30,
   regular: 60,
@@ -17,9 +17,21 @@ export interface DailyGoalOptionItem {
 }
 
 const DAILY_GOAL_OPTIONS: readonly DailyGoalOptionItem[] = [
-  { goal: "calm", titleNl: "Rustig", subtitleNl: "Ongeveer 5 goede antwoorden (30 XP)" },
-  { goal: "regular", titleNl: "Regelmatig", subtitleNl: "Ongeveer 10 goede antwoorden (60 XP)" },
-  { goal: "intensive", titleNl: "Intensief", subtitleNl: "Ongeveer 15 goede antwoorden (100 XP)" },
+  {
+    goal: "calm",
+    titleNl: "Rustig",
+    subtitleNl: "Zo'n 5 goede antwoorden (30\u00a0XP)",
+  },
+  {
+    goal: "regular",
+    titleNl: "Regelmatig",
+    subtitleNl: "Zo'n 10 goede antwoorden (60\u00a0XP)",
+  },
+  {
+    goal: "intensive",
+    titleNl: "Intensief",
+    subtitleNl: "Zo'n 15 goede antwoorden (100\u00a0XP)",
+  },
 ];
 
 /** Dutch radio options for onboarding and Settings, lightest goal first. */

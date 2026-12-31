@@ -4,7 +4,12 @@ import {
   ShadowSpeakStage,
   ShadowSpeakStageSilentCheck,
 } from "../../../src/components/exercises/ShadowSpeakStage";
-import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
+import {
+  triggerImpactHaptic,
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../../src/core/utils/hapticsUtils";
+import { playCue } from "../../../src/engine/feedbackSounds";
 import { ShadowPrompt } from "../../../src/features/quiz/model/shadowPrompt";
 
 jest.mock("lucide-react-native", () => ({
@@ -15,6 +20,7 @@ jest.mock("lucide-react-native", () => ({
   XCircle: () => null,
 }));
 
+jest.mock("../../../src/engine/feedbackSounds", () => ({ playCue: jest.fn() }));
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerSelectionHaptic: jest.fn(),
   triggerImpactHaptic: jest.fn(),
@@ -222,6 +228,39 @@ describe("ShadowSpeakStage", () => {
     expect(
       getByRole("button", { name: "Bewaar voor later" }).props.accessibilityState.disabled
     ).toBe(false);
+  });
+
+  test.each([
+    ["Optie een", "correct-1", [["success"]], []],
+    ["Optie twee", "wrong", [], [["light"]]],
+  ])("the silent check on %s gives %s and one haptic", async (label, cue, success, light) => {
+    const onComplete = jest.fn();
+    const { getByText } = await render(
+      <ShadowSpeakStage
+        prompt={PROMPT_A}
+        silentMode={false}
+        silentCheck={SILENT_CHECK}
+        momentumUnitSingularNl="woord"
+        momentumUnitPluralNl="woorden"
+        renderStimulusHeader={() => <Text>STIMULUS_HEADER</Text>}
+        renderQuietHeader={() => <Text>QUIET_HEADER</Text>}
+        onComplete={onComplete}
+      />
+    );
+    await fireEvent.press(getByText("Kan nu niet spreken"));
+    expect(playCue).not.toHaveBeenCalled();
+    jest.mocked(triggerSelectionHaptic).mockClear();
+
+    await fireEvent.press(getByText(label));
+    await fireEvent.press(getByText("Optie een"));
+    expect(jest.mocked(playCue).mock.calls).toEqual([[cue]]);
+    expect(jest.mocked(triggerNotificationHaptic).mock.calls).toEqual(success);
+    expect(jest.mocked(triggerImpactHaptic).mock.calls).toEqual(light);
+    expect(triggerSelectionHaptic).not.toHaveBeenCalled();
+
+    await fireEvent.press(getByText("Bewaar voor later"));
+    expect(onComplete).toHaveBeenCalledWith("deferred");
+    expect(playCue).toHaveBeenCalledTimes(1);
   });
 
   test("guards unmute button and fires a single selection haptic on return to speaking", async () => {

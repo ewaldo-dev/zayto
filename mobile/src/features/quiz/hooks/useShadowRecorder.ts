@@ -408,6 +408,12 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     }
   };
 
+  /** Stops both clips and keeps the recording. */
+  const stopPlayback = () => {
+    clearPlayback();
+    resetPlaybackUi();
+  };
+
   const resetRecording = () => {
     discardTrackedRecording();
     resetPlaybackUi();
@@ -434,6 +440,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     openSettings: mic.openSettings,
     handlePressIn,
     handlePressOut,
+    stopPlayback,
     resetRecording,
   };
 }

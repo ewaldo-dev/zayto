@@ -63,8 +63,14 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
       ? "growth"
       : "primary";
 
-  const heroTone: ResultHeroTone =
-    primaryAction.kind === "start_remediation" ? "primary" : isSaffron ? "saffron" : "olive";
+  // With stats the badge holds the cheering olive, which never stands on a warning color.
+  const heroTone: ResultHeroTone = resolution.showStats
+    ? "olive"
+    : primaryAction.kind === "start_remediation"
+      ? "primary"
+      : isSaffron
+        ? "saffron"
+        : "olive";
 
   const showChapterProgress =
     resolution.showStats &&

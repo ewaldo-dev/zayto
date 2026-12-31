@@ -1,5 +1,6 @@
 import {
-  LOW_LEAP_Y,
+  LOW_LEAP,
+  LOW_STAMP,
   NEAR_STAMP_X,
   OLIVE_TIMELINES,
   type OliveBurstData,
@@ -27,7 +28,11 @@ export type OliveLeafName = keyof typeof OLIVE_LEAVES;
 
 const LEAP_LOW: OliveTimeline = {
   ...OLIVE_TIMELINES.leap,
-  tracks: { ...OLIVE_TIMELINES.leap.tracks, y: LOW_LEAP_Y },
+  tracks: { ...OLIVE_TIMELINES.leap.tracks, ...LOW_LEAP },
+};
+const STAMP_LOW: OliveTimeline = {
+  ...OLIVE_TIMELINES.stamp,
+  tracks: { ...OLIVE_TIMELINES.stamp.tracks, ...LOW_STAMP },
 };
 const STAMP_NEAR: OliveTimeline = {
   ...OLIVE_TIMELINES.stamp,
@@ -35,8 +40,8 @@ const STAMP_NEAR: OliveTimeline = {
 };
 
 export function resolveOliveTimeline(name: OliveTimelineName, size: number): OliveTimeline {
+  if (name === "stamp") return size < ROOMY_SIZE ? STAMP_LOW : STAMP_NEAR;
   if (name === "leap" && size < ROOMY_SIZE) return LEAP_LOW;
-  if (name === "stamp" && size >= ROOMY_SIZE) return STAMP_NEAR;
   return OLIVE_TIMELINES[name];
 }
 

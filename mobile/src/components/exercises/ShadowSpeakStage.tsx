@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Check, Mic, VolumeX } from "lucide-react-native";
 import { SpeakingCompletionOutcome } from "../../engine/speakingEngine";
+import { useAnswerFeedback } from "../../hooks/useAnswerFeedback";
 import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -64,6 +65,7 @@ export const ShadowSpeakStage: React.FC<ShadowSpeakStageProps> = ({
   const [prevSilentMode, setPrevSilentMode] = useState(silentMode);
   const [localMuted, setLocalMuted] = useState(false);
   const [selectedCheckId, setSelectedCheckId] = useState<string | null>(null);
+  const { answered } = useAnswerFeedback();
 
   if (trackedPromptId !== prompt.id) {
     setTrackedPromptId(prompt.id);
@@ -91,6 +93,11 @@ export const ShadowSpeakStage: React.FC<ShadowSpeakStageProps> = ({
   const momentumLabel = `${spokenCountThisRun} ${
     spokenCountThisRun === 1 ? momentumUnitSingularNl : momentumUnitPluralNl
   } hardop`;
+
+  const handleSelectCheck = (optionId: string) => {
+    setSelectedCheckId(optionId);
+    answered(Boolean(silentCheck?.options.find(({ id }) => id === optionId)?.isCorrect));
+  };
 
   const handleCantSpeakNow = () => {
     setLocalMuted(true);
@@ -141,7 +148,7 @@ export const ShadowSpeakStage: React.FC<ShadowSpeakStageProps> = ({
               questionNl={silentCheck.questionNl}
               options={silentCheck.options}
               selectedId={selectedCheckId}
-              onSelect={setSelectedCheckId}
+              onSelect={handleSelectCheck}
             />
           ) : (
             quietFallbackBody

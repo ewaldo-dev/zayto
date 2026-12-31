@@ -176,8 +176,9 @@ export function useAlphabetPracticeController(focusParam?: string) {
         nowMs() - questionStartRef.current,
         outcome.wasAssisted
       );
-      // The writing check already gave the haptic.
-      answered(outcome.passed, { haptic: false });
+      // The writing check already gave the haptic, and the sound of each failed drawing.
+      const sound = outcome.passed && currentIndex + 1 < questions.length;
+      answered(outcome.passed, { haptic: false, sound });
     }
     const nextCorrect = outcome.passed ? correctCount + 1 : correctCount;
     if (outcome.passed) {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { recordExerciseAttempt } from "../../../engine/tracker";
+import { useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
 import {
   clearActiveStudyContext,
   setActiveStudyContext,
@@ -44,6 +45,7 @@ export function useWritingTrainer({
   const [prevTrackedItemId, setPrevTrackedItemId] = useState<string | null>(trackedItemId);
   const [isDrawing, setIsDrawing] = useState(false);
   const [earnedXp, setEarnedXp] = useState(0);
+  const { answered, reset: resetFeedback } = useAnswerFeedback();
   const recordedKeysRef = useRef<Set<string>>(new Set());
   /** Record keys that needed a hint or a second freehand check; restarting a stage keeps them. */
   const assistedKeysRef = useRef<Set<string>>(new Set());
@@ -71,7 +73,8 @@ export function useWritingTrainer({
 
   useEffect(() => {
     attemptStartRef.current = 0;
-  }, [trackedItemId]);
+    resetFeedback();
+  }, [trackedItemId, resetFeedback]);
 
   useEffect(() => {
     if (!trackedItemId) {
@@ -147,7 +150,10 @@ export function useWritingTrainer({
     }
 
     const result = ctrl.checkDrawing();
-    if (!result || ctrl.stage !== "freehand") return;
+    if (!result) return;
+    // Once per drawing. The check already gave the haptic.
+    if (!ctrl.evaluation) answered(result.tier === "pass", { haptic: false });
+    if (ctrl.stage !== "freehand") return;
     if (result.tier !== "pass") {
       markAssisted();
       return;
@@ -175,6 +181,7 @@ export function useWritingTrainer({
       }
     }
   }, [
+    answered,
     ctrl,
     isPartCompleted,
     markAssisted,

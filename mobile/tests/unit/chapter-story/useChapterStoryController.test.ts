@@ -44,6 +44,7 @@ async function openQuestions() {
   );
   await act(async () => hook.result.current.goToQuestions());
   jest.mocked(triggerSelectionHaptic).mockClear();
+  jest.mocked(playCue).mockClear();
   return hook.result;
 }
 
@@ -74,5 +75,18 @@ describe("useChapterStoryController feedback", () => {
     expect(jest.mocked(recordStoryCompletionRewards).mock.invocationCallOrder[0]).toBeLessThan(
       jest.mocked(signalSessionEnd).mock.invocationCallOrder[0]
     );
+  });
+
+  test("the first time to the questions finishes the reading, a look back does not", async () => {
+    const { result } = await renderHook(() =>
+      useChapterStoryController(CHAPTER_STORIES[0].id, { current: null })
+    );
+    await act(async () => result.current.startReading());
+    expect(cues()).toEqual([]);
+    await act(async () => result.current.goToQuestions());
+    expect(cues()).toEqual(["completion-1"]);
+    await act(async () => result.current.returnToStoryFromQuestions());
+    await act(async () => result.current.goToQuestions());
+    expect(cues()).toEqual(["completion-1"]);
   });
 });

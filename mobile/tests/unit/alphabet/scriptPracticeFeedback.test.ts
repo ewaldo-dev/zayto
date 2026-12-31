@@ -6,6 +6,7 @@ import {
 import { suraytAudio } from "../../../src/engine/audio";
 import { playCue } from "../../../src/engine/feedbackSounds";
 import { signalSessionEnd } from "../../../src/engine/sessionFeedback";
+import type { SpeakingCompletionOutcome } from "../../../src/engine/speakingEngine";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../src/engine/tracker";
 import * as alphabetQuiz from "../../../src/features/alphabet/engine/alphabetQuiz";
 import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
@@ -37,7 +38,11 @@ jest.mock("../../../src/features/alphabet/engine/scriptLessonDeckBuilder", () =>
 jest.mock("../../../src/core/db/repositories", () => ({
   alphabetRepository: { getAllLetters: () => [], getAllVowels: () => [] },
   wordRepository: { getByIds: () => [] },
-  scriptSpeakingRepository: { getAllStates: () => ({}) },
+  scriptSpeakingRepository: {
+    getAllStates: () => ({}),
+    recordOutcome: jest.fn(),
+    markDeferred: jest.fn(),
+  },
   analyticsRepository: {},
   examRepository: {},
   studyContentRepository: { recordAlphabetQuizScore: jest.fn() },
@@ -58,6 +63,15 @@ const writeStep = {
   kind: "write",
   prompt: { id: "w1", itemId: RIGHT, itemType: "letter" },
 };
+const introStep = (id: string) => ({ kind: "intro", card: { id, audioUrl: null } });
+const speakStep = (id: string) => ({
+  kind: "speak",
+  prompt: { id, targetItemId: RIGHT, letterNameNl: "Beth" },
+});
+const spoken = (outcomeKey: SpeakingCompletionOutcome) => ({
+  itemId: RIGHT,
+  outcome: outcomeKey,
+});
 const outcome = (passed: boolean) => ({ passed, score: 90, feedbackNl: "", wasAssisted: false });
 const cues = () => jest.mocked(playCue).mock.calls.map(([cue]) => cue);
 
@@ -98,12 +112,12 @@ describe("script lesson feedback", () => {
   });
 
   test.each([
-    [true, "correct-1"],
-    [false, "wrong"],
-  ])("a write step (passed: %s) sounds without a second haptic", async (passed, cue) => {
+    [true, ["correct-1"]],
+    [false, []],
+  ])("a write step (passed: %s) gives %j without a second haptic", async (passed, expected) => {
     const { result } = await renderLesson([writeStep, quizStep("q1")]);
     await act(async () => result.current.handleCompleteWriteStep(outcome(passed)));
-    expect(cues()).toEqual([cue]);
+    expect(cues()).toEqual(expected);
     expect(triggerNotificationHaptic).not.toHaveBeenCalled();
     expect(triggerImpactHaptic).not.toHaveBeenCalled();
   });
@@ -150,6 +164,63 @@ describe("script lesson feedback", () => {
     }
     expect(recordLessonCompletion).toHaveBeenCalledWith(0, false);
     expect(result.current.summaryMeta?.earnedXp).toBe(0);
+  });
+
+  test("cards and spoken steps climb one phrase, and the last tap only ends the lesson", async () => {
+    const lesson = await renderLesson([
+      introStep("i1"),
+      introStep("i2"),
+      quizStep("q1"),
+      speakStep("s1"),
+      speakStep("s2"),
+    ]);
+    const { result } = lesson;
+    await act(async () => {
+      result.current.handleAdvance();
+      result.current.handleAdvance();
+    });
+    await act(async () => result.current.handleAdvance());
+    await act(async () => result.current.handleSelectOption(RIGHT));
+    await act(async () => result.current.handleAdvance());
+    await act(async () => {
+      result.current.handleCompleteSpeakStep(spoken("confident"));
+      result.current.handleCompleteSpeakStep(spoken("confident"));
+    });
+    expect(cues()).toEqual(["completion-1", "completion-2", "correct-1", "completion-3"]);
+    await act(async () => result.current.handleCompleteSpeakStep(spoken("confident")));
+    expect(cues()).toHaveLength(4);
+    expect(signalSessionEnd).toHaveBeenCalledTimes(1);
+
+    await act(async () => result.current.handleRestart());
+    await act(async () => result.current.handleAdvance());
+    expect(cues().at(-1)).toBe("completion-1");
+  });
+
+  test("a card seen before is silent, and going back does not restart the phrase", async () => {
+    const { result } = await renderLesson([introStep("i1"), introStep("i2"), quizStep("q1")]);
+    await act(async () => result.current.handleAdvance());
+    await act(async () => result.current.handleStepBack());
+    expect(result.current.stepIndex).toBe(0);
+    await act(async () => result.current.handleAdvance());
+    expect(cues()).toEqual(["completion-1"]);
+    await act(async () => result.current.handleAdvance());
+    expect(cues()).toEqual(["completion-1", "completion-2"]);
+  });
+
+  test("a step that is saved for later is silent", async () => {
+    const { result } = await renderLesson([speakStep("s1"), speakStep("s2"), quizStep("q1")]);
+    await act(async () => result.current.handleCompleteSpeakStep(spoken("deferred")));
+    expect(cues()).toEqual([]);
+    await act(async () => result.current.handleCompleteSpeakStep(spoken("needs_practice")));
+    expect(cues()).toEqual(["completion-1"]);
+  });
+
+  test.each([true, false])("a last drawing (passed: %s) only ends the lesson", async (passed) => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    const { result } = await renderLesson([writeStep]);
+    await act(async () => result.current.handleCompleteWriteStep(outcome(passed)));
+    expect(cues()).toEqual([]);
+    expect(jest.mocked(signalSessionEnd).mock.calls).toEqual([[passed]]);
   });
 
   test("a restarted lesson starts the pitch from the bottom", async () => {
@@ -216,9 +287,12 @@ describe("alphabet practice feedback", () => {
     expect(cues()).toEqual(["correct-1", "correct-1", "correct-1"]);
   });
 
-  test("writing sounds without a second haptic, also when it ends the round", async () => {
-    const write = { ...question("w1"), type: "write_letter", writeGlyph: "ܒ" };
-    const { result } = await renderPractice([write]);
+  test("a passed drawing sounds, a skipped one does not, and the last one only ends", async () => {
+    const write = (id: string) => ({ ...question(id), type: "write_letter", writeGlyph: "ܒ" });
+    const { result } = await renderPractice(["w1", "w2", "w3"].map(write));
+    await act(async () => result.current.handleWriteComplete(outcome(true)));
+    expect(cues()).toEqual(["correct-1"]);
+    await act(async () => result.current.handleWriteComplete(outcome(false)));
     await act(async () => result.current.handleWriteComplete(outcome(true)));
     expect(cues()).toEqual(["correct-1"]);
     expect(triggerNotificationHaptic).not.toHaveBeenCalled();

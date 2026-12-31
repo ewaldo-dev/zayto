@@ -8,12 +8,9 @@ import { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
 const PROFILE_SUBTITLES: Record<LearnerProfile, string> = {
-  beginner:
-    "Je begint bij de basis van het Serto-schrift. Je keuzes hieronder pas je later aan in Instellingen.",
-  heritage:
-    "Je koppelt bekende klanken direct aan het Serto-schrift. Je keuzes hieronder pas je later aan in Instellingen.",
-  reader:
-    "We starten met een korte leestest om je startpunt te bepalen. Je keuzes hieronder pas je later aan in Instellingen.",
+  beginner: "Je begint bij de basis van het Serto-schrift.",
+  heritage: "Je koppelt bekende klanken direct aan het Serto-schrift.",
+  reader: "We starten met een korte leestest om je startpunt te bepalen.",
 };
 
 interface OnboardingReadyStepProps {
@@ -59,6 +56,9 @@ export function OnboardingReadyStep({
         ]}
       >
         Kies je dagdoel
+      </Text>
+      <Text style={[styles.goalHint, { color: theme.textSecondary }]}>
+        Met goede antwoorden verdien je XP. Je past dit later aan in Instellingen.
       </Text>
       <DailyGoalPicker value={dailyGoal} onChange={onDailyGoalChange} />
 
@@ -112,9 +112,16 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 20,
     marginTop: 20,
-    marginBottom: 8,
+    marginBottom: 2,
   },
   goalHeadingCompact: { marginTop: 12 },
+  goalHint: {
+    width: "100%",
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12.5,
+    lineHeight: 18,
+    marginBottom: 8,
+  },
   prefsCard: {
     width: "100%",
     marginTop: 20,

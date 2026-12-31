@@ -398,6 +398,28 @@ describe("useQuizStepState", () => {
       expect(triggerNotificationHaptic).not.toHaveBeenCalled();
     });
 
+    test("a drawing that was skipped stays silent, because the check already said it", async () => {
+      const { result } = await renderHook(() =>
+        useQuizStepState({ hasActiveStep: true, persistAnswer: async () => 0 })
+      );
+      await act(async () => result.current.handleWritingComplete({ passed: false }));
+      expect(cues()).toEqual([]);
+      expect(triggerImpactHaptic).not.toHaveBeenCalled();
+    });
+
+    test("finished steps have their own phrase, which a new session starts again", async () => {
+      const { result } = await renderHook(() =>
+        useQuizStepState({ hasActiveStep: true, persistAnswer: async () => 0 })
+      );
+      await act(async () => {
+        result.current.completeStep();
+        result.current.completeStep();
+        result.current.resetSessionAnswerState();
+        result.current.completeStep();
+      });
+      expect(cues()).toEqual(["completion-1", "completion-2", "completion-1"]);
+    });
+
     test("an answer that cannot be saved still gets its feedback", async () => {
       const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
       const { result } = await renderHook(() =>

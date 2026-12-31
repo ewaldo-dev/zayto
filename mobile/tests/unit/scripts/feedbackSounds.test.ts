@@ -6,6 +6,12 @@ const SAMPLE_RATE = 44_100;
 const HEADER_BYTES = 44;
 const cues = Object.keys(FEEDBACK_CUE_DURATION_MS) as FeedbackCue[];
 const correctCues: FeedbackCue[] = ["correct-1", "correct-2", "correct-3", "correct-4"];
+const completionCues: FeedbackCue[] = [
+  "completion-1",
+  "completion-2",
+  "completion-3",
+  "completion-4",
+];
 
 function readWav(cue: FeedbackCue) {
   const bytes = readFileSync(join(__dirname, "../../../assets/sounds", `${cue}.wav`));
@@ -83,6 +89,27 @@ describe("bundled feedback sounds", () => {
     expect(Math.max(...levels) - Math.min(...levels)).toBeLessThan(1);
   });
 
+  test("the four completion tones are C5, D5, E5 and G5 and equally loud", () => {
+    const pitches = [523.25, 587.33, 659.25, 783.99];
+    const heard = completionCues.map((cue) => {
+      const strengths = pitches.map((pitch) => pitchStrength(cue, pitch));
+      return strengths.indexOf(Math.max(...strengths));
+    });
+    expect(heard).toEqual([0, 1, 2, 3]);
+
+    const levels = completionCues.map(loudness);
+    expect(Math.max(...levels) - Math.min(...levels)).toBeLessThan(1);
+  });
+
+  test("a completion touches its note twice and is quieter than a correct answer", () => {
+    for (const cue of completionCues) {
+      expect(levelBetween(cue, 82, 100) - levelBetween(cue, 62, 80)).toBeGreaterThan(6);
+      const difference = loudness("correct-1") - loudness(cue);
+      expect(difference).toBeGreaterThan(2);
+      expect(difference).toBeLessThan(6);
+    }
+  });
+
   test("the notes start where the celebration animations expect them", () => {
     const starts: [FeedbackCue, number][] = [
       ["complete", 110],
@@ -113,8 +140,8 @@ describe("bundled feedback sounds", () => {
     }
   });
 
-  test("all files together stay under 400 kB", () => {
+  test("all files together stay under 520 kB", () => {
     const total = cues.reduce((sum, cue) => sum + readWav(cue).bytes.length, 0);
-    expect(total).toBeLessThan(400_000);
+    expect(total).toBeLessThan(520_000);
   });
 });

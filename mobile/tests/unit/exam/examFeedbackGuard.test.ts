@@ -143,6 +143,7 @@ describe.each([
 });
 
 describe("feature sources", () => {
+  const CUE_SOURCES = /playCue|useAnswerFeedback|SpeakStage|SpeakShadowStep|WritingExerciseStep/;
   const featuresDir = join(__dirname, "../../../src/features");
   const sources = readdirSync(featuresDir, { recursive: true, encoding: "utf8" })
     .filter((file) => /\.tsx?$/.test(file))
@@ -153,10 +154,10 @@ describe("feature sources", () => {
     expect(offenders.map(({ file }) => file)).toEqual([]);
   });
 
-  test("no exam file uses answer cues", () => {
+  test("no exam file uses answer cues, or a step that gives them", () => {
     const exams = sources.filter(({ file }) => /(^|[/\\])exam[/\\]|Exam/.test(file));
     expect(exams.length).toBeGreaterThan(5);
-    const offenders = exams.filter(({ text }) => /playCue|useAnswerFeedback/.test(text));
+    const offenders = exams.filter(({ text }) => CUE_SOURCES.test(text));
     expect(offenders.map(({ file }) => file)).toEqual([]);
   });
 });

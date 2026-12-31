@@ -4,7 +4,9 @@ import {
   triggerNotificationHaptic,
   triggerSelectionHaptic,
 } from "../../../src/core/utils/hapticsUtils";
+import { playCue } from "../../../src/engine/feedbackSounds";
 import { useReadingDetailController } from "../../../src/features/reading/hooks/useReadingDetailController";
+import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockListeners = new Set<() => void>();
 let mockState: AudioPlaybackSnapshot = { activeItemId: null, status: "idle", errorItemId: null };
@@ -30,6 +32,7 @@ jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerNotificationHaptic: jest.fn(),
   triggerSelectionHaptic: jest.fn(),
 }));
+jest.mock("../../../src/engine/feedbackSounds", () => ({ playCue: jest.fn() }));
 jest.mock("../../../src/core/backup/progressBackupService", () => ({
   markProgressBackupDirty: () => mockMarkBackupDirty(),
 }));
@@ -269,6 +272,31 @@ describe("useReadingDetailController marking a story as read", () => {
     expect(mockRecordRewards).toHaveBeenCalledTimes(1);
     expect(result.current.isCompleted).toBe(true);
     expect(result.current.rewardXp).toBe(25);
+  });
+
+  it("a story that is read gives one finished cue, undoing it gives none", async () => {
+    mockSetCompleted.mockReturnValue(0);
+    const { result } = await renderController();
+    await act(async () => result.current.handleToggleCompleted());
+    expect(jest.mocked(playCue).mock.calls).toEqual([["completion-1"]]);
+    await act(async () => result.current.handleToggleCompleted());
+    expect(playCue).toHaveBeenCalledTimes(1);
+  });
+
+  it("the story audio plays on", async () => {
+    mockSetCompleted.mockReturnValue(0);
+    const { result } = await renderPlaying();
+    await act(async () => result.current.handleToggleCompleted());
+    expect(mockState.status).toBe("playing");
+  });
+
+  it("a level-up brings its own sound", async () => {
+    mockSetCompleted.mockReturnValue(25);
+    useAppStore.setState({ pendingLevelUp: { fromLevel: 1, toLevel: 2 } as never });
+    const { result } = await renderController();
+    await act(async () => result.current.handleToggleCompleted());
+    expect(playCue).not.toHaveBeenCalled();
+    useAppStore.setState({ pendingLevelUp: null });
   });
 
   it("does not show the story as read when saving fails", async () => {

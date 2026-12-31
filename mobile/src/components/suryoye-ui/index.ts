@@ -19,6 +19,7 @@ export * from "./display/GoalProgressCard";
 export * from "./display/LevelBadge";
 export * from "./display/LevelUpEmblem";
 export * from "./display/OliveCelebration";
+export * from "./display/OliveTwig";
 export * from "./display/SmoothProgressBar";
 export * from "./display/SummaryStatTile";
 export * from "./display/WordListRow";

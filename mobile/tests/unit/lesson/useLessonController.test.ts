@@ -1,7 +1,9 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { useLessonController } from "../../../src/features/lesson/hooks/useLessonController";
 import { suraytAudio } from "../../../src/engine/audio";
+import { playCue } from "../../../src/engine/feedbackSounds";
 import { signalSessionEnd } from "../../../src/engine/sessionFeedback";
+import { recordSpeakingPractice } from "../../../src/engine/tracker";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockLoadRound = jest.fn();
@@ -15,6 +17,7 @@ jest.mock("../../../src/engine/tracker", () => ({
   recordExerciseAttempt: (...args: unknown[]) => mockRecordExerciseAttempt(...args),
 }));
 
+jest.mock("../../../src/engine/feedbackSounds", () => ({ playCue: jest.fn() }));
 jest.mock("../../../src/engine/sessionFeedback", () => ({ signalSessionEnd: jest.fn() }));
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
@@ -276,5 +279,104 @@ describe("useLessonController writing session lifecycle", () => {
     expect(mockRecordExerciseAttempt).toHaveBeenLastCalledWith(
       expect.objectContaining({ wasAssisted: false })
     );
+  });
+});
+
+describe("useLessonController step cues", () => {
+  const word = { id: "w", audioUrl: null, audioAltUrl: null };
+  const cues = () => jest.mocked(playCue).mock.calls.map(([cue]) => cue);
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 0 });
+  });
+
+  async function openLesson(types: string[]) {
+    mockLoadRound.mockReturnValue({
+      roundData: { batchWords: [], lesson: { titleNl: "Les" } },
+      steps: types.map((type, idx) => ({ stepKey: `${type}_${idx}`, type, options: [], word })),
+      isCompleted: false,
+      completionResolution: null,
+    });
+    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+    return result;
+  }
+
+  test("each finished step sounds once, and the last tap only gives the session end", async () => {
+    const lesson = await openLesson([
+      "intro",
+      "intro",
+      "audio_only",
+      "speak_shadow",
+      "speak_shadow",
+    ]);
+    await act(async () => lesson.current.handleContinue());
+    await act(async () => lesson.current.handleContinue());
+    await act(async () => lesson.current.handleTileSubmit(true));
+    await act(async () => lesson.current.handleContinue());
+    await act(async () => lesson.current.handleSpeakingComplete("confident"));
+    expect(cues()).toEqual(["completion-1", "completion-2", "correct-1", "completion-3"]);
+
+    await act(async () => lesson.current.handleSpeakingComplete("confident"));
+    expect(cues()).toHaveLength(4);
+    expect(lesson.current.isCompleted).toBe(true);
+    expect(signalSessionEnd).toHaveBeenCalledTimes(1);
+
+    await act(async () => lesson.current.loadRound());
+    await act(async () => lesson.current.handleContinue());
+    expect(cues().at(-1)).toBe("completion-1");
+  });
+
+  test("a last intro card gives only the session end", async () => {
+    const lesson = await openLesson(["intro"]);
+    await act(async () => lesson.current.handleContinue());
+    expect(cues()).toEqual([]);
+    expect(signalSessionEnd).toHaveBeenCalledTimes(1);
+  });
+
+  test("a double tap on an intro card or a speaking step sounds once", async () => {
+    const lesson = await openLesson(["intro", "speak_shadow", "audio_only"]);
+    await act(async () => {
+      void lesson.current.handleContinue();
+      void lesson.current.handleContinue();
+    });
+    expect(cues()).toEqual(["completion-1"]);
+    await act(async () => {
+      void lesson.current.handleSpeakingComplete("confident");
+      void lesson.current.handleSpeakingComplete("confident");
+    });
+    expect(cues()).toEqual(["completion-1", "completion-2"]);
+  });
+
+  test.each([
+    ["needs_practice", ["completion-1"]],
+    ["deferred", []],
+  ] as const)("speaking that ends as %s gives %j", async (outcome, expected) => {
+    const lesson = await openLesson(["speak_shadow", "audio_only"]);
+    await act(async () => lesson.current.handleSpeakingComplete(outcome));
+    expect(cues()).toEqual(expected);
+    expect(lesson.current.currentIdx).toBe(1);
+  });
+
+  test("the cue does not wait until the speaking practice is saved", async () => {
+    let save!: (xp: number) => void;
+    jest.mocked(recordSpeakingPractice).mockReturnValueOnce(
+      new Promise((resolve) => {
+        save = resolve;
+      }) as never
+    );
+    const lesson = await openLesson(["speak_shadow", "audio_only"]);
+    let done!: Promise<void>;
+    await act(async () => {
+      done = lesson.current.handleSpeakingComplete("confident");
+    });
+    expect(cues()).toEqual(["completion-1"]);
+    expect(lesson.current.currentIdx).toBe(0);
+    await act(async () => {
+      save(0);
+      await done;
+    });
+    expect(cues()).toHaveLength(1);
+    expect(lesson.current.currentIdx).toBe(1);
   });
 });

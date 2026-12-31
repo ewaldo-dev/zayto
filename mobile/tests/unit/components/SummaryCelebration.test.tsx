@@ -13,6 +13,7 @@ import {
 } from "../../../src/features/lesson/model/lessonCompletionModel";
 import { ReviewSummaryView } from "../../../src/features/review/components/ReviewSummaryView";
 import { useAppStore } from "../../../src/store/useAppStore";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 const mockCreateElement = React.createElement;
 const mockIconView = "View";
@@ -53,6 +54,8 @@ const BASE_SNAPSHOT: LessonCompletionSnapshot = {
   lockMessageNl: null,
   activeExamSession: null,
 };
+
+const OPEN_EXAM = { examKey: "exam_lesson_03_slomo", remainingSec: 600 };
 
 function lesson(
   overrides: Partial<LessonCompletionSnapshot> = {},
@@ -211,6 +214,18 @@ describe("the olive on result screens", () => {
   ])("%s: reaching the daily goal makes it leap", async (_name, element) => {
     useAppStore.setState({ todayXp: 65 });
     expect(pieceCount(await render(element))).toBe(8);
+  });
+
+  test.each([
+    ["a story with a mistake", story],
+    ["a round before remediation", lesson({ needsRemediation: true })],
+    ["a round while an exam is open", lesson({ activeExamSession: OPEN_EXAM })],
+  ])("%s: the olive stands on an olive disc", async (_name, element) => {
+    const view = await render(element);
+    const disc = view.getByTestId("olive-celebration", hidden).parent;
+    expect(StyleSheet.flatten(disc?.props.style).backgroundColor).toBe(
+      buildSuryoyeTheme("light").oliveSoft
+    );
   });
 
   test("a perfect score alone changes nothing", async () => {

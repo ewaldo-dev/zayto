@@ -139,11 +139,6 @@ export function useScriptLessonController({
     setSummaryMeta(null);
   }
 
-  useEffect(() => {
-    completedSpeakStepRef.current = new Set();
-    finishingRef.current = false;
-  }, [paramsKey]);
-
   const activeStep = queue[stepIndex] ?? null;
   const prevStep = stepIndex > 0 ? (queue[stepIndex - 1] ?? null) : null;
   const nextStep = queue[stepIndex + 1] ?? null;
@@ -162,15 +157,29 @@ export function useScriptLessonController({
     return buildSilentSoundCheck(activeStep.prompt, letters, vowels);
   }, [activeStep, letters, vowels]);
 
-  const { markManualPlay, recordQuizAttempt, recordWriteAttempt, getAnswerXp } =
-    useScriptStepAttempt({
-      activeStep,
-      stepIndex,
-      showBriefing,
-      isFinished: summaryMeta !== null,
-      silentMode,
-      autoPlayAudio,
-    });
+  const {
+    markManualPlay,
+    recordQuizAttempt,
+    recordWriteAttempt,
+    completeStep,
+    getAnswerXp,
+    resetRun,
+  } = useScriptStepAttempt({
+    activeStep,
+    stepIndex,
+    showBriefing,
+    isFinished: summaryMeta !== null,
+    silentMode,
+    autoPlayAudio,
+  });
+
+  const resetRunRefs = useCallback(() => {
+    completedSpeakStepRef.current = new Set();
+    finishingRef.current = false;
+    resetRun();
+  }, [resetRun]);
+
+  useEffect(resetRunRefs, [paramsKey, resetRunRefs]);
 
   const finishLesson = async (finalCorrect: number, finalSpeakBonusXp = speakBonusXp) => {
     if (!deck || finishingRef.current) return;
@@ -202,8 +211,7 @@ export function useScriptLessonController({
       setDeck(freshDeck);
       setQueue([...freshDeck.steps]);
     }
-    completedSpeakStepRef.current = new Set();
-    finishingRef.current = false;
+    resetRunRefs();
     stepProgress.resetProgress();
     resetSteps();
     setShowBriefing(false);
@@ -236,10 +244,12 @@ export function useScriptLessonController({
     }
     const stepAdvanceKey = `${stepIndex}_${activeStep?.kind ?? ""}`;
     if (!stepProgress.canAdvanceFromStep(stepAdvanceKey)) return;
+    const isLastStep = stepIndex + 1 >= queue.length;
     if (activeStep?.kind === "intro") {
-      stepProgress.markStepResolved(`intro_${stepIndex}`);
+      const isFirstVisit = stepProgress.markStepResolved(`intro_${stepIndex}`);
+      if (isFirstVisit && !isLastStep) completeStep();
     }
-    if (stepIndex + 1 >= queue.length) {
+    if (isLastStep) {
       void finishLesson(firstPassCorrect);
       return;
     }
@@ -286,6 +296,8 @@ export function useScriptLessonController({
       return;
     }
     completedSpeakStepRef.current.add(stepIndex);
+    const isLastStep = stepIndex + 1 >= queue.length;
+    if (result.outcome !== "deferred" && !isLastStep) completeStep();
 
     const { xpDelta, spokenDelta } = recordScriptSpeakOutcome(result);
 
@@ -304,7 +316,7 @@ export function useScriptLessonController({
     }
 
     stepProgress.markStepResolved(`speak_${stepIndex}`);
-    if (stepIndex + 1 >= queue.length) {
+    if (isLastStep) {
       void finishLesson(firstPassCorrect, nextBonus);
       return;
     }
@@ -315,7 +327,11 @@ export function useScriptLessonController({
   const handleCompleteWriteStep = (outcome: WritingExerciseOutcome) => {
     if (!activeStep || activeStep.kind !== "write") return;
     const prompt = activeStep.prompt;
-    recordWriteAttempt(activeStep, outcome, Boolean(activeStep.isRetry));
+    const isLastStep = stepIndex + 1 >= queue.length;
+    recordWriteAttempt(activeStep, outcome, {
+      isRetry: Boolean(activeStep.isRetry),
+      endsSession: isLastStep,
+    });
 
     const nextCorrect =
       outcome.passed && !activeStep.isRetry ? firstPassCorrect + 1 : firstPassCorrect;
@@ -325,7 +341,7 @@ export function useScriptLessonController({
     setCompletedWriteCount((prev) => prev + 1);
     stepProgress.markStepResolved(`write_${prompt.id}`);
 
-    if (stepIndex + 1 >= queue.length) {
+    if (isLastStep) {
       void finishLesson(nextCorrect);
       return;
     }
@@ -358,8 +374,7 @@ export function useScriptLessonController({
     if (!deck) return;
     triggerSelectionHaptic();
     const refreshed = buildDeckForParams(silentMode);
-    completedSpeakStepRef.current = new Set();
-    finishingRef.current = false;
+    resetRunRefs();
     stepProgress.resetProgress();
     setDeck(refreshed);
     setQueue(refreshed ? [...refreshed.steps] : []);

@@ -1,5 +1,6 @@
 export type CorrectCue = "correct-1" | "correct-2" | "correct-3" | "correct-4";
-export type FeedbackCue = CorrectCue | "wrong" | "complete" | "level-up";
+export type CompletionCue = "completion-1" | "completion-2" | "completion-3" | "completion-4";
+export type FeedbackCue = CorrectCue | CompletionCue | "wrong" | "complete" | "level-up";
 
 /** Lengths of the files in assets/sounds, written by scripts/generate-feedback-sounds.py. */
 export const FEEDBACK_CUE_DURATION_MS: Record<FeedbackCue, number> = {
@@ -7,6 +8,10 @@ export const FEEDBACK_CUE_DURATION_MS: Record<FeedbackCue, number> = {
   "correct-2": 420,
   "correct-3": 420,
   "correct-4": 420,
+  "completion-1": 320,
+  "completion-2": 320,
+  "completion-3": 320,
+  "completion-4": 320,
   wrong: 260,
   complete: 1000,
   "level-up": 1500,
@@ -18,6 +23,10 @@ export const FEEDBACK_CUE_VOICE_WAIT_MS: Record<FeedbackCue, number> = {
   "correct-2": 140,
   "correct-3": 140,
   "correct-4": 140,
+  "completion-1": 140,
+  "completion-2": 140,
+  "completion-3": 140,
+  "completion-4": 140,
   wrong: 60,
   complete: 380,
   "level-up": 600,
@@ -29,6 +38,12 @@ export function resolveCorrectCue(correctInARow: number): CorrectCue {
   if (correctInARow >= 5) return "correct-3";
   if (correctInARow >= 3) return "correct-2";
   return "correct-1";
+}
+
+/** Steps the app did not judge climb a phrase of four notes, then start a new one. */
+export function resolveCompletionCue(completedSteps: number): CompletionCue {
+  const phrase = ["completion-1", "completion-2", "completion-3", "completion-4"] as const;
+  return phrase[(completedSteps - 1) % phrase.length];
 }
 
 interface CueConditions {

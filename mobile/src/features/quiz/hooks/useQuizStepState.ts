@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
-import { useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
+import { AnsweredOptions, useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
 import { QuizOptionItem } from "../components/QuizOptionList";
 import { useAnswerAssistance } from "./useAnswerAssistance";
 
@@ -57,7 +57,11 @@ export function useQuizStepState({
 
   const { resetAssistance, markHintUsed, markAudioAutoplayed, markManualPlay, getWasAssisted } =
     useAnswerAssistance();
-  const { answered: giveAnswerFeedback, reset: resetAnswerFeedback } = useAnswerFeedback();
+  const {
+    answered: giveAnswerFeedback,
+    completed: completeStep,
+    reset: resetAnswerFeedback,
+  } = useAnswerFeedback();
 
   const isAnsweredRef = useRef(false);
   const stepStartRef = useRef(0);
@@ -127,7 +131,7 @@ export function useQuizStepState({
   }, []);
 
   const finalizeAnswer = useCallback(
-    async (isCorrect: boolean, note?: string | null, feedback?: { haptic: boolean }) => {
+    async (isCorrect: boolean, note?: string | null, feedback?: AnsweredOptions) => {
       if (!hasActiveStep || isAnsweredRef.current) return;
       isAnsweredRef.current = true;
 
@@ -210,8 +214,11 @@ export function useQuizStepState({
     async (outcome: QuizWritingOutcome) => {
       if (!hasActiveStep || isAnsweredRef.current) return;
       if (outcome.wasAssisted) markHintUsed();
-      // The writing check already gave the haptic.
-      await finalizeAnswer(outcome.passed, outcome.feedbackNl, { haptic: false });
+      // The writing check already gave the haptic, and the sound of each failed drawing.
+      await finalizeAnswer(outcome.passed, outcome.feedbackNl, {
+        haptic: false,
+        sound: outcome.passed,
+      });
     },
     [hasActiveStep, finalizeAnswer, markHintUsed]
   );
@@ -232,6 +239,7 @@ export function useQuizStepState({
     handleTypingSubmit,
     handleTileSubmit,
     handleWritingComplete,
+    completeStep,
     waitForInFlightAnswer,
     markStepStarted,
     resetStepAnswerState,

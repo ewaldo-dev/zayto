@@ -118,6 +118,30 @@ describe("olive timelines", () => {
     }
   );
 
+  test("the small stamp stays clear of the top edge on the script exam", () => {
+    const tips = posesOf("stamp", 96, 1).flatMap(({ pose }) => tipsOf(pose, 96));
+    expect(Math.min(...tips.map((tip) => tip.y))).toBeGreaterThanOrEqual(-62);
+  });
+
+  test("the crest of the small leap opens less wide on landing", () => {
+    const perkAt = (size: number) =>
+      samplePose(resolveOliveTimeline("leap", size).tracks, 555).perk;
+    expect([perkAt(96), perkAt(144)]).toEqual([20, 28]);
+  });
+
+  test.each(STANDING.flatMap((name) => [[name, 96] as const, [name, 144] as const]))(
+    "%s at size %i holds its crouch long enough to see before it takes off",
+    (name, size) => {
+      const poses = posesOf(name, size, 1);
+      const takeOff = poses.findIndex(({ pose }) => pose.y < 0);
+      const crouch = poses.slice(0, takeOff).map(({ pose }) => pose.stretch);
+      const deepest = Math.min(...crouch);
+      expect(crouch.filter((stretch) => stretch < deepest + 0.03).length).toBeGreaterThanOrEqual(
+        50
+      );
+    }
+  );
+
   test.each([96, 120])("stamp stays inside a 320 px screen at size %i", (size) => {
     const right = Math.max(
       ...posesOf("stamp", size).flatMap(({ pose }) => tipsOf(pose, size).map((tip) => tip.x))

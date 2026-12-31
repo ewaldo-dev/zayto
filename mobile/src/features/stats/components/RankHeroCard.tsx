@@ -194,7 +194,11 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
       <View style={[styles.statsFooter, { borderTopColor: theme.border }]}>
         <View style={[styles.kpiTile, { backgroundColor: theme.surface }]}>
           <View style={styles.kpiValueRow}>
-            <Flame size={16} color={theme.saffronText} style={styles.kpiIcon} />
+            <Flame
+              size={16}
+              color={practicedToday ? theme.oliveText : theme.saffronText}
+              style={styles.kpiIcon}
+            />
             <Text style={[styles.kpiValue, { color: theme.textPrimary }]}>
               {formatDayCountNl(currentStreak)}
             </Text>

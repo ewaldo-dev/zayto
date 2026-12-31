@@ -76,7 +76,7 @@ export function useChapterStoryController(
   const [answersByQuestionId, setAnswersByQuestionId] = useState<Record<string, string>>({});
   const [completionResult, setCompletionResult] = useState<StoryCompletionResult | null>(null);
 
-  const { answered, reset: resetFeedback } = useAnswerFeedback();
+  const { answered, completed, reset: resetFeedback } = useAnswerFeedback();
 
   const cardYMapRef = useRef<Record<number, number>>({});
   const isSubmittingRef = useRef(false);
@@ -237,8 +237,9 @@ export function useChapterStoryController(
   const goToQuestions = useCallback(() => {
     triggerSelectionHaptic();
     stopAndResetAudio();
+    if (readingMode === "reading") completed();
     setPhase("questions");
-  }, [stopAndResetAudio]);
+  }, [stopAndResetAudio, readingMode, completed]);
 
   const returnToStoryFromQuestions = useCallback(() => {
     triggerSelectionHaptic();

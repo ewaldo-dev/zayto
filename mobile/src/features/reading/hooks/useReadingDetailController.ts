@@ -17,8 +17,10 @@ import {
 } from "../../../core/db/repositories";
 import { markProgressBackupDirty } from "../../../core/backup/progressBackupService";
 import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
+import { playCue } from "../../../engine/feedbackSounds";
 import { recordStoryCompletionRewards } from "../../../engine/tracker";
 import { useAudioSequencePlayer } from "../../../hooks/useAudioSequencePlayer";
+import { useAppStore } from "../../../store/useAppStore";
 import {
   AlignedSentencePair,
   alignParagraphSentences,
@@ -222,6 +224,8 @@ export function useReadingDetailController(
     }
     if (next) {
       triggerNotificationHaptic("success");
+      // The page stays open, so the story audio plays on. A level-up brings its own sound.
+      if (!useAppStore.getState().pendingLevelUp) playCue("completion-1");
     } else {
       triggerSelectionHaptic();
     }

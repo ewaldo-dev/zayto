@@ -4,6 +4,7 @@ import {
   FEEDBACK_CUE_DURATION_MS,
   FEEDBACK_CUE_VOICE_WAIT_MS,
   FeedbackCue,
+  resolveCompletionCue,
   resolveCorrectCue,
 } from "../../../src/engine/feedbackCueModel";
 
@@ -13,10 +14,18 @@ describe("feedbackCueModel", () => {
     expect(steps.join("")).toBe("1122333444");
   });
 
+  test("finished steps climb four notes and then start a new phrase", () => {
+    const steps = Array.from({ length: 9 }, (_, idx) => resolveCompletionCue(idx + 1));
+    expect(steps.map((cue) => cue.slice(-1)).join("")).toBe("123412341");
+    expect(steps[0]).toBe("completion-1");
+  });
+
   test.each([
     ["correct-1", 180],
     ["correct-4", 180],
     ["wrong", 100],
+    ["completion-1", 180],
+    ["completion-4", 180],
     ["complete", 420],
     ["level-up", 700],
   ] as [FeedbackCue, number][])("%s holds a word back for %i ms at most", (cue, limitMs) => {
