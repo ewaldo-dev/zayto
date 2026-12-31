@@ -302,30 +302,29 @@ describe("ScriptExamScreen", () => {
       "2 gehaald, 4 overgeslagen (blijft in het leerpad)",
       "Deel 1: Het schrift, 2 gehaald, 4 overgeslagen, blijft in het leerpad. Deel 2: Basiscursus, hier begin je.",
     ],
-    [
-      6,
-      "Afgerond",
-      "Deel 1: Het schrift, afgerond. Deel 2: Basiscursus, hier begin je.",
-    ],
-  ])("passed with %i lessons done: one route for eyes and TalkBack", async (done, status, label) => {
-    mockResult({ lessonsDoneBefore: done });
-    const view = await render(<ScriptExamScreen mode="placement" />);
-    expect(view.getByText(status)).toBeTruthy();
-    expect(view.getByText("Hier begin je")).toBeTruthy();
-    const card = view.getByTestId(ROUTE_CARD);
-    expect(card.props.accessible).toBe(true);
-    expect(card.props.accessibilityLabel).toBe(label);
-    for (const icon of view.getAllByTestId("route-rail", { includeHiddenElements: true })) {
-      expect(icon.props.importantForAccessibility).toBe("no-hide-descendants");
-      expect(icon.props.accessibilityElementsHidden).toBe(true);
-    }
-    expect(Boolean(view.queryByText("Deel 1 toch oefenen"))).toBe(done < 6);
+    [6, "Afgerond", "Deel 1: Het schrift, afgerond. Deel 2: Basiscursus, hier begin je."],
+  ])(
+    "passed with %i lessons done: one route for eyes and TalkBack",
+    async (done, status, label) => {
+      mockResult({ lessonsDoneBefore: done });
+      const view = await render(<ScriptExamScreen mode="placement" />);
+      expect(view.getByText(status)).toBeTruthy();
+      expect(view.getByText("Hier begin je")).toBeTruthy();
+      const card = view.getByTestId(ROUTE_CARD);
+      expect(card.props.accessible).toBe(true);
+      expect(card.props.accessibilityLabel).toBe(label);
+      for (const icon of view.getAllByTestId("route-rail", { includeHiddenElements: true })) {
+        expect(icon.props.importantForAccessibility).toBe("no-hide-descendants");
+        expect(icon.props.accessibilityElementsHidden).toBe(true);
+      }
+      expect(Boolean(view.queryByText("Deel 1 toch oefenen"))).toBe(done < 6);
 
-    const tree = JSON.stringify(view.toJSON());
-    expect(tree.indexOf("Hier begin je")).toBeLessThan(tree.indexOf("Start met Deel 2"));
-    expect(tree.indexOf("Start met Deel 2")).toBeLessThan(tree.indexOf("Eindscore"));
-    expect(view.getByText("Score per onderdeel")).toBeTruthy();
-  });
+      const tree = JSON.stringify(view.toJSON());
+      expect(tree.indexOf("Hier begin je")).toBeLessThan(tree.indexOf("Start met Deel 2"));
+      expect(tree.indexOf("Start met Deel 2")).toBeLessThan(tree.indexOf("Eindscore"));
+      expect(view.getByText("Score per onderdeel")).toBeTruthy();
+    }
+  );
 
   test.each([
     ["passed again", { isRepeat: true }, "Terug naar leerpad"],

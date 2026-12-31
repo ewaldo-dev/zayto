@@ -100,7 +100,9 @@ describe("useSessionExitGuard", () => {
 
   test.each([true, false])("does not listen while unfocused (enabled: %s)", async (enabled) => {
     mockIsFocused = false;
-    await render(<GuardHarness enabled={enabled} title="T" message="M" onConfirmExit={jest.fn()} />);
+    await render(
+      <GuardHarness enabled={enabled} title="T" message="M" onConfirmExit={jest.fn()} />
+    );
     expect(backAddSpy).not.toHaveBeenCalled();
   });
 
