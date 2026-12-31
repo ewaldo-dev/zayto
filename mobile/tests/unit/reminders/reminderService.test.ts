@@ -8,6 +8,7 @@ import {
   requestReminderDelivery,
   subscribeToReminderTaps,
 } from "../../../src/features/reminders/engine/reminderService";
+import { GOAL_REMINDER_BODIES_NL } from "../../../src/features/reminders/model/reminderMessages";
 import type { PlannedReminder } from "../../../src/features/reminders/model/reminderPlanModel";
 import * as webService from "../../../src/features/reminders/engine/reminderService.web";
 
@@ -79,7 +80,10 @@ describe("reminderService", () => {
     };
     const scheduledIds = (...ids: string[]) =>
       api.getAllScheduledNotificationsAsync.mockResolvedValueOnce(
-        ids.map((identifier) => ({ identifier })) as Notifications.NotificationRequest[]
+        ids.map((identifier) => ({
+          identifier,
+          content: { title: "T", body: "B" },
+        })) as Notifications.NotificationRequest[]
       );
 
     // The last applied plan lives in the module, so every test starts from an empty one.
@@ -152,6 +156,25 @@ describe("reminderService", () => {
         expect(api.scheduleNotificationAsync.mock.calls.map(([r]) => r.identifier)).toEqual([
           tomorrow.id,
         ]);
+      });
+
+      test.each([
+        ["Nog 15 XP tot je dagdoel.", 1],
+        ["Nog 5 XP tot je dagdoel.", 0],
+      ])("with the pending text %s it cancels %i reminders", async (title, cancelled) => {
+        const body = GOAL_REMINDER_BODIES_NL[0];
+        api.getAllScheduledNotificationsAsync.mockResolvedValueOnce([
+          { identifier: today.id, content: { title, body } },
+          // A coming reminder is replaced under its own id, so it never needs to be cancelled.
+          { identifier: tomorrow.id, content: { title: "Nog 1 XP tot je dagdoel.", body } },
+        ] as Notifications.NotificationRequest[]);
+        await replaceScheduledReminders([
+          { ...today, title: "Nog 5 XP tot je dagdoel.", body },
+          tomorrow,
+        ]);
+        expect(api.cancelScheduledNotificationAsync.mock.calls).toEqual(
+          cancelled ? [[today.id]] : []
+        );
       });
 
       test("cancels it once its id leaves the plan", async () => {

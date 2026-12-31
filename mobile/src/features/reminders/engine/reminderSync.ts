@@ -4,10 +4,11 @@ import {
   reminderRepository,
   ReminderPreset,
 } from "../../../core/db/repositories";
+import { toLocalIsoDate } from "../../../core/utils/localDate";
 import { resetLocalTimeZoneCache } from "../../../core/utils/localTimeZone";
 import { setSessionCompletedListener } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
-import { buildReminderPlan } from "../model/reminderPlanModel";
+import { buildReminderPlan, hasReminderTimePassedToday } from "../model/reminderPlanModel";
 import {
   dismissDeliveredReminders,
   readReminderDelivery,
@@ -21,7 +22,7 @@ async function replaceSchedule(): Promise<void> {
   const delivery = await readReminderDelivery();
   const store = useAppStore.getState();
   store.setReminderDelivery(delivery);
-  const { preset } = reminderRepository.getState();
+  const { preset, quietDateIso } = reminderRepository.getState();
   // The choice stays stored while the OS blocks reminders, so they return with the permission.
   if (preset === "off" || delivery !== "allowed") {
     await replaceScheduledReminders([]);
@@ -36,6 +37,7 @@ async function replaceSchedule(): Promise<void> {
       dailyGoalXp: store.dailyGoalXp,
       hasLearnedWords: analyticsRepository.hasLearnedWord(),
       isSpeakingEnabled: store.scriptSpeakingMode !== "silent" && !store.reviewSilentMode,
+      quietDateIso,
     })
   );
 }
@@ -68,10 +70,23 @@ async function clearDeliveredReminders(): Promise<void> {
   }
 }
 
-/** Stores the learner's choice; the store subscription below replaces the schedule. */
+/**
+ * Stores the learner's choice; the store subscription below replaces the schedule. When the time of
+ * the old choice already passed today, the rest of the day stays quiet: one reminder a day.
+ */
 export function saveReminderPreset(preset: ReminderPreset): boolean {
   try {
-    useAppStore.getState().setReminder(reminderRepository.savePreset(preset));
+    const now = new Date();
+    const current = reminderRepository.getState();
+    const isChanged = preset !== current.preset;
+    const hadReminderToday =
+      isChanged && hasReminderTimePassedToday(current.preset, current.presetSinceMs ?? 0, now);
+    useAppStore.getState().setReminder(
+      reminderRepository.savePreset(preset, {
+        presetSinceMs: isChanged ? now.getTime() : current.presetSinceMs,
+        quietDateIso: hadReminderToday ? toLocalIsoDate(now) : current.quietDateIso,
+      })
+    );
     return true;
   } catch (err) {
     console.warn("Failed to persist the reminder choice:", err);

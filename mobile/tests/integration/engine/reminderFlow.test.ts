@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { AppState } from "react-native";
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 import { getDb } from "../../../src/db/client";
-import { appMeta, dailyActivity } from "../../../src/db/schema";
+import { appMeta, dailyActivity, speakingProgress, srsReviewLogs } from "../../../src/db/schema";
 import { BACKUP_META_ALLOWLIST_KEYS } from "../../../src/core/backup/progressBackupModel";
 import {
   progressBackupRepository,
@@ -241,7 +241,7 @@ describe("reminder schedule", () => {
     stop();
   });
 
-  test("clears delivered reminders at start and on return, and still plans when that fails", async () => {
+  test("clears delivered reminders at start and on return, also after a failure", async () => {
     let onAppState: ((state: string) => void) | undefined;
     jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
       onAppState = handler as (state: string) => void;
@@ -264,6 +264,53 @@ describe("reminder schedule", () => {
   });
 });
 
+describe("one reminder a day after another choice", () => {
+  const at = (hour: number, minute = 0) => jest.setSystemTime(new Date(2026, 11, 29, hour, minute));
+  const firstDay = async () => {
+    await syncReminders();
+    return mockSchedule[0]?.date.getDate();
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
+    at(10);
+  });
+  afterEach(() => jest.useRealTimers());
+
+  test("keeps the evening quiet when the afternoon time has passed", async () => {
+    saveReminderPreset("afternoon");
+    at(18);
+    saveReminderPreset("evening");
+    expect(await firstDay()).toBe(30);
+    saveReminderPreset("off");
+    saveReminderPreset("evening");
+    expect(await firstDay()).toBe(30);
+  });
+
+  test("still reminds tonight after a quick correction", async () => {
+    at(17);
+    saveReminderPreset("afternoon");
+    at(17, 1);
+    saveReminderPreset("evening");
+    expect(await firstDay()).toBe(29);
+  });
+
+  test("choosing the same time again changes nothing", () => {
+    saveReminderPreset("afternoon");
+    const before = reminderRepository.getState();
+    at(18);
+    saveReminderPreset("afternoon");
+    expect(reminderRepository.getState()).toEqual(before);
+  });
+
+  test("a choice from before this rule counts as an old choice", async () => {
+    reminderRepository.savePreset("afternoon");
+    at(18);
+    saveReminderPreset("evening");
+    expect(await firstDay()).toBe(30);
+  });
+});
+
 describe("practice without XP keeps the reminder", () => {
   const wrongAnswer = {
     itemId: "word_x",
@@ -272,19 +319,24 @@ describe("practice without XP keeps the reminder", () => {
     responseTimeMs: 900,
   };
 
-  test.each<[string, () => unknown]>([
-    ["a failed exam", () => recordExerciseAttemptsBatch([wrongAnswer])],
+  test.each([
+    ["a failed exam", () => recordExerciseAttemptsBatch([wrongAnswer]), srsReviewLogs],
     [
       "an exam with only dialogue answers",
       () => recordDialogueAttempt(false, { sentenceId: "sentence_x", xpReward: 0 }),
+      srsReviewLogs,
     ],
     [
       "speaking from the dictionary",
       () => speakingProgressRepository.recordOutcome("word_x", "word", "needs_practice"),
+      speakingProgress,
     ],
-  ])("%s", async (_label, practice) => {
+  ])("%s", async (_label, practice, table) => {
+    saveReminderPreset("evening");
     await practice();
-    expect(reminderRepository.getXpOn(new Date())).toBe(0);
+    expect(db.select().from(table).all()).toHaveLength(1);
+    await syncReminders();
+    expect(mockSchedule[0]?.date.toDateString()).toBe(new Date().toDateString());
   });
 });
 
@@ -308,5 +360,9 @@ describe("reminder storage", () => {
         .run();
       expect(reminderRepository.getState()).toMatchObject({ preset: "off", offerCount: 0 });
     }
+    const value = '{"preset":"evening","presetSinceMs":"x","quietDateIso":"today"}';
+    db.update(appMeta).set({ value }).where(eq(appMeta.key, REMINDER_META_KEY)).run();
+    expect(reminderRepository.getState()).not.toHaveProperty("presetSinceMs");
+    expect(reminderRepository.getState()).not.toHaveProperty("quietDateIso");
   });
 });

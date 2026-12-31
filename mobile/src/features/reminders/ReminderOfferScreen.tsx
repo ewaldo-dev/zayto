@@ -69,7 +69,7 @@ export default function ReminderOfferScreen() {
         <ResultHero
           icon={<Bell size={36} color={theme.oliveText} />}
           title="Zal ik je af en toe herinneren?"
-          subtitle="Een korte ronde is genoeg."
+          subtitle="Kies een moment dat bij je past."
         />
       }
       progress={

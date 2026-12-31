@@ -137,8 +137,9 @@ export const DEV_PRESETS = {
       { count: 2, stability: 28, answeredDaysAgo: 60, pillars: ALL_WORD_PILLARS },
     ],
   }),
-  // Practice reminders. Progress counts as practiced on the day of seeding, so emulator scenarios
-  // seed these a day earlier (`npm run device -- run reminders`).
+  // Practice reminders. These earn XP on the day of seeding, which can reach the daily goal and
+  // silence that day, so emulator scenarios seed them a day earlier
+  // (`npm run device -- run reminders`).
   reminder_script: scriptPreset(
     { completedCount: 2 },
     { totalXp: 120, todayXp: 35, streakDays: 2, reminder: { preset: "evening" } }

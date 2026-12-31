@@ -2,7 +2,11 @@ import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance, IosAuthorizationStatus } from "expo-notifications";
 import type { ReminderDelivery } from "../../../store/useAppStore";
-import { PlannedReminder, REMINDER_ID_PREFIX } from "../model/reminderPlanModel";
+import {
+  isOutdatedGoalReminder,
+  PlannedReminder,
+  REMINDER_ID_PREFIX,
+} from "../model/reminderPlanModel";
 
 const CHANNEL_ID = "practice-reminders";
 
@@ -60,17 +64,24 @@ let appliedPlanKey: string | null = null;
  * Makes the OS schedule equal to `plan`. Only removes reminders that are not in the plan, and
  * scheduling an existing id replaces it, so an interrupted run never leaves an empty schedule.
  * A planned time that has passed is left as it is: Android may still deliver it, and scheduling it
- * again, for example with a new text, would remove it.
+ * again, for example with a new text, would remove it. It is cancelled when it names an outdated
+ * amount of XP: the learner was just in the app, so silence is better than a wrong number.
  */
 export async function replaceScheduledReminders(plan: readonly PlannedReminder[]): Promise<void> {
   const planKey = JSON.stringify(plan);
   if (planKey === appliedPlanKey) return;
   appliedPlanKey = null;
 
-  const plannedIds = new Set(plan.map(({ id }) => id));
+  const plannedById = new Map(plan.map((reminder) => [reminder.id, reminder]));
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
-  for (const { identifier } of scheduled) {
-    if (identifier.startsWith(REMINDER_ID_PREFIX) && !plannedIds.has(identifier)) {
+  for (const { identifier, content } of scheduled) {
+    if (!identifier.startsWith(REMINDER_ID_PREFIX)) continue;
+    const planned = plannedById.get(identifier);
+    const isOutdated =
+      planned !== undefined &&
+      planned.date.getTime() <= Date.now() &&
+      isOutdatedGoalReminder(content, planned);
+    if (!planned || isOutdated) {
       await Notifications.cancelScheduledNotificationAsync(identifier);
     }
   }

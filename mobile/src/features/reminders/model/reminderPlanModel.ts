@@ -1,5 +1,6 @@
 import type { ReminderPreset } from "../../../core/db/repositories/ReminderRepository";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
+import { toLocalIsoDate } from "../../../core/utils/localDate";
 import {
   GOAL_REMINDER_BODIES_NL,
   SCRIPT_REMINDERS_NL,
@@ -20,6 +21,8 @@ export interface ReminderPlanInput {
   dailyGoalXp: number;
   hasLearnedWords: boolean;
   isSpeakingEnabled: boolean;
+  /** Local day that gets no other reminder, because an earlier choice already had its time. */
+  quietDateIso?: string;
 }
 
 export interface PlannedReminder {
@@ -33,6 +36,28 @@ export interface PlannedReminder {
 /** Local calendar day as a running number, so rotation ignores daylight saving time. */
 function toDayNumber(date: Date): number {
   return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS);
+}
+
+/** True when today's time of `preset` passed while it was the learner's choice. */
+export function hasReminderTimePassedToday(
+  preset: ReminderPreset,
+  presetSinceMs: number,
+  now: Date
+): boolean {
+  if (preset === "off") return false;
+  const { hour, minute, sundayOnly } = REMINDER_PRESETS[preset];
+  if (sundayOnly && now.getDay() !== 0) return false;
+  const time = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute).getTime();
+  return presetSinceMs < time && time <= now.getTime();
+}
+
+/** True when `pending` names an amount of XP that is no longer what `planned` says. */
+export function isOutdatedGoalReminder(
+  pending: { title: string | null; body: string | null },
+  planned: PlannedReminder
+): boolean {
+  const isGoalText = pending.body !== null && GOAL_REMINDER_BODIES_NL.includes(pending.body);
+  return isGoalText && pending.title !== planned.title;
 }
 
 /**
@@ -52,8 +77,10 @@ export function buildReminderPlan(input: ReminderPlanInput): PlannedReminder[] {
 
   const goal = formatDailyGoalProgressNl(input.todayXp, input.dailyGoalXp);
 
+  const isTodayQuiet = goal.reached || input.quietDateIso === toLocalIsoDate(now);
+
   const plan: PlannedReminder[] = [];
-  for (let offset = goal.reached ? 1 : 0; offset <= REMINDER_HORIZON_DAYS; offset++) {
+  for (let offset = isTodayQuiet ? 1 : 0; offset <= REMINDER_HORIZON_DAYS; offset++) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hour, minute);
     if (date > horizon || (sundayOnly && date.getDay() !== 0)) continue;
     const dayNumber = toDayNumber(date);

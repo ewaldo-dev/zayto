@@ -1,5 +1,6 @@
 import {
   buildReminderPlan,
+  hasReminderTimePassedToday,
   ReminderPlanInput,
 } from "../../../src/features/reminders/model/reminderPlanModel";
 import {
@@ -40,6 +41,26 @@ describe("reminderPlanModel", () => {
       expect([date.getHours(), date.getMinutes()]).toEqual([hour, 30]);
       if (preset === "sunday") expect(date.getDay()).toBe(0);
     }
+  });
+
+  test("skips a quiet day, but only that day", () => {
+    expect(plan({ quietDateIso: "2026-12-29" })[0].date.getDate()).toBe(30);
+    expect(plan({ quietDateIso: "2026-12-28" })).toEqual(plan());
+  });
+
+  // 27 December 2026 is a Sunday.
+  test.each([
+    ["before its time", "afternoon", 26, [29, 16, 29], false],
+    ["at its time", "afternoon", 26, [29, 16, 30], true],
+    ["chosen after its time", "afternoon", 29, [29, 17, 1], false],
+    ["on a Sunday", "sunday", 26, [27, 17, 0], true],
+    ["on another day than Sunday", "sunday", 26, [29, 17, 0], false],
+    ["while off", "off", 26, [29, 23, 0], false],
+  ] as const)("knows if today's time has passed: %s", (_label, preset, since, now, expected) => {
+    const sinceMs = new Date(2026, 11, since, 17, 0).getTime();
+    const [day, hour, minute] = now;
+    const at = new Date(2026, 11, day, hour, minute);
+    expect(hasReminderTimePassedToday(preset, sinceMs, at)).toBe(expected);
   });
 
   test("gives another time on the same day its own id", () => {
