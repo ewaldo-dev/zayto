@@ -18,9 +18,7 @@ from typing import Any
 
 from processors.translation_checks import find_translation_duplicates, find_typo_words
 
-_SURAYT_CROSS_REF_RE = re.compile(
-    r"\(\s*(?:zie|siehe|vgl|cf|s)(?:\.|:|\s)[^)]*\)", re.IGNORECASE
-)
+_SURAYT_CROSS_REF_RE = re.compile(r"\(\s*(?:zie|siehe|vgl|cf|s)(?:\.|:|\s)[^)]*\)", re.IGNORECASE)
 
 SKIP_JSON_KEYS = frozenset(
     {
