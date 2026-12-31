@@ -152,11 +152,7 @@ export default function WelcomeBackScreen() {
 
       <BottomDock testID="welcome-back-bottom-dock">
         {ctrl.errorMessage ? (
-          <NoticeBox
-            tone="error"
-            live
-            icon={<AlertCircle size={17} color={theme.errorText} />}
-          >
+          <NoticeBox tone="error" live icon={<AlertCircle size={17} color={theme.errorText} />}>
             {ctrl.errorMessage}
           </NoticeBox>
         ) : null}
