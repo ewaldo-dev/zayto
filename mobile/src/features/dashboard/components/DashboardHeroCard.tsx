@@ -19,6 +19,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
   onOpenReview,
   onOpenScriptLesson,
   onOpenLearnPath,
+  onExamExpired,
 }) => {
   const handlers = {
     onOpenLesson,
@@ -26,6 +27,7 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
     onOpenReview,
     onOpenScriptLesson,
     onOpenLearnPath,
+    onExamExpired,
   };
 
   switch (action.kind) {

@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { ArrowRight, Award, Lock } from "lucide-react-native";
+import { Pill } from "@suryoye-ui";
 import { formatExamRequirementNl } from "../../../core/config/examLevelOptions";
 import { PHASE_EXAM_QUESTION_COUNT } from "../../../engine/examEngine";
 import { useAppStore } from "../../../store/useAppStore";
@@ -53,11 +54,7 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
               {isRem ? "HERKANSING VEREIST" : "FASETOETS 1 KLAAR"}
             </Text>
           </View>
-          {isRem && (
-            <View style={styles.heroPill}>
-              <Text style={[styles.heroPillText, { color: ink }]}>5 fouten</Text>
-            </View>
-          )}
+          {isRem && <Pill tone="solidTranslucent" size="xs" label="5 fouten" />}
         </View>
 
         <Text style={[styles.heroMainTitle, { color: ink }]}>Fasetoets 1: Het schrift</Text>

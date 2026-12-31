@@ -5,7 +5,7 @@ import { formatExamRequirementNl } from "../../../core/config/examLevelOptions";
 import { CHAPTER_EXAM_QUESTION_COUNT } from "../../../engine/examEngine";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { ScriptSplitRow } from "../../../components/typography/ScriptSplitRow";
 import { LearningNextAction } from "../../../engine/learningProgress";
 import { DashboardHeroActionHandlers, HeroSecondaryLessonLink } from "./HeroCardParts";
 import { createHeroCardStyles } from "./heroCardStyles";
@@ -44,13 +44,11 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
           </View>
         </View>
 
-        <DualScriptText
-          serto={lesson.titleSuraytSerto}
+        <ScriptSplitRow
+          testID="hero-script-split"
           latin={lesson.titleSuraytLat}
-          variant="xl"
-          bold
+          serto={lesson.titleSuraytSerto}
           color={theme.onTerracotta}
-          subtitleColor={theme.onTerracottaMuted}
         />
 
         <Text style={styles.heroTitleNl}>{lesson.titleNl}</Text>
@@ -116,13 +114,11 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
           </View>
         </View>
 
-        <DualScriptText
-          serto={lesson.titleSuraytSerto}
+        <ScriptSplitRow
+          testID="hero-script-split"
           latin={lesson.titleSuraytLat}
-          variant="xl"
-          bold
+          serto={lesson.titleSuraytSerto}
           color={theme.onPrimary}
-          subtitleColor={theme.onPrimaryMuted}
         />
 
         <Text style={styles.heroTitleNl}>{lesson.titleNl}</Text>

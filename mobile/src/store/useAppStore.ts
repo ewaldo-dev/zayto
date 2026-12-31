@@ -19,6 +19,19 @@ export type ThemeMode = "light" | "dark";
 /** What the OS allows for reminders now; separate from the stored choice. */
 export type ReminderDelivery = "allowed" | "askable" | "blocked";
 
+/**
+ * Resolves the initial theme mode. Production builds always stay `"light"`; in `__DEV__`,
+ * setting `EXPO_PUBLIC_DEV_DARK_MODE` to `true`, `1`, or `yes` starts the app in `"dark"`.
+ */
+export function resolveInitialThemeMode(
+  rawFlag: string | undefined = process.env.EXPO_PUBLIC_DEV_DARK_MODE,
+  isDev: boolean = typeof __DEV__ !== "undefined" && __DEV__
+): ThemeMode {
+  if (!isDev || !rawFlag) return "light";
+  const norm = rawFlag.trim().toLowerCase();
+  return norm === "1" || norm === "true" || norm === "yes" ? "dark" : "light";
+}
+
 export interface SyncedUserStats extends StreakSummary {
   totalXp: number;
   todayXp: number;
@@ -44,9 +57,9 @@ export interface OnboardingDraft {
 
 interface AppState extends UserPreferences, SyncedUserStats {
   /**
-   * Always "light" for learners, so there is no setter. It is the switch for a future dark mode, and
-   * the contrast tests use it to render the dark theme. A real toggle also has to replace the fixed
-   * system button style in `plugins/withTransparentNavigationBar.js`.
+   * Always "light" for learners, so there is no setter. In `__DEV__`, `EXPO_PUBLIC_DEV_DARK_MODE`
+   * can start the app in `"dark"`, and contrast tests set it directly. A real learner toggle also
+   * has to replace the fixed system button style in `plugins/withTransparentNavigationBar.js`.
    */
   themeMode: ThemeMode;
 
@@ -129,7 +142,7 @@ interface AppState extends UserPreferences, SyncedUserStats {
 
 export const useAppStore = create<AppState>((set) => ({
   ...DEFAULT_USER_PREFERENCES,
-  themeMode: "light",
+  themeMode: resolveInitialThemeMode(),
 
   totalXp: 0,
   todayXp: 0,

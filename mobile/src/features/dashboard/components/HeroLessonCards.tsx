@@ -1,14 +1,14 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { ArrowRight, Award, Clock, Layers, RotateCcw } from "lucide-react-native";
-import { SmoothProgressBar } from "@suryoye-ui";
+import { Pill, SmoothProgressBar } from "@suryoye-ui";
 import {
   computeVisibleProgressPct,
   formatChapterRoundMetaNl,
 } from "../../../core/progress/goalGradientModel";
 import { useSuryoyeTheme, withAlpha } from "../../../theme/colors";
 import { padSertoText } from "../../../theme/typography";
-import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { ScriptSplitRow } from "../../../components/typography/ScriptSplitRow";
 import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
 import { LearningNextAction } from "../../../engine/learningProgress";
 import {
@@ -129,13 +129,11 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
         <Text style={styles.heroKicker}>{isStarted ? "GA VERDER" : "VOLGENDE LES"}</Text>
       </View>
 
-      <DualScriptText
-        serto={lesson.titleSuraytSerto}
+      <ScriptSplitRow
+        testID="hero-script-split"
         latin={lesson.titleSuraytLat}
-        variant="xl"
-        bold
+        serto={lesson.titleSuraytSerto}
         color={theme.onPrimary}
-        subtitleColor={theme.onPrimaryMuted}
       />
 
       <Text style={styles.heroTitleNl}>
@@ -230,11 +228,11 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
             <Text style={styles.heroKicker}>CURSUS VOLTOOID</Text>
           </View>
           {skippedCountsNl === null && (
-            <View style={styles.heroPill}>
-              <Text style={styles.heroPillText}>
-                {action.passedChapters}/{action.totalChapters}
-              </Text>
-            </View>
+            <Pill
+              tone="solidTranslucent"
+              size="xs"
+              label={`${action.passedChapters}/${action.totalChapters}`}
+            />
           )}
         </View>
 

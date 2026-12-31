@@ -1,4 +1,4 @@
-import { fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import type { ActiveExamSessionSummary } from "../../../src/core/db/repositories/ExamRepository";
 import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
@@ -363,5 +363,40 @@ describe("DashboardHeroCard lesson start states", () => {
     expect(view.getByText("Ronde 2 van 7")).toBeTruthy();
     expect(view.getByText("6 van 27 woorden")).toBeTruthy();
     expect(view.getByRole("progressbar")).toBeTruthy();
+  });
+});
+
+describe("DashboardHeroCard resume_exam expiry forwarding", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  test("forwards onExamExpired to ResumeExamHeroCard when the countdown reaches zero", async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(10_000));
+    const onExamExpired = jest.fn();
+
+    const action: LearningNextAction = {
+      kind: "resume_exam",
+      session: { ...SESSION, startedAt: 9_000, timeLimitSec: 2 },
+      remainingSec: 1,
+      titleNl: "Hoofdstuktoets",
+      subtitleNl: "Les 1",
+    };
+
+    const view = await render(
+      <DashboardHeroCard
+        firstRoundNewWords={null}
+        action={action}
+        {...HANDLERS}
+        onExamExpired={onExamExpired}
+      />
+    );
+
+    await act(async () => {
+      jest.advanceTimersByTime(1_000);
+    });
+    expect(onExamExpired).toHaveBeenCalledTimes(1);
+    await view.unmount();
   });
 });

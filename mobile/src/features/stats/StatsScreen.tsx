@@ -2,9 +2,7 @@ import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Settings } from "lucide-react-native";
-import { PressableScale, TabScreenHeader } from "@suryoye-ui";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
+import { SettingsGearButton, TabScreenHeader } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { LETTER_SPACING, SPACING } from "../../theme/tokens";
@@ -24,20 +22,7 @@ export default function StatsScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <TabScreenHeader
           title="Voortgang"
-          right={
-            <PressableScale
-              onPress={() => {
-                triggerSelectionHaptic();
-                router.push("/settings");
-              }}
-              activeScale={0.94}
-              accessibilityRole="button"
-              accessibilityLabel="Instellingen"
-              style={styles.settingsBtn}
-            >
-              <Settings size={22} color={theme.textSecondary} />
-            </PressableScale>
-          }
+          right={<SettingsGearButton onPress={() => router.push("/settings")} />}
         />
 
         <RankHeroCard
@@ -114,14 +99,6 @@ const styles = StyleSheet.create({
     ...centeredContentStyle,
     paddingHorizontal: 16,
     paddingBottom: 32,
-  },
-  settingsBtn: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 22,
-    marginRight: -11,
   },
   passportHeader: {
     marginTop: SPACING.sectionTop - SPACING.cardGap,

@@ -20,6 +20,7 @@ import type {
   SectionHeaderVariant,
   SegmentedControlOption,
   SettingsActionRowProps,
+  SettingsGearButtonProps,
   SettingsTextRowProps,
   SettingsToggleRowProps,
   SurfaceCardProps,
@@ -58,6 +59,7 @@ describe("@suryoye-ui public API", () => {
     expect(ui.OptionSheetSection).toBeDefined();
     expect(ui.Pill).toBeDefined();
     expect(ui.PressableScale).toBeDefined();
+    expect(ui.SettingsGearButton).toBeDefined();
     expect(ui.ResultHero).toBeDefined();
     expect(ui.ResultSummaryLayout).toBeDefined();
     expect(ui.ScreenTopBar).toBeDefined();
@@ -133,6 +135,7 @@ describe("@suryoye-ui public API", () => {
       sectionHeaderProps?: SectionHeaderProps;
       sectionHeaderVariant?: SectionHeaderVariant;
       settingsActionRowProps?: SettingsActionRowProps;
+      settingsGearButtonProps?: SettingsGearButtonProps;
       settingsTextRowProps?: SettingsTextRowProps;
       settingsToggleRowProps?: SettingsToggleRowProps;
       surfaceCardProps?: SurfaceCardProps;

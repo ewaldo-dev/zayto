@@ -204,14 +204,13 @@ export default function DashboardScreen() {
   };
 
   const openSettings = () => {
-    triggerSelectionHaptic();
     router.push("/settings");
   };
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* 1. Compact Top Header: Surayt greeting, frameless streak and level, settings */}
+        {/* 1. Top Header: utility bar (streak and level pill, settings) above Surayt greeting */}
         <DashboardHeader
           totalXp={totalXp}
           currentStreak={currentStreak}
