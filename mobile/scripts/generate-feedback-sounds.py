@@ -1,4 +1,4 @@
-"""Generates the feedback sounds in assets/sounds: a soft mallet on a wooden bar.
+"""Generates the feedback sounds in assets/sounds: mostly a soft mallet on a wooden bar.
 
 Everything is computed here, without recordings or third-party samples, so the files are our own
 work and need no license entry. The output is always the same. See assets/sounds/README.md.
@@ -16,12 +16,7 @@ SAMPLE_RATE = 44_100
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "assets" / "sounds"
 
 C4, F4, G4 = 261.63, 349.23, 392.0
-C5, E5, G5, C6 = 523.25, 659.25, 783.99, 1046.5
-
-# (multiple of the pitch, level, time in ms to fall by 60 dB). The octave and the twelfth keep the
-# pitch clear on a phone speaker, which hardly plays below 500 Hz. The high ones are the mallet.
-BAR = [(1, 1.0, 900), (2, 0.24, 520), (3, 0.07, 300), (3.98, 0.16, 180), (9.2, 0.04, 50)]
-FELT = [(1, 1.0, 480), (2, 0.45, 340), (3, 0.16, 200)]
+C5, D5, E5, G5, C6 = 523.25, 587.33, 659.25, 783.99, 1046.5
 
 MALLET_NOISE_LEVEL = 0.2
 MALLET_NOISE_DECAY_MS = 7
@@ -34,6 +29,24 @@ class Note(NamedTuple):
     level: float = 1.0
 
 
+class Timbre(NamedTuple):
+    # (multiple of the pitch, level, time in ms to fall by 60 dB). The octave and the twelfth keep
+    # the pitch clear on a phone speaker, which hardly plays below 500 Hz.
+    partials: list[tuple[float, float, float]]
+    attack_ms: float
+    has_mallet: bool = False
+
+
+BAR = Timbre(
+    # The high ones are the mallet.
+    [(1, 1.0, 900), (2, 0.24, 520), (3, 0.07, 300), (3.98, 0.16, 180), (9.2, 0.04, 50)],
+    attack_ms=4,
+    has_mallet=True,
+)
+FELT = Timbre([(1, 1.0, 480), (2, 0.45, 340), (3, 0.16, 200)], attack_ms=14)
+ROUND = Timbre([(1, 1.0, 460), (2, 0.3, 280), (3, 0.1, 160)], attack_ms=10)
+
+
 def samples_for(duration_ms: float) -> int:
     return round(SAMPLE_RATE * duration_ms / 1000)
 
@@ -43,15 +56,15 @@ def smooth(position: float) -> float:
     return 0.5 - 0.5 * math.cos(math.pi * min(1.0, max(0.0, position)))
 
 
-def add_note(mix: list[float], note: Note, partials: list, attack_ms: float, ring: float) -> None:
+def add_note(mix: list[float], note: Note, timbre: Timbre, ring: float) -> None:
     first = samples_for(note.start_ms)
     # A higher bar rings shorter.
     ring *= math.sqrt(C5 / note.pitch)
-    for multiple, level, fall_ms in partials:
+    for multiple, level, fall_ms in timbre.partials:
         step = 2 * math.pi * note.pitch * multiple / SAMPLE_RATE
         decay = math.log(1000) / samples_for(fall_ms * ring)
         for age in range(len(mix) - first):
-            attack = smooth(age * 1000 / SAMPLE_RATE / attack_ms)
+            attack = smooth(age * 1000 / SAMPLE_RATE / timbre.attack_ms)
             tone = math.sin(step * age) * math.exp(-decay * age)
             mix[first + age] += note.level * level * attack * tone
 
@@ -70,12 +83,12 @@ def add_mallet_noise(mix: list[float], note: Note) -> None:
 
 
 def render(
-    notes: list[Note], duration_ms: int, peak: float, soft: bool = False, ring: float = 1.0
+    notes: list[Note], duration_ms: int, peak: float, timbre: Timbre = BAR, ring: float = 1.0
 ) -> bytes:
     mix = [0.0] * samples_for(duration_ms)
     for note in notes:
-        add_note(mix, note, FELT if soft else BAR, 14 if soft else 4, ring)
-        if not soft:
+        add_note(mix, note, timbre, ring)
+        if timbre.has_mallet:
             add_mallet_noise(mix, note)
     last = len(mix) - 1
     mix = [v * smooth((last - i) * 1000 / SAMPLE_RATE / FADE_OUT_MS) for i, v in enumerate(mix)]
@@ -89,9 +102,16 @@ def build_correct(semitones: int) -> bytes:
     return render([Note(C5 * raised), Note(G5 * raised, 70, 0.35)], 420, peak=0.24)
 
 
+def build_completion(pitch: float) -> bytes:
+    """The same round note twice: noted, without the rise that means right."""
+    return render([Note(pitch, 0, 0.5), Note(pitch, 80)], 320, peak=0.21, timbre=ROUND)
+
+
 def main() -> None:
     sounds = {f"correct-{step + 1}": build_correct(step) for step in range(4)}
-    sounds["wrong"] = render([Note(F4)], 260, peak=0.2, soft=True)
+    for step, pitch in enumerate([C5, D5, E5, G5], start=1):
+        sounds[f"completion-{step}"] = build_completion(pitch)
+    sounds["wrong"] = render([Note(F4)], 260, peak=0.2, timbre=FELT)
     sounds["complete"] = render(
         [
             Note(C5, 0, 0.75),
