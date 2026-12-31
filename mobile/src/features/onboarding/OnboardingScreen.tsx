@@ -4,9 +4,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AlertCircle, ArrowLeft, ArrowRight, FileUp, Mic } from "lucide-react-native";
 import {
   BottomDock,
+  FlowProgressHeader,
   NoticeBox,
   PressableScale,
-  SmoothProgressBar,
   SuryoyeButton,
 } from "@suryoye-ui";
 import { LEGAL_URLS } from "../../core/config/legalUrls";
@@ -80,12 +80,16 @@ export default function OnboardingScreen() {
       style={[styles.safeArea, { backgroundColor: theme.background }]}
       edges={["top", "bottom"]}
     >
-      <View
-        style={[styles.topRow, isCompactHeight && styles.topRowCompact]}
-        testID="onboarding-top-row"
-      >
-        <View style={styles.topSideLeft}>
-          {ctrl.stepIndex > 0 && (
+      <FlowProgressHeader
+        progressPct={
+          ctrl.steps.length > 1
+            ? computeOnboardingProgressPct(ctrl.stepIndex, ctrl.steps.length)
+            : undefined
+        }
+        accessibilityLabel={`Stap ${ctrl.stepIndex + 1} van ${ctrl.steps.length}`}
+        accessibilityValue={{ min: 1, max: ctrl.steps.length, now: ctrl.stepIndex + 1 }}
+        leading={
+          ctrl.stepIndex > 0 ? (
             <PressableScale
               onPress={ctrl.handleBack}
               disabled={isBackDisabled}
@@ -98,30 +102,10 @@ export default function OnboardingScreen() {
                 color={isBackDisabled ? theme.disabledText : theme.textPrimary}
               />
             </PressableScale>
-          )}
-        </View>
-
-        {ctrl.steps.length > 1 && (
-          <View style={styles.progressCenter}>
-            <SmoothProgressBar
-              fullWidth
-              progressPct={computeOnboardingProgressPct(ctrl.stepIndex, ctrl.steps.length)}
-              trackColor={theme.borderStrong}
-              fillColor={theme.primaryIndicator}
-              height={6}
-              accessibilityLabel={`Stap ${ctrl.stepIndex + 1} van ${ctrl.steps.length}`}
-              accessibilityValue={{
-                min: 1,
-                max: ctrl.steps.length,
-                now: ctrl.stepIndex + 1,
-              }}
-              style={styles.progressBar}
-            />
-          </View>
-        )}
-
-        <View style={styles.topSideRight}>
-          {ctrl.currentStep === "profile" && ctrl.startPoint !== "returning" && (
+          ) : null
+        }
+        trailing={
+          ctrl.currentStep === "profile" && ctrl.startPoint !== "returning" ? (
             <PressableScale
               onPress={ctrl.handleSkip}
               disabled={ctrl.micRequesting}
@@ -138,9 +122,9 @@ export default function OnboardingScreen() {
                 Overslaan
               </Text>
             </PressableScale>
-          )}
-        </View>
-      </View>
+          ) : null
+        }
+      />
 
       <ScrollView
         ref={scrollViewRef}
@@ -269,29 +253,6 @@ export default function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
-  topRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: 44,
-    paddingHorizontal: 12,
-    paddingTop: 14,
-    paddingBottom: 8,
-    gap: 8,
-  },
-  topRowCompact: {
-    paddingTop: 8,
-    paddingBottom: 4,
-  },
-  topSideLeft: {
-    width: 88,
-    alignItems: "flex-start",
-    flexShrink: 0,
-  },
-  topSideRight: {
-    width: 88,
-    alignItems: "flex-end",
-    flexShrink: 0,
-  },
   topActionBtn: {
     width: 44,
     height: 44,
@@ -302,15 +263,6 @@ const styles = StyleSheet.create({
     minHeight: 44,
     alignItems: "center",
     justifyContent: "center",
-  },
-  progressCenter: {
-    flex: 1,
-    minWidth: 0,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  progressBar: {
-    maxWidth: 168,
   },
   skipText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 13 },
   scrollContent: {

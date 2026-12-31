@@ -29,6 +29,9 @@ export const EXAM_LEVEL_CHOICE_TITLE_NL = "Kies je toetsnorm";
 export const EXAM_LEVEL_HINT_NL =
   "De vragen blijven gelijk. Je hebt ook genoeg goede antwoorden per onderdeel nodig.";
 
+export const EXAM_LEVEL_SAVE_FAILED_NL =
+  "Je toetsnorm kon niet worden opgeslagen. Probeer het opnieuw.";
+
 export function isExamLevel(value: unknown): value is ExamLevel {
   return EXAM_LEVELS.some((level) => level === value);
 }
@@ -58,6 +61,11 @@ export function getExamLevelSummaryNl(level: ExamLevel): string {
 /** Such as "9 van de 12 goed". */
 export function formatRequiredCorrectNl(level: ExamLevel, total: number): string {
   return `${getRequiredCorrect(level, total)} van de ${total} goed`;
+}
+
+/** Such as "9 van de 12 goed nodig en genoeg per onderdeel", for a card without a start screen. */
+export function formatExamRequirementNl(level: ExamLevel, total: number): string {
+  return `${formatRequiredCorrectNl(level, total)} nodig en genoeg per onderdeel`;
 }
 
 /** First line of a start screen: the effort and what it takes to pass. */

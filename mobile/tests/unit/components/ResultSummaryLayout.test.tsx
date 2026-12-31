@@ -54,6 +54,18 @@ describe("ResultSummaryLayout", () => {
     expect(JSON.stringify(view.toJSON())).not.toContain("RNCSafeAreaView");
   });
 
+  test("shows the shared flow bar only while more screens follow", async () => {
+    const view = await render(<ResultSummaryLayout hero={null} actions={null} />);
+    expect(view.queryByTestId("flow-progress-header")).toBeNull();
+    await view.rerender(<ResultSummaryLayout hero={null} actions={null} flowProgressPct={66.7} />);
+    expect(view.getByTestId("flow-progress-header")).toBeTruthy();
+    expect(view.getByRole("progressbar", { name: "Voortgang" }).props.accessibilityValue).toEqual({
+      min: 0,
+      max: 100,
+      now: 67,
+    });
+  });
+
   test.each([
     [false, "saffronText"],
     [true, "oliveText"],

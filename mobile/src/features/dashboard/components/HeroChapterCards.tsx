@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { ArrowRight, ClipboardCheck, Lock } from "lucide-react-native";
-import { formatRequiredCorrectNl } from "../../../core/config/examLevelOptions";
+import { formatExamRequirementNl } from "../../../core/config/examLevelOptions";
 import { CHAPTER_EXAM_QUESTION_COUNT } from "../../../engine/examEngine";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -129,7 +129,7 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
 
         <View style={styles.heroFooterRowSpaced}>
           <Text style={styles.heroHint}>
-            {`${formatRequiredCorrectNl(examLevel, CHAPTER_EXAM_QUESTION_COUNT)} nodig`}
+            {formatExamRequirementNl(examLevel, CHAPTER_EXAM_QUESTION_COUNT)}
           </Text>
           <View style={[styles.heroCtaBtn, { backgroundColor: theme.onPrimary }]}>
             {/* contrast-allow: white-pill */}

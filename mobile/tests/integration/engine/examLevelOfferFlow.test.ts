@@ -99,10 +99,39 @@ describe("the exam level after the first lesson", () => {
     expect(isExamLevelOfferDue()).toBe(true);
   });
 
-  test("lapses when another session ends before it opened", async () => {
+  test("comes once after the next lesson when the app closed on the first result", async () => {
     await finishLesson(0);
-    await finishLesson(1);
+    // A new process knows only what SQLite holds.
+    useAppStore.getState().setPostSessionOffersArmed(false);
+    closeLevelUp();
+    expect(claimPostSessionOffer(NOW)).toBeNull();
+
+    await finishLesson(1, 2);
     expect(isExamLevelOfferDue()).toBe(false);
+    await finishLesson(1);
+    closeLevelUp();
+    expect(claimPostSessionOffer(NOW)).toBe("exam_level");
+    await finishLesson(2);
+    expect(isExamLevelOfferDue()).toBe(false);
+  });
+
+  test("a failed read of the course afterwards still keeps the passed lesson", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const read = jest.spyOn(examRepository, "getResult").mockImplementation(() => {
+      throw new Error("database is locked");
+    });
+    const readAll = jest
+      .spyOn(studyContentRepository, "getScriptLessonProgress")
+      .mockImplementation(() => {
+        throw new Error("database is locked");
+      });
+    expect(await finishLesson()).toMatchObject({ passed: true });
+    read.mockRestore();
+    readAll.mockRestore();
+    warn.mockRestore();
+    expect(studyContentRepository.getScriptLessonProgress()[SCRIPT_LESSONS[0].id]?.status).toBe(
+      "completed"
+    );
   });
 
   test("not with an exam result or another level", async () => {
@@ -128,7 +157,6 @@ describe("the exam level after the first lesson", () => {
   ] as const)("%s", async (_name, examLevel, isDue) => {
     completeOnboardingWithPreferences({
       learnerProfile: "reader",
-      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
       dailyGoal: "calm",
       examLevel,
@@ -191,9 +219,7 @@ describe("the exam level after the first lesson", () => {
 
 describe("looking at the reminder offer and claiming it agree", () => {
   const originalOs = Platform.OS;
-  afterEach(() =>
-    Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs })
-  );
+  afterEach(() => Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs }));
 
   test.each<[string, ReminderDelivery | null, boolean]>([
     ["android", "allowed", true],

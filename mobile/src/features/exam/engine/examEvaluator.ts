@@ -76,6 +76,7 @@ export function evaluateExam(
   });
 
   const passed =
+    totalQuestions > 0 &&
     totalCorrect >= getRequiredCorrect(level, totalQuestions) &&
     pillarScores.every((p) => p.passed);
 

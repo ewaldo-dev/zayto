@@ -3,8 +3,8 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { useSuryoyeTheme } from "@/theme/colors";
 import { centeredContentStyle, resolveOliveRoom } from "@/theme/layout";
-import { clampProgressPct, SmoothProgressBar } from "../display/SmoothProgressBar";
 import { StatusLine, type StatusLineProps } from "../display/StatusLine";
+import { FlowProgressHeader } from "./FlowProgressHeader";
 
 const FALLBACK_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -79,18 +79,7 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
       ]}
     >
       {flowProgressPct === undefined ? null : (
-        <View style={styles.flowProgress}>
-          <SmoothProgressBar
-            fullWidth
-            progressPct={flowProgressPct}
-            trackColor={theme.borderStrong}
-            fillColor={theme.primaryIndicator}
-            height={6}
-            accessibilityLabel="Voortgang"
-            accessibilityValue={{ min: 0, max: 100, now: clampProgressPct(flowProgressPct) }}
-            style={styles.flowProgressBar}
-          />
-        </View>
+        <FlowProgressHeader progressPct={flowProgressPct} accessibilityLabel="Voortgang" />
       )}
       <ScrollView
         testID="result-summary-scroll"
@@ -111,9 +100,6 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
   },
-  // The same place and size as the bar of the onboarding.
-  flowProgress: { alignItems: "center", paddingTop: 32, paddingBottom: 27, paddingHorizontal: 20 },
-  flowProgressBar: { maxWidth: 168 },
   embeddedWrap: {
     width: "100%",
     alignItems: "center",

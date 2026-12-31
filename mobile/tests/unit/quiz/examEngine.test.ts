@@ -130,6 +130,10 @@ describe("examEngine.evaluateExam (Conjunctive Scoring)", () => {
     expect(evaluateChapter(correct, "lenient").passed).toBe(true);
   });
 
+  test("an exam without questions never passes", () => {
+    expect(evaluateExam([], [], "lenient")).toMatchObject({ totalPct: 0, passed: false });
+  });
+
   test("a score that only rounds up to the mark does not pass", () => {
     const questions: WordExamQuestion[] = Array.from({ length: 17 }, (_, i) => ({
       id: `q${i}`,

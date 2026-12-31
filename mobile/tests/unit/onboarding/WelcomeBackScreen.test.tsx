@@ -246,6 +246,14 @@ describe("WelcomeBackScreen", () => {
     expect(mockReplace).toHaveBeenCalledWith("/(tabs)/learn");
   });
 
+  test("asks for missing consent before the learner goes on", async () => {
+    useAppStore.setState({ legalAccepted: false });
+    const { getByTestId } = await render(<WelcomeBackScreen />);
+    await fireEvent.press(getByTestId("welcome-back-continue-btn"));
+    expect(mockSetWelcomeBackPending).toHaveBeenCalledWith(false);
+    expect(mockReplace.mock.calls).toEqual([["/onboarding"]]);
+  });
+
   test("XP without a finished lesson goes on at the first script lesson on the path", async () => {
     mockResolveLearningProgress.mockReturnValue({
       primaryAction: {

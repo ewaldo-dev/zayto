@@ -1,17 +1,15 @@
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, {
-  cancelAnimation,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import Svg, { Circle, Ellipse, Path } from "react-native-svg";
 import { SuryoyeTheme, useSuryoyeTheme } from "@/theme/colors";
+import { type MotionStep, useSelectionMotion } from "./useSelectionMotion";
 
 const SIZE = 48;
+const POP: readonly MotionStep[] = [
+  [1.14, 70],
+  [1, 90],
+];
 
 export type StartPointKind = "beginner" | "heritage" | "reader" | "returning";
 
@@ -126,27 +124,8 @@ export interface StartPointIconProps {
 /** Where a learner starts the course, for the `icon` slot of `SheetOptionRow`. */
 export const StartPointIcon: React.FC<StartPointIconProps> = ({ kind, selected }) => {
   const theme = useSuryoyeTheme();
-  const reducedMotion = useReducedMotion();
-  const wasSelected = useRef(selected);
-  const scale = useSharedValue(1);
   const Drawing = DRAWINGS[kind];
-
-  useEffect(() => {
-    if (selected !== wasSelected.current) {
-      cancelAnimation(scale);
-      if (selected && !reducedMotion) {
-        scale.set(
-          withSequence(withTiming(1.14, { duration: 70 }), withTiming(1, { duration: 90 }))
-        );
-      } else {
-        scale.set(1);
-      }
-    }
-    wasSelected.current = selected;
-  }, [reducedMotion, scale, selected]);
-
-  useEffect(() => () => cancelAnimation(scale), [scale]);
-
+  const scale = useSelectionMotion(selected, 1, POP);
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   return (

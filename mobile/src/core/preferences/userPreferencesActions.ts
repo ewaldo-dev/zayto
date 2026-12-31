@@ -89,7 +89,6 @@ export function updateUserPreferences(patch: Partial<UserPreferences>): boolean 
 
 export interface CompleteOnboardingPreferencesInput {
   learnerProfile: LearnerProfile;
-  scriptAutoPlayAudio: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
   dailyGoal: DailyGoal;
   /** Left out when the learner did not get to choose it. */

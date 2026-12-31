@@ -27,6 +27,7 @@ export * from "./display/StatusLine";
 export * from "./display/SummaryStatTile";
 export * from "./display/WordListRow";
 export * from "./layout/BottomDock";
+export * from "./layout/FlowProgressHeader";
 export * from "./layout/KeyboardScrollSpacer";
 export * from "./layout/NavRowCard";
 export * from "./layout/ResultSummaryLayout";

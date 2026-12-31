@@ -211,7 +211,7 @@ export default function DashboardScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* 1. Compact Top Header: Surayt greeting + Settings icon & Streak/Level Pills */}
+        {/* 1. Compact Top Header: Surayt greeting, frameless streak and level, settings */}
         <DashboardHeader
           totalXp={totalXp}
           currentStreak={currentStreak}

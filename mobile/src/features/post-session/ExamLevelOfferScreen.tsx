@@ -1,7 +1,11 @@
 import { ArrowRight, ClipboardCheck } from "lucide-react-native";
 import { NoticeBox, ResultHero, ResultSummaryLayout, SuryoyeButton } from "@suryoye-ui";
 import { ExamLevelPicker } from "../../components/shell/ExamLevelPicker";
-import { EXAM_LEVEL_CHOICE_TITLE_NL, EXAM_LEVEL_HINT_NL } from "../../core/config/examLevelOptions";
+import {
+  EXAM_LEVEL_CHOICE_TITLE_NL,
+  EXAM_LEVEL_HINT_NL,
+  EXAM_LEVEL_SAVE_FAILED_NL,
+} from "../../core/config/examLevelOptions";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { useExamLevelOfferController } from "./hooks/useExamLevelOfferController";
 import { useExamLevelOfferProgress } from "./hooks/useFirstLessonProgress";
@@ -28,7 +32,7 @@ export default function ExamLevelOfferScreen() {
           <ExamLevelPicker value={offer.examLevel} onChange={offer.setExamLevel} />
           {offer.saveFailed ? (
             <NoticeBox tone="warning" live>
-              Je toetsnorm kon niet worden opgeslagen. Probeer het opnieuw.
+              {EXAM_LEVEL_SAVE_FAILED_NL}
             </NoticeBox>
           ) : null}
         </>

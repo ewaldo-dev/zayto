@@ -296,7 +296,7 @@ export class StudyContentRepository extends BaseRepository {
     lessonId: string,
     scorePct: number,
     passThresholdPct = 80
-  ): { passed: boolean; bestScore: number } {
+  ): { passed: boolean; isFirstPass: boolean; bestScore: number } {
     const key = `script_lesson_${lessonId}`;
     const clamped = Math.max(0, Math.min(100, Math.round(scorePct)));
     const existing = this.db
@@ -329,7 +329,7 @@ export class StudyContentRepository extends BaseRepository {
       })
       .run();
 
-    return { passed, bestScore: nextBest };
+    return { passed, isFirstPass: passed && !alreadyCompleted, bestScore: nextBest };
   }
 
   public getScriptLessonProgress(): Record<string, ScriptLessonProgressEntry> {

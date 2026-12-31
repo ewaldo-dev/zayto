@@ -119,13 +119,12 @@ describe("OnboardingScreen", () => {
     mockCompleteOnboardingWithPreferences.mockImplementation(
       (input: {
         learnerProfile: string;
-        scriptAutoPlayAudio: boolean;
         scriptSpeakingMode: UserPreferences["scriptSpeakingMode"];
         dailyGoal: UserPreferences["dailyGoal"];
         examLevel?: UserPreferences["examLevel"];
       }) => {
         const next = applyUserPreferencesPatch(useAppStore.getState(), {
-          scriptAutoPlayAudio: input.scriptAutoPlayAudio,
+          scriptAutoPlayAudio: true,
           scriptSpeakingMode: input.scriptSpeakingMode,
           dailyGoal: input.dailyGoal,
           examLevel: input.examLevel,
@@ -296,7 +295,6 @@ describe("OnboardingScreen", () => {
 
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "beginner",
-      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
       dailyGoal: "calm",
     });
@@ -337,7 +335,6 @@ describe("OnboardingScreen", () => {
 
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "reader",
-      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
       dailyGoal: "calm",
       examLevel: "normal",
@@ -368,7 +365,6 @@ describe("OnboardingScreen", () => {
     await fireEvent.press(getByText("Start mijn eerste les"));
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "beginner",
-      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
       dailyGoal: "calm",
     });
@@ -399,7 +395,6 @@ describe("OnboardingScreen", () => {
     await fireEvent.press(getByText("Start mijn eerste les"));
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "beginner",
-      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
       dailyGoal: "calm",
     });
@@ -432,7 +427,6 @@ describe("OnboardingScreen", () => {
     await fireEvent.press(getByText("Overslaan"));
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "beginner",
-      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
       dailyGoal: "calm",
     });
@@ -455,7 +449,6 @@ describe("OnboardingScreen", () => {
 
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenCalledWith({
       learnerProfile: "beginner",
-      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
       dailyGoal: "calm",
     });
@@ -528,7 +521,6 @@ describe("OnboardingScreen", () => {
 
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "heritage",
-      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
       dailyGoal: "calm",
     });
@@ -597,12 +589,17 @@ describe("OnboardingScreen", () => {
     });
 
     const { getByTestId, queryByTestId } = await render(<OnboardingScreen />);
-    const topRowStyle = StyleSheet.flatten(getByTestId("onboarding-top-row").props.style);
+    const topRowStyle = StyleSheet.flatten(getByTestId("flow-progress-header").props.style);
     const bottomDockStyle = StyleSheet.flatten(getByTestId("onboarding-bottom-dock").props.style);
 
     expect(topRowStyle.paddingTop).toBe(8);
     expect(topRowStyle.paddingBottom).toBe(4);
-    expect(topRowStyle.minHeight).toBe(44);
+    for (const slot of [0, 2]) {
+      const side = getByTestId("flow-progress-header").children[slot] as unknown as {
+        props: { style: object };
+      };
+      expect(StyleSheet.flatten(side.props.style)).toMatchObject({ minHeight: 44 });
+    }
     expect(queryByTestId("onboarding-trust-card")).toBeNull();
     expect(bottomDockStyle.borderTopWidth).toBe(StyleSheet.hairlineWidth);
     expect(StyleSheet.flatten(getByTestId("onboarding-source-credit").props.style).marginTop).toBe(
@@ -623,11 +620,16 @@ describe("OnboardingScreen", () => {
     });
 
     const { getByTestId, queryByTestId } = await render(<OnboardingScreen />);
-    const topRowStyle = StyleSheet.flatten(getByTestId("onboarding-top-row").props.style);
+    const topRowStyle = StyleSheet.flatten(getByTestId("flow-progress-header").props.style);
 
     expect(topRowStyle.paddingTop).toBe(14);
     expect(topRowStyle.paddingBottom).toBe(8);
-    expect(topRowStyle.minHeight).toBe(44);
+    for (const slot of [0, 2]) {
+      const side = getByTestId("flow-progress-header").children[slot] as unknown as {
+        props: { style: object };
+      };
+      expect(StyleSheet.flatten(side.props.style)).toMatchObject({ minHeight: 44 });
+    }
     expect(queryByTestId("onboarding-trust-card")).toBeNull();
     dimsSpy.mockRestore();
   });

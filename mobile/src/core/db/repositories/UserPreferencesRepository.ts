@@ -21,7 +21,6 @@ import { EXAM_LEVEL_OFFER_CLOSED_ROW } from "./ExamLevelOfferRepository";
 
 export interface CompleteOnboardingInput {
   learnerProfile: LearnerProfile;
-  scriptAutoPlayAudio: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
   dailyGoal: DailyGoal;
   /** Only when the learner chose it, which also closes the offer after the first lesson. */
@@ -95,7 +94,8 @@ export class UserPreferencesRepository extends BaseRepository {
       );
       const nextPreferences = coerceUserPreferences(
         applyUserPreferencesPatch(resolved.preferences, {
-          scriptAutoPlayAudio: input.scriptAutoPlayAudio,
+          // New learners start with sound; the default stays off for whoever never chose it.
+          scriptAutoPlayAudio: true,
           scriptSpeakingMode: input.scriptSpeakingMode,
           dailyGoal: input.dailyGoal,
           ...(input.examLevel && { examLevel: input.examLevel }),
@@ -123,7 +123,13 @@ export class UserPreferencesRepository extends BaseRepository {
         .run();
 
       if (input.examLevel) {
-        tx.insert(appMeta).values(EXAM_LEVEL_OFFER_CLOSED_ROW).onConflictDoNothing().run();
+        tx.insert(appMeta)
+          .values(EXAM_LEVEL_OFFER_CLOSED_ROW)
+          .onConflictDoUpdate({
+            target: appMeta.key,
+            set: { value: EXAM_LEVEL_OFFER_CLOSED_ROW.value },
+          })
+          .run();
       }
 
       return {

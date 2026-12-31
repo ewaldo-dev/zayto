@@ -1,4 +1,5 @@
 import {
+  examLevelOfferRepository,
   examRepository,
   scriptSpeakingRepository,
   studyContentRepository,
@@ -37,6 +38,17 @@ function readSpokenCoverage(itemIds: string[]): ScriptLessonSummaryMeta["spokenC
   } catch (err) {
     console.warn("Failed to read speaking coverage:", err);
     return undefined;
+  }
+}
+
+/** Stored, so the choice of the pass mark still comes when the app closes on the result screen. */
+function isExamLevelOfferWaiting(isFirstPassedLesson: boolean): boolean {
+  try {
+    if (isFirstPassedLesson) examLevelOfferRepository.markWaiting();
+    return examLevelOfferRepository.isWaiting();
+  } catch (err) {
+    console.warn("Failed to store the waiting exam level offer:", err);
+    return isFirstPassedLesson;
   }
 }
 
@@ -85,22 +97,22 @@ export async function completeScriptLessonSession({
   const lessonXp = finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0);
   let passed = isRemediationMode || isWeakMode ? true : accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT;
   let scriptProgress: ScriptLessonSummaryMeta["scriptProgress"];
-  let isFirstPassedLesson = false;
+  let hasExamLevelOffer = false;
 
   try {
     if (isRemediationMode) {
       examRepository.clearRemediation(examKey || SCRIPT_PHASE_EXAM_KEY);
     } else if (!isWeakMode) {
-      const before = readScriptPhaseSummary();
       const res = studyContentRepository.recordScriptLessonCompletion(
         deck.lesson.id,
         accuracyPct,
         SCRIPT_PASS_THRESHOLD_PCT
       );
       passed = res.passed;
-      isFirstPassedLesson =
-        passed && before.completedCount === 0 && !before.isPhaseFullyPassed;
       const phaseSummary = readScriptPhaseSummary();
+      const isFirstPassedLesson =
+        res.isFirstPass && phaseSummary.completedCount === 1 && !phaseSummary.isPhaseFullyPassed;
+      hasExamLevelOffer = passed && isExamLevelOfferWaiting(isFirstPassedLesson);
       scriptProgress = {
         completedLessons: phaseSummary.completedCount,
         totalLessons: phaseSummary.totalCount,
@@ -117,7 +129,7 @@ export async function completeScriptLessonSession({
 
   await persistAfterPendingSpeak(lessonXp, "Failed to record script lesson XP:", passed);
   // After the line above, which drops an exam level that still waited.
-  if (isFirstPassedLesson) useAppStore.getState().setExamLevelOfferArmed(true);
+  if (hasExamLevelOffer) useAppStore.getState().setExamLevelOfferArmed(true);
   return {
     accuracyPct,
     passed,

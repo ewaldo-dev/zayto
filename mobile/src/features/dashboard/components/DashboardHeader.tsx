@@ -44,7 +44,7 @@ function getTimeBasedSuraytGreeting() {
   return {
     serto: "ܫܠܳܡܐ ܥܰܠܽܘܟ݂",
     latin: "Šlomo ʻalux",
-    nl: "Welkom terug",
+    nl: "Goedemiddag",
   };
 }
 

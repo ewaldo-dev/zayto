@@ -171,7 +171,6 @@ describe("userPreferencesActions", () => {
     expect(
       completeOnboardingWithPreferences({
         learnerProfile: "heritage",
-        scriptAutoPlayAudio: true,
         scriptSpeakingMode: "focus",
         dailyGoal: "calm",
         examLevel: "normal",
@@ -186,7 +185,6 @@ describe("userPreferencesActions", () => {
     expect(
       completeOnboardingWithPreferences({
         learnerProfile: "heritage",
-        scriptAutoPlayAudio: false,
         scriptSpeakingMode: "all",
         dailyGoal: "calm",
         examLevel: "normal",
@@ -211,7 +209,6 @@ describe("userPreferencesActions", () => {
     expect(
       completeOnboardingWithPreferences({
         learnerProfile: "beginner",
-        scriptAutoPlayAudio: true,
         scriptSpeakingMode: "all",
         dailyGoal: "calm",
         examLevel: "normal",

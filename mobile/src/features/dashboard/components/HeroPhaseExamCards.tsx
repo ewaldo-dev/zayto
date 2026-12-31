@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { ArrowRight, Award, Lock } from "lucide-react-native";
-import { formatRequiredCorrectNl } from "../../../core/config/examLevelOptions";
+import { formatExamRequirementNl } from "../../../core/config/examLevelOptions";
 import { PHASE_EXAM_QUESTION_COUNT } from "../../../engine/examEngine";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -71,7 +71,7 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
           <Text style={[styles.heroHint, { color: mutedInk }]}>
             {isRem
               ? "Speel je toets weer vrij"
-              : `${formatRequiredCorrectNl(examLevel, SCRIPT_PHASE_EXAM_QUESTIONS)} nodig`}
+              : formatExamRequirementNl(examLevel, SCRIPT_PHASE_EXAM_QUESTIONS)}
           </Text>
           <View style={[styles.heroCtaBtn, { backgroundColor: ctaBg }]}>
             <Text style={[styles.heroCtaText, { color: ctaInk }]}>
@@ -137,7 +137,7 @@ export const PhaseExamHeroCard: React.FC<PhaseExamHeroCardProps> = ({
           <Text style={[styles.heroHint, { color: theme.onSaffronMuted }]}>
             {action.needsRemediation
               ? "5 gerichte vragen"
-              : `${formatRequiredCorrectNl(examLevel, PHASE_EXAM_QUESTION_COUNT)} nodig`}
+              : formatExamRequirementNl(examLevel, PHASE_EXAM_QUESTION_COUNT)}
           </Text>
           <View style={[styles.heroCtaBtn, { backgroundColor: theme.onSaffron }]}>
             <Text style={[styles.heroCtaText, { color: theme.onSaffronInk }]}>

@@ -205,7 +205,6 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     });
     const completed = completeOnboardingWithPreferences({
       learnerProfile: profile,
-      scriptAutoPlayAudio: true,
       scriptSpeakingMode,
       dailyGoal,
       // Only a reader who finishes the last step has chosen; everyone else is asked after a lesson.

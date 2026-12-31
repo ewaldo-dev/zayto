@@ -1,6 +1,7 @@
-import { OptionSheet } from "@suryoye-ui";
+import { NoticeBox, OptionSheet } from "@suryoye-ui";
 import {
   EXAM_LEVEL_HINT_NL,
+  EXAM_LEVEL_SAVE_FAILED_NL,
   EXAM_LEVEL_TITLE_NL,
   type ExamLevel,
 } from "@/core/config/examLevelOptions";
@@ -11,6 +12,7 @@ interface ExamLevelSheetProps {
   value: ExamLevel;
   /** Size of the exam the learner just did; without it a chapter exam is the example. */
   questionCount?: number;
+  saveFailed: boolean;
   onSelect: (level: ExamLevel) => void;
   onClose: () => void;
 }
@@ -20,6 +22,7 @@ export function ExamLevelSheet({
   visible,
   value,
   questionCount,
+  saveFailed,
   onSelect,
   onClose,
 }: ExamLevelSheetProps) {
@@ -31,6 +34,11 @@ export function ExamLevelSheet({
       onClose={onClose}
     >
       <ExamLevelPicker value={value} questionCount={questionCount} onChange={onSelect} />
+      {saveFailed ? (
+        <NoticeBox tone="warning" live>
+          {EXAM_LEVEL_SAVE_FAILED_NL}
+        </NoticeBox>
+      ) : null}
     </OptionSheet>
   );
 }

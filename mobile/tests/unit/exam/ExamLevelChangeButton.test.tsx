@@ -1,7 +1,10 @@
 import React from "react";
 import { StyleSheet } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
-import type { ExamLevel } from "../../../src/core/config/examLevelOptions";
+import {
+  EXAM_LEVEL_SAVE_FAILED_NL,
+  type ExamLevel,
+} from "../../../src/core/config/examLevelOptions";
 import { ExamReportView } from "../../../src/features/exam/components/ExamReportView";
 import { useAppStore } from "../../../src/store/useAppStore";
 
@@ -78,6 +81,11 @@ describe("changing the level from a failed result", () => {
     await fireEvent.press(view.getByText("Normaal (75%)"));
     expect(useAppStore.getState().examLevel).toBe("strict");
     expect(view.getByText("15 van de 20 goed")).toBeTruthy();
+    expect(view.getByText(EXAM_LEVEL_SAVE_FAILED_NL)).toBeTruthy();
+
+    await fireEvent(view.getByText("15 van de 20 goed"), "requestClose");
+    await fireEvent.press(view.getByText("Toetsnorm aanpassen"));
+    expect(view.queryByText(EXAM_LEVEL_SAVE_FAILED_NL)).toBeNull();
     warnSpy.mockRestore();
   });
 

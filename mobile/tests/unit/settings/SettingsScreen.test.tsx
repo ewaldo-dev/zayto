@@ -10,6 +10,7 @@ import {
 } from "../../../src/core/config/learningPreferencesCopy";
 import { SPEAKING_PRIVACY_HINT_NL } from "../../../src/core/config/speakingModeOptions";
 import SettingsScreen from "../../../src/features/settings/SettingsScreen";
+import { EXAM_LEVEL_SAVE_FAILED_NL } from "../../../src/core/config/examLevelOptions";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockCanOpenManualStoreReview = jest.fn(() => true);
@@ -307,6 +308,23 @@ describe("SettingsScreen", () => {
     await fireEvent.press(getByLabelText("Stil oefenen"));
     expect(useAppStore.getState().reviewSilentMode).toBe(false);
     expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
+  test("says so when another pass mark could not be stored", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockSaveUserPreferences.mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
+    const { getByText, queryByText } = await render(<SettingsScreen />);
+    await fireEvent.press(getByText("Toetsnorm"));
+    await fireEvent.press(getByText("Streng (90%)"));
+    expect(getByText(EXAM_LEVEL_SAVE_FAILED_NL)).toBeTruthy();
+    expect(useAppStore.getState().examLevel).toBe("normal");
+
+    await fireEvent.press(getByText("Streng (90%)"));
+    expect(queryByText(EXAM_LEVEL_SAVE_FAILED_NL)).toBeNull();
+    expect(useAppStore.getState().examLevel).toBe("strict");
     warnSpy.mockRestore();
   });
 

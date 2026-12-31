@@ -1,18 +1,15 @@
-import React, { useEffect, useRef } from "react";
+import React from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, {
-  cancelAnimation,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withDelay,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { useSuryoyeTheme } from "@/theme/colors";
+import { type MotionStep, useSelectionMotion } from "./useSelectionMotion";
 
 const SIZE = 48;
+const POP: readonly MotionStep[] = [
+  [1.24, 70],
+  [1, 90],
+];
 const STAGGER_MS = 70;
 
 type StarCount = 1 | 2 | 3;
@@ -50,29 +47,7 @@ interface StarProps {
 
 function Star({ spot: [left, top, size], delayMs, selected }: StarProps) {
   const theme = useSuryoyeTheme();
-  const reducedMotion = useReducedMotion();
-  const wasSelected = useRef(selected);
-  const scale = useSharedValue(1);
-
-  useEffect(() => {
-    if (selected !== wasSelected.current) {
-      cancelAnimation(scale);
-      if (selected && !reducedMotion) {
-        scale.set(
-          withDelay(
-            delayMs,
-            withSequence(withTiming(1.24, { duration: 70 }), withTiming(1, { duration: 90 }))
-          )
-        );
-      } else {
-        scale.set(1);
-      }
-    }
-    wasSelected.current = selected;
-  }, [delayMs, reducedMotion, scale, selected]);
-
-  useEffect(() => () => cancelAnimation(scale), [scale]);
-
+  const scale = useSelectionMotion(selected, 1, POP, delayMs);
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   return (

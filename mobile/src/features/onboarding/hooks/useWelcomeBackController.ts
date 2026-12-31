@@ -180,6 +180,11 @@ export function useWelcomeBackController() {
       setErrorMessage("Kon niet verdergaan. Probeer het opnieuw.");
       return;
     }
+    // Only Start asks for missing consent, and the learning path would skip it.
+    if (!useAppStore.getState().legalAccepted) {
+      router.replace("/onboarding");
+      return;
+    }
     // A reinstall drops the file link, so offer it again once the learner reaches the tabs.
     useAppStore.getState().setSaveOfferArmed(true);
     router.replace(summary.canResumeOnPath ? "/(tabs)/learn" : "/(tabs)");

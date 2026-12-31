@@ -245,7 +245,6 @@ describe("UserPreferencesRepository", () => {
 
     const result = repo.completeOnboarding({
       learnerProfile: "reader",
-      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "focus",
       dailyGoal: "regular",
       examLevel: "strict",
@@ -293,7 +292,7 @@ describe("UserPreferencesRepository", () => {
       ...DEFAULT_USER_PREFERENCES,
       scriptMode: "serto_only",
       reviewSilentMode: true,
-      scriptAutoPlayAudio: true,
+      scriptAutoPlayAudio: false,
       scriptSpeakingMode: "all",
       dictionarySortMode: "az_nl",
       dictionaryFilter: "learned",
@@ -302,7 +301,6 @@ describe("UserPreferencesRepository", () => {
 
     const result = repo.completeOnboarding({
       learnerProfile: "heritage",
-      scriptAutoPlayAudio: false,
       scriptSpeakingMode: "all",
       dailyGoal: "regular",
       examLevel: "strict",
@@ -317,7 +315,7 @@ describe("UserPreferencesRepository", () => {
     expect(result.preferences).toEqual({
       ...existingPreferences,
       reviewSilentMode: false,
-      scriptAutoPlayAudio: false,
+      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
       dailyGoal: "regular",
       examLevel: "strict",
@@ -343,7 +341,6 @@ describe("UserPreferencesRepository", () => {
 
     const result = repo.completeOnboarding({
       learnerProfile: "beginner",
-      scriptAutoPlayAudio: false,
       scriptSpeakingMode: "silent",
       dailyGoal: "regular",
       examLevel: "strict",
@@ -361,7 +358,6 @@ describe("UserPreferencesRepository", () => {
     const { db } = await createTestDrizzleDb();
     const result = new UserPreferencesRepository(db as any).completeOnboarding({
       learnerProfile: "reader",
-      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
       dailyGoal: "calm",
       examLevel: chosen,
@@ -377,7 +373,6 @@ describe("UserPreferencesRepository", () => {
     expect(() =>
       new UserPreferencesRepository(db as any).completeOnboarding({
         learnerProfile: "reader",
-        scriptAutoPlayAudio: true,
         scriptSpeakingMode: "all",
         dailyGoal: "calm",
         examLevel: "strict",
@@ -406,7 +401,6 @@ describe("UserPreferencesRepository", () => {
     expect(() =>
       repo.completeOnboarding({
         learnerProfile: "heritage",
-        scriptAutoPlayAudio: false,
         scriptSpeakingMode: "all",
         dailyGoal: "regular",
         examLevel: "strict",
@@ -426,7 +420,6 @@ describe("UserPreferencesRepository", () => {
     expect(() =>
       repo.completeOnboarding({
         learnerProfile: "beginner",
-        scriptAutoPlayAudio: false,
         scriptSpeakingMode: "silent",
         dailyGoal: "regular",
         examLevel: "strict",

@@ -250,6 +250,13 @@ describe("scriptExamEngine", () => {
     return evaluateScriptExam(exam.questions, answers, level);
   }
 
+  test("an exam without questions never passes and ticks off nothing", () => {
+    expect(evaluateScriptExam([], [], "lenient")).toMatchObject({
+      passed: false,
+      creditedLessonIds: [],
+    });
+  });
+
   test("early, 20 of 24 with 3 of 6 on one pillar passes only on lenient", () => {
     const correct = { base_letters: 6, joining_forms: 6, variants: 5, vowels: 3 };
     expect(evaluateEarly(correct, "lenient")).toMatchObject({ totalCorrect: 20, passed: true });
