@@ -192,21 +192,24 @@ describe("scriptExamEngine", () => {
     ["joining_forms", ["script_04_joining_forms"]],
     ["variants", ["script_04_forms_begadkefat"]],
     ["vowels", ["script_05_vowels_zowe"]],
-  ])("a failed early exam credits only the lessons of the passed pillar %s", (pillar, lessonIds) => {
-    const exam = generateScriptPlacementExam(letters, vowels, { rng: deterministicRng });
-    const answers: ScriptExamAnswer[] = exam.questions.map((q) => ({
-      questionId: q.id,
-      itemId: q.itemId,
-      itemType: q.itemType,
-      pillar: q.pillar,
-      skillPillar: q.skillPillar,
-      isCorrect: q.pillar === pillar,
-      responseTimeMs: 1000,
-    }));
-    const evalRes = evaluateScriptExam(exam.questions, answers, "placement");
-    expect(evalRes.passed).toBe(false);
-    expect(evalRes.creditedLessonIds).toEqual(lessonIds);
-  });
+  ])(
+    "a failed early exam credits only the lessons of the passed pillar %s",
+    (pillar, lessonIds) => {
+      const exam = generateScriptPlacementExam(letters, vowels, { rng: deterministicRng });
+      const answers: ScriptExamAnswer[] = exam.questions.map((q) => ({
+        questionId: q.id,
+        itemId: q.itemId,
+        itemType: q.itemType,
+        pillar: q.pillar,
+        skillPillar: q.skillPillar,
+        isCorrect: q.pillar === pillar,
+        responseTimeMs: 1000,
+      }));
+      const evalRes = evaluateScriptExam(exam.questions, answers, "placement");
+      expect(evalRes.passed).toBe(false);
+      expect(evalRes.creditedLessonIds).toEqual(lessonIds);
+    }
+  );
 
   test("passing every pillar below the total still fails but credits all lessons", () => {
     const exam = generateScriptPlacementExam(letters, vowels, { rng: deterministicRng });
