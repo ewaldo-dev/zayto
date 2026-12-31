@@ -29,34 +29,13 @@ WORD_FIELD_FIXES: dict[str, dict[str, str | None]] = {
         "translation_nl": "stoep, voetpad",
     },
     "w_u21_qolac_905dfc": {
-        "translation_nl": "rijden (werkwoord)",
+        "translation_nl": "rijden (ww.)",
     },
     "w_u21_qloco_39b4ae": {
-        "translation_nl": "rijden (zelfstandig naamwoord)",
+        "translation_nl": "rijden (zn.)",
     },
     "w_u23_mayallebulom_aae756": {
         "translation_nl": "zij vroegen hoe het met elkaar ging",
-    },
-    "w_u12_gaban_3bbe19": {
-        "translation_nl": "bij ons (korte vorm)",
-    },
-    "w_u12_gabayna_7e348d": {
-        "translation_nl": "bij ons (lange vorm)",
-    },
-    "w_u08_sidan_3ca5fe": {
-        "translation_nl": "bij ons (uit les 8)",
-    },
-    "w_u04_mied_a0b3da": {
-        "translation_nl": "omdat (gewone vorm)",
-    },
-    "w_u05_cald_f80cee": {
-        "translation_nl": "omdat (letterlijk: op grond dat)",
-    },
-    "w_u24_hawzielaw_13c3c7": {
-        "translation_nl": "niet meer (andere vorm)",
-    },
-    "w_u21_mtabharmtabh_e817be": {
-        "translation_nl": "trots zijn (eigen woord)",
     },
     "w_u21_mftaxarmftax_f4071f": {
         "translation_nl": "trots zijn (leenwoord)",
@@ -65,10 +44,7 @@ WORD_FIELD_FIXES: dict[str, dict[str, str | None]] = {
         "translation_nl": "gefeliciteerd (moge het gezegend zijn)",
     },
     "w_u22_caluxer_db05b3": {
-        "translation_nl": "gefeliciteerd! (op het goede)",
-    },
-    "w_u24_lema_f116b4": {
-        "translation_nl": "voor wanneer?",
+        "translation_nl": "gefeliciteerd (op het goede)",
     },
     "w_u10_bocu_c7500a": {
         "translation_nl": "alstublieft (verzoek)",
@@ -83,10 +59,10 @@ WORD_FIELD_FIXES: dict[str, dict[str, str | None]] = {
         "translation_nl": "jullie zijn gekomen",
     },
     "w_u19_osyovosio_b9136f": {
-        "translation_nl": "arts, dokter (eigen woord)",
+        "translation_nl": "arts",
     },
     "w_u19_taxtorvtaxto_8ff474": {
-        "translation_nl": "arts, dokter (leenwoord)",
+        "translation_nl": "dokter",
     },
     "w_u21_mqaydilecalm_4d1c21": {
         "translation_nl": "hij registreerde ze op zijn eigen naam",
@@ -366,7 +342,7 @@ CANONICAL_WORD_MERGES: tuple[WordMergeSpec, ...] = (
         "keep_id": "w_u04_law_829a56",
         "drop_id": "w_u24_lawziehaw_d600ba",
         "overrides": {
-            "translation_nl": "niet meer (gewone vorm)",
+            "translation_nl": "niet meer",
         },
     },
     {
