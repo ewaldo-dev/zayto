@@ -104,10 +104,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
 
         <View style={styles.titleCol}>
           <Text
-            style={[
-              styles.stageTitle,
-              { color: isUpcoming ? theme.textMuted : theme.textPrimary },
-            ]}
+            style={[styles.stageTitle, { color: isUpcoming ? theme.textMuted : theme.textPrimary }]}
           >
             {stage.titleNl}
           </Text>
