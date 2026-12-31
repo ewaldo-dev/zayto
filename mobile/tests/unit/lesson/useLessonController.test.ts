@@ -133,6 +133,40 @@ describe("useLessonController writing session lifecycle", () => {
     expect(play).toHaveBeenCalledTimes(1);
   });
 
+  test("collects each word missed on its first try once, and starts empty every round", async () => {
+    mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 0 });
+    const step = (stepKey: string, id: string, extra = {}) => ({
+      stepKey,
+      type: "nl_to_surayt",
+      skillPillar: "vocabulary",
+      options: [],
+      word: { id, audioUrl: "u" },
+      ...extra,
+    });
+    mockLoadRound.mockReturnValue({
+      roundData: { batchWords: [], distractorPool: [], lesson: { titleNl: "Les" } },
+      steps: [
+        step("a", "w1"),
+        step("b", "w1"),
+        step("c", "w2"),
+        step("d", "w3", { isRetry: true }),
+      ],
+      isCompleted: false,
+      completionResolution: null,
+    });
+    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+    expect(result.current.missedWords.wordIds).toEqual([]);
+    for (const isCorrect of [false, false, true, false]) {
+      await act(async () => result.current.handleTileSubmit(isCorrect));
+      await act(async () => result.current.handleContinue());
+    }
+    expect(result.current.missedWords.wordIds).toEqual(["w1"]);
+    expect(result.current.missedWords.missedAtMs).toBeGreaterThan(0);
+
+    await act(async () => result.current.loadRound());
+    expect(result.current.missedWords.wordIds).toEqual([]);
+  });
+
   test("keeps writing muted across next-round loads within the same lesson session", async () => {
     const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
     expect(mockLoadRound).toHaveBeenLastCalledWith("lesson_1", "normal", undefined, false);

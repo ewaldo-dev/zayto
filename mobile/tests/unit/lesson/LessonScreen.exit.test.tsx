@@ -21,6 +21,10 @@ jest.mock("../../../src/features/lesson/hooks/useLessonController", () => ({
   useLessonController: () => ({ hasSessionProgress: false, isCompleted: false, roundData: null }),
 }));
 
+jest.mock("../../../src/features/lesson/hooks/useMissedWordsPractice", () => ({
+  useMissedWordsPractice: () => ({ openCount: 0, practicedCount: 0, openPractice: jest.fn() }),
+}));
+
 describe("LessonScreen without lesson progress", () => {
   const originalOs = Platform.OS;
   let backListener: (() => boolean) | undefined;

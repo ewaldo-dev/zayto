@@ -52,9 +52,7 @@ jest.mock("../../../src/features/dashboard/hooks/useDashboardSnapshot", () => ({
       masteredCount: 2,
       dueNowCount: 3,
     },
-    scriptDueCount: 0,
-    scriptLearnedCount: 0,
-    dictionaryWordCount: 100,
+    practice: { missedWordIds: [], reviewCount: 0, reviewLoad: 0 },
     wordOfTheDay: null,
     scriptPhase: {
       completedCount: 6,

@@ -25,6 +25,10 @@ export function resolvePlannedReviewCounts(
   return { wordCount, scriptCount, totalCount: wordCount + scriptCount };
 }
 
+export function formatMissedWordsNl(count: number): string {
+  return count === 1 ? "1 gemist woord" : `${count} gemiste woorden`;
+}
+
 export function formatDueCountsNl(wordDue: number, scriptDue: number): string {
   const words = Math.max(0, Math.floor(wordDue));
   const script = Math.max(0, Math.floor(scriptDue));

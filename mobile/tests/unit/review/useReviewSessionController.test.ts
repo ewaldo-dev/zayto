@@ -9,6 +9,7 @@ import { useReviewSessionController } from "../../../src/features/review/hooks/u
 const mockCountDueWords = jest.fn(() => 0);
 const mockGetDueScriptReviewCount = jest.fn(() => 0);
 const mockRecordExerciseAttempt = jest.fn();
+const mockMarkRecovered = jest.fn();
 const mockRecordLessonCompletion = jest.fn(async (_xp?: number) => undefined);
 
 jest.mock("../../../src/engine/sessionFeedback", () => ({ endSession: jest.fn() }));
@@ -46,7 +47,18 @@ jest.mock("../../../src/core/db/repositories", () => {
       getAllLetters: () => [],
       getAllVowels: () => [],
     },
+    missedWordsRepository: {
+      markRecovered: (id: string) => mockMarkRecovered(id),
+    },
     analyticsRepository: {
+      getReviewCardsByIds: (ids: string[]) =>
+        SAMPLE_WORDS.filter((word) => ids.includes(word.id)).map((word) => ({
+          word,
+          status: "learning",
+          correctStreak: 0,
+          repetitions: 0,
+          passedPillars: [],
+        })),
       countDueWords: () => mockCountDueWords(),
       getDueScriptReviewCount: () => mockGetDueScriptReviewCount(),
       getStruggleReviewCards: jest.fn(() => [
@@ -168,6 +180,58 @@ describe("useReviewSessionController final-card completion guard", () => {
     expect(mockRecordLessonCompletion.mock.calls).toEqual([[bonusXp]]);
     expect(jest.mocked(endSession).mock.calls).toEqual([[isCorrect]]);
     expect(result.current.sessionXp).toBe(sessionXp);
+  });
+
+  describe("mistakes round", () => {
+    const missed = [SAMPLE_WORDS[1].id, SAMPLE_WORDS[2].id];
+    const start = (wordIds?: string[]) =>
+      renderHook(() => useReviewSessionController("struggle", true, wordIds));
+
+    test("holds one card for each given word and nothing else", async () => {
+      const { result } = await start(missed);
+      expect(result.current.steps.map((step) => "word" in step && step.word.id).sort()).toEqual(
+        [...missed].sort()
+      );
+    });
+
+    test("recovers a word after a correct answer was saved, first try or retry", async () => {
+      mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 10 });
+      const { result } = await start([missed[0]]);
+      await act(async () => result.current.handleTileSubmit(false));
+      expect(mockMarkRecovered).not.toHaveBeenCalled();
+      await act(async () => result.current.handleNext());
+      await act(async () => result.current.handleTileSubmit(true));
+      expect(mockMarkRecovered.mock.calls).toEqual([[missed[0]]]);
+      expect(mockRecordExerciseAttempt.mock.invocationCallOrder[1]).toBeLessThan(
+        mockMarkRecovered.mock.invocationCallOrder[0]
+      );
+    });
+
+    test("a failed save recovers nothing", async () => {
+      mockRecordExerciseAttempt.mockRejectedValueOnce(new Error("locked"));
+      const { result } = await start([missed[0]]);
+      await act(async () => {
+        await Promise.resolve(result.current.handleTileSubmit(true)).catch(() => undefined);
+      });
+      expect(mockMarkRecovered).not.toHaveBeenCalled();
+    });
+
+    test("a failed recovery still keeps the answer and its XP", async () => {
+      mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 10 });
+      mockMarkRecovered.mockImplementationOnce(() => {
+        throw new Error("locked");
+      });
+      const { result } = await start([missed[0]]);
+      await act(async () => result.current.handleTileSubmit(true));
+      expect(result.current.lastEarnedXp).toBe(10);
+    });
+
+    test("other rounds never recover words", async () => {
+      mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 10 });
+      const { result } = await start();
+      await act(async () => result.current.handleTileSubmit(true));
+      expect(mockMarkRecovered).not.toHaveBeenCalled();
+    });
   });
 
   test("unmutes writing through its own session state", async () => {

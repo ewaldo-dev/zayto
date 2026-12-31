@@ -12,7 +12,9 @@ import {
   DueScriptReviewCard,
   queryDueScriptCards,
   queryDueWordCards,
+  queryForgettingLoad,
   queryLearnedPracticeCards,
+  queryReviewCardsByIds,
   queryStruggleReviewCards,
   queryStruggleRows,
   STRUGGLE_WORD_WHERE,
@@ -83,6 +85,16 @@ export class AnalyticsRepository extends BaseRepository {
 
   getStruggleReviewCards(limit = 10): DueReviewCard[] {
     return queryStruggleReviewCards(this.db, limit, Date.now());
+  }
+
+  /** Cards for a round of exactly these words, whether or not they already count as learned. */
+  getReviewCardsByIds(wordIds: readonly string[]): DueReviewCard[] {
+    return queryReviewCardsByIds(this.db, wordIds, Date.now());
+  }
+
+  /** How much the learner is expected to have forgotten in the next planned round. */
+  getForgettingLoad(wordCount: number, scriptCount: number, nowMs = Date.now()): number {
+    return queryForgettingLoad(this.db, wordCount, scriptCount, nowMs);
   }
 
   getVocabularyBreakdown(nowMs = Date.now()): VocabularyBreakdown {

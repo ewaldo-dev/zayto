@@ -29,7 +29,10 @@ import {
 } from "../model/lessonCompletionModel";
 import { completeLessonRound } from "../model/lessonRoundCompletion";
 import { loadLessonRoundForMode } from "../model/lessonRoundLoader";
+import type { MissedLessonWords } from "./useMissedWordsPractice";
 import { useSentenceBuildPicker } from "./useSentenceBuildPicker";
+
+const NO_MISSED_WORDS: MissedLessonWords = { wordIds: [], missedAtMs: 0 };
 
 /** Plays the sentence of a sentence step, or else the word of the step. */
 function playLessonStepAudio(
@@ -76,6 +79,7 @@ export function useLessonController(
 
   const [firstTryTotal, setFirstTryTotal] = useState(0);
   const [firstTryCorrect, setFirstTryCorrect] = useState(0);
+  const [missedWords, setMissedWords] = useState(NO_MISSED_WORDS);
   const [spokenCountThisRun, setSpokenCountThisRun] = useState(0);
   const [sessionSpeakingMuted, setSessionSpeakingMuted] = useState(false);
   const [isCompleted, setIsCompleted] = useState(initialLoaded.isCompleted);
@@ -113,6 +117,14 @@ export function useLessonController(
       if (!currentStep.isRetry) {
         setFirstTryTotal((prev) => prev + 1);
         if (ctx.isCorrect) setFirstTryCorrect((prev) => prev + 1);
+        else if (!isSentenceLessonStep(currentStep)) {
+          const missedId = currentStep.word.id;
+          const missedAtMs = Date.now();
+          setMissedWords(({ wordIds }) => ({
+            wordIds: [...wordIds.filter((wordId) => wordId !== missedId), missedId],
+            missedAtMs,
+          }));
+        }
       }
 
       if (
@@ -190,6 +202,7 @@ export function useLessonController(
       resetSentenceBuild();
       setFirstTryTotal(0);
       setFirstTryCorrect(0);
+      setMissedWords(NO_MISSED_WORDS);
       setSpokenCountThisRun(0);
       setSessionSpeakingMuted(false);
       setCompletionResolution(loaded.completionResolution);
@@ -423,6 +436,7 @@ export function useLessonController(
     markManualPlay: quizState.markManualPlay,
     firstTryTotal,
     firstTryCorrect,
+    missedWords,
     sessionXp: quizState.sessionXp,
     spokenCountThisRun,
     sessionSpeakingMuted,

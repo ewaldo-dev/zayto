@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import {
   analyticsRepository,
   lessonRepository,
+  missedWordsRepository,
   OnboardingPreferences,
   progressBackupRepository,
   studyContentRepository,
@@ -22,15 +23,16 @@ import {
   resolveScriptPhaseSummary,
   ScriptPhaseSummary,
 } from "../../alphabet/engine/scriptCurriculum";
+import { resolvePlannedReviewCounts } from "../../review/model/reviewDueModel";
+import { limitMissedWords } from "../../review/model/reviewSessionRoute";
+import type { PracticeSupply } from "../model/practiceSuggestionModel";
 
 export interface DashboardSnapshot {
   progress: LearningProgressSnapshot;
   /** New words in the first round, only when the next lesson card shows them. */
   firstRoundNewWords: number | null;
   breakdown: VocabularyBreakdown;
-  scriptDueCount: number;
-  scriptLearnedCount: number;
-  dictionaryWordCount: number;
+  practice: PracticeSupply;
   wordOfTheDay: WordRow | null;
   scriptPhase: ScriptPhaseSummary;
   onboardingPrefs: OnboardingPreferences;
@@ -42,9 +44,7 @@ interface RawDashboardData {
   /** New words in the first round, only when the next lesson card shows them. */
   firstRoundNewWords: number | null;
   breakdown: VocabularyBreakdown;
-  scriptDueCount: number;
-  scriptLearnedCount: number;
-  dictionaryWordCount: number;
+  practice: PracticeSupply;
   wordOfTheDay: WordRow | null;
   scriptPhase: ScriptPhaseSummary;
   onboardingPrefs: OnboardingPreferences;
@@ -67,15 +67,15 @@ const EMPTY_ONBOARDING_PREFS: OnboardingPreferences = {
   legalVersion: null,
 };
 
+const EMPTY_PRACTICE: PracticeSupply = { missedWordIds: [], reviewCount: 0, reviewLoad: 0 };
+
 function createEmptyRawDashboardData(nowMs = Date.now()): RawDashboardData {
   const scriptPhase = resolveScriptPhaseSummary({}, false, null);
   return {
     progress: resolveLearningProgress([], {}, [], nowMs, scriptPhase),
     firstRoundNewWords: null,
     breakdown: EMPTY_BREAKDOWN,
-    scriptDueCount: 0,
-    scriptLearnedCount: 0,
-    dictionaryWordCount: 0,
+    practice: EMPTY_PRACTICE,
     wordOfTheDay: null,
     scriptPhase,
     onboardingPrefs: EMPTY_ONBOARDING_PREFS,
@@ -92,20 +92,38 @@ function readFirstRoundNewWords({ primaryAction }: LearningProgressSnapshot): nu
   }
 }
 
+/** Both kinds are cut to one round, so a long backlog never outweighs a few fresh mistakes. */
+function readPracticeSupply(wordDueCount: number, nowMs: number): PracticeSupply {
+  try {
+    const missedIds = limitMissedWords(missedWordsRepository.getMissedTodayIds(nowMs));
+    const { wordCount, scriptCount, totalCount } = resolvePlannedReviewCounts(
+      wordDueCount,
+      analyticsRepository.getDueScriptReviewCount(nowMs)
+    );
+    return {
+      missedWordIds: analyticsRepository.getReviewCardsByIds(missedIds).map(({ word }) => word.id),
+      reviewCount: totalCount,
+      reviewLoad: totalCount
+        ? analyticsRepository.getForgettingLoad(wordCount, scriptCount, nowMs)
+        : 0,
+    };
+  } catch (err) {
+    console.warn("Failed to read the practice suggestion:", err);
+    return EMPTY_PRACTICE;
+  }
+}
+
 function readRawDashboardData(nowMs = Date.now()): RawDashboardData {
   const progress = readLearningProgress(undefined, nowMs);
   const onboardingPrefs = studyContentRepository.getOnboardingPreferences();
   const breakdown = analyticsRepository.getVocabularyBreakdown(nowMs);
-  const dictionaryWordCount = wordRepository.getTotalWordCount();
   const wordOfTheDay = wordRepository.getWordOfTheDay();
 
   return {
     progress,
     firstRoundNewWords: readFirstRoundNewWords(progress),
     breakdown,
-    scriptDueCount: analyticsRepository.getDueScriptReviewCount(nowMs),
-    scriptLearnedCount: analyticsRepository.getScriptLearnedCount(),
-    dictionaryWordCount,
+    practice: readPracticeSupply(breakdown.dueNowCount, nowMs),
     wordOfTheDay,
     scriptPhase: progress.scriptPhase,
     onboardingPrefs,
@@ -146,9 +164,7 @@ export function useDashboardSnapshot(options: UseDashboardSnapshotOptions = {}):
     progress: raw.progress,
     firstRoundNewWords: raw.firstRoundNewWords,
     breakdown: raw.breakdown,
-    scriptDueCount: raw.scriptDueCount,
-    scriptLearnedCount: raw.scriptLearnedCount,
-    dictionaryWordCount: raw.dictionaryWordCount,
+    practice: raw.practice,
     wordOfTheDay: raw.wordOfTheDay,
     scriptPhase: raw.scriptPhase,
     onboardingPrefs: raw.onboardingPrefs,

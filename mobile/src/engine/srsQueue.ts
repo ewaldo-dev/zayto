@@ -53,6 +53,14 @@ export function selectDueItems<T extends QueueCandidate>(due: readonly T[], limi
   return ranked.filter((candidate) => selected.has(candidate)).map(({ item }) => item);
 }
 
+/** Expected number of forgotten items: the summed chance that each one is not recalled now. */
+export function sumForgettingLoad(items: readonly QueueCandidate[]): number {
+  return items.reduce(
+    (load, item) => load + 1 - retrievability(item.elapsedDays, usableStability(item)),
+    0
+  );
+}
+
 export interface EarlyPracticeCandidate extends QueueCandidate {
   isAnsweredToday: boolean;
 }

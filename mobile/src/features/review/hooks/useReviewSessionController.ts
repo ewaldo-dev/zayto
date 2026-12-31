@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   alphabetRepository,
   analyticsRepository,
+  missedWordsRepository,
   wordRepository,
 } from "../../../core/db/repositories";
 import { isEarnedResult } from "../../../core/progress/earnedResult";
@@ -28,6 +29,8 @@ import { resolvePlannedReviewCounts } from "../model/reviewDueModel";
 
 export type { ReviewSessionMode } from "../model/reviewBatchBuilder";
 
+const NO_WORDS: readonly string[] = [];
+
 interface InitialReviewBatch {
   steps: ReviewStep[];
   wordCount: number;
@@ -37,13 +40,15 @@ interface InitialReviewBatch {
 function buildInitialBatch(
   mode: ReviewSessionMode,
   silentMode: boolean,
-  writingMuted: boolean
+  writingMuted: boolean,
+  missedWordIds: readonly string[]
 ): InitialReviewBatch {
   const pool = wordRepository.getDistractorPool(80);
 
   if (mode !== "due") {
-    const cards =
-      mode === "struggle"
+    const cards = missedWordIds.length
+      ? analyticsRepository.getReviewCardsByIds(missedWordIds)
+      : mode === "struggle"
         ? analyticsRepository.getStruggleReviewCards(10)
         : analyticsRepository.getLearnedPracticeQueue(10);
     const result = buildMixedReviewBatch({
@@ -84,10 +89,15 @@ function buildInitialBatch(
   return { steps: result.steps, wordCount: result.wordCount, scriptCount: result.scriptCount };
 }
 
-export function useReviewSessionController(mode: ReviewSessionMode, silentModeParam?: boolean) {
+/** `missedWordIds` makes it a mistakes round: only these words, and correct answers recover them. */
+export function useReviewSessionController(
+  mode: ReviewSessionMode,
+  silentModeParam?: boolean,
+  missedWordIds: readonly string[] = NO_WORDS
+) {
   const silentMode = silentModeParam ?? useAppStore.getState().reviewSilentMode;
   const [writingMutedForSession, setWritingMutedForSession] = useState(false);
-  const routeKey = `${mode}|${silentMode}`;
+  const routeKey = `${mode}|${silentMode}|${missedWordIds.join()}`;
 
   const [batchMeta, setBatchMeta] = useState<{
     steps: ReviewStep[];
@@ -95,7 +105,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
     initialWordCount: number;
     initialScriptCount: number;
   }>(() => {
-    const initial = buildInitialBatch(mode, silentMode, false);
+    const initial = buildInitialBatch(mode, silentMode, false, missedWordIds);
     return {
       steps: initial.steps,
       initialCardCount: initial.steps.length,
@@ -205,9 +215,16 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
             isRetry,
             immediateLevelUpModal: false,
           });
+      if (missedWordIds.length && ctx.isCorrect && !isScriptReviewStep(currentStep)) {
+        try {
+          missedWordsRepository.markRecovered(currentStep.word.id);
+        } catch {
+          // The answer itself is saved; the word is only offered once more today.
+        }
+      }
       return res.xpEarned;
     },
-    [currentStep]
+    [currentStep, missedWordIds]
   );
 
   const quizState = useQuizStepState({
@@ -272,7 +289,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
   }, [currentStep, currentWordStep, isCompleted, silentMode, markStepStarted, markAudioAutoplayed]);
 
   const startNewRound = useCallback(() => {
-    const next = buildInitialBatch(mode, silentMode, writingMutedForSession);
+    const next = buildInitialBatch(mode, silentMode, writingMutedForSession, missedWordIds);
     retriedItemIdsRef.current = new Set();
     isFinishingRef.current = false;
     lastAdvancedStepRef.current = null;
@@ -290,7 +307,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
     setRemainingWordDueCount(0);
     setRemainingScriptDueCount(0);
     resetSessionAnswerState();
-  }, [mode, silentMode, writingMutedForSession, resetSessionAnswerState]);
+  }, [mode, silentMode, writingMutedForSession, missedWordIds, resetSessionAnswerState]);
 
   useEffect(() => {
     if (mountedRouteKeyRef.current === routeKey) {
