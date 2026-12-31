@@ -122,10 +122,7 @@ describe("feedbackSounds", () => {
       await jest.advanceTimersByTimeAsync(100);
       expect(getRemainingCueMs()).toBe(0);
       expect(players.every((player) => player.remove.mock.calls.length === 1)).toBe(true);
-      if (moment === "while it rewinds") {
-        // Paused before the rewind ends, so the rewind does not start it.
-        expect(players[0].pause).toHaveBeenCalled();
-      } else if (moment === "before it starts") {
+      if (moment !== "while it sounds") {
         expect(players.flatMap((player) => player.play.mock.calls)).toHaveLength(0);
       }
       expect(warnSpy).not.toHaveBeenCalled();
@@ -195,25 +192,8 @@ describe("feedbackSounds", () => {
     expect(players[0].play).toHaveBeenCalledTimes(2);
   });
 
-  test.each(["correct-1", "completion-1", "wrong"] as const)(
-    "%s is rewound after play on Android, or a short preloaded clip stays silent",
-    async (cue) => {
-      const { playCue } = loadModules();
-      for (let round = 0; round < 2; round += 1) {
-        playCue(cue);
-        await flush();
-        await jest.advanceTimersByTimeAsync(2_000);
-      }
-      const [player] = players;
-      expect(player.seekTo).toHaveBeenCalledTimes(2);
-      player.play.mock.invocationCallOrder.forEach((order, i) =>
-        expect(order).toBeLessThan(player.seekTo.mock.invocationCallOrder[i])
-      );
-    }
-  );
-
-  test("iOS rewinds only a used player, and before it plays", async () => {
-    Platform.OS = "ios";
+  test.each(["ios", "android"])("%s rewinds only a used player, before it plays", async (os) => {
+    Platform.OS = os;
     const { playCue } = loadModules();
     playCue("wrong");
     await flush();

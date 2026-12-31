@@ -2,7 +2,7 @@ export type CorrectCue = "correct-1" | "correct-2" | "correct-3" | "correct-4";
 export type CompletionCue = "completion-1" | "completion-2" | "completion-3" | "completion-4";
 export type FeedbackCue = CorrectCue | CompletionCue | "wrong" | "complete" | "level-up";
 
-/** Lengths of the files in assets/sounds, written by scripts/generate-feedback-sounds.py. */
+/** Audible lengths of the files in assets/sounds. Short files end with silence, for Android. */
 export const FEEDBACK_CUE_DURATION_MS: Record<FeedbackCue, number> = {
   "correct-1": 420,
   "correct-2": 420,

@@ -13,7 +13,11 @@ Format: WAV, 44.1 kHz, 16 bit, mono, so no encoder delay shifts a note.
 | `level-up`             | C5, E5, G5, C6 at 0, 130, 260, 390 ms, wide chord and two high notes | 1500 ms |              -20 LUFS |
 
 `completion` closes a step that the app did not judge, such as speaking. It climbs one note per step
-and starts again after four. A wrong answer does not reset it. All files together stay under 520 kB.
+and starts again after four. A wrong answer does not reset it. All files together stay under
+900 kB.
+
+The lengths are those of the sound. A file shorter than 850 ms ends with silence, because Android can
+leave a clip that fits in its audio buffer (at most 750 ms) silent on its first play. Do not trim it.
 
 The celebration animations are timed on these note starts. A voice may cut a tail: see
 `FEEDBACK_CUE_VOICE_WAIT_MS` in `src/engine/feedbackCueModel.ts`.
@@ -24,13 +28,13 @@ CC BY or MIT with an entry in the licenses screen). Record its URL, author, lice
 | File               | SHA-256                                                            |
 | :----------------- | :----------------------------------------------------------------- |
 | `complete.wav`     | `ac9de77aed9eb23481d645e56b4507010aac5151c84384f852876fffea0e53e5` |
-| `completion-1.wav` | `a473cc0e5724c569eeaca5bab51296f1b4521914e5354aeabe55f88ab780163c` |
-| `completion-2.wav` | `81371e736eb0c4977d5325c3562bd6417d30093d57ff4e308a4ecb0f4717dcfb` |
-| `completion-3.wav` | `6191266fc83fb98928c93177a7d0523c3195cd0fa902d5bbf763249b7362c828` |
-| `completion-4.wav` | `e999f0daa1956c95c2772e659d4073997306ea16739d6951fe67363c3a2de2a8` |
-| `correct-1.wav`    | `3b98e85d46ffa03cf537bee208ea6db98bbcf75dd322bbae5cc5dc3314f5ffb4` |
-| `correct-2.wav`    | `0ea1067d9989347215c93b77f209451a5925182eb82d73a184f79cb18ca499da` |
-| `correct-3.wav`    | `ccb4fd170f6719ba3aa53dae70cddf54c511990e697c662df5d5ad04c542e321` |
-| `correct-4.wav`    | `44b3608e0915ccfcc832980a14490bb8aa9960ea2c2a25c716ac89b5a422847a` |
+| `completion-1.wav` | `6a39667a245d69a1331ad1701d8572e0c66323119cd033bc7906fc1810ddd101` |
+| `completion-2.wav` | `9f768fa9fb450f1ad4d19b487f026dce2a8b483de938e885742be83a61777fb0` |
+| `completion-3.wav` | `33abe3c9b6536562e744f8f48d6abb35e05ad51df226c52c919f0cedaf68296b` |
+| `completion-4.wav` | `da7ec81e82ba15ff79260fb15dc658502c08d0b4a4099f7bd91a1810a06aa349` |
+| `correct-1.wav`    | `fd9ff862b4878685837fa3848f357e5fb7d232597fe6db8e73b3a29af2a68750` |
+| `correct-2.wav`    | `56789edfff24237821a0fd2b943e428a8b6c906af80dba2034174310565299af` |
+| `correct-3.wav`    | `dfab210db477d2ab9cc479f482a3a2b310d8cb1ac0476c5a660fcb79e592bd4b` |
+| `correct-4.wav`    | `17d9f66fc468c2b58c40ac0a68ae72194ff8c6d08b5a7b483dd837a29e13cc28` |
 | `level-up.wav`     | `47b6cced58aca94be6f13400fe2098fa5d23ca0578edd801c5469854f6485ddb` |
-| `wrong.wav`        | `74826e0e0c71d57e2bc8f4ada28233dc97c24ffa72f77f5970e2d28ebaba68d1` |
+| `wrong.wav`        | `1841742ca0c01590ec6ffd90fb895583c15157efcd2b91c70134df6b30fea21f` |

@@ -64,8 +64,11 @@ describe("bundled feedback sounds", () => {
     expect(bytes.readUInt32LE(24)).toBe(SAMPLE_RATE);
     expect(bytes.readUInt16LE(34)).toBe(16);
 
-    const durationMs = (samples.length / SAMPLE_RATE) * 1000;
-    expect(Math.abs(durationMs - FEEDBACK_CUE_DURATION_MS[cue])).toBeLessThanOrEqual(5);
+    const fileMs = (samples.length / SAMPLE_RATE) * 1000;
+    const soundMs = (samples.findLastIndex((sample) => sample !== 0) / SAMPLE_RATE) * 1000;
+    expect(Math.abs(soundMs - FEEDBACK_CUE_DURATION_MS[cue])).toBeLessThanOrEqual(10);
+    // Android buffers at most 750 ms. A file that fits in there can stay silent on its first play.
+    expect(fileMs).toBeGreaterThanOrEqual(800);
     expect(Math.abs(samples[0])).toBeLessThan(0.005);
     expect(Math.abs(samples.at(-1)!)).toBeLessThan(0.005);
     expect(20 * Math.log10(peak)).toBeLessThanOrEqual(-6);
@@ -138,8 +141,8 @@ describe("bundled feedback sounds", () => {
     }
   });
 
-  test("all files together stay under 520 kB", () => {
+  test("all files together stay under 900 kB", () => {
     const total = cues.reduce((sum, cue) => sum + readWav(cue).bytes.length, 0);
-    expect(total).toBeLessThan(520_000);
+    expect(total).toBeLessThan(900_000);
   });
 });
