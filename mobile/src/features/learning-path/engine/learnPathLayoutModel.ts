@@ -133,6 +133,36 @@ export function buildPartMilestoneSubtitle(part: CurriculumPartSummary): string 
 }
 
 /**
+ * Status of the collapsed Part 1. Skipped lessons follow from the ones that are not done, and
+ * progress from before exam results existed has no score to show.
+ */
+export function buildScriptAnchorStatusNl(
+  summary: ScriptPhaseSummary,
+  learnedCount: number,
+  totalCount: number
+): string {
+  const { completedCount } = summary;
+  const scorePct = summary.phaseExamPassed ? summary.phaseExamBestScore : null;
+  const skippedChapters = Math.max(0, summary.totalCount - completedCount);
+
+  if (skippedChapters === 0) {
+    const scoreNl = scorePct !== null ? `Fasetoets 1: ${scorePct}%` : "Schrift aangetoond";
+    return !summary.isSkipped && totalCount > 0
+      ? `${scoreNl}, ${learnedCount}/${totalCount} tekens geleerd`
+      : scoreNl;
+  }
+  if (completedCount === 0) {
+    return scorePct !== null ? `Overgeslagen via Fasetoets 1 (${scorePct}%)` : "Overgeslagen";
+  }
+  const countsNl = formatChapterCountsNl({
+    passedChapters: completedCount,
+    skippedChapters,
+    resumedChapters: 0,
+  });
+  return scorePct !== null ? `${countsNl}, toets ${scorePct}%` : (countsNl ?? "");
+}
+
+/**
  * Builds the top header subtitle without repeating part completion badges
  * already shown by the collapsed anchor cards below.
  */

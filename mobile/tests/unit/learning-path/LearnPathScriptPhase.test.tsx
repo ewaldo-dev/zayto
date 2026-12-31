@@ -97,7 +97,7 @@ describe("LearnPathScriptPhase", () => {
       />
     );
 
-    expect(getByText("Fasetoets 1: 92%")).toBeTruthy();
+    expect(getByText("Overgeslagen via Fasetoets 1 (92%)")).toBeTruthy();
     expect(queryByText(/0\/38/)).toBeNull();
     expect(queryByText(/22\/38/)).toBeNull();
     expect(queryByText(/tekens beheerst/)).toBeNull();
@@ -320,7 +320,34 @@ describe("LearnPathScriptPhase", () => {
   test("old skipped progress without a passed exam shows no score", async () => {
     const summary = resolveScriptPhaseSummary({}, true);
     const { getByText } = await renderScreen({ ...summary, phaseExamBestScore: 30 });
-    expect(getByText("Schrift aangetoond")).toBeTruthy();
+    expect(getByText("Overgeslagen")).toBeTruthy();
+  });
+
+  test.each([
+    [0, 92, "Overgeslagen via Fasetoets 1 (92%)"],
+    [3, 92, "3 gehaald, 3 overgeslagen, toets 92%"],
+    [2, null, "2 gehaald, 4 overgeslagen"],
+    [0, null, "Overgeslagen"],
+  ])("skipped with %i lessons done and score %s", async (done, score, status) => {
+    const progress = Object.fromEntries(
+      SCRIPT_LESSONS.slice(0, done).map((lesson) => [
+        lesson.id,
+        { status: "completed" as const, bestScore: 90 },
+      ])
+    );
+    const { getByText, getByRole } = await renderScreen({
+      ...resolveScriptPhaseSummary(progress, true),
+      phaseExamPassed: score !== null,
+      phaseExamBestScore: score,
+    });
+    expect(getByText("Het schrift (Deel 1)")).toBeTruthy();
+    expect(getByText(status)).toBeTruthy();
+    const card = getByRole("button", { expanded: false });
+    expect(card.props.accessibilityLabel).toBe(
+      `Deel 1: Het schrift, ${status}. Tik om uit te klappen`
+    );
+    await fireEvent.press(card);
+    expect(getByRole("button", { expanded: true })).toBeTruthy();
   });
 
   test("opens the reference card with one haptic", async () => {

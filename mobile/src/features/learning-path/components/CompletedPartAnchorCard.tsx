@@ -33,6 +33,7 @@ export const CompletedPartAnchorCard: React.FC<CompletedPartAnchorCardProps> = (
         }}
         accessible
         accessibilityRole="button"
+        accessibilityState={{ expanded: false }}
         accessibilityLabel={
           accessibilityLabel ?? `${titleNl}, ${subtitleNl}. Tik om uit te klappen`
         }

@@ -103,6 +103,7 @@ export async function completeScriptLessonSession({
         nextLesson: phaseSummary.isPhaseFullyPassed
           ? getNextScriptLesson(deck.lesson.id)
           : phaseSummary.activeLesson,
+        isPartTwoOpen: phaseSummary.isPhaseFullyPassed,
       };
     }
   } catch (err) {

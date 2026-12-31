@@ -61,6 +61,37 @@ describe("suraytLinguistics", () => {
     });
   });
 
+  test("evaluatePhoneticTyping strips parenthetical annotations and ignores bare gender markers", () => {
+    const lux = {
+      ...SAMPLE_WORDS[0],
+      suraytLat: "lux(m.ev.)",
+      suraytLatSearch: "lux(m.ev.)",
+    };
+    expect(evaluatePhoneticTyping("lux", lux)).toEqual({
+      verdict: "exact",
+      isCorrect: true,
+      expectedDisplay: "lux",
+    });
+
+    const taxtor = {
+      ...SAMPLE_WORDS[0],
+      suraytLat: "taxtor, v. taxtore",
+      suraytLatSearch: "taxtor, v. taxtore",
+    };
+    expect(evaluatePhoneticTyping("taxtor", taxtor)).toMatchObject({
+      verdict: "exact",
+      isCorrect: true,
+    });
+    expect(evaluatePhoneticTyping("taxtore", taxtor)).toMatchObject({
+      verdict: "exact",
+      isCorrect: true,
+    });
+    expect(evaluatePhoneticTyping("v", taxtor)).toMatchObject({
+      verdict: "wrong",
+      isCorrect: false,
+    });
+  });
+
   test("pickPhonologicalDistractors selects unique distractors excluding the target word", () => {
     const distractors = pickPhonologicalDistractors(SAMPLE_WORDS[0], SAMPLE_WORDS, 3);
     expect(distractors).toHaveLength(3);

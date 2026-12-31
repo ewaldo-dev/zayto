@@ -21,6 +21,7 @@ import {
 import { buildSentenceBuildExercise, SentenceBuildPayload } from "./sentenceBuildBuilder";
 import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { pickPhonologicalDistractors, splitSertoGraphemes } from "./suraytLinguistics";
+import { isSameWordMeaning } from "./dutchMeaningModel";
 
 export type WordLessonStepType =
   | "intro"
@@ -136,15 +137,15 @@ export function buildOptionsForWord(
   if (usePhonological) {
     distractors = pickPhonologicalDistractors(target, pool, 3);
   } else {
-    const seenNl = new Set<string>([target.translationNl.trim().toLowerCase()]);
     const seenLat = new Set<string>([target.suraytLat.trim().toLowerCase()]);
     for (const candidate of shuffle(pool)) {
       if (candidate.id === target.id) continue;
-      const nlKey = candidate.translationNl.trim().toLowerCase();
       const latKey = candidate.suraytLat.trim().toLowerCase();
-      if (!nlKey || !latKey) continue;
-      if (seenNl.has(nlKey) || seenLat.has(latKey)) continue;
-      seenNl.add(nlKey);
+      if (!candidate.translationNl.trim() || !latKey || seenLat.has(latKey)) continue;
+      const sameAnswer = [target, ...distractors].some((w) =>
+        isSameWordMeaning(w.translationNl, candidate.translationNl)
+      );
+      if (sameAnswer) continue;
       seenLat.add(latKey);
       distractors.push(candidate);
       if (distractors.length === 3) break;

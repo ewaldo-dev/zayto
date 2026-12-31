@@ -1,3 +1,4 @@
+import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
 import type { ScriptPhaseSummary } from "../engine/scriptCurriculum";
 import {
   SCRIPT_EXAM_PILLAR_PASS_PCT,
@@ -72,21 +73,48 @@ export function buildScriptRepeatCopyNl(summary: ScriptPhaseSummary): {
   };
 }
 
-export function buildScriptExamResultCopyNl(result: {
+interface ScriptExamResult {
   mode: ScriptExamMode;
   passed: boolean;
   /** Part 2 was already open before this attempt. */
   isRepeat: boolean;
+  /** Stopped before the last question; a banner on the result names the reason. */
+  isAborted: boolean;
+  /** Before this attempt, so without the lessons that it ticked off. */
+  lessonsDoneBefore: number;
+  lessonsTotal: number;
   hasCredit: boolean;
   areAllLessonsDone: boolean;
-}): { titleNl: string; subtitleNl: string } {
+}
+
+function buildPassedSubtitleNl(result: ScriptExamResult): string {
+  if (result.isRepeat) return "Je hebt Fasetoets 1 opnieuw gehaald.";
+  return result.lessonsDoneBefore < result.lessonsTotal
+    ? "Je kunt al Serto lezen."
+    : "Je kunt nu Serto lezen.";
+}
+
+function buildFailedSubtitleNl(result: ScriptExamResult): string {
+  if (result.mode === "phase") return "Oefen eerst je fouten. Daarna kun je de toets opnieuw doen.";
+  if (result.areAllLessonsDone) {
+    return "Alle schriftlessen zijn afgevinkt. Haal Fasetoets 1 om Deel 2 te openen.";
+  }
+  const startNl =
+    result.lessonsDoneBefore > 0
+      ? "Je gaat verder in Deel 1: Het schrift"
+      : "Je begint bij Deel 1: Het schrift";
+  if (result.isAborted) return `${startNl}.`;
+  return result.hasCredit
+    ? `${startNl}, omdat nog niet elk onderdeel goed genoeg ging. Wat je al kunt, is afgevinkt.`
+    : `${startNl}, omdat je nog niet genoeg vragen goed had.`;
+}
+
+export function buildScriptExamResultCopyNl(result: ScriptExamResult): {
+  titleNl: string;
+  subtitleNl: string;
+} {
   if (result.passed) {
-    return {
-      titleNl: "Fasetoets 1 gehaald",
-      subtitleNl: result.isRepeat
-        ? "Je hebt Fasetoets 1 opnieuw gehaald."
-        : "Deel 2: Basiscursus is nu voor je ontgrendeld.",
-    };
+    return { titleNl: "Fasetoets 1 gehaald", subtitleNl: buildPassedSubtitleNl(result) };
   }
   if (result.isRepeat) {
     return {
@@ -94,19 +122,39 @@ export function buildScriptExamResultCopyNl(result: {
       subtitleNl: "Deel 2 blijft open. Je fouten komen terug in de herhaling.",
     };
   }
-  const titleNl = "Fasetoets 1 nog niet gehaald";
-  if (result.mode === "placement" && result.hasCredit) {
+  return { titleNl: "Fasetoets 1 nog niet gehaald", subtitleNl: buildFailedSubtitleNl(result) };
+}
+
+/** The pass mark only explains a failed exam. */
+export function buildScriptScoreLabelNl(mode: ScriptExamMode, passed: boolean): string {
+  if (passed) return "Score per onderdeel";
+  const minPct =
+    mode === "placement" ? SCRIPT_PLACEMENT_PILLAR_PASS_PCT : SCRIPT_EXAM_PILLAR_PASS_PCT;
+  return `Score per onderdeel (min. ${minPct}% per onderdeel, 80% totaal)`;
+}
+
+/** What passing Fasetoets 1 did to Part 1, for the eye and as one screen reader label. */
+export function buildScriptRouteCopyNl(
+  lessonsDone: number,
+  lessonsTotal: number
+): { isSkipped: boolean; partOneStatusNl: string; accessibilityLabelNl: string } {
+  const toLabelNl = (statusNl: string) =>
+    `Deel 1: Het schrift, ${statusNl}. Deel 2: Basiscursus, hier begin je.`;
+  const skippedChapters = Math.max(0, lessonsTotal - lessonsDone);
+  if (skippedChapters === 0) {
     return {
-      titleNl,
-      subtitleNl: result.areAllLessonsDone
-        ? "Alle schriftlessen zijn afgevinkt. Haal Fasetoets 1 om Deel 2 te openen."
-        : "Wat je al kunt, is afgevinkt. Doe de rest in Deel 1.",
+      isSkipped: false,
+      partOneStatusNl: "Afgerond",
+      accessibilityLabelNl: toLabelNl("afgerond"),
     };
   }
-  const pillarMin =
-    result.mode === "placement" ? SCRIPT_PLACEMENT_PILLAR_PASS_PCT : SCRIPT_EXAM_PILLAR_PASS_PCT;
+  const countsNl =
+    lessonsDone > 0
+      ? formatChapterCountsNl({ passedChapters: lessonsDone, skippedChapters, resumedChapters: 0 })
+      : null;
   return {
-    titleNl,
-    subtitleNl: `Voor slagen is minimaal 80% totaal én ${pillarMin}% op elke pijler vereist.`,
+    isSkipped: true,
+    partOneStatusNl: `${countsNl ?? "Overgeslagen"} (blijft in het leerpad)`,
+    accessibilityLabelNl: toLabelNl(`${countsNl ?? "overgeslagen"}, blijft in het leerpad`),
   };
 }

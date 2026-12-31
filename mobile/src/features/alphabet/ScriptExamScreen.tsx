@@ -6,6 +6,7 @@ import { ArrowRight, XCircle } from "lucide-react-native";
 import { EmptyStateView, OliveCelebration, ResultHero, SuryoyeButton } from "@suryoye-ui";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
+import { useRootBackFallback } from "../../hooks/useRootBackFallback";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { ExamGateView } from "../exam/components/ExamGateView";
@@ -18,14 +19,11 @@ import { useExamProctoring } from "../exam/hooks/useExamProctoring";
 import { useExamCelebration } from "../post-session/hooks/useSessionCelebration";
 import { ScriptQuizStage } from "../quiz/components/ScriptQuizStage";
 import { useStoreReviewPrompt } from "../store-review/hooks/useStoreReviewPrompt";
-import {
-  SCRIPT_EXAM_PILLAR_PASS_PCT,
-  SCRIPT_PHASE_EXAM_KEY,
-  SCRIPT_PLACEMENT_PILLAR_PASS_PCT,
-  ScriptExamMode,
-} from "./engine/scriptExamEngine";
+import { ScriptExamRouteCard } from "./components/ScriptExamRouteCard";
+import { SCRIPT_PHASE_EXAM_KEY, ScriptExamMode } from "./engine/scriptExamEngine";
 import { useScriptExamController } from "./hooks/useScriptExamController";
-import { buildScriptExamResultCopyNl } from "./model/scriptExamEntryModel";
+import { useScriptExamResultNavigation } from "./hooks/useScriptExamResultNavigation";
+import { buildScriptExamResultCopyNl, buildScriptScoreLabelNl } from "./model/scriptExamEntryModel";
 
 export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
   const theme = useSuryoyeTheme();
@@ -58,7 +56,12 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
     navigateBackOrReplace(router, "/(tabs)/learn");
   }, [router]);
 
-  const openLearnPath = useCallback(() => router.replace("/(tabs)/learn"), [router]);
+  // A running exam has its own back lock, which asks before it stops.
+  useRootBackFallback(!ctrl.isRunning, handleBackToLearn);
+  const leaveResult = useScriptExamResultNavigation(
+    ctrl.outcomePersisted,
+    Boolean(ctrl.evaluation?.passed)
+  );
 
   const openRemediation = useCallback(() => {
     router.replace({
@@ -88,85 +91,114 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
 
   if (ctrl.evaluation) {
     const ev = ctrl.evaluation;
-    const isPlacement = mode === "placement";
-    const pillarMin = isPlacement ? SCRIPT_PLACEMENT_PILLAR_PASS_PCT : SCRIPT_EXAM_PILLAR_PASS_PCT;
+    const isFirstPass = ev.passed && !ctrl.isRepeat;
+    const isEarlyFail = !ev.passed && mode === "placement";
+    const { lessonsDoneBefore, lessonsTotal } = ctrl;
 
     const copy = buildScriptExamResultCopyNl({
       mode,
       passed: ev.passed,
       isRepeat: ctrl.isRepeat,
+      isAborted: ctrl.abortReason !== null,
+      lessonsDoneBefore,
+      lessonsTotal,
       hasCredit: ev.creditedLessonIds.length > 0,
       areAllLessonsDone: ctrl.areAllLessonsDone,
     });
 
+    const scoreCard = (
+      <PillarScoreCard
+        sectionLabel={buildScriptScoreLabelNl(mode, ev.passed)}
+        headerSummary={{
+          label: "Eindscore",
+          value: `${ev.totalPct}% (${ev.totalCorrect}/${ev.totalQuestions})`,
+          passed: ev.passed,
+        }}
+        pillarScores={ev.pillarScores}
+      />
+    );
+
     return (
       <ExamReportLayout
         hero={
-          <ResultHero
-            icon={
-              ev.passed ? (
-                <OliveCelebration {...olive} />
-              ) : (
-                <XCircle size={36} color={theme.primaryText} />
-              )
-            }
-            title={copy.titleNl}
-            subtitle={copy.subtitleNl}
-            tone={ev.passed ? "olive" : "primary"}
-            size="md"
-          />
-        }
-        abortReason={ctrl.abortReason}
-        pillarScoreCard={
-          <PillarScoreCard
-            sectionLabel={`SCORE PER PIJLER (MIN. ${pillarMin}% PER PIJLER, 80% TOTAAL)`}
-            headerSummary={{
-              label: "Eindscore",
-              value: `${ev.totalPct}% (${ev.totalCorrect}/${ev.totalQuestions})`,
-              passed: ev.passed,
-            }}
-            pillarScores={ev.pillarScores}
-          />
-        }
-        actions={
           <>
-            {ev.passed ? (
-              <SuryoyeButton
-                label="Naar Deel 2: Basiscursus"
-                variant="growth"
-                trailingIcon={ArrowRight}
-                onPress={openLearnPath}
-                style={styles.fullWidthBtn}
-              />
-            ) : isPlacement ? (
-              <SuryoyeButton
-                label="Verder in het leerpad"
-                variant="primary"
-                trailingIcon={ArrowRight}
-                onPress={openLearnPath}
-                style={styles.fullWidthBtn}
-              />
-            ) : !ctrl.isRepeat ? (
-              <SuryoyeButton
-                label="Fouten oefenen voor herkansing"
-                variant="terracotta"
-                trailingIcon={ArrowRight}
-                onPress={openRemediation}
-                style={styles.fullWidthBtn}
-              />
-            ) : null}
-
-            {!ev.passed && !isPlacement && (
-              <SuryoyeButton
-                label="Terug naar leerpad"
-                variant="secondary"
-                onPress={openLearnPath}
-                style={styles.fullWidthBtn}
-              />
+            <ResultHero
+              icon={
+                ev.passed ? (
+                  <OliveCelebration {...olive} />
+                ) : (
+                  <XCircle size={36} color={theme.primaryText} />
+                )
+              }
+              title={copy.titleNl}
+              subtitle={copy.subtitleNl}
+              tone={ev.passed ? "olive" : "primary"}
+              size="md"
+            />
+            {isFirstPass && (
+              <ScriptExamRouteCard lessonsDone={lessonsDoneBefore} lessonsTotal={lessonsTotal} />
             )}
           </>
         }
-      />
+        abortReason={ctrl.abortReason}
+        // After a first pass the next step comes first; otherwise the score explains the result.
+        pillarScoreCard={isFirstPass ? null : scoreCard}
+        actions={
+          isFirstPass ? (
+            <>
+              <SuryoyeButton
+                label="Start met Deel 2"
+                variant="growth"
+                trailingIcon={ArrowRight}
+                onPress={() => leaveResult("part_two")}
+                style={styles.fullWidthBtn}
+              />
+              {lessonsDoneBefore < lessonsTotal && (
+                <SuryoyeButton
+                  label="Deel 1 toch oefenen"
+                  variant="secondary"
+                  onPress={() => leaveResult("part_one")}
+                  style={styles.fullWidthBtn}
+                />
+              )}
+            </>
+          ) : isEarlyFail ? (
+            <SuryoyeButton
+              label={
+                ctrl.areAllLessonsDone
+                  ? "Verder in het leerpad"
+                  : lessonsDoneBefore > 0
+                    ? "Verder met Deel 1"
+                    : "Start met Deel 1"
+              }
+              variant="primary"
+              trailingIcon={ArrowRight}
+              onPress={() => leaveResult(ctrl.areAllLessonsDone ? "learn_path" : "part_one")}
+              style={styles.fullWidthBtn}
+            />
+          ) : (
+            <>
+              {!ctrl.isRepeat && (
+                <SuryoyeButton
+                  label="Fouten oefenen voor herkansing"
+                  variant="terracotta"
+                  trailingIcon={ArrowRight}
+                  onPress={openRemediation}
+                  style={styles.fullWidthBtn}
+                />
+              )}
+              <SuryoyeButton
+                label="Terug naar leerpad"
+                variant={ev.passed ? "growth" : "secondary"}
+                onPress={() => leaveResult("learn_path")}
+                style={styles.fullWidthBtn}
+              />
+            </>
+          )
+        }
+      >
+        {isFirstPass ? scoreCard : null}
+      </ExamReportLayout>
     );
   }
 

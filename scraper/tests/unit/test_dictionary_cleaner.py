@@ -194,6 +194,7 @@ def test_clean_dictionary_splits_glued_plurals_fixes_clarity_and_merges_idempote
         second_stats = clean_dictionary_entries(conn)
         assert second_stats == {
             "cyrillic_homoglyphs_fixed": 0,
+            "cross_refs_stripped": 0,
             "glued_plurals_split": 0,
             "field_fixes_applied": 0,
             "plural_spacing_fixed": 0,
@@ -416,6 +417,7 @@ def test_clean_dictionary_normalizes_plural_spacing_and_uferv_in_one_pass(
         assert first["glued_plurals_split"] == 1
         assert second == {
             "cyrillic_homoglyphs_fixed": 0,
+            "cross_refs_stripped": 0,
             "glued_plurals_split": 0,
             "field_fixes_applied": 0,
             "plural_spacing_fixed": 0,
@@ -448,6 +450,37 @@ def test_bundled_db_has_balanced_brackets_and_camto_fix() -> None:
             "SELECT translation_nl FROM words WHERE id = 'w_u04_camo_d956c1'"
         ).fetchone() == ("tante (vaderskant)",)
 
+        assert validate_database_content(conn) == []
+    finally:
+        conn.close()
+
+
+def test_clean_dictionary_strips_surayt_cross_references(tmp_path: Path) -> None:
+    db_path = tmp_path / "xref.db"
+    conn = sqlite3.connect(str(db_path))
+    try:
+        conn.executescript(DDL_SCHEMA)
+        conn.executemany(
+            """
+            INSERT INTO words (
+                id, surayt_lat, surayt_lat_search, surayt_serto, surayt_serto_unvocalized,
+                part_of_speech, translation_nl, translation_en, translation_de, category
+            ) VALUES (?, ?, ?, '', '', 'noun', 'niet meer', '', '', '')
+            """,
+            [
+                ("w_xref_1", "haw (zie: law)", "haw (zie: law)"),
+                ("w_xref_2", "komunikasyon (s. muṭoyo)", "komunikasyon (s. mutoyo)"),
+            ],
+        )
+        conn.commit()
+        stats = clean_dictionary_entries(conn)
+        assert stats["cross_refs_stripped"] == 2
+        assert conn.execute("SELECT surayt_lat FROM words WHERE id = 'w_xref_1'").fetchone() == (
+            "haw",
+        )
+        assert conn.execute("SELECT surayt_lat FROM words WHERE id = 'w_xref_2'").fetchone() == (
+            "komunikasyon",
+        )
         assert validate_database_content(conn) == []
     finally:
         conn.close()

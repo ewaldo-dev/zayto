@@ -21,7 +21,7 @@ let freshDatabaseImportedOnInit = false;
 
 export type WalCheckpointMode = "PASSIVE" | "TRUNCATE";
 
-export const BUNDLED_CONTENT_VERSION = 31;
+export const BUNDLED_CONTENT_VERSION = 33;
 
 /**
  * Initializes the local SQLite database and syncs updated lessons/words

@@ -1,4 +1,5 @@
 import React from "react";
+import { BackHandler, Platform } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import ScriptExamScreen from "../../../src/features/alphabet/ScriptExamScreen";
 
@@ -18,6 +19,17 @@ jest.mock("expo-router", () => ({
     canGoBack: () => mockCanGoBack(),
   }),
   useNavigation: () => ({ setOptions: jest.fn() }),
+  useFocusEffect: (effect: () => void | (() => void)) => {
+    const { useEffect } = jest.requireActual<typeof import("react")>("react");
+    useEffect(() => effect(), [effect]);
+  },
+}));
+
+const mockReadLearningProgress = jest.fn();
+const mockReadScriptPhaseSummary = jest.fn();
+jest.mock("../../../src/engine/learningProgressReader", () => ({
+  readLearningProgress: () => mockReadLearningProgress(),
+  readScriptPhaseSummary: () => mockReadScriptPhaseSummary(),
 }));
 
 jest.mock("../../../src/features/alphabet/hooks/useScriptExamController", () => ({
@@ -49,7 +61,10 @@ jest.mock("lucide-react-native", () => ({
   Award: () => null,
   CheckCircle2: () => null,
   Clock: () => null,
+  Check: () => null,
   Lock: () => null,
+  MapPin: () => null,
+  SkipForward: () => null,
   ShieldAlert: () => null,
   Volume2: () => null,
   X: () => null,
@@ -61,6 +76,9 @@ function makeCtrl(overrides: Record<string, unknown> = {}) {
     needsRemediationGate: false,
     isRepeat: false,
     areAllLessonsDone: false,
+    lessonsDoneBefore: 0,
+    lessonsTotal: 6,
+    outcomePersisted: true,
     examTitle: "Fasetoets 1: Het schrift",
     questions: [
       {
@@ -231,7 +249,7 @@ describe("ScriptExamScreen", () => {
     expect(queryByTestId("olive-seal", hidden)).toBeTruthy();
     expect(getByText("Fasetoets 1 gehaald")).toBeTruthy();
     expect(getByText("90% (18/20)")).toBeTruthy();
-    expect(getByText("Naar Deel 2: Basiscursus")).toBeTruthy();
+    expect(getByText("Start met Deel 2")).toBeTruthy();
 
     mockUseScriptExamController.mockReturnValue(
       makeCtrl({
@@ -242,8 +260,8 @@ describe("ScriptExamScreen", () => {
     await rerender(<ScriptExamScreen mode="placement" />);
     expect(queryByTestId("olive-seal", hidden)).toBeNull();
     expect(getByText("Fasetoets 1 nog niet gehaald")).toBeTruthy();
-    expect(getByText("Wat je al kunt, is afgevinkt. Doe de rest in Deel 1.")).toBeTruthy();
-    expect(getByText("Verder in het leerpad")).toBeTruthy();
+    expect(getByText(/Wat je al kunt, is afgevinkt/)).toBeTruthy();
+    expect(getByText("Start met Deel 1")).toBeTruthy();
     expect(queryByText("Terug naar leerpad")).toBeNull();
     expect(queryByText("Fouten oefenen voor herkansing")).toBeNull();
 
@@ -261,5 +279,152 @@ describe("ScriptExamScreen", () => {
     );
     await rerender(<ScriptExamScreen mode="phase" />);
     expect(getByText("Fouten oefenen voor herkansing")).toBeTruthy();
+  });
+
+  const passedEvaluation = { ...failedEvaluation, totalCorrect: 22, totalPct: 92, passed: true };
+  const LEARN = "/(tabs)/learn";
+  const ROUTE_CARD = "script-exam-route-card";
+
+  function mockResult(overrides: Record<string, unknown> = {}) {
+    mockUseScriptExamController.mockReturnValue(
+      makeCtrl({ isRunning: false, evaluation: passedEvaluation, ...overrides })
+    );
+  }
+
+  test.each([
+    [
+      0,
+      "Overgeslagen (blijft in het leerpad)",
+      "Deel 1: Het schrift, overgeslagen, blijft in het leerpad. Deel 2: Basiscursus, hier begin je.",
+    ],
+    [
+      2,
+      "2 gehaald, 4 overgeslagen (blijft in het leerpad)",
+      "Deel 1: Het schrift, 2 gehaald, 4 overgeslagen, blijft in het leerpad. Deel 2: Basiscursus, hier begin je.",
+    ],
+    [6, "Afgerond", "Deel 1: Het schrift, afgerond. Deel 2: Basiscursus, hier begin je."],
+  ])(
+    "passed with %i lessons done: one route for eyes and TalkBack",
+    async (done, status, label) => {
+      mockResult({ lessonsDoneBefore: done });
+      const view = await render(<ScriptExamScreen mode="placement" />);
+      expect(view.getByText(status)).toBeTruthy();
+      expect(view.getByText("Hier begin je")).toBeTruthy();
+      const card = view.getByTestId(ROUTE_CARD);
+      expect(card.props.accessible).toBe(true);
+      expect(card.props.accessibilityLabel).toBe(label);
+      for (const icon of view.getAllByTestId("route-rail", { includeHiddenElements: true })) {
+        expect(icon.props.importantForAccessibility).toBe("no-hide-descendants");
+        expect(icon.props.accessibilityElementsHidden).toBe(true);
+      }
+      expect(Boolean(view.queryByText("Deel 1 toch oefenen"))).toBe(done < 6);
+
+      const tree = JSON.stringify(view.toJSON());
+      expect(tree.indexOf("Hier begin je")).toBeLessThan(tree.indexOf("Start met Deel 2"));
+      expect(tree.indexOf("Start met Deel 2")).toBeLessThan(tree.indexOf("Eindscore"));
+      expect(view.getByText("Score per onderdeel")).toBeTruthy();
+    }
+  );
+
+  test.each([
+    ["passed again", { isRepeat: true }, "Terug naar leerpad"],
+    ["failed early", { evaluation: failedEvaluation }, "Start met Deel 1"],
+    ["failed halfway", { evaluation: failedEvaluation, lessonsDoneBefore: 2 }, "Verder met Deel 1"],
+    [
+      "failed with every lesson ticked off",
+      { evaluation: failedEvaluation, areAllLessonsDone: true },
+      "Verder in het leerpad",
+    ],
+  ])("%s: no route, and the score stays above the button", async (_label, overrides, button) => {
+    mockResult(overrides);
+    const view = await render(<ScriptExamScreen mode="placement" />);
+    expect(view.queryByTestId(ROUTE_CARD)).toBeNull();
+    const tree = JSON.stringify(view.toJSON());
+    expect(tree.indexOf(button)).toBeGreaterThan(tree.indexOf("Eindscore"));
+  });
+
+  const PART_TWO = { kind: "lesson", lesson: { id: "lesson_03_slomo" } };
+  const PART_TWO_ROUTE = { pathname: "/lesson/[id]", params: { id: "lesson_03_slomo" } };
+  const PART_ONE_ROUTE = {
+    pathname: "/alphabet/lesson/[id]",
+    params: { id: "script_02_letters_b" },
+  };
+
+  test.each([
+    ["Start met Deel 2", { primaryAction: PART_TWO }, null, PART_TWO_ROUTE],
+    ["Start met Deel 2", { primaryAction: null }, null, LEARN],
+    ["Start met Deel 2", { primaryAction: { kind: "chapter_exam" } }, null, LEARN],
+    ["Deel 1 toch oefenen", null, { id: "script_02_letters_b" }, PART_ONE_ROUTE],
+    ["Deel 1 toch oefenen", null, null, LEARN],
+  ])("%s with %j and %j", async (button, progress, activeLesson, destination) => {
+    mockReadLearningProgress.mockReturnValue(progress);
+    mockReadScriptPhaseSummary.mockReturnValue({ activeLesson });
+    mockResult();
+    const { getByText } = await render(<ScriptExamScreen mode="placement" />);
+    await fireEvent.press(getByText(button));
+    await fireEvent.press(getByText("Start met Deel 2"));
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith(destination);
+  });
+
+  test("a failed read still leads to the learning path", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockReadLearningProgress.mockImplementation(() => {
+      throw new Error("database is locked");
+    });
+    mockResult();
+    const { getByText } = await render(<ScriptExamScreen mode="placement" />);
+    await fireEvent.press(getByText("Start met Deel 2"));
+    expect(mockReplace).toHaveBeenCalledWith(LEARN);
+    warnSpy.mockRestore();
+  });
+
+  test("a tap before the result is saved waits, and the first tap wins", async () => {
+    mockReadScriptPhaseSummary.mockReturnValue({ activeLesson: { id: "script_02_letters_b" } });
+    mockResult({ outcomePersisted: false });
+    const { getByText, rerender } = await render(<ScriptExamScreen mode="placement" />);
+    await fireEvent.press(getByText("Deel 1 toch oefenen"));
+    await fireEvent.press(getByText("Start met Deel 2"));
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockReadScriptPhaseSummary).not.toHaveBeenCalled();
+
+    mockResult({ outcomePersisted: true });
+    await rerender(<ScriptExamScreen mode="placement" />);
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith(PART_ONE_ROUTE);
+  });
+
+  describe("Android back without a previous screen", () => {
+    const originalOs = Platform.OS;
+    let listeners: (() => boolean)[] = [];
+    let addSpy: jest.SpyInstance;
+
+    beforeEach(() => {
+      listeners = [];
+      Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
+      addSpy = jest.spyOn(BackHandler, "addEventListener").mockImplementation((_name, handler) => {
+        listeners.push(handler as () => boolean);
+        return { remove: jest.fn() };
+      });
+    });
+
+    afterEach(() => {
+      Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs });
+      addSpy.mockRestore();
+    });
+
+    test("the result goes to the learning path instead of closing the app", async () => {
+      mockResult();
+      await render(<ScriptExamScreen mode="placement" />);
+      expect(listeners.at(-1)?.()).toBe(true);
+      expect(mockReplace).toHaveBeenCalledWith(LEARN);
+      expect(mockBack).not.toHaveBeenCalled();
+    });
+
+    test("a running exam never leaves this way", async () => {
+      mockUseScriptExamController.mockReturnValue(makeCtrl());
+      await render(<ScriptExamScreen mode="placement" />);
+      expect(listeners).toHaveLength(0);
+    });
   });
 });

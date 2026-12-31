@@ -1,5 +1,6 @@
 import { WordRow } from "../db/schema";
 import { cleanSertoDisplay } from "../theme/typography";
+import { isSameWordMeaning } from "./dutchMeaningModel";
 
 export { cleanSertoDisplay };
 
@@ -190,27 +191,48 @@ export interface PhoneticTypingResult {
   expectedDisplay: string;
 }
 
+const TYPING_PARENS_RE = /\s*\([^)]*\)/g;
+const TYPING_LEADING_GENDER_RE = /^(?:v|m|f|pl|sg)\.\s*/i;
+const TYPING_GENDER_MARKER_RE = /^(?:v|m|f|pl|sg)\.?$/i;
+
+function stripTypingAnnotations(raw: string): string {
+  return raw.replace(TYPING_PARENS_RE, " ").replace(/\s+/g, " ").trim();
+}
+
 /**
  * Evaluates phonetic Latin input against both suraytLat and all variants in suraytLatSearch
  * (e.g., 'slomo' and 'shlomo' for 'šlomo'). 1 typo on words >= 4 chars counts as 'almost' (correct).
  */
 export function evaluatePhoneticTyping(userInput: string, target: WordRow): PhoneticTypingResult {
   const cleanUser = normalizeForTypingCheck(userInput);
-  const expectedDisplay = target.suraytLat;
+  const cleanedLat = stripTypingAnnotations(target.suraytLat);
+  const expectedDisplay = cleanedLat || target.suraytLat;
 
   if (!cleanUser) {
     return { verdict: "wrong", isCorrect: false, expectedDisplay };
   }
 
-  // Collect all valid variants (e.g., "slomo", "shlomo", and primary form before commas)
+  // Collect all valid variants (e.g., "slomo", "shlomo", and gendered forms without markers)
   const rawCandidates = new Set<string>();
-  rawCandidates.add(target.suraytLat);
-  rawCandidates.add(target.suraytLat.split(/[,/]/)[0]);
-  if (target.suraytLatSearch) {
-    for (const part of target.suraytLatSearch.split(/\s+/)) {
-      if (part.trim()) rawCandidates.add(part.trim());
+  const addSegments = (text: string) => {
+    if (!text) return;
+    rawCandidates.add(text);
+    for (const seg of text.split(/[,;/]/)) {
+      const stripped = seg.trim().replace(TYPING_LEADING_GENDER_RE, "").trim();
+      if (stripped) rawCandidates.add(stripped);
     }
-    rawCandidates.add(target.suraytLatSearch);
+  };
+
+  addSegments(cleanedLat);
+  if (target.suraytLatSearch) {
+    const cleanedSearch = stripTypingAnnotations(target.suraytLatSearch);
+    addSegments(cleanedSearch);
+    for (const part of cleanedSearch.split(/\s+/)) {
+      const trimmed = part.trim();
+      if (trimmed && !TYPING_GENDER_MARKER_RE.test(trimmed)) {
+        rawCandidates.add(trimmed);
+      }
+    }
   }
 
   let bestDist = Infinity;
@@ -253,19 +275,17 @@ export function pickPhonologicalDistractors(
   count = 3
 ): WordRow[] {
   const targetSkel = consonantSkeleton(target.suraytLat);
-  const targetNl = target.translationNl.trim().toLowerCase();
   const targetLat = target.suraytLat.trim().toLowerCase();
 
-  const seenNl = new Set<string>([targetNl]);
   const seenLat = new Set<string>([targetLat]);
 
   const scored: { word: WordRow; score: number }[] = [];
 
   for (const cand of pool) {
     if (cand.id === target.id) continue;
-    const nlKey = cand.translationNl.trim().toLowerCase();
     const latKey = cand.suraytLat.trim().toLowerCase();
-    if (!nlKey || !latKey || seenNl.has(nlKey) || seenLat.has(latKey)) continue;
+    if (!cand.translationNl.trim() || !latKey || seenLat.has(latKey)) continue;
+    if (isSameWordMeaning(target.translationNl, cand.translationNl)) continue;
 
     const candSkel = consonantSkeleton(cand.suraytLat);
     let score = 0;
@@ -294,10 +314,9 @@ export function pickPhonologicalDistractors(
 
   const chosen: WordRow[] = [];
   for (const entry of scored) {
-    const nlKey = entry.word.translationNl.trim().toLowerCase();
     const latKey = entry.word.suraytLat.trim().toLowerCase();
-    if (seenNl.has(nlKey) || seenLat.has(latKey)) continue;
-    seenNl.add(nlKey);
+    if (seenLat.has(latKey)) continue;
+    if (chosen.some((w) => isSameWordMeaning(w.translationNl, entry.word.translationNl))) continue;
     seenLat.add(latKey);
     chosen.push(entry.word);
     if (chosen.length === count) break;

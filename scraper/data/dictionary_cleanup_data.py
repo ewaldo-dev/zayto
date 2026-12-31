@@ -19,6 +19,73 @@ class WordMergeSpec(TypedDict):
 
 # Targeted clarity fixes for non-duplicate words (keep distinct entries, make Serto/NL unambiguous)
 WORD_FIELD_FIXES: dict[str, dict[str, str | None]] = {
+    "w_u04_tarte_75c7d6": {
+        "translation_nl": "twee (v.)",
+    },
+    "w_u04_tre_7e764a": {
+        "translation_nl": "twee (m.)",
+    },
+    "w_u21_darbodammhal_f40491": {
+        "translation_nl": "stoep, voetpad",
+    },
+    "w_u21_qolac_905dfc": {
+        "translation_nl": "rijden",
+    },
+    "w_u21_qloco_39b4ae": {
+        "translation_nl": "het rijden",
+    },
+    "w_u23_mayallebulom_aae756": {
+        "translation_nl": "zij vroegen naar elkaars welzijn",
+    },
+    "w_u22_huyobrxto_3aca9c": {
+        "translation_nl": "gefeliciteerd (moge het gezegend zijn)",
+    },
+    "w_u22_caluxer_db05b3": {
+        "translation_nl": "gefeliciteerd (op het goede)",
+    },
+    "w_u24_lema_f116b4": {
+        "translation_nl": "voor wanneer?",
+    },
+    "w_u10_bocu_c7500a": {
+        "translation_nl": "alstublieft (verzoek)",
+    },
+    "w_u10_fqu_2d94bb": {
+        "translation_nl": "alstublieft (aanreiken, ev.)",
+    },
+    "w_u23_fquu_cf990f": {
+        "translation_nl": "alstublieft (uitnodiging, mv.)",
+    },
+    "w_u12_aitu_2b8b02": {
+        "translation_nl": "jullie zijn gekomen",
+    },
+    "w_u19_osyovosio_b9136f": {
+        "translation_nl": "arts (Surayt)",
+    },
+    "w_u19_taxtorvtaxto_8ff474": {
+        "surayt_serto": "ܬܰܟ݂ܬܳܪ܆ ܬܰܟ݂ܬܳܪܶܐ",
+        "translation_nl": "dokter (leenwoord)",
+    },
+    "w_u21_mqaydilecalm_4d1c21": {
+        "translation_nl": "hij registreerde ze op zijn eigen naam",
+    },
+    "w_u19_loewallelooe_702703": {
+        "translation_nl": "zij verveelden zich",
+    },
+    "w_u10_trewarbci_86de61": {
+        "translation_nl": "tweeënveertig",
+    },
+    "w_u12_traktor_0143e0": {
+        "translation_nl": "tractor",
+    },
+    "w_u18_komtyaqnono_12847e": {
+        "translation_nl": "ik (vr.) geloof",
+    },
+    "w_u24_tablet_c4e0ba": {
+        "translation_nl": "tablet",
+    },
+    "w_u10_tux_44a088": {
+        "translation_nl": "kom (m.)!",
+    },
     "w_u23_mayealye_acf1eb": {
         "surayt_serto": "ܡܰܝܶܐ ܫܰܠܝܶܐ",
     },

@@ -72,7 +72,12 @@ const SUMMARIES: [string, React.ReactElement][] = [
         passed: true,
         isEarned: true,
         earnedXp: 20,
-        scriptProgress: { completedLessons: 1, totalLessons: 6, nextLesson: null },
+        scriptProgress: {
+          completedLessons: 1,
+          totalLessons: 6,
+          nextLesson: null,
+          isPartTwoOpen: false,
+        },
       }}
       isRemediationMode={false}
       isWeakMode={false}

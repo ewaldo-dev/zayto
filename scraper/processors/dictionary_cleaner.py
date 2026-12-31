@@ -32,6 +32,9 @@ logger = logging.getLogger(__name__)
 MOBILE_DB_PATH = SCRAPER_DIR.parent / "mobile" / "assets" / "database" / "surayt.db"
 
 SYRIAC_COMMA = "܆"
+_SURAYT_CROSS_REF_RE = re.compile(
+    r"\s*\(\s*(?:zie|siehe|vgl|cf|s)(?:\.|:|\s)[^)]*\)", re.IGNORECASE
+)
 ALLOWED_UPDATE_COLUMNS = frozenset(
     {
         "surayt_lat",
@@ -243,12 +246,32 @@ def _merge_word_pair(
     return updated_keep, True
 
 
+def _strip_surayt_cross_references(cur: sqlite3.Cursor) -> int:
+    """Strips textbook cross-references like '(zie: law)' or '(s. muṭoyo)' from Surayt fields."""
+    rows = cur.execute(
+        "SELECT id, surayt_lat, surayt_lat_search FROM words WHERE surayt_lat LIKE '%(%' "
+        "OR surayt_lat_search LIKE '%(%'"
+    ).fetchall()
+    fixed = 0
+    for word_id, lat, search in rows:
+        new_lat = re.sub(r"\s{2,}", " ", _SURAYT_CROSS_REF_RE.sub("", lat or "")).strip()
+        new_search = re.sub(r"\s{2,}", " ", _SURAYT_CROSS_REF_RE.sub("", search or "")).strip()
+        if new_lat != (lat or "") or new_search != (search or ""):
+            cur.execute(
+                "UPDATE words SET surayt_lat = ?, surayt_lat_search = ? WHERE id = ?",
+                (new_lat, new_search, word_id),
+            )
+            fixed += 1
+    return fixed
+
+
 def clean_dictionary_entries(conn: sqlite3.Connection) -> dict[str, int]:
     """Runs all idempotent dictionary clarity and deduplication passes on an open connection."""
     normalizer = SuraytUnicodeNormalizer()
     cur = conn.cursor()
 
     cyrillic_fixed = _normalize_cyrillic_homoglyphs(cur, normalizer)
+    cross_refs_stripped = _strip_surayt_cross_references(cur)
 
     field_fixes = 0
     for word_id, overrides in WORD_FIELD_FIXES.items():
@@ -275,6 +298,7 @@ def clean_dictionary_entries(conn: sqlite3.Connection) -> dict[str, int]:
 
     return {
         "cyrillic_homoglyphs_fixed": cyrillic_fixed,
+        "cross_refs_stripped": cross_refs_stripped,
         "glued_plurals_split": glued_split,
         "field_fixes_applied": field_fixes,
         "plural_spacing_fixed": plural_spacing_fixed,

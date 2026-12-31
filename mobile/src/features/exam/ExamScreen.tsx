@@ -11,6 +11,7 @@ import { EmptyStateView } from "@suryoye-ui";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
+import { useRootBackFallback } from "../../hooks/useRootBackFallback";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { getDisplayPhaseNumber, getShortLessonTitle } from "../../engine/learningPathMeta";
@@ -67,6 +68,9 @@ export default function ExamScreen({ entryProgress }: ExamScreenProps) {
   const handleBack = useCallback(() => {
     navigateBackOrReplace(router, "/(tabs)/learn");
   }, [router]);
+
+  // A running exam has its own back lock, which asks before it stops.
+  useRootBackFallback(!ctrl.isActive, handleBack);
 
   const openRemediation = () => {
     const target = ctrl.targetLessonId || ctrl.parsed?.targetId || "";

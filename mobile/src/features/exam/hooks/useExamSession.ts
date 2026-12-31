@@ -129,7 +129,8 @@ export function useExamSession<
       targetSessionKey: string,
       finalQuestions: TQuestion[],
       finalAnswers: TAnswer[],
-      finalEval: TEvaluation
+      finalEval: TEvaluation,
+      commitResult?: { evaluation: TEvaluation; abortReason: string | null }
     ) => {
       try {
         await adapterRef.current.persistOutcome(finalQuestions, finalAnswers, finalEval);
@@ -140,8 +141,12 @@ export function useExamSession<
         else signalSessionEnd(false);
         if (activeSessionKeyRef.current === targetSessionKey) {
           setState((prev) =>
-            prev.sessionKey === targetSessionKey && !prev.outcomePersisted
-              ? { ...prev, outcomePersisted: true }
+            prev.sessionKey === targetSessionKey
+              ? {
+                  ...prev,
+                  ...(commitResult ?? {}),
+                  outcomePersisted: true,
+                }
               : prev
           );
         }
@@ -165,16 +170,13 @@ export function useExamSession<
           : { ...evalResult, passed: false }
         : evalResult;
 
-      setState((prev) => ({
-        ...prev,
-        abortReason: forcedFailReason ?? null,
-        evaluation: finalEval,
-      }));
+      // Persist before showing the report so frame 1 already reflects saved progress and offers.
       await safePersistOutcome(
         activeSessionKeyRef.current,
         finalQuestions,
         finalAnswers,
-        finalEval
+        finalEval,
+        { evaluation: finalEval, abortReason: forcedFailReason ?? null }
       );
     },
     [safePersistOutcome]

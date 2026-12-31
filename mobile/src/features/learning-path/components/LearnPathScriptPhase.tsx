@@ -19,6 +19,7 @@ import {
   ScriptLessonStatusItem,
   ScriptPhaseSummary,
 } from "../../alphabet/engine/scriptCurriculum";
+import { buildScriptAnchorStatusNl } from "../engine/learnPathLayoutModel";
 import { resolveRailConnectors } from "../engine/learnPathPhaseModel";
 import { PathRailNodeProps, PathStopRow } from "./PathRailNode";
 import { PathRow, PathRowTag } from "./PathRow";
@@ -41,7 +42,7 @@ interface LearnPathScriptPhaseProps {
 /**
  * Roadmap section for Part 1 (Het Schrift / Fase 1) on the Learning Path.
  * Mirrors Part 2+ structure: S1..S6 nodes with round metadata, locks, and closing Fasetoets 1.
- * Transitions to a permanent "Schrift-fundament" anchor card only after Fasetoets 1 is passed.
+ * Transitions to a permanent "Het schrift" anchor card only after Fasetoets 1 is passed.
  */
 export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
   summary,
@@ -64,19 +65,14 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
   const isExpanded = !isAnchorByDefault || manualExpanded;
 
   if (!isExpanded) {
-    const scoreMeta = summary.phaseExamPassed
-      ? `Fasetoets 1: ${summary.phaseExamBestScore ?? 100}%`
-      : "Schrift aangetoond";
-    const learnedMeta =
-      !summary.isSkipped && scriptTotalCount > 0
-        ? `, ${scriptLearnedCount}/${scriptTotalCount} tekens geleerd`
-        : "";
+    const statusNl = buildScriptAnchorStatusNl(summary, scriptLearnedCount, scriptTotalCount);
 
     return (
       <View onLayout={(e) => onMeasurePartLayout?.(1, e.nativeEvent.layout.y)}>
         <CompletedPartAnchorCard
-          titleNl="Schrift-fundament (Deel 1)"
-          subtitleNl={`${scoreMeta}${learnedMeta}`}
+          titleNl="Het schrift (Deel 1)"
+          subtitleNl={statusNl}
+          accessibilityLabel={`Deel 1: Het schrift, ${statusNl}. Tik om uit te klappen`}
           onExpand={() => setManualExpanded(true)}
         />
       </View>
