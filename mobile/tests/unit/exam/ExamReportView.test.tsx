@@ -31,6 +31,8 @@ describe("ExamReportView", () => {
           missedWordIds: [],
           missedQuestions: [],
         }}
+        examLevel="normal"
+        canChangeExamLevel={false}
         isOutcomeSaved
         abortReason={null}
         noteNl={noteNl}
@@ -55,6 +57,8 @@ describe("ExamReportView", () => {
           missedWordIds: [],
           missedQuestions: [],
         }}
+        examLevel="normal"
+        canChangeExamLevel={false}
         isOutcomeSaved
         abortReason={null}
         onBack={jest.fn()}
@@ -78,6 +82,8 @@ describe("ExamReportView", () => {
           missedWordIds: ["w"],
           missedQuestions: [{ id: "q", type: "audio_only", word }] as never,
         }}
+        examLevel="normal"
+        canChangeExamLevel={false}
         isOutcomeSaved
         abortReason={null}
         onStartRemediation={jest.fn()}
@@ -86,5 +92,33 @@ describe("ExamReportView", () => {
     );
     const text = JSON.stringify(view.toJSON());
     expect(text.indexOf("Oefen mijn fouten")).toBeLessThan(text.indexOf("bayto"));
+  });
+
+  test("score and pass mark are two lines, and the title does not repeat the score", async () => {
+    const view = await render(
+      <ExamReportView
+        examTitle="Fasetoets 2"
+        evaluation={{
+          totalCorrect: 13,
+          totalQuestions: 20,
+          totalPct: 65,
+          passed: false,
+          pillarScores: [],
+          missedWordIds: [],
+          missedQuestions: [],
+        }}
+        examLevel="lenient"
+        canChangeExamLevel={false}
+        isOutcomeSaved
+        abortReason={null}
+        onStartRemediation={jest.fn()}
+        onBack={jest.fn()}
+      />
+    );
+    expect(view.getByText("Fasetoets 2")).toBeTruthy();
+    expect(view.getByText("65% (13/20)")).toBeTruthy();
+    expect(view.getByText("Nodig op soepel: 13 van de 20")).toBeTruthy();
+    expect(view.getByText(/minstens 50% per onderdeel/)).toBeTruthy();
+    expect(view.queryByText("Toetsnorm aanpassen")).toBeNull();
   });
 });

@@ -4,12 +4,18 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowRight, XCircle } from "lucide-react-native";
 import { EmptyStateView, OliveCelebration, ResultHero, SuryoyeButton } from "@suryoye-ui";
+import {
+  formatExamLevelResultNl,
+  formatPillarSectionLabelNl,
+  getRequiredCorrect,
+} from "../../core/config/examLevelOptions";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useRootBackFallback } from "../../hooks/useRootBackFallback";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { ExamGateView } from "../exam/components/ExamGateView";
+import { ExamLevelChangeButton } from "../exam/components/ExamLevelChangeButton";
 import { ExamReportLayout } from "../exam/components/ExamReportLayout";
 import { ExamShieldOverlay } from "../exam/components/ExamShieldOverlay";
 import { ExamTopBar } from "../exam/components/ExamTopBar";
@@ -23,7 +29,7 @@ import { ScriptExamRouteCard } from "./components/ScriptExamRouteCard";
 import { SCRIPT_PHASE_EXAM_KEY, ScriptExamMode } from "./engine/scriptExamEngine";
 import { useScriptExamController } from "./hooks/useScriptExamController";
 import { useScriptExamResultNavigation } from "./hooks/useScriptExamResultNavigation";
-import { buildScriptExamResultCopyNl, buildScriptScoreLabelNl } from "./model/scriptExamEntryModel";
+import { buildScriptExamResultCopyNl } from "./model/scriptExamEntryModel";
 
 export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
   const theme = useSuryoyeTheme();
@@ -102,16 +108,18 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
       isAborted: ctrl.abortReason !== null,
       lessonsDoneBefore,
       lessonsTotal,
+      isTotalEnough: ev.totalCorrect >= getRequiredCorrect(ctrl.examLevel, ev.totalQuestions),
       hasCredit: ev.creditedLessonIds.length > 0,
       areAllLessonsDone: ctrl.areAllLessonsDone,
     });
 
     const scoreCard = (
       <PillarScoreCard
-        sectionLabel={buildScriptScoreLabelNl(mode, ev.passed)}
+        sectionLabel={formatPillarSectionLabelNl("Score per onderdeel", ctrl.examLevel, ev.passed)}
         headerSummary={{
           label: "Eindscore",
           value: `${ev.totalPct}% (${ev.totalCorrect}/${ev.totalQuestions})`,
+          note: formatExamLevelResultNl(ctrl.examLevel, ev.totalQuestions, ev.passed),
           passed: ev.passed,
         }}
         pillarScores={ev.pillarScores}
@@ -193,6 +201,12 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
                 onPress={() => leaveResult("learn_path")}
                 style={styles.fullWidthBtn}
               />
+              {ctrl.canChangeExamLevel && (
+                <ExamLevelChangeButton
+                  attemptLevel={ctrl.examLevel}
+                  questionCount={ev.totalQuestions}
+                />
+              )}
             </>
           )
         }

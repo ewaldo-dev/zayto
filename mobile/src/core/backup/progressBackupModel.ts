@@ -8,6 +8,7 @@ import type {
   LegacySrsStatus,
   StudyMilestoneStatus,
 } from "../../db/schema";
+import { type ExamLevel, isExamLevel } from "../config/examLevelOptions";
 import { parseOnboardingPreferences } from "../preferences/onboardingPreferencesModel";
 import {
   isPlainObject,
@@ -135,6 +136,7 @@ export interface BackupExamResultRecord {
   needsRemediation: number;
   remediationWordIdsJson: string;
   passedAt: number | null;
+  passedLevel: ExamLevel | null;
 }
 
 export interface BackupStudyMilestoneRecord {
@@ -323,6 +325,7 @@ function parseExamResult(raw: unknown): BackupExamResultRecord | null {
     remediationWordIdsJson:
       typeof raw.remediationWordIdsJson === "string" ? raw.remediationWordIdsJson : "[]",
     passedAt: asNullableInt(raw.passedAt),
+    passedLevel: isExamLevel(raw.passedLevel) ? raw.passedLevel : null,
   };
 }
 

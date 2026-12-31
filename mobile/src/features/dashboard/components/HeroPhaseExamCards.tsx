@@ -1,9 +1,13 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { ArrowRight, Award, Lock } from "lucide-react-native";
+import { formatRequiredCorrectNl } from "../../../core/config/examLevelOptions";
+import { PHASE_EXAM_QUESTION_COUNT } from "../../../engine/examEngine";
+import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { LearningNextAction } from "../../../engine/learningProgress";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
+import { SCRIPT_PHASE_EXAM_QUESTIONS } from "../../alphabet/engine/scriptExamEngine";
 import { DashboardHeroActionHandlers, HeroSecondaryLessonLink } from "./HeroCardParts";
 import { createHeroCardStyles } from "./heroCardStyles";
 
@@ -20,6 +24,7 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
 }) => {
   const theme = useSuryoyeTheme();
   const styles = createHeroCardStyles(theme);
+  const examLevel = useAppStore((s) => s.examLevel);
   const isRem = action.needsRemediation;
   const ink = isRem ? theme.onTerracotta : theme.onSaffron;
   const mutedInk = isRem ? theme.onTerracottaMuted : theme.onSaffronMuted;
@@ -48,11 +53,11 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
               {isRem ? "HERKANSING VEREIST" : "FASETOETS 1 KLAAR"}
             </Text>
           </View>
-          <View style={[styles.heroPill, !isRem && styles.heroPillInk]}>
-            <Text style={[styles.heroPillText, { color: ink }]}>
-              {isRem ? "5 fouten" : "20 vragen"}
-            </Text>
-          </View>
+          {isRem && (
+            <View style={styles.heroPill}>
+              <Text style={[styles.heroPillText, { color: ink }]}>5 fouten</Text>
+            </View>
+          )}
         </View>
 
         <Text style={[styles.heroMainTitle, { color: ink }]}>Fasetoets 1: Het schrift</Text>
@@ -64,7 +69,9 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
 
         <View style={styles.heroFooterRow}>
           <Text style={[styles.heroHint, { color: mutedInk }]}>
-            Min. 80% totaal, 60% per pijler
+            {isRem
+              ? "Speel je toets weer vrij"
+              : `${formatRequiredCorrectNl(examLevel, SCRIPT_PHASE_EXAM_QUESTIONS)} nodig`}
           </Text>
           <View style={[styles.heroCtaBtn, { backgroundColor: ctaBg }]}>
             <Text style={[styles.heroCtaText, { color: ctaInk }]}>
@@ -89,6 +96,7 @@ export const PhaseExamHeroCard: React.FC<PhaseExamHeroCardProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const styles = createHeroCardStyles(theme);
+  const examLevel = useAppStore((s) => s.examLevel);
   const displayPhaseNum = getDisplayPhaseNumber(action.phase.id);
   const targetRoute = action.needsRemediation
     ? () =>
@@ -127,7 +135,9 @@ export const PhaseExamHeroCard: React.FC<PhaseExamHeroCardProps> = ({
 
         <View style={styles.heroFooterRow}>
           <Text style={[styles.heroHint, { color: theme.onSaffronMuted }]}>
-            {action.needsRemediation ? "5 gerichte vragen" : "20 vragen (min. 80%)"}
+            {action.needsRemediation
+              ? "5 gerichte vragen"
+              : `${formatRequiredCorrectNl(examLevel, PHASE_EXAM_QUESTION_COUNT)} nodig`}
           </Text>
           <View style={[styles.heroCtaBtn, { backgroundColor: theme.onSaffron }]}>
             <Text style={[styles.heroCtaText, { color: theme.onSaffronInk }]}>

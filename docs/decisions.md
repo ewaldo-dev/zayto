@@ -29,6 +29,7 @@
 | ADR-024 | FSRS-5 Scheduling, Derived Mastery & One Active SRS Registry | Accepted |
 | ADR-025 | Early Phase Exams & Derived Skipped Chapters | Accepted |
 | ADR-026 | Chosen Daily Goal, Derived Streak with Rest Days & Feedback for Finished Steps | Accepted |
+| ADR-027 | Chosen Pass Mark for Every Exam (65%, 75%, or 90%) | Accepted |
 
 ---
 
@@ -58,6 +59,7 @@
 - **Consequences:** Readable, authentic cursive keycaps (`minWidth: 92, minHeight: 80`) that reinforce real Syriac syllable recognition.
 
 ## ADR-006: Conjunctive Exam Scoring (`>= 80%` Overall AND `>= 60%` per Pillar)
+- **Status:** Still conjunctive, but the learner now chooses the pass mark (ADR-027).
 - **Context:** Simple total-percentage pass thresholds allow learners to pass a chapter by guessing multiple-choice recognition questions while failing active production or Serto reading.
 - **Decision:** Require both `totalPct >= 80%` and `>= 60%` on each of the 3 exam pillars (`serto_reading`, `listening`, `production`) in `evaluateExam()`.
 - **Consequences:** Honest chapter mastery (`chapterState = "passed"`) and actionable per-pillar diagnostic end reports.
@@ -84,6 +86,7 @@
 - **Consequences:** Complete offline Dutch Surayt curriculum (24 chapters, 31 letters, 20 vowels, 10 Qëryono stories, 1,222 Surcofo verb forms) with zero user-progress loss on upgrade and transparent distinction between letter-name and example-word audio.
 
 ## ADR-009: Unified Part 1 (Het Schrift: Pre-A1) Progression & 80% Placement Gate
+- **Status:** The 80% bar of the placement gate is replaced by the chosen pass mark (ADR-027).
 - **Context:** Previously, the 5-lesson Serto script track sat outside `resolveLearningProgress()` as a small white card above a much larger red `Les 1: Alfabet I` hero card (`0/24` progress strip above 4 segments), creating two competing tracks, visual hierarchy inversion, naming overlap, and accidental bypassing of the script before vocabulary chapters.
 - **Decision:**
   1. Promote *Het Schrift* into Part 1 (`Pre-A1`) inside `resolveLearningProgress()` (`kind: "script_lesson"`), gating upcoming regular chapters behind `script_phase_incomplete` for brand-new learners without retroactively locking learners who already started regular chapters.
@@ -95,6 +98,7 @@
 ---
 
 ## ADR-010: Part 1 Phase Exam (Fasetoets 1), Script SRS Tracking & Single-Active-Card LearnPath
+- **Status:** The pass marks are amended by ADR-027: the learner chooses the total, and lesson credit has its own fixed bar.
 - **Context:** Even after ADR-009, Part 1 (*Het Schrift*) lacked a formal proctored phase exam, framed script lessons as quick `± 2-3 min` tasks with a collapsible onboarding header, allowed a light 10-question placement bypass, omitted individual SRS tracking for the 31 letters and 7 Zow'e vowels, and rendered two competing red active cards on `LearnPathScreen` whenever a learner already had progress in Part 2.
 - **Decision:**
   1. Introduced **Fasetoets 1: Het Schrift** (`examKey: "phase_script"`, `examType: "script_phase"`) in `scriptExamEngine.ts` + `ScriptExamScreen.tsx` using the same proctoring (`useExamProctoring`), `exam_sessions` persistence, conjunctive scoring (`>= 80%` total and `>= 60%` across 4 pillars: `base_letters`, `joining_forms`, `variants`, `vowels`), and mandatory 5-mistake remediation as Part 2+ phase exams.
@@ -303,6 +307,7 @@
 ---
 
 ## ADR-025: Early Phase Exams & Derived Skipped Chapters
+- **Status:** The pass mark of an early exam follows the chosen level (ADR-027).
 - **Context:** Advanced learners had to repeat chapters they already knew, because a phase exam opened only after every chapter of the phase was passed. Opening it early must not fake knowledge or hide what was skipped.
 - **Decision:**
   1. **An exam changes where you are, never what you know.** A phase exam books XP and an active day (`recordPhaseExamActivity`) and stores its result. It touches no SRS card, pillar, review log, or `sentence_practice`, passed or not. Chapter exams stay practice and still do. Remediation is normal practice too.
@@ -327,3 +332,16 @@
   7. **Animation only for something earned:** the olive figure (`OliveCelebration`, `LevelUpEmblem`) appears for an earned result and a new level, never while the learner reads or answers. Earned means a passed exam or script lesson, or a round with at least half of the first tries right or without graded questions (`isEarnedResult`). A speaking catch-up round is earned once at least one card was spoken. The model that finishes a lesson or script lesson decides this once, for the sound and the summary alike. Another finished round gets a calm leaf, a light tap, and honest words, while XP, streak, and a level-up still count. Result screens always keep room above the hero for the olive (`resolveOliveRoom`). It takes at most about two seconds, never moves or blocks the button, plays its sound accents on the same times, and shows its end pose with reduced motion.
   8. **Short finish lines are visual only:** a new lesson shows words known from earlier chapters (not from skipped ones), or else the exact size of its first round from `selectLessonRound`, which also picks the words of the round itself, and a long phase shows blocks of at most four chapters. Locks and exams still follow the phase.
 - **Consequences:** The rules live in pure models with tests, and older progress needs no conversion. Trade-offs: 30 XP is close to what one short round gives, so it rewards showing up more than effort, which guardrail 8 warns about. Eleven short sounds are loaded while sound effects are on. Android can leave a clip that fits in its audio buffer (at most 750 ms) silent on its first play, so every file lasts at least 850 ms, with silence at the end. How the sounds and animations feel needs a real phone: tests cover only their timing and overlap.
+
+---
+
+## ADR-027: Chosen Pass Mark for Every Exam (65%, 75%, or 90%)
+- **Context:** A tester kept missing the fixed 80% of ADR-006 and got stuck. ZAY-104 asks for a choice in onboarding that is easy to change later, without easier questions.
+- **Decision:**
+  1. **One setting for every exam (`examLevelOptions.ts`):** `examLevel` is `lenient` (65% total, 50% per pillar), `normal` (75%, 60%; the default), or `strict` (90%, 60%). It covers chapter exams, phase exams, and both versions of Fasetoets 1. The questions stay the same.
+  2. **Counts decide, never rounded percentages:** `getRequiredCorrect()` and `getRequiredPillarCorrect()` turn a percentage into a whole number of correct answers. The evaluators and the UI use the same helpers, so a promise and a result cannot differ. Totals are 8, 9, or 11 of 12; 13, 15, or 18 of 20; and 16, 18, or 22 of 24.
+  3. **The level belongs to the attempt:** `exam_sessions.exam_level` fixes it at the start. A result always shows that level, and a new choice counts from the next attempt. A session from before this column counts as `normal`.
+  4. **The strictest pass stays:** `exam_results.passed_level` holds the strictest level passed. It is null for a pass from before this ADR, which was at 80%, so only a `strict` pass replaces null. Passed always stays passed.
+  5. **Lesson credit is separate from passing:** the early Fasetoets 1 ticks off lessons at a fixed 4 of 6 per section, also at `lenient`, where 3 of 6 is enough to pass.
+  6. **Where it is offered:** a row in onboarding and Settings, and a quiet button on a failed result from the second stored attempt on. The button is absent on a repeat, at `lenient`, and after a failed early Fasetoets 1, which stores no attempt. The 5-question remediation stays mandatory.
+- **Consequences:** Existing learners move from 80% to 75% and keep every result. Backups stay version 1: both fields are optional, a missing or invalid setting keeps the local one, and an unknown passed level becomes null. At `lenient` someone who knows part of the script passes the early Fasetoets 1 more often and skips Part 1; those lessons stay on the path and mistakes return in the review. No study was found that compares these exact marks, so they sit in one file and can change after testing.

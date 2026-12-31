@@ -6,6 +6,7 @@ import * as schema from "./schema";
 import {
   backfillSrsMeaningQualified,
   ensureAdditiveCoreColumns,
+  ensureExamLevelColumns,
   ensureRuntimeTables,
   ensureSentenceSchema,
   RawSqliteDb,
@@ -172,6 +173,7 @@ export async function initializeDatabase(): Promise<SQLJsDatabase<typeof schema>
 
   // Reuse the shared schema bootstrap DDL across native and web.
   ensureRuntimeTables(rawSqliteAdapter, { enableWal: false });
+  ensureExamLevelColumns(rawSqliteAdapter);
   ensureAdditiveCoreColumns(rawSqliteAdapter);
   ensureSentenceSchema(rawSqliteAdapter);
   try {

@@ -56,16 +56,16 @@ describe("resolveExamEntryState", () => {
 describe("phase exam copy", () => {
   test("names duration, gain and what stays the same", () => {
     const progress = makeProgress({ 1: PASSED });
-    expect(buildEarlyStartOutcomesNl(progress.phases[0], false)).toEqual([
-      "20 vragen in 7 minuten",
+    expect(buildEarlyStartOutcomesNl(progress.phases[0], false, "normal")).toEqual([
+      "20 vragen in 7 minuten, 15 goed nodig en genoeg per onderdeel",
       "Gehaald: Fase 3 gaat open en 3 hoofdstukken worden overgeslagen",
       "Niet gehaald: je lessen en woorden blijven zoals ze zijn",
     ]);
     const oneLeft = makeProgress({ 1: PASSED, 2: PASSED, 3: PASSED }).phases[0];
-    expect(buildEarlyStartOutcomesNl(oneLeft, false)[1]).toBe(
+    expect(buildEarlyStartOutcomesNl(oneLeft, false, "normal")[1]).toBe(
       "Gehaald: Fase 3 gaat open en 1 hoofdstuk wordt overgeslagen"
     );
-    expect(buildEarlyStartOutcomesNl(progress.phases[3], true)[1]).toBe(
+    expect(buildEarlyStartOutcomesNl(progress.phases[3], true, "normal")[1]).toBe(
       "Gehaald: je rondt de cursus af en 2 hoofdstukken worden overgeslagen"
     );
   });
@@ -84,13 +84,19 @@ describe("phase exam copy", () => {
   });
 
   test("a repeat never threatens the earlier result", () => {
-    expect(buildRepeatStartOutcomesNl("phase", 90)).toEqual([
-      "20 vragen in 7 minuten",
-      "Je beste score is 90%",
+    expect(
+      buildRepeatStartOutcomesNl("phase", "strict", { bestScore: 90, passedLevel: "normal" })
+    ).toEqual([
+      "20 vragen in 7 minuten, 18 goed nodig en genoeg per onderdeel",
+      "Gehaald op normaal, beste score 90%",
       "Niet gehaald: je eerdere resultaat blijft staan",
     ]);
-    const chapter = buildRepeatStartOutcomesNl("chapter", 85);
-    expect(chapter[0]).toBe("12 vragen in 4 minuten");
+    const chapter = buildRepeatStartOutcomesNl("chapter", "lenient", {
+      bestScore: 85,
+      passedLevel: null,
+    });
+    expect(chapter[0]).toBe("12 vragen in 4 minuten, 8 goed nodig en genoeg per onderdeel");
+    expect(chapter[1]).toBe("Je beste score is 85%");
     expect(chapter[2]).toContain("je fouten komen terug in de herhaling");
   });
 

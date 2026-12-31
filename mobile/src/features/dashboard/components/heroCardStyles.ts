@@ -8,7 +8,6 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
   const solidPreviewTileBg = withAlpha(theme.onSolid, 0.14);
   const solidPreviewMoreBg = withAlpha(theme.onSolid, 0.1);
   const solidStepLockedBg = withAlpha(theme.onSolid, 0.22);
-  const inkPillBg = withAlpha(theme.onSaffron, 0.12);
   const inkBorder = withAlpha(theme.onSaffron, 0.16);
 
   return StyleSheet.create({
@@ -50,9 +49,6 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       borderRadius: 999,
       backgroundColor: solidPillBg,
       flexShrink: 0,
-    },
-    heroPillInk: {
-      backgroundColor: inkPillBg,
     },
     heroPillText: {
       fontFamily: SURAYT_FONTS.latinBold,

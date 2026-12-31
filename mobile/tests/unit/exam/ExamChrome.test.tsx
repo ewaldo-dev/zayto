@@ -123,7 +123,12 @@ describe("ExamChrome components", () => {
       const { getByText, getByLabelText, toJSON } = await render(
         <PillarScoreCard
           sectionLabel="SCORE PER PIJLER"
-          headerSummary={{ label: "Eindscore", value: "80% (8/10)", passed: true }}
+          headerSummary={{
+            label: "Eindscore",
+            value: "80% (8/10)",
+            note: "Gehaald op normaal",
+            passed: true,
+          }}
           pillarScores={[
             {
               pillar: "serto_reading",
@@ -147,6 +152,10 @@ describe("ExamChrome components", () => {
 
       expect(getByText("Eindscore")).toBeTruthy();
       expect(getByText("80% (8/10)")).toBeTruthy();
+      // Its own line below the score, so both survive 320dp with a large font.
+      const note = getByText("Gehaald op normaal");
+      expect(note.props.numberOfLines).toBeUndefined();
+      expect(note.parent).not.toBe(getByText("80% (8/10)").parent);
       expect(getByText("Serto lezen").props.numberOfLines).toBeUndefined();
       expect(getByLabelText("Serto lezen: 80%, 4 van 5 goed, gehaald")).toBeTruthy();
       expect(getByLabelText("Luisteren: Niet getoetst")).toBeTruthy();

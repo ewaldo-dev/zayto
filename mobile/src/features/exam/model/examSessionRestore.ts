@@ -1,3 +1,4 @@
+import type { ExamLevel } from "../../../core/config/examLevelOptions";
 import { PersistedExamSession } from "../../../core/db/repositories";
 import { computeRemainingSec } from "./examSessionModel";
 
@@ -6,6 +7,7 @@ export interface RestoredExamSession<
   TAnswer,
   TEvaluation extends { passed: boolean },
 > {
+  examLevel: ExamLevel;
   questions: TQuestion[];
   answers: TAnswer[];
   currentIndex: number;
@@ -51,7 +53,7 @@ export function tryRestoreExamSession<
   TEvaluation extends { passed: boolean },
 >(
   activeSession: PersistedExamSession,
-  evaluate: (questions: TQuestion[], answers: TAnswer[]) => TEvaluation,
+  evaluate: (questions: TQuestion[], answers: TAnswer[], level: ExamLevel) => TEvaluation,
   now: number = Date.now()
 ): RestoredExamSession<TQuestion, TAnswer, TEvaluation> | null {
   if (
@@ -107,11 +109,12 @@ export function tryRestoreExamSession<
 
   let evaluation: TEvaluation | null = null;
   if (expired) {
-    const rawEval = evaluate(questions, answers);
+    const rawEval = evaluate(questions, answers, activeSession.examLevel);
     evaluation = forcedFailReason ? { ...rawEval, passed: false } : rawEval;
   }
 
   return {
+    examLevel: activeSession.examLevel,
     questions,
     answers,
     currentIndex: activeSession.currentIndex,

@@ -3,6 +3,7 @@ const mockImportDatabaseFromAssetAsync = jest.fn();
 const mockDeleteDatabaseSync = jest.fn();
 const mockDrizzle = jest.fn((..._args: unknown[]) => ({ mockedDrizzle: true }));
 const mockEnsureLegacyCefrColumnsRemoved = jest.fn();
+const mockEnsureExamLevelColumns = jest.fn();
 const mockEnsureRuntimeTables = jest.fn();
 const mockEnsureSentenceSchema = jest.fn();
 const mockEnsureSchemaV2 = jest.fn();
@@ -43,6 +44,7 @@ jest.mock("drizzle-orm/expo-sqlite", () => ({
 
 jest.mock("../../../src/db/clientSchemaBootstrap", () => ({
   backfillSrsMeaningQualified: (...args: unknown[]) => mockBackfillSrsMeaningQualified(...args),
+  ensureExamLevelColumns: (...args: unknown[]) => mockEnsureExamLevelColumns(...args),
   ensureLegacyCefrColumnsRemoved: (...args: unknown[]) =>
     mockEnsureLegacyCefrColumnsRemoved(...args),
   ensureRuntimeTables: (...args: unknown[]) => mockEnsureRuntimeTables(...args),

@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import type { ExamLevel } from "../../config/examLevelOptions";
 import { appMeta } from "../../../db/schema";
 import {
   buildMergedOnboardingPreferencesJson,
@@ -22,6 +23,7 @@ export interface CompleteOnboardingInput {
   scriptAutoPlayAudio: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
   dailyGoal: DailyGoal;
+  examLevel: ExamLevel;
 }
 
 export interface CompleteOnboardingResult {
@@ -94,6 +96,7 @@ export class UserPreferencesRepository extends BaseRepository {
           scriptAutoPlayAudio: input.scriptAutoPlayAudio,
           scriptSpeakingMode: input.scriptSpeakingMode,
           dailyGoal: input.dailyGoal,
+          examLevel: input.examLevel,
         })
       );
       const mergedOnboarding = buildMergedOnboardingPreferencesJson(onboardingRow?.value, {

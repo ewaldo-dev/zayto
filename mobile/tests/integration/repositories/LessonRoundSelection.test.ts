@@ -156,6 +156,7 @@ describe("the count on the start screen", () => {
       examKey: "phase_script",
       examType: "script_phase",
       passed: true,
+      level: "normal",
       scorePct: 90,
       missedWordIds: [],
     });
@@ -187,6 +188,7 @@ describe("the count on the start screen", () => {
         examKey: "chapter_lesson_1",
         examType: "chapter",
         passed: true,
+        level: "normal",
         scorePct: 90,
         missedWordIds: [],
       });

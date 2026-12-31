@@ -5,8 +5,18 @@ import { OnboardingReadyStep } from "../../../src/features/onboarding/components
 
 const LIGHT_THEME: SuryoyeTheme = { ...SURYOYE_PALETTE.light, isDark: false };
 
+jest.mock("react-native-safe-area-context", () => ({
+  ...jest.requireActual("react-native-safe-area-context"),
+  SafeAreaProvider: ({ children }: { children?: React.ReactNode }) => children,
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+
 jest.mock("lucide-react-native", () => ({
   Check: () => null,
+  ChevronDown: () => null,
+  ChevronRight: () => null,
+  ClipboardCheck: () => null,
+  X: () => null,
   Volume2: () => null,
   VolumeX: () => null,
 }));
@@ -29,6 +39,8 @@ describe("OnboardingReadyStep", () => {
         onAutoPlayChange={noop}
         dailyGoal="calm"
         onDailyGoalChange={jest.fn()}
+        examLevel="normal"
+        onExamLevelChange={jest.fn()}
       />
     );
     expect(beginner.queryByText("JE BENT ER BIJNA")).toBeNull();
@@ -43,6 +55,8 @@ describe("OnboardingReadyStep", () => {
         onAutoPlayChange={noop}
         dailyGoal="calm"
         onDailyGoalChange={jest.fn()}
+        examLevel="normal"
+        onExamLevelChange={jest.fn()}
       />
     );
     expect(heritage.getByText("Klaar voor je eerste les")).toBeTruthy();
@@ -58,6 +72,8 @@ describe("OnboardingReadyStep", () => {
         onAutoPlayChange={noop}
         dailyGoal="calm"
         onDailyGoalChange={jest.fn()}
+        examLevel="normal"
+        onExamLevelChange={jest.fn()}
       />
     );
     expect(reader.getByText("Klaar voor Fasetoets 1")).toBeTruthy();
@@ -76,6 +92,8 @@ describe("OnboardingReadyStep", () => {
         onAutoPlayChange={onAutoPlayChange}
         dailyGoal="calm"
         onDailyGoalChange={jest.fn()}
+        examLevel="normal"
+        onExamLevelChange={jest.fn()}
       />
     );
 
@@ -103,6 +121,8 @@ describe("OnboardingReadyStep", () => {
         onAutoPlayChange={noop}
         dailyGoal="calm"
         onDailyGoalChange={jest.fn()}
+        examLevel="normal"
+        onExamLevelChange={jest.fn()}
       />
     );
     expect(iosOn.getByText("Uitspraak automatisch")).toBeTruthy();
@@ -119,6 +139,8 @@ describe("OnboardingReadyStep", () => {
         onAutoPlayChange={jest.fn()}
         dailyGoal="calm"
         onDailyGoalChange={jest.fn()}
+        examLevel="normal"
+        onExamLevelChange={jest.fn()}
       />
     );
     expect(view.getByTestId("onboarding-audio-toggle")).toBeTruthy();
@@ -135,6 +157,8 @@ describe("OnboardingReadyStep", () => {
         onAutoPlayChange={jest.fn()}
         dailyGoal="regular"
         onDailyGoalChange={onDailyGoalChange}
+        examLevel="normal"
+        onExamLevelChange={jest.fn()}
       />
     );
     expect(view.getByText("Kies je dagdoel")).toBeTruthy();
@@ -155,5 +179,29 @@ describe("OnboardingReadyStep", () => {
 
     await fireEvent.press(view.getByText("Zo'n 15 goede antwoorden (100\u00a0XP)"));
     expect(onDailyGoalChange).toHaveBeenCalledWith("intensive");
+  });
+
+  test("one row below the audio toggle opens the exam levels, without an exam size", async () => {
+    const onExamLevelChange = jest.fn();
+    const view = await render(
+      <OnboardingReadyStep
+        theme={LIGHT_THEME}
+        profile="beginner"
+        autoPlay={true}
+        onAutoPlayChange={jest.fn()}
+        dailyGoal="calm"
+        onDailyGoalChange={jest.fn()}
+        examLevel="normal"
+        onExamLevelChange={onExamLevelChange}
+      />
+    );
+    expect(view.getByText("Toetsnorm")).toBeTruthy();
+    expect(view.getByText("Normaal (75%)")).toBeTruthy();
+    expect(view.queryByText(/van de/)).toBeNull();
+    expect(view.getAllByTestId("settings-row-divider")).toHaveLength(1);
+
+    await fireEvent.press(view.getByLabelText("Toetsnorm. Normaal (75%)"));
+    await fireEvent.press(view.getByText("8 van de 12 goed"));
+    expect(onExamLevelChange).toHaveBeenCalledWith("lenient");
   });
 });

@@ -210,10 +210,44 @@ describe("useScriptExamController", () => {
     expect(mockRecordAlphabetQuizScore).toHaveBeenCalledWith(100);
     expect(mockSetScriptPhaseSkipped).toHaveBeenCalledWith(true);
     expect(mockRecordOutcome).toHaveBeenCalledWith(
-      expect.objectContaining({ examKey: SCRIPT_PHASE_EXAM_KEY, passed: true })
+      expect.objectContaining({ examKey: SCRIPT_PHASE_EXAM_KEY, passed: true, level: "normal" })
     );
     expect(mockRecordBatch).toHaveBeenCalledTimes(1);
     expect(mockRecordCompletion).toHaveBeenCalledWith(40);
+  });
+
+  it.each([
+    ["phase", 0, false],
+    ["phase", 1, true],
+    ["placement", 1, false],
+  ] as const)("a failed %s version after %i attempts: change offered %s", async (...args) => {
+    const [mode, before, expected] = args;
+    let attempts: number = before;
+    useAppStore.setState({ examLevel: "strict" });
+    mockGetResult.mockImplementation(() =>
+      attempts > 0 ? { passed: false, needsRemediation: false, attempts } : null
+    );
+    mockRecordOutcome.mockImplementationOnce(() => {
+      attempts += 1;
+    });
+    mockEvaluateScript.mockReturnValue({
+      totalCorrect: 0,
+      totalQuestions: 1,
+      totalPct: 0,
+      passed: false,
+      pillarScores: [],
+      missedItemIds: ["letter_1"],
+      creditedLessonIds: [],
+    });
+    const { result } = await renderHook(() => useScriptExamController(mode));
+    await act(async () => {
+      result.current.submitAnswer("o2");
+    });
+    expect(mockEvaluateScript.mock.calls.at(-1)?.[2]).toBe("strict");
+    expect(result.current.examLevel).toBe("strict");
+    expect(result.current.canChangeExamLevel).toBe(expected);
+    mockRecordOutcome.mockReset();
+    useAppStore.setState({ examLevel: "normal" });
   });
 
   it("scores a syllable question but books it on no vowel card", async () => {

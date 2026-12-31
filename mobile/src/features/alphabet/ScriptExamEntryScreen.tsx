@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { examRepository } from "../../core/db/repositories";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { readScriptPhaseSummary } from "../../engine/learningProgressReader";
+import { useAppStore } from "../../store/useAppStore";
 import { ExamEarlyStartView } from "../exam/components/ExamEarlyStartView";
 import { EARLY_START_INTRO_NL } from "../exam/model/examEntryModel";
 import { tryRestoreExamSession } from "../exam/model/examSessionRestore";
@@ -28,9 +29,13 @@ function readEntry() {
     session !== null &&
     tryRestoreExamSession<ScriptExamQuestion, ScriptExamAnswer, ScriptExamEvaluation>(
       session,
-      (questions, answers) => evaluateScriptExam(questions, answers, "phase")
+      evaluateScriptExam
     ) !== null;
-  return { summary, entry: resolveScriptExamEntry(summary, hasRestorableSession) };
+  return {
+    summary,
+    entry: resolveScriptExamEntry(summary, hasRestorableSession),
+    examLevel: useAppStore.getState().examLevel,
+  };
 }
 
 /**
@@ -39,7 +44,7 @@ function readEntry() {
  */
 export default function ScriptExamEntryScreen() {
   const router = useRouter();
-  const [{ summary, entry }] = useState(readEntry);
+  const [{ summary, entry, examLevel }] = useState(readEntry);
   const [isConfirmed, setIsConfirmed] = useState(false);
   const hasDecidedRef = useRef(false);
 
@@ -53,8 +58,11 @@ export default function ScriptExamEntryScreen() {
 
   const copy =
     entry.screen === "repeat_start"
-      ? buildScriptRepeatCopyNl(summary)
-      : { introNl: EARLY_START_INTRO_NL, outcomesNl: buildScriptEarlyOutcomesNl(summary) };
+      ? buildScriptRepeatCopyNl(summary, examLevel)
+      : {
+          introNl: EARLY_START_INTRO_NL,
+          outcomesNl: buildScriptEarlyOutcomesNl(summary, examLevel),
+        };
 
   return (
     <ExamEarlyStartView

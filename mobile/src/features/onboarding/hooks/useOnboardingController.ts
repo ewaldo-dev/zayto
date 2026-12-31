@@ -98,6 +98,9 @@ export function useOnboardingController(theme: SuryoyeTheme) {
   const [dailyGoal, setDailyGoal] = useState(
     () => draft?.dailyGoal ?? useAppStore.getState().dailyGoal
   );
+  const [examLevel, setExamLevel] = useState(
+    () => draft?.examLevel ?? useAppStore.getState().examLevel
+  );
   const [optedSilentOnMicStep, setOptedSilentOnMicStep] = useState(
     draft?.optedSilentOnMicStep ?? false
   );
@@ -118,10 +121,23 @@ export function useOnboardingController(theme: SuryoyeTheme) {
 
   useEffect(() => {
     if (isLegalOnlyUpgrade) return;
-    useAppStore
-      .getState()
-      .setOnboardingDraft({ stepIndex, profile, autoPlay, dailyGoal, optedSilentOnMicStep });
-  }, [isLegalOnlyUpgrade, stepIndex, profile, autoPlay, dailyGoal, optedSilentOnMicStep]);
+    useAppStore.getState().setOnboardingDraft({
+      stepIndex,
+      profile,
+      autoPlay,
+      dailyGoal,
+      examLevel,
+      optedSilentOnMicStep,
+    });
+  }, [
+    isLegalOnlyUpgrade,
+    stepIndex,
+    profile,
+    autoPlay,
+    dailyGoal,
+    examLevel,
+    optedSilentOnMicStep,
+  ]);
 
   const currentStep = steps[stepIndex] ?? "ready";
 
@@ -171,6 +187,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       scriptAutoPlayAudio: selectedAutoPlay,
       scriptSpeakingMode,
       dailyGoal: selectedDailyGoal,
+      examLevel,
     });
     if (!completed) {
       submittingRef.current = false;
@@ -293,6 +310,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     profile,
     autoPlay,
     dailyGoal,
+    examLevel,
     saveError,
     openLegalUrl,
     toggleLegal: () => {
@@ -306,6 +324,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     },
     setAutoPlay,
     setDailyGoal,
+    setExamLevel,
     handleBack,
     handleSkip,
     handleOptSilentOnMicStep,

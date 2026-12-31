@@ -9,8 +9,16 @@
 
 **Conjunctive Scoring (`mobile/src/features/exam/engine/examEvaluator.ts`):**
 A learner passes **only** if:
-- Total score `>= 80%`, **AND**
-- Every tested pillar (`serto_reading`, `listening`, `production`) scores `>= 60%`.
+- The number of correct answers reaches the total of the chosen level, **AND**
+- Every tested pillar (`serto_reading`, `listening`, `production`) reaches its own minimum.
+
+| Level (`examLevelOptions.ts`, ADR-027) | Total | Per pillar | 12 questions | 20 questions | 24 questions |
+|---|---|---|---|---|---|
+| Soepel (`lenient`) | 65% | 50% | 8 | 13 | 16 |
+| Normaal (`normal`, default) | 75% | 60% | 9 | 15 | 18 |
+| Streng (`strict`) | 90% | 60% | 11 | 18 | 22 |
+
+The level is fixed when an attempt starts. The early Fasetoets 1 ticks off a script lesson at 4 of 6 in its section, at every level.
 
 Modalities rotate across attempts (`attemptNumber`) and multiple-choice options are never reused within the same exam.
 
@@ -54,7 +62,7 @@ stateDiagram-v2
     Active --> Evaluated : "All questions answered"
     Active --> Failed : "Total timer == 0 OR user confirms Back/Abort"
 
-    Evaluated --> Passed : "totalPct >= 80% AND all pillars >= 60%"
+    Evaluated --> Passed : "total AND every pillar reach the level of the attempt"
     Evaluated --> Failed : "Conjunctive threshold not met"
 
     Passed --> [*] : "Record passed, award +40 XP, update SRS (chapter exams only)"

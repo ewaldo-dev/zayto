@@ -10,11 +10,20 @@ import {
 import { useAppStore } from "../../../src/store/useAppStore";
 import OnboardingScreen from "../../../src/features/onboarding/OnboardingScreen";
 
+jest.mock("react-native-safe-area-context", () => ({
+  ...jest.requireActual("react-native-safe-area-context"),
+  SafeAreaProvider: ({ children }: { children?: React.ReactNode }) => children,
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+
 jest.mock("lucide-react-native", () => ({
   AlertCircle: () => null,
   ArrowLeft: () => null,
   ArrowRight: () => null,
   Check: () => null,
+  ChevronDown: () => null,
+  ChevronRight: () => null,
+  ClipboardCheck: () => null,
   CheckCircle2: () => null,
   HardDrive: () => null,
   GraduationCap: () => null,
@@ -26,6 +35,7 @@ jest.mock("lucide-react-native", () => ({
   Volume2: () => null,
   VolumeX: () => null,
   WifiOff: () => null,
+  X: () => null,
 }));
 
 const mockReplace = jest.fn();
@@ -88,6 +98,7 @@ describe("OnboardingScreen", () => {
       dictionarySortMode: "curriculum",
       dictionaryFilter: "all",
       dailyGoal: "calm",
+      examLevel: "normal",
       onboardingDraft: null,
     });
     mockReplace.mockReset();
@@ -110,11 +121,13 @@ describe("OnboardingScreen", () => {
         scriptAutoPlayAudio: boolean;
         scriptSpeakingMode: UserPreferences["scriptSpeakingMode"];
         dailyGoal: UserPreferences["dailyGoal"];
+        examLevel: UserPreferences["examLevel"];
       }) => {
         const next = applyUserPreferencesPatch(useAppStore.getState(), {
           scriptAutoPlayAudio: input.scriptAutoPlayAudio,
           scriptSpeakingMode: input.scriptSpeakingMode,
           dailyGoal: input.dailyGoal,
+          examLevel: input.examLevel,
         });
         useAppStore.getState().applyUserPreferences(next);
         return true;
@@ -278,6 +291,7 @@ describe("OnboardingScreen", () => {
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
       dailyGoal: "calm",
+      examLevel: "normal",
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(useAppStore.getState().scriptSpeakingMode).toBe("all");
@@ -317,6 +331,7 @@ describe("OnboardingScreen", () => {
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
       dailyGoal: "calm",
+      examLevel: "normal",
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
@@ -346,6 +361,7 @@ describe("OnboardingScreen", () => {
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
       dailyGoal: "calm",
+      examLevel: "normal",
     });
     expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
     expect(mockReplace).toHaveBeenCalledWith({
@@ -376,6 +392,7 @@ describe("OnboardingScreen", () => {
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
       dailyGoal: "calm",
+      examLevel: "normal",
     });
     expect(useAppStore.getState().scriptSpeakingMode).toBe("all");
   });
@@ -411,6 +428,7 @@ describe("OnboardingScreen", () => {
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "silent",
       dailyGoal: "calm",
+      examLevel: "normal",
     });
   });
 
@@ -430,6 +448,7 @@ describe("OnboardingScreen", () => {
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
       dailyGoal: "calm",
+      examLevel: "normal",
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith("/(tabs)");
@@ -452,6 +471,7 @@ describe("OnboardingScreen", () => {
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "silent",
       dailyGoal: "calm",
+      examLevel: "normal",
     });
     expect(mockReplace).not.toHaveBeenCalled();
     expect(getByText("Klaar voor je eerste les")).toBeTruthy();
@@ -524,6 +544,7 @@ describe("OnboardingScreen", () => {
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
       dailyGoal: "calm",
+      examLevel: "normal",
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
   });
@@ -704,6 +725,27 @@ describe("OnboardingScreen", () => {
       ).toBe(true);
       await fireEvent.press(second.getByText("Start mijn eerste les"));
       expect(useAppStore.getState().onboardingDraft).toBeNull();
+    });
+
+    test("keeps the exam level after Android rebuilds the screen and stores it at the end", async () => {
+      const first = await openReadyStep();
+      await fireEvent.press(first.getByText("Toetsnorm"));
+      await fireEvent.press(first.getByText("Streng (90%)"));
+      expect(mockUpdateUserPreferences).not.toHaveBeenCalled();
+      await first.unmount();
+      mockGetOnboardingPreferences.mockReturnValue({
+        completed: false,
+        learnerProfile: "beginner",
+        legalAcceptedAt: "2026-12-31T09:00:00.000Z",
+        legalVersion: LEGAL_VERSION,
+      });
+
+      const second = await render(<OnboardingScreen />);
+      expect(second.getByLabelText("Toetsnorm. Streng (90%)")).toBeTruthy();
+      await fireEvent.press(second.getByText("Start mijn eerste les"));
+      expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith(
+        expect.objectContaining({ examLevel: "strict" })
+      );
     });
 
     test("starts at step 1 when the consent is gone, such as after erasing all data", async () => {

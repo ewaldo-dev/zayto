@@ -147,6 +147,8 @@ const exam = (passed: boolean) => (
       missedWordIds: [],
       missedQuestions: [],
     }}
+    examLevel="normal"
+    canChangeExamLevel={false}
     isOutcomeSaved
     abortReason={null}
     onStartRemediation={noop}

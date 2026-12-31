@@ -1,4 +1,9 @@
 import {
+  type ExamLevel,
+  formatBestScoreNl,
+  formatExamEffortNl,
+} from "../../../core/config/examLevelOptions";
+import {
   CHAPTER_EXAM_QUESTION_COUNT,
   CHAPTER_EXAM_TIME_LIMIT_SEC,
   PHASE_EXAM_QUESTION_COUNT,
@@ -39,7 +44,8 @@ function getNextDisplayPhaseNum(phase: PhaseProgressSummary): number {
 /** Exactly three short lines: the effort, what passing changes, and what failing does not. */
 export function buildEarlyStartOutcomesNl(
   phase: PhaseProgressSummary,
-  isLastPhase: boolean
+  isLastPhase: boolean,
+  level: ExamLevel
 ): [string, string, string] {
   const skipCount = phase.totalChapters - phase.passedChapters;
   const skipNl =
@@ -47,7 +53,7 @@ export function buildEarlyStartOutcomesNl(
       ? "1 hoofdstuk wordt overgeslagen"
       : `${skipCount} hoofdstukken worden overgeslagen`;
   return [
-    `${PHASE_EXAM_QUESTION_COUNT} vragen in ${PHASE_EXAM_TIME_LIMIT_SEC / 60} minuten`,
+    formatExamEffortNl(level, PHASE_EXAM_QUESTION_COUNT, PHASE_EXAM_TIME_LIMIT_SEC),
     isLastPhase
       ? `Gehaald: je rondt de cursus af en ${skipNl}`
       : `Gehaald: Fase ${getNextDisplayPhaseNum(phase)} gaat open en ${skipNl}`,
@@ -57,14 +63,15 @@ export function buildEarlyStartOutcomesNl(
 
 export function buildRepeatStartOutcomesNl(
   examType: ExamType,
-  bestScore: number
+  level: ExamLevel,
+  result: { bestScore: number; passedLevel: ExamLevel | null }
 ): [string, string, string] {
   const isChapter = examType === "chapter";
   const questionCount = isChapter ? CHAPTER_EXAM_QUESTION_COUNT : PHASE_EXAM_QUESTION_COUNT;
   const timeLimitSec = isChapter ? CHAPTER_EXAM_TIME_LIMIT_SEC : PHASE_EXAM_TIME_LIMIT_SEC;
   return [
-    `${questionCount} vragen in ${timeLimitSec / 60} minuten`,
-    `Je beste score is ${bestScore}%`,
+    formatExamEffortNl(level, questionCount, timeLimitSec),
+    formatBestScoreNl(result.bestScore, result.passedLevel),
     isChapter
       ? "Niet gehaald: je eerdere resultaat blijft staan en je fouten komen terug in de herhaling"
       : "Niet gehaald: je eerdere resultaat blijft staan",

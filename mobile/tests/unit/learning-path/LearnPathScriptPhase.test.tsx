@@ -40,6 +40,7 @@ describe("LearnPathScriptPhase", () => {
       phaseExamKey: "phase_script",
       phaseExamPassed: false,
       phaseExamBestScore: null,
+      phaseExamPassedLevel: null,
       phaseExamNeedsRemediation: false,
       isPhaseExamReady: false,
       isPhaseFullyPassed: false,
@@ -76,6 +77,7 @@ describe("LearnPathScriptPhase", () => {
       phaseExamKey: "phase_script",
       phaseExamPassed: true,
       phaseExamBestScore: 92,
+      phaseExamPassedLevel: null,
       phaseExamNeedsRemediation: false,
       isPhaseExamReady: false,
       isPhaseFullyPassed: true,
@@ -114,6 +116,7 @@ describe("LearnPathScriptPhase", () => {
       phaseExamKey: "phase_script",
       phaseExamPassed: true,
       phaseExamBestScore: 95,
+      phaseExamPassedLevel: null,
       phaseExamNeedsRemediation: false,
       isPhaseExamReady: false,
       isPhaseFullyPassed: true,
@@ -155,6 +158,7 @@ describe("LearnPathScriptPhase", () => {
       phaseExamKey: "phase_script",
       phaseExamPassed: false,
       phaseExamBestScore: null,
+      phaseExamPassedLevel: null,
       phaseExamNeedsRemediation: false,
       isPhaseExamReady: false,
       isPhaseFullyPassed: false,
@@ -207,6 +211,7 @@ describe("LearnPathScriptPhase", () => {
       phaseExamKey: "phase_script",
       phaseExamPassed: false,
       phaseExamBestScore: null,
+      phaseExamPassedLevel: null,
       phaseExamNeedsRemediation: false,
       isPhaseExamReady: false,
       isPhaseFullyPassed: false,
@@ -339,6 +344,7 @@ describe("LearnPathScriptPhase", () => {
       ...resolveScriptPhaseSummary(progress, true),
       phaseExamPassed: score !== null,
       phaseExamBestScore: score,
+      phaseExamPassedLevel: null,
     });
     expect(getByText("Het schrift (Deel 1)")).toBeTruthy();
     expect(getByText(status)).toBeTruthy();

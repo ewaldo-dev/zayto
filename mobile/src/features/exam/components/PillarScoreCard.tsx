@@ -20,6 +20,8 @@ export interface PillarScoreCardProps {
   headerSummary?: {
     label: string;
     value: string;
+    /** The pass mark of this attempt, always on its own line. */
+    note: string;
     passed: boolean;
   };
 }
@@ -40,16 +42,21 @@ export const PillarScoreCard: React.FC<PillarScoreCardProps> = ({
     <SurfaceCard tone="elevated" padding="md" style={styles.card}>
       {headerSummary && (
         <View style={[styles.summaryHeader, { borderBottomColor: theme.border }]}>
-          <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>
-            {headerSummary.label}
-          </Text>
-          <Text
-            style={[
-              styles.summaryValue,
-              { color: headerSummary.passed ? theme.oliveText : theme.primaryText },
-            ]}
-          >
-            {headerSummary.value}
+          <View style={styles.summaryRow}>
+            <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>
+              {headerSummary.label}
+            </Text>
+            <Text
+              style={[
+                styles.summaryValue,
+                { color: headerSummary.passed ? theme.oliveText : theme.primaryText },
+              ]}
+            >
+              {headerSummary.value}
+            </Text>
+          </View>
+          <Text style={[styles.summaryNote, { color: theme.textSecondary }]}>
+            {headerSummary.note}
           </Text>
         </View>
       )}
@@ -119,15 +126,22 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   summaryHeader: {
+    gap: 2,
+    paddingBottom: 10,
+    marginBottom: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  summaryRow: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
     columnGap: 10,
     rowGap: 4,
-    paddingBottom: 10,
-    marginBottom: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  summaryNote: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13,
   },
   summaryLabel: {
     fontFamily: SURAYT_FONTS.latinBold,

@@ -26,6 +26,7 @@ describe("userPreferencesModel", () => {
         dictionarySortMode: "curriculum",
         dictionaryFilter: "all",
         dailyGoal: "calm",
+        examLevel: "normal",
         // Jest runs as iOS, where the app cannot see the mute switch.
         soundEffects: false,
         haptics: true,
@@ -59,6 +60,31 @@ describe("userPreferencesModel", () => {
         ...next,
         dailyGoal: "regular",
       });
+    });
+  });
+
+  describe("exam level", () => {
+    test("keeps a valid level and falls back to normal", () => {
+      expect(coerceUserPreferences({ examLevel: "strict" }).examLevel).toBe("strict");
+      for (const examLevel of ["easy", "toString", 75, null, undefined]) {
+        expect(coerceUserPreferences({ examLevel }).examLevel).toBe("normal");
+      }
+    });
+
+    test("patches only a valid level", () => {
+      const lenient = applyUserPreferencesPatch(DEFAULT_USER_PREFERENCES, { examLevel: "lenient" });
+      expect(lenient).toEqual({ ...DEFAULT_USER_PREFERENCES, examLevel: "lenient" });
+      const invalid = { examLevel: "easy" } as unknown as Partial<UserPreferences>;
+      expect(applyUserPreferencesPatch(lenient, invalid)).toEqual(lenient);
+    });
+
+    test("an import brings its level, but an older or invalid file keeps the local one", () => {
+      const local = JSON.stringify({ ...DEFAULT_USER_PREFERENCES, examLevel: "lenient" });
+      const levelAfter = (file: object) =>
+        JSON.parse(mergeImportedUserPreferencesJson(local, JSON.stringify(file))).examLevel;
+      expect(levelAfter({ examLevel: "strict" })).toBe("strict");
+      expect(levelAfter({ scriptMode: "latin_only" })).toBe("lenient");
+      expect(levelAfter({ examLevel: "easy" })).toBe("lenient");
     });
   });
 
@@ -144,6 +170,7 @@ describe("userPreferencesModel", () => {
         dictionarySortMode: "az_surayt",
         dictionaryFilter: "learned",
         dailyGoal: DEFAULT_USER_PREFERENCES.dailyGoal,
+        examLevel: DEFAULT_USER_PREFERENCES.examLevel,
         soundEffects: DEFAULT_USER_PREFERENCES.soundEffects,
         haptics: DEFAULT_USER_PREFERENCES.haptics,
       });

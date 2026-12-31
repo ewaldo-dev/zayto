@@ -178,6 +178,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
         needsRemediation: true,
         remediationWordIds: ["w1"],
         passedAt: null,
+        passedLevel: null,
       },
     };
 
@@ -241,6 +242,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
         needsRemediation: false,
         remediationWordIds: [],
         passedAt: 1000,
+        passedLevel: null,
       },
       phase_2: {
         examKey: "phase_2",
@@ -251,6 +253,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
         needsRemediation: false,
         remediationWordIds: [],
         passedAt: 1000,
+        passedLevel: null,
       },
       phase_3: {
         examKey: "phase_3",
@@ -261,6 +264,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
         needsRemediation: false,
         remediationWordIds: [],
         passedAt: 1000,
+        passedLevel: null,
       },
     };
 
@@ -295,6 +299,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
         needsRemediation: false,
         remediationWordIds: [],
         passedAt: 1000,
+        passedLevel: null,
       };
     }
 
@@ -392,6 +397,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
         needsRemediation: false,
         remediationWordIds: [],
         passedAt: 1000,
+        passedLevel: null,
       },
     };
 
@@ -443,6 +449,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
         needsRemediation: false,
         remediationWordIds: [],
         passedAt: 1000,
+        passedLevel: null,
       };
     }
 
@@ -463,6 +470,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
         needsRemediation: false,
         remediationWordIds: [],
         passedAt: 2000,
+        passedLevel: null,
       },
     };
 
@@ -680,6 +688,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
         needsRemediation: false,
         remediationWordIds: [],
         passedAt: 1000,
+        passedLevel: null,
       };
     }
 
@@ -708,6 +717,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
           needsRemediation: false,
           remediationWordIds: [],
           passedAt: 2000,
+          passedLevel: null,
         },
       },
       [],

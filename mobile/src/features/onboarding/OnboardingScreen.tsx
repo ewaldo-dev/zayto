@@ -173,6 +173,8 @@ export default function OnboardingScreen() {
             onAutoPlayChange={ctrl.setAutoPlay}
             dailyGoal={ctrl.dailyGoal}
             onDailyGoalChange={ctrl.setDailyGoal}
+            examLevel={ctrl.examLevel}
+            onExamLevelChange={ctrl.setExamLevel}
           />
         )}
       </ScrollView>

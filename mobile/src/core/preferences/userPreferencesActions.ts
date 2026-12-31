@@ -1,3 +1,4 @@
+import type { ExamLevel } from "../config/examLevelOptions";
 import { markProgressBackupDirty } from "../backup/progressBackupService";
 import { userPreferencesRepository } from "../db/repositories";
 import { useAppStore } from "../../store/useAppStore";
@@ -19,6 +20,7 @@ const PREFERENCE_KEYS: readonly (keyof UserPreferences)[] = [
   "dictionarySortMode",
   "dictionaryFilter",
   "dailyGoal",
+  "examLevel",
   "soundEffects",
   "haptics",
 ];
@@ -33,6 +35,7 @@ function readStorePreferences(): UserPreferences {
     dictionarySortMode: state.dictionarySortMode,
     dictionaryFilter: state.dictionaryFilter,
     dailyGoal: state.dailyGoal,
+    examLevel: state.examLevel,
     soundEffects: state.soundEffects,
     haptics: state.haptics,
   };
@@ -89,6 +92,7 @@ export interface CompleteOnboardingPreferencesInput {
   scriptAutoPlayAudio: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
   dailyGoal: DailyGoal;
+  examLevel: ExamLevel;
 }
 
 /**

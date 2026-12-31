@@ -191,6 +191,7 @@ describe("UserPreferencesRepository", () => {
       dictionarySortMode: "az_surayt",
       dictionaryFilter: "learned",
       dailyGoal: "intensive",
+      examLevel: "strict",
       soundEffects: true,
       haptics: false,
     };
@@ -244,6 +245,7 @@ describe("UserPreferencesRepository", () => {
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "focus",
       dailyGoal: "regular",
+      examLevel: "strict",
     });
 
     expect(result.onboarding).toEqual({
@@ -257,6 +259,7 @@ describe("UserPreferencesRepository", () => {
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "focus",
       dailyGoal: "regular",
+      examLevel: "strict",
     });
 
     const meta = readMetaMap(db);
@@ -299,6 +302,7 @@ describe("UserPreferencesRepository", () => {
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "all",
       dailyGoal: "regular",
+      examLevel: "strict",
     });
 
     expect(result.onboarding).toEqual({
@@ -313,6 +317,7 @@ describe("UserPreferencesRepository", () => {
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "all",
       dailyGoal: "regular",
+      examLevel: "strict",
     });
 
     const meta = readMetaMap(db);
@@ -338,6 +343,7 @@ describe("UserPreferencesRepository", () => {
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "silent",
       dailyGoal: "regular",
+      examLevel: "strict",
     });
 
     expect(result.preferences.reviewSilentMode).toBe(true);
@@ -365,6 +371,7 @@ describe("UserPreferencesRepository", () => {
         scriptAutoPlayAudio: false,
         scriptSpeakingMode: "all",
         dailyGoal: "regular",
+        examLevel: "strict",
       })
     ).toThrow();
 
@@ -384,6 +391,7 @@ describe("UserPreferencesRepository", () => {
         scriptAutoPlayAudio: false,
         scriptSpeakingMode: "silent",
         dailyGoal: "regular",
+        examLevel: "strict",
       })
     ).toThrow();
 

@@ -40,6 +40,7 @@ function failPhaseExam(examKey: string) {
     examKey,
     examType: "phase",
     passed: false,
+    level: "normal",
     scorePct: 30,
     missedWordIds: ["w_1"],
   });
@@ -104,6 +105,7 @@ describe("useLearnPathController lock messages", () => {
       examKey: "phase_1",
       examType: "phase",
       passed: true,
+      level: "normal",
       scorePct: 90,
       missedWordIds: [],
     });

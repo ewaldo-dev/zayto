@@ -6,6 +6,12 @@ import {
   ExamSessionStatus,
   ExamType,
 } from "../../../db/schema";
+import {
+  DEFAULT_EXAM_LEVEL,
+  type ExamLevel,
+  isExamLevel,
+  isStricterExamLevel,
+} from "../../config/examLevelOptions";
 import { BaseRepository } from "./BaseRepository";
 
 export interface ExamResultRow {
@@ -17,6 +23,8 @@ export interface ExamResultRow {
   needsRemediation: boolean;
   remediationWordIds: string[];
   passedAt: number | null;
+  /** Null when not passed, or passed at 80% before levels existed. */
+  passedLevel: ExamLevel | null;
 }
 
 export interface PersistedExamSession {
@@ -29,6 +37,8 @@ export interface PersistedExamSession {
   startedAt: number;
   timeLimitSec: number;
   status: ExamSessionStatus;
+  /** Fixed at the start, so a later change of the setting never moves the pass mark. */
+  examLevel: ExamLevel;
 }
 
 export interface ActiveExamSessionSummary {
@@ -40,6 +50,18 @@ export interface ActiveExamSessionSummary {
   startedAt: number;
   timeLimitSec: number;
   status: ExamSessionStatus;
+}
+
+/** An old pass without a level was at 80%, so only the strict level is an improvement on it. */
+function resolvePassedLevel(
+  existing: ExamResultRow | null,
+  passed: boolean,
+  level: ExamLevel
+): ExamLevel | null {
+  if (!passed) return existing?.passedLevel ?? null;
+  if (!existing?.passed) return level;
+  if (!existing.passedLevel) return level === "strict" ? level : null;
+  return isStricterExamLevel(level, existing.passedLevel) ? level : existing.passedLevel;
 }
 
 export class ExamRepository extends BaseRepository {
@@ -59,6 +81,7 @@ export class ExamRepository extends BaseRepository {
       needsRemediation: Boolean(row.needsRemediation),
       remediationWordIds: remIds,
       passedAt: row.passedAt ?? null,
+      passedLevel: isExamLevel(row.passedLevel) ? row.passedLevel : null,
     };
   }
 
@@ -81,6 +104,8 @@ export class ExamRepository extends BaseRepository {
     examKey: string;
     examType: ExamType;
     passed: boolean;
+    /** The level of this attempt, not the current setting. */
+    level: ExamLevel;
     scorePct: number;
     missedWordIds: string[];
   }): ExamResultRow {
@@ -94,6 +119,7 @@ export class ExamRepository extends BaseRepository {
     const passedAt = params.passed
       ? (existing?.passedAt ?? Date.now())
       : (existing?.passedAt ?? null);
+    const passedLevel = resolvePassedLevel(existing, params.passed, params.level);
 
     this.db
       .insert(examResults)
@@ -106,6 +132,7 @@ export class ExamRepository extends BaseRepository {
         needsRemediation: needsRemediation ? 1 : 0,
         remediationWordIdsJson: JSON.stringify(remediationIds),
         passedAt,
+        passedLevel,
       })
       .onConflictDoUpdate({
         target: examResults.examKey,
@@ -116,6 +143,7 @@ export class ExamRepository extends BaseRepository {
           needsRemediation: needsRemediation ? 1 : 0,
           remediationWordIdsJson: JSON.stringify(remediationIds),
           passedAt,
+          passedLevel,
         },
       })
       .run();
@@ -131,6 +159,7 @@ export class ExamRepository extends BaseRepository {
       needsRemediation,
       remediationWordIds: remediationIds,
       passedAt,
+      passedLevel,
     };
   }
 
@@ -163,6 +192,7 @@ export class ExamRepository extends BaseRepository {
       startedAt: row.startedAt,
       timeLimitSec: row.timeLimitSec,
       status: row.status,
+      examLevel: isExamLevel(row.examLevel) ? row.examLevel : DEFAULT_EXAM_LEVEL,
     };
   }
 
@@ -218,6 +248,7 @@ export class ExamRepository extends BaseRepository {
         startedAt: session.startedAt,
         timeLimitSec: session.timeLimitSec,
         status: session.status,
+        examLevel: session.examLevel,
       })
       .onConflictDoUpdate({
         target: examSessions.examKey,
@@ -229,6 +260,7 @@ export class ExamRepository extends BaseRepository {
           startedAt: session.startedAt,
           timeLimitSec: session.timeLimitSec,
           status: session.status,
+          examLevel: session.examLevel,
         },
       })
       .run();

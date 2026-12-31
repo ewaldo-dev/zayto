@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo } from "react";
+import type { ExamLevel } from "../../../core/config/examLevelOptions";
 import {
   markProgressBackupDirty,
   scheduleDeferredProgressBackupSync,
@@ -25,6 +26,7 @@ import { recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { checkExamAccess, parseStrictExamKey } from "../examAccessGuard";
 import { persistExamAnswers } from "../model/examAnswerPersister";
+import { canChangeExamLevelAfterResult } from "../model/examSessionModel";
 import { tryRestoreExamSession } from "../model/examSessionRestore";
 import { InitialExamSessionState, useExamSession } from "./useExamSession";
 
@@ -53,6 +55,7 @@ function initPart2ExamState(
     needsRemediationGate: false,
     lockMessageNl: null,
     examTitle: "Toets",
+    examLevel: useAppStore.getState().examLevel,
     targetLessonId: "",
     questions: [],
     answers: [],
@@ -159,7 +162,8 @@ export function useExamController(examKey: string, entryProgress?: LearningProgr
     async (
       finalQuestions: ExamQuestion[],
       finalAnswers: ExamAnswer[],
-      finalEval: ExamEvaluation
+      finalEval: ExamEvaluation,
+      level: ExamLevel
     ) => {
       if (!parsed) return;
       if (parsed.examType === "chapter" && finalAnswers.length > 0) {
@@ -169,6 +173,7 @@ export function useExamController(examKey: string, entryProgress?: LearningProgr
         examKey,
         examType: parsed.examType,
         passed: finalEval.passed,
+        level,
         scorePct: finalEval.totalPct,
         missedWordIds:
           finalEval.missedWordIds.length > 0
@@ -227,7 +232,20 @@ export function useExamController(examKey: string, entryProgress?: LearningProgr
     abortReasonNl: "Toets voortijdig afgebroken.",
   });
 
-  const { isActive, currentQuestion } = session;
+  const { isActive, currentQuestion, evaluation, examLevel, outcomePersisted } = session;
+
+  // Read after `recordOutcome`, so the offer is already there on the second failed attempt.
+  const canChangeExamLevel = useMemo(
+    () =>
+      outcomePersisted &&
+      canChangeExamLevelAfterResult({
+        passed: evaluation?.passed ?? null,
+        isRepeat,
+        examLevel,
+        attempts: examRepository.getResult(examKey)?.attempts ?? 0,
+      }),
+    [evaluation, examKey, examLevel, isRepeat, outcomePersisted]
+  );
 
   const handlePlayExamAudio = useCallback(() => {
     if (currentQuestion) playExamQuestionAudio(currentQuestion);
@@ -252,6 +270,8 @@ export function useExamController(examKey: string, entryProgress?: LearningProgr
     needsRemediationGate: session.needsRemediationGate,
     lockMessageNl: session.lockMessageNl,
     examTitle: session.examTitle,
+    examLevel,
+    canChangeExamLevel,
     targetLessonId: session.initState.targetLessonId,
     questions: session.questions,
     currentIndex: session.currentIndex,
@@ -260,9 +280,9 @@ export function useExamController(examKey: string, entryProgress?: LearningProgr
     startedAt: session.startedAt,
     timeLimitSec: session.timeLimitSec,
     warningBanner: session.warningBanner,
-    evaluation: session.evaluation,
+    evaluation,
     abortReason: session.abortReason,
-    outcomePersisted: session.outcomePersisted,
+    outcomePersisted,
     submitAnswer: session.submitAnswer,
     replaceCurrentQuestion: session.replaceCurrentQuestion,
     handleBackgroundStrike: session.handleBackgroundStrike,

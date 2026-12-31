@@ -30,7 +30,7 @@ const LOG_COLUMNS = {
   interval_days_after: "INTEGER",
 };
 
-function addMissingColumns(
+export function addMissingColumns(
   db: Pick<RawSqliteDb, "execSync" | "getAllSync">,
   table: string,
   columns: Readonly<Record<string, string>>

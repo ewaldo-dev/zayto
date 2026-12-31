@@ -3,6 +3,7 @@ import type { LinkedProgressFile } from "../core/backup/progressBackupModel";
 import type { ReminderState } from "../core/db/repositories/ReminderRepository";
 import type { SaveOfferState } from "../core/db/repositories/SaveOfferRepository";
 import { DAILY_GOAL_XP } from "../core/config/dailyGoalOptions";
+import type { ExamLevel } from "../core/config/examLevelOptions";
 import { DEFAULT_CRASH_REPORTING_ENABLED } from "../core/config/feedbackDefaults";
 import type { LearnerProfile } from "../core/preferences/onboardingPreferencesModel";
 import {
@@ -36,6 +37,7 @@ export interface OnboardingDraft {
   profile: LearnerProfile;
   autoPlay: boolean;
   dailyGoal: DailyGoal;
+  examLevel: ExamLevel;
   optedSilentOnMicStep: boolean;
 }
 

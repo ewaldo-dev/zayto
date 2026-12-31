@@ -1,5 +1,5 @@
 import type { SqliteParam, SyncSqliteExecutor } from "./seedReconciliation";
-import { ensureSrsSchema } from "./srsSchemaBootstrap";
+import { addMissingColumns, ensureSrsSchema } from "./srsSchemaBootstrap";
 
 /**
  * Minimal synchronous SQLite handle shared by client bootstrap/sync modules so
@@ -49,7 +49,8 @@ export function ensureRuntimeTables(
       attempts INTEGER NOT NULL DEFAULT 0,
       needs_remediation INTEGER NOT NULL DEFAULT 0,
       remediation_word_ids_json TEXT NOT NULL DEFAULT '[]',
-      passed_at INTEGER
+      passed_at INTEGER,
+      passed_level TEXT
     );
     CREATE TABLE IF NOT EXISTS exam_sessions (
       exam_key TEXT PRIMARY KEY NOT NULL,
@@ -60,7 +61,8 @@ export function ensureRuntimeTables(
       leave_warnings INTEGER NOT NULL DEFAULT 0,
       started_at INTEGER NOT NULL,
       time_limit_sec INTEGER NOT NULL,
-      status TEXT NOT NULL DEFAULT 'in_progress'
+      status TEXT NOT NULL DEFAULT 'in_progress',
+      exam_level TEXT
     );
     CREATE TABLE IF NOT EXISTS study_milestones (
       key TEXT PRIMARY KEY NOT NULL,
@@ -97,6 +99,12 @@ export function ensureRuntimeTables(
     );
     CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback_outbox(status, created_at);
   `);
+}
+
+/** For databases from before exam levels. Errors surface, because every exam query needs these. */
+export function ensureExamLevelColumns(db: Pick<RawSqliteDb, "execSync" | "getAllSync">): void {
+  addMissingColumns(db, "exam_results", { passed_level: "TEXT" });
+  addMissingColumns(db, "exam_sessions", { exam_level: "TEXT" });
 }
 
 export function ensureAdditiveCoreColumns(db: Pick<RawSqliteDb, "execSync">): void {

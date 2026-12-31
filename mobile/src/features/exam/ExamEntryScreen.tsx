@@ -10,6 +10,7 @@ import {
 } from "../../engine/learningPathMeta";
 import type { LearningProgressSnapshot } from "../../engine/learningProgress";
 import { readLearningProgress } from "../../engine/learningProgressReader";
+import { useAppStore } from "../../store/useAppStore";
 import { ExamEarlyStartView } from "./components/ExamEarlyStartView";
 import { parseStrictExamKey, type ParsedExamKey } from "./examAccessGuard";
 import ExamScreen from "./ExamScreen";
@@ -51,6 +52,7 @@ function buildExamTitleNl({ examType, targetId }: ParsedExamKey): string {
 function readEntry(examKey: string): ExamEntry {
   const parsed = parseStrictExamKey(examKey);
   if (!parsed) return { start: null };
+  const { examLevel } = useAppStore.getState();
   const result = examRepository.getResult(examKey);
   const session = examRepository.getActiveSession(examKey);
   const status = {
@@ -63,7 +65,7 @@ function readEntry(examKey: string): ExamEntry {
       start: {
         title: buildExamTitleNl(parsed),
         intro: REPEAT_START_INTRO_NL,
-        outcomes: buildRepeatStartOutcomesNl(parsed.examType, result.bestScore),
+        outcomes: buildRepeatStartOutcomesNl(parsed.examType, examLevel, result),
         startLabel: parsed.examType === "chapter" ? "Start hoofdstuktoets" : "Start fasetoets",
       },
     };
@@ -82,7 +84,7 @@ function readEntry(examKey: string): ExamEntry {
     start: {
       title: buildExamTitleNl(parsed),
       intro: EARLY_START_INTRO_NL,
-      outcomes: buildEarlyStartOutcomesNl(phase, phase === phases[phases.length - 1]),
+      outcomes: buildEarlyStartOutcomesNl(phase, phase === phases[phases.length - 1], examLevel),
       startLabel: "Start fasetoets",
     },
     progress,

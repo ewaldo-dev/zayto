@@ -1,6 +1,8 @@
+import type { ExamLevel } from "../../../src/core/config/examLevelOptions";
 import {
   evaluateExam,
   ExamAnswer,
+  ExamPillar,
   isDialogueExamQuestion,
   WordExamQuestion,
 } from "../../../src/engine/examEngine";
@@ -55,7 +57,7 @@ function makeQuestions(): WordExamQuestion[] {
 }
 
 describe("examEngine.evaluateExam (Conjunctive Scoring)", () => {
-  test("passes when total score >= 80% and every pillar >= 60%", () => {
+  test("passes with every answer right", () => {
     const questions = makeQuestions();
     const answers: ExamAnswer[] = questions.map((q) => ({
       questionId: q.id,
@@ -65,7 +67,7 @@ describe("examEngine.evaluateExam (Conjunctive Scoring)", () => {
       responseTimeMs: 2000,
     }));
 
-    const res = evaluateExam(questions, answers);
+    const res = evaluateExam(questions, answers, "normal");
     expect(res.passed).toBe(true);
     expect(res.totalPct).toBe(100);
     expect(res.missedWordIds).toHaveLength(0);
@@ -82,11 +84,69 @@ describe("examEngine.evaluateExam (Conjunctive Scoring)", () => {
       responseTimeMs: 2500,
     }));
 
-    const res = evaluateExam(questions, answers);
+    const res = evaluateExam(questions, answers, "normal");
     expect(res.passed).toBe(false);
     const listening = res.pillarScores.find((p) => p.pillar === "listening");
     expect(listening?.passed).toBe(false);
     expect(res.missedWordIds).toEqual(expect.arrayContaining(["w_mes", "w_televisie"]));
+  });
+
+  /** A chapter exam: 3 reading, 3 listening, and 6 production questions. */
+  function evaluateChapter(correct: Record<ExamPillar, number>, level: ExamLevel) {
+    const sizes: Record<ExamPillar, number> = { serto_reading: 3, listening: 3, production: 6 };
+    const questions: WordExamQuestion[] = [];
+    const answers: ExamAnswer[] = [];
+    for (const pillar of Object.keys(sizes) as ExamPillar[]) {
+      for (let i = 0; i < sizes[pillar]; i++) {
+        const id = `${pillar}_${i}`;
+        const word = SAMPLE_WORDS[0];
+        questions.push({ id, type: "audio_only", pillar, word, options: [] });
+        answers.push({
+          questionId: id,
+          wordId: word.id,
+          pillar,
+          isCorrect: i < correct[pillar],
+          responseTimeMs: 1000,
+        });
+      }
+    }
+    return evaluateExam(questions, answers, level);
+  }
+
+  test.each([
+    ["lenient", 8, { serto_reading: 2, listening: 2, production: 4 }, true],
+    ["lenient", 7, { serto_reading: 2, listening: 2, production: 3 }, false],
+    ["normal", 9, { serto_reading: 3, listening: 2, production: 4 }, true],
+    ["normal", 8, { serto_reading: 2, listening: 2, production: 4 }, false],
+    ["strict", 11, { serto_reading: 3, listening: 2, production: 6 }, true],
+    ["strict", 10, { serto_reading: 3, listening: 2, production: 5 }, false],
+  ] as const)("on %s, %i of 12 decides", (level, totalCorrect, correct, passed) => {
+    expect(evaluateChapter(correct, level)).toMatchObject({ totalCorrect, passed });
+  });
+
+  test("a weak pillar fails on normal and passes on lenient", () => {
+    const correct = { serto_reading: 3, listening: 3, production: 3 };
+    expect(evaluateChapter(correct, "normal").passed).toBe(false);
+    expect(evaluateChapter(correct, "lenient").passed).toBe(true);
+  });
+
+  test("a score that only rounds up to the mark does not pass", () => {
+    const questions: WordExamQuestion[] = Array.from({ length: 17 }, (_, i) => ({
+      id: `q${i}`,
+      type: "audio_only",
+      pillar: "listening",
+      word: SAMPLE_WORDS[0],
+      options: [],
+    }));
+    const answers = questions.map((q, i) => ({
+      questionId: q.id,
+      wordId: q.word.id,
+      pillar: q.pillar,
+      isCorrect: i < 11,
+      responseTimeMs: 1000,
+    }));
+    const result = evaluateExam(questions, answers, "lenient");
+    expect(result).toMatchObject({ totalPct: 65, passed: false });
   });
 
   test("isDialogueExamQuestion narrows dialogue questions with no placeholder word", () => {
@@ -129,7 +189,8 @@ describe("examEngine.evaluateExam (Conjunctive Scoring)", () => {
           isCorrect: false,
           responseTimeMs: 1200,
         },
-      ]
+      ],
+      "normal"
     );
     expect(res.missedWordIds).toEqual([]);
     expect(res.missedQuestions).toHaveLength(1);

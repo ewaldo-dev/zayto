@@ -74,6 +74,7 @@ function makePassedPhaseExams(upToPhaseId: number): Record<string, ExamResultRow
       needsRemediation: false,
       remediationWordIds: [],
       passedAt: 1000,
+      passedLevel: null,
     };
   }
   return results;
@@ -90,6 +91,7 @@ function makeScriptSummary(passed: boolean): ScriptPhaseSummary {
         needsRemediation: false,
         remediationWordIds: [],
         passedAt: 1000,
+        passedLevel: null,
       }
     : null;
   return resolveScriptPhaseSummary({}, false, exam);

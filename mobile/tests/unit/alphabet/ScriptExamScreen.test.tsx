@@ -79,6 +79,8 @@ function makeCtrl(overrides: Record<string, unknown> = {}) {
     lessonsDoneBefore: 0,
     lessonsTotal: 6,
     outcomePersisted: true,
+    examLevel: "normal",
+    canChangeExamLevel: false,
     examTitle: "Fasetoets 1: Het schrift",
     questions: [
       {
@@ -392,6 +394,18 @@ describe("ScriptExamScreen", () => {
     await rerender(<ScriptExamScreen mode="placement" />);
     expect(mockReplace).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith(PART_ONE_ROUTE);
+  });
+
+  test("a failed short version can offer another level, the score keeps its own", async () => {
+    const evaluation = { ...failedEvaluation, totalCorrect: 14, totalQuestions: 20, totalPct: 70 };
+    mockResult({ evaluation, canChangeExamLevel: true });
+    const view = await render(<ScriptExamScreen mode="phase" />);
+    expect(view.getByText("Nodig op normaal: 15 van de 20")).toBeTruthy();
+    expect(view.getByText("Toetsnorm aanpassen")).toBeTruthy();
+
+    mockResult({ evaluation });
+    await view.rerender(<ScriptExamScreen mode="phase" />);
+    expect(view.queryByText("Toetsnorm aanpassen")).toBeNull();
   });
 
   describe("Android back without a previous screen", () => {

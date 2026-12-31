@@ -1,7 +1,14 @@
+import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Volume2, VolumeX } from "lucide-react-native";
-import { SettingsToggleRow, SurfaceCard } from "@suryoye-ui";
+import { ClipboardCheck, Volume2, VolumeX } from "lucide-react-native";
+import { SettingsActionRow, SettingsRowGroup, SettingsToggleRow, SurfaceCard } from "@suryoye-ui";
 import { DailyGoalPicker } from "../../../components/shell/DailyGoalPicker";
+import { ExamLevelSheet } from "../../../components/shell/ExamLevelSheet";
+import {
+  EXAM_LEVEL_TITLE_NL,
+  type ExamLevel,
+  getExamLevelSummaryNl,
+} from "../../../core/config/examLevelOptions";
 import { LearnerProfile } from "../../../core/db/repositories";
 import type { DailyGoal } from "../../../core/preferences/userPreferencesModel";
 import { SuryoyeTheme } from "../../../theme/colors";
@@ -21,6 +28,8 @@ interface OnboardingReadyStepProps {
   onAutoPlayChange: (nextValue: boolean) => void;
   dailyGoal: DailyGoal;
   onDailyGoalChange: (goal: DailyGoal) => void;
+  examLevel: ExamLevel;
+  onExamLevelChange: (level: ExamLevel) => void;
 }
 
 export function OnboardingReadyStep({
@@ -31,9 +40,12 @@ export function OnboardingReadyStep({
   onAutoPlayChange,
   dailyGoal,
   onDailyGoalChange,
+  examLevel,
+  onExamLevelChange,
 }: OnboardingReadyStepProps) {
   const titleText = profile === "reader" ? "Klaar voor Fasetoets 1" : "Klaar voor je eerste les";
   const subtitleText = PROFILE_SUBTITLES[profile];
+  const [isExamLevelOpen, setIsExamLevelOpen] = useState(false);
   const AudioIcon = autoPlay ? Volume2 : VolumeX;
 
   return (
@@ -68,15 +80,32 @@ export function OnboardingReadyStep({
         testID="onboarding-ready-prefs-card"
         style={[styles.prefsCard, compact && styles.prefsCardCompact]}
       >
-        <SettingsToggleRow
-          testID="onboarding-audio-toggle"
-          icon={<AudioIcon size={18} color={theme.textSecondary} />}
-          label="Uitspraak automatisch"
-          sublabel={autoPlay ? "Spreekt woorden direct uit" : "Alleen afspelen wanneer je tikt"}
-          value={autoPlay}
-          onValueChange={onAutoPlayChange}
-        />
+        <SettingsRowGroup>
+          <SettingsToggleRow
+            testID="onboarding-audio-toggle"
+            icon={<AudioIcon size={18} color={theme.textSecondary} />}
+            label="Uitspraak automatisch"
+            sublabel={autoPlay ? "Spreekt woorden direct uit" : "Alleen afspelen wanneer je tikt"}
+            value={autoPlay}
+            onValueChange={onAutoPlayChange}
+          />
+          <SettingsActionRow
+            icon={<ClipboardCheck size={18} color={theme.textSecondary} />}
+            label={EXAM_LEVEL_TITLE_NL}
+            sublabel={getExamLevelSummaryNl(examLevel)}
+            onPress={() => setIsExamLevelOpen(true)}
+          />
+        </SettingsRowGroup>
       </SurfaceCard>
+      <ExamLevelSheet
+        visible={isExamLevelOpen}
+        value={examLevel}
+        onSelect={(level) => {
+          onExamLevelChange(level);
+          setIsExamLevelOpen(false);
+        }}
+        onClose={() => setIsExamLevelOpen(false)}
+      />
     </View>
   );
 }

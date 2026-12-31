@@ -1,4 +1,9 @@
 import {
+  type ExamLevel,
+  getRequiredCorrect,
+  getRequiredPillarCorrect,
+} from "../../../core/config/examLevelOptions";
+import {
   ExamAnswer,
   ExamEvaluation,
   ExamPillar,
@@ -14,10 +19,15 @@ const PILLAR_LABELS: Record<ExamPillar, string> = {
 };
 
 /**
- * Conjunctive scoring for chapter and phase exams:
- * Passed when total score >= 80% AND every tested pillar scores >= 60%.
+ * Conjunctive scoring for chapter and phase exams.
+ * Passed when the total AND every tested pillar reach the count of the exam level.
+ * Percentages are rounded, so they are for display only.
  */
-export function evaluateExam(questions: ExamQuestion[], answers: ExamAnswer[]): ExamEvaluation {
+export function evaluateExam(
+  questions: ExamQuestion[],
+  answers: ExamAnswer[],
+  level: ExamLevel
+): ExamEvaluation {
   const answerByQ = new Map<string, ExamAnswer>();
   for (const a of answers) {
     answerByQ.set(a.questionId, a);
@@ -61,11 +71,13 @@ export function evaluateExam(questions: ExamQuestion[], answers: ExamAnswer[]): 
       correct,
       total,
       pct,
-      passed: total === 0 || pct >= 60,
+      passed: correct >= getRequiredPillarCorrect(level, total),
     };
   });
 
-  const passed = totalPct >= 80 && pillarScores.every((p) => p.passed);
+  const passed =
+    totalCorrect >= getRequiredCorrect(level, totalQuestions) &&
+    pillarScores.every((p) => p.passed);
 
   return {
     totalCorrect,
