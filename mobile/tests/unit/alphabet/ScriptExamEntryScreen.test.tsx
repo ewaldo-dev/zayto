@@ -167,7 +167,7 @@ describe("ScriptExamEntryScreen", () => {
     await render(<ScriptExamEntryScreen />);
     const onHardwareBack = listen.mock.calls.at(-1)![1];
     await act(async () => {
-      expect(onHardwareBack()).toBe(true);
+      expect(onHardwareBack({} as never)).toBe(true);
     });
     expect(mockReplace).toHaveBeenCalledWith("/(tabs)/learn");
     expect(mockBack).not.toHaveBeenCalled();

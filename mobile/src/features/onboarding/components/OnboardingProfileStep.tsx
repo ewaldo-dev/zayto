@@ -25,7 +25,7 @@ const PROFILE_OPTIONS: ProfileOption[] = [
   {
     id: "reader",
     titleNl: "Ik kan Serto al lezen",
-    subtitleNl: "Doe een korte leestest en sla het schrift over.",
+    subtitleNl: "Doe Fasetoets 1 en sla het schrift over.",
   },
 ];
 

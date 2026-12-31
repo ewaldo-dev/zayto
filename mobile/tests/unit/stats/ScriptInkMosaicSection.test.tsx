@@ -61,7 +61,7 @@ const GROUPS: InkMosaicGroup[] = [
   },
 ];
 
-const SHORTCUT_INTRO = "Je hebt het schrift aangetoond via de plaatsingstoets.";
+const SHORTCUT_INTRO = "Je hebt Fasetoets 1 gehaald zonder alle schriftlessen te doen.";
 
 async function renderSection(options: { shortcutMode: boolean; mastery?: ScriptMasteryBreakdown }) {
   const handlers = {

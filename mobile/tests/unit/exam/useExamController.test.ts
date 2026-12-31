@@ -168,7 +168,7 @@ describe("useExamController fallback phase exam titles", () => {
 
     const { result } = await renderHook(() => useExamController("phase_1"));
     expect(result.current.isActive).toBe(false);
-    expect(result.current.lockMessageNl).toContain("Deel 1");
+    expect(result.current.lockMessageNl).toContain("Fasetoets 1");
     expect(mockSaveActiveSession).not.toHaveBeenCalled();
   });
 

@@ -97,7 +97,7 @@ describe("early phase exam", () => {
     expect(snap.isScriptGateActive).toBe(true);
     expect(snap.phases[0].isPhaseExamUnlocked).toBe(false);
     expect(snap.phases[0].isPhaseExamEarly).toBe(false);
-    expect(snap.phases[0].phaseExamLockMessageNl).toContain("Deel 1");
+    expect(snap.phases[0].phaseExamLockMessageNl).toContain("Fasetoets 1");
     expect(snap.openPhaseExam).toBeNull();
   });
 

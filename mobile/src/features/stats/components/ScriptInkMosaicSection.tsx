@@ -115,7 +115,7 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
       {shortcutMode ? (
         <View style={styles.shortcutHeader}>
           <Text style={[styles.shortcutIntro, { color: theme.textSecondary }]}>
-            Je hebt het schrift aangetoond via de plaatsingstoets.
+            Je hebt Fasetoets 1 gehaald zonder alle schriftlessen te doen.
           </Text>
           <Pressable
             onPress={onOpenAlphabetPractice}

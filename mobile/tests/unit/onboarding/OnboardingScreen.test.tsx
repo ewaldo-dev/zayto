@@ -282,7 +282,7 @@ describe("OnboardingScreen", () => {
     });
   });
 
-  test("allows continuing without microphone when denied, persists silent speaking mode, and routes readers to placement", async () => {
+  test("allows continuing without microphone when denied, persists silent speaking mode, and routes readers to Fasetoets 1", async () => {
     mockRequestRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: false });
     const { getByLabelText, getByText } = await render(<OnboardingScreen />);
 
@@ -304,8 +304,8 @@ describe("OnboardingScreen", () => {
 
     await fireEvent.press(getByText("Ik kan Serto al lezen"));
     await fireEvent.press(getByText("Volgende"));
-    expect(getByText("Klaar voor je leestest")).toBeTruthy();
-    await fireEvent.press(getByText("Start leestest"));
+    expect(getByText("Klaar voor Fasetoets 1")).toBeTruthy();
+    await fireEvent.press(getByText("Naar fasetoets 1"));
 
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "reader",

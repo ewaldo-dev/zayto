@@ -98,14 +98,30 @@ describe("useLearnPathController lock messages", () => {
     expect(getButtons().map((b) => b.text)).toEqual(["Annuleren", "Naar fasetoets 2"]);
   });
 
-  test("Part 1 still open: no phase exam is offered before the script lessons are done", async () => {
+  test("Part 1 still open: Fasetoets 1 and the script lessons are both offered", async () => {
     await setupController();
     studyContentRepository.setScriptPhaseSkipped(false);
     const ctrl = await renderController();
     ctrl.handleTapChapter(findLesson(ctrl, "lesson_1"));
 
-    const labels = getButtons().map((b) => b.text);
-    expect(labels).toContain("Start het schrift");
-    expect(labels.join()).not.toMatch(/fasetoets/i);
+    expect(alertSpy.mock.calls[0][1]).toBe(
+      "Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+    );
+    expect(getButtons().map((b) => b.text)).toEqual([
+      "Annuleren",
+      "Naar fasetoets 1",
+      "Start het schrift",
+    ]);
+    getButtons()[1].onPress?.();
+    expect(mockPush).toHaveBeenCalledWith("/alphabet/exam");
+  });
+
+  test("Part 1 with an open remediation offers only the remediation", async () => {
+    await setupController();
+    studyContentRepository.setScriptPhaseSkipped(false);
+    failPhaseExam("phase_script");
+    const ctrl = await renderController();
+    ctrl.handleTapChapter(findLesson(ctrl, "lesson_1"));
+    expect(getButtons().map((b) => b.text)).toEqual(["Annuleren", "Oefen zwakke punten"]);
   });
 });

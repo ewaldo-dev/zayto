@@ -16,7 +16,7 @@ Modalities rotate across attempts (`attemptNumber`) and multiple-choice options 
 
 ### Taking a Phase Exam Early (ADR-025)
 
-The exam of the current phase is open as soon as the phase is, except Fasetoets 1. `ExamEntryScreen.tsx` decides what opens, before a clock or session exists:
+The exam of the current phase is open as soon as the phase is. Fasetoets 1 has its own entry, `ScriptExamEntryScreen.tsx`: 24 questions with script lessons left, 20 after all six, and a start screen before an early attempt or a repeat. `ExamEntryScreen.tsx` decides what opens, before a clock or session exists:
 
 | Situation | Opens |
 |---|---|

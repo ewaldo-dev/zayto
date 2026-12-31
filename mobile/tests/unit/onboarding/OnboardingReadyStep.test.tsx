@@ -60,10 +60,10 @@ describe("OnboardingReadyStep", () => {
         onAutoPlayChange={noop}
       />
     );
-    expect(reader.getByText("Klaar voor je leestest")).toBeTruthy();
+    expect(reader.getByText("Klaar voor Fasetoets 1")).toBeTruthy();
     expect(
       reader.getByText(
-        "We starten met een korte leestest om je startpunt te bepalen. Je voorkeur hieronder pas je later altijd aan in instellingen."
+        "We starten met Fasetoets 1 om je startpunt te bepalen. Je voorkeur hieronder pas je later altijd aan in instellingen."
       )
     ).toBeTruthy();
   });

@@ -40,7 +40,6 @@ export default function LearnPathScreen() {
           onOpenCompletedLesson={ctrl.setSelectedScriptLesson}
           onOpenPhaseExam={ctrl.handleOpenScriptPhaseExam}
           onOpenRemediation={ctrl.handleOpenScriptRemediation}
-          onOpenPlacement={ctrl.handleOpenPlacement}
           onOpenAlphabetReference={ctrl.handleOpenAlphabetReference}
           onMeasurePartLayout={ctrl.handleMeasurePartLayout}
           onMeasureActiveInPart={ctrl.handleMeasureActiveInPart}
@@ -104,7 +103,6 @@ export default function LearnPathScreen() {
       />
       <ScriptLessonActionModal
         item={ctrl.selectedScriptLesson}
-        isPhaseExamUnlocked={ctrl.scriptSummary.isPhaseExamUnlocked}
         onClose={() => ctrl.setSelectedScriptLesson(null)}
         onRepeatLesson={ctrl.handleOpenScriptLesson}
         onOpenPhaseExam={ctrl.handleOpenScriptPhaseExam}

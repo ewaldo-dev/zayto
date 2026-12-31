@@ -68,7 +68,7 @@ jest.mock("../../../src/features/dashboard/hooks/useDashboardSnapshot", () => ({
       totalCount: 6,
       isSkipped: false,
       isPassed: false,
-      isPlacementRelevant: true,
+      isPhaseExamEarly: true,
     },
     onboardingPrefs: {
       completed: true,
@@ -151,7 +151,7 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     expect(getByTestId("dashboard-course-marker").props.children).toBe("COURSE:full");
   });
 
-  test("opens the alphabet overview and the placement test from the shortcut cards", async () => {
+  test("opens the alphabet overview and Fasetoets 1 from the shortcut cards", async () => {
     mockLearnerProfile = "reader";
 
     const { getByText } = await render(<DashboardScreen />);
@@ -169,7 +169,7 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     const { getByText } = await render(<DashboardScreen />);
     for (const [prompt, action] of [
       ["Alfabetoverzicht (22 letters)", "Bekijk"],
-      ["Kun je het schrift al lezen?", "Doe leestest"],
+      ["Kun je het schrift al lezen?", "Doe fasetoets 1"],
     ]) {
       const column = getByText(prompt).parent;
       expect(getByText(action).parent).toBe(column);

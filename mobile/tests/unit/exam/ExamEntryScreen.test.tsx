@@ -101,7 +101,7 @@ describe("ExamEntryScreen", () => {
     await setupCourse();
     const listen = jest.spyOn(BackHandler, "addEventListener");
     await render(<ExamEntryScreen />);
-    expect(listen.mock.calls.at(-1)![1]()).toBe(true);
+    expect(listen.mock.calls.at(-1)![1]({} as never)).toBe(true);
     expect(mockBack).toHaveBeenCalledTimes(1);
     listen.mockRestore();
   });

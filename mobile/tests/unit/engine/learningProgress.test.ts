@@ -503,7 +503,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     }
   });
 
-  test("23. Passing placement check (isSkipped = true) or completing all 5 script lessons unlocks Chapter 1", () => {
+  test("23. Passing Fasetoets 1 early (isSkipped = true) or completing all 5 script lessons unlocks Chapter 1", () => {
     const lessons = makeCourse16();
     const skippedScript: ScriptPhaseSummary = resolveScriptPhaseSummary({}, true);
     const snapSkipped = resolveLearningProgress(lessons, {}, [], 1_000_000, skippedScript);
@@ -513,7 +513,7 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
     expect(snapSkipped.primaryAction?.kind).toBe("lesson");
   });
 
-  test("24. Completing all 5 script lessons without Fasetoets 1 omits placement test from Chapter 1 lock message", () => {
+  test("24. Completing all 5 script lessons without Fasetoets 1 keeps Chapter 1 locked behind that exam", () => {
     const lessons = makeCourse16();
     const allLessonsDone: ScriptPhaseSummary = resolveScriptPhaseSummary(
       Object.fromEntries(
@@ -530,9 +530,6 @@ describe("resolveLearningProgress (SSOT decision table)", () => {
       reason: "script_phase_incomplete",
     });
     expect(snap.chapterLocks["lesson_01"].messageNl).toContain("Fasetoets 1");
-    expect(snap.chapterLocks["lesson_01"].messageNl?.toLowerCase()).not.toContain(
-      "plaatsingstoets"
-    );
   });
 
   test("25. Shared-word overlap does not unlock upcoming chapters in current or locked phases", () => {

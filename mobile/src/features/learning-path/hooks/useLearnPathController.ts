@@ -1,3 +1,4 @@
+import { SCRIPT_LOCK_MESSAGE_NL } from "../../../engine/chapterLockModel";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, NativeScrollEvent, NativeSyntheticEvent, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
@@ -257,11 +258,6 @@ export function useLearnPathController(
     router.push({ pathname: "/alphabet/lesson/[id]", params: { id: lessonId } });
   };
 
-  const handleOpenPlacement = () => {
-    triggerImpactHaptic("light");
-    router.push("/alphabet/exam");
-  };
-
   const handleOpenScriptPhaseExam = () => {
     triggerImpactHaptic("medium");
     router.push("/alphabet/exam");
@@ -326,25 +322,13 @@ export function useLearnPathController(
                   handleOpenScriptLesson(scriptSummary.activeLesson?.id ?? "script_01_letters_a"),
               };
 
-        Alert.alert(
-          "Rond eerst Deel 1 af",
-          lockInfo.messageNl ??
-            (scriptSummary.isPlacementRelevant
-              ? "Rond eerst Deel 1 (Het schrift) en Fasetoets 1 af, of haal de plaatsingstoets."
-              : "Rond eerst Fasetoets 1 (Het schrift) af om Deel 2 vrij te spelen."),
-          [
-            { text: "Annuleren", style: "cancel" },
-            ...(scriptSummary.isPlacementRelevant
-              ? [
-                  {
-                    text: "Plaatsingstoets",
-                    onPress: () => router.push("/alphabet/exam"),
-                  },
-                ]
-              : []),
-            primaryAction,
-          ]
-        );
+        Alert.alert("Rond eerst Deel 1 af", lockInfo.messageNl ?? SCRIPT_LOCK_MESSAGE_NL, [
+          { text: "Annuleren", style: "cancel" },
+          ...(scriptSummary.isPhaseExamEarly && !scriptSummary.phaseExamNeedsRemediation
+            ? [{ text: "Naar fasetoets 1", onPress: handleOpenScriptPhaseExam }]
+            : []),
+          primaryAction,
+        ]);
         return;
       }
       showPositionLockAlert(
@@ -450,7 +434,6 @@ export function useLearnPathController(
     handleJumpToActive,
     handleTapChapterStory,
     handleOpenScriptLesson,
-    handleOpenPlacement,
     handleOpenScriptPhaseExam,
     handleOpenScriptRemediation,
     handleOpenAlphabetReference,

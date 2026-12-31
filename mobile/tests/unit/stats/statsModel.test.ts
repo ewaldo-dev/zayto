@@ -91,10 +91,9 @@ function makeScriptPhase(passed: boolean): ScriptPhaseSummary {
     phaseExamPassed: passed,
     phaseExamNeedsRemediation: false,
     phaseExamBestScore: passed ? 92 : null,
-    isPhaseExamUnlocked: passed,
     isPhaseExamReady: false,
     isPhaseFullyPassed: passed,
-    isPlacementRelevant: !passed,
+    isPhaseExamEarly: !passed,
     activeLesson: null,
   };
 }

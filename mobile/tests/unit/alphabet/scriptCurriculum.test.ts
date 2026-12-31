@@ -375,7 +375,7 @@ describe("scriptCurriculum", () => {
     const fresh = resolveScriptPhaseSummary({}, false);
     expect(fresh.completedCount).toBe(0);
     expect(fresh.isCompleted).toBe(false);
-    expect(fresh.isPlacementRelevant).toBe(true);
+    expect(fresh.isPhaseExamEarly).toBe(true);
     expect(fresh.activeLesson?.id).toBe("script_01_letters_a");
     expect(fresh.lessons[0].isLocked).toBe(false);
     expect(fresh.lessons[1].isLocked).toBe(true);
@@ -389,7 +389,7 @@ describe("scriptCurriculum", () => {
       false
     );
     expect(partial.completedCount).toBe(1);
-    expect(partial.isPlacementRelevant).toBe(true);
+    expect(partial.isPhaseExamEarly).toBe(true);
     expect(partial.activeLesson?.id).toBe("script_02_letters_b");
     expect(partial.lessons[0].isLocked).toBe(false);
     expect(partial.lessons[1].isLocked).toBe(false);
@@ -402,7 +402,7 @@ describe("scriptCurriculum", () => {
     expect(allDone.isCompleted).toBe(true);
     expect(allDone.isPhaseExamReady).toBe(true);
     expect(allDone.isPhaseFullyPassed).toBe(false);
-    expect(allDone.isPlacementRelevant).toBe(false);
+    expect(allDone.isPhaseExamEarly).toBe(false);
     expect(allDone.activeLesson).toBeNull();
     expect(allDone.lessons.every((l) => !l.isLocked)).toBe(true);
 
@@ -417,7 +417,7 @@ describe("scriptCurriculum", () => {
       passedAt: null,
     });
     expect(needsRemediation.phaseExamNeedsRemediation).toBe(true);
-    expect(needsRemediation.isPlacementRelevant).toBe(false);
+    expect(needsRemediation.isPhaseExamEarly).toBe(false);
 
     const examPassed = resolveScriptPhaseSummary(allDoneProgress, false, {
       examKey: "phase_script",
@@ -430,11 +430,11 @@ describe("scriptCurriculum", () => {
       passedAt: 1000,
     });
     expect(examPassed.isPhaseFullyPassed).toBe(true);
-    expect(examPassed.isPlacementRelevant).toBe(false);
+    expect(examPassed.isPhaseExamEarly).toBe(false);
 
     const skipped = resolveScriptPhaseSummary({}, true);
     expect(skipped.isSkipped).toBe(true);
-    expect(skipped.isPlacementRelevant).toBe(false);
+    expect(skipped.isPhaseExamEarly).toBe(false);
     expect(skipped.lessons.every((l) => !l.isLocked)).toBe(true);
   });
 

@@ -1,5 +1,4 @@
 import type { LessonWithProgress } from "../core/db/repositories";
-import type { ScriptPhaseSummary } from "../features/alphabet/engine/scriptCurriculum";
 import { getShortLessonTitle } from "./learningPathMeta";
 import {
   type ChapterLockInfo,
@@ -17,11 +16,8 @@ export interface PhaseLockContext {
   pendingChapterExamsCount: number;
 }
 
-export function buildScriptLockMessageNl(scriptPhase: ScriptPhaseSummary | null): string {
-  return scriptPhase?.isPlacementRelevant
-    ? "Rond eerst Deel 1 (Het schrift) en Fasetoets 1 af, of haal de plaatsingstoets."
-    : "Rond eerst Fasetoets 1 (Het schrift) af om Deel 2 vrij te spelen.";
-}
+export const SCRIPT_LOCK_MESSAGE_NL =
+  "Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.";
 
 /** Names the exam that is open now, never one that is itself still locked. */
 export function buildPhaseLockMessageNl(

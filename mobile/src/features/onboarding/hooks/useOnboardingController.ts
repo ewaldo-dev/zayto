@@ -137,7 +137,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
   const saveAndNavigate = (
     selectedProfile: LearnerProfile,
     selectedAutoPlay: boolean,
-    destination: "lesson" | "placement" | "dashboard"
+    destination: "lesson" | "script_exam" | "dashboard"
   ) => {
     if (submittingRef.current) return;
     submittingRef.current = true;
@@ -159,7 +159,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     setSaveError(null);
     triggerImpactHaptic("light");
 
-    if (destination === "placement") {
+    if (destination === "script_exam") {
       router.replace("/alphabet/exam");
       return;
     }
@@ -257,7 +257,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       return;
     }
 
-    saveAndNavigate(profile, autoPlay, profile === "reader" ? "placement" : "lesson");
+    saveAndNavigate(profile, autoPlay, profile === "reader" ? "script_exam" : "lesson");
   };
 
   return {
