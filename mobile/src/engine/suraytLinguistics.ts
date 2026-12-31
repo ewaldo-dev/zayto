@@ -199,6 +199,11 @@ function stripTypingAnnotations(raw: string): string {
   return raw.replace(TYPING_PARENS_RE, " ").replace(/\s+/g, " ").trim();
 }
 
+/** The spelling shown as the expected answer of a typing question. */
+export function getTypingDisplay(suraytLat: string): string {
+  return stripTypingAnnotations(suraytLat) || suraytLat;
+}
+
 /**
  * Evaluates phonetic Latin input against both suraytLat and all variants in suraytLatSearch
  * (e.g., 'slomo' and 'shlomo' for 'šlomo'). 1 typo on words >= 4 chars counts as 'almost' (correct).
@@ -206,7 +211,7 @@ function stripTypingAnnotations(raw: string): string {
 export function evaluatePhoneticTyping(userInput: string, target: WordRow): PhoneticTypingResult {
   const cleanUser = normalizeForTypingCheck(userInput);
   const cleanedLat = stripTypingAnnotations(target.suraytLat);
-  const expectedDisplay = cleanedLat || target.suraytLat;
+  const expectedDisplay = getTypingDisplay(target.suraytLat);
 
   if (!cleanUser) {
     return { verdict: "wrong", isCorrect: false, expectedDisplay };

@@ -1,12 +1,10 @@
 import React from "react";
-import { Pressable, StyleSheet, Text } from "react-native";
+import { StyleSheet } from "react-native";
 import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { Grid2x2 } from "lucide-react-native";
-import { SegmentedControl, type SegmentedControlOption } from "@suryoye-ui";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { IconButton, SegmentedControl, type SegmentedControlOption } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
-import { SURAYT_FONTS } from "../../../theme/typography";
 import type { DictionarySortMode } from "../dictionaryModel";
 
 const LANGUAGE_OPTIONS: readonly SegmentedControlOption<"az_nl" | "az_surayt">[] = [
@@ -48,28 +46,12 @@ export const AlphabetModeBar: React.FC<AlphabetModeBarProps> = React.memo(
         />
 
         {showPickerButton && (
-          <Pressable
-            onPress={() => {
-              triggerSelectionHaptic();
-              onOpenPicker();
-            }}
-            accessibilityRole="button"
+          <IconButton
+            onPress={onOpenPicker}
             accessibilityLabel="Open A-Z letteroverzicht"
-            style={({ pressed }) => [
-              styles.gridBtn,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: theme.border,
-                opacity: pressed ? 0.78 : 1,
-                transform: [{ scale: pressed ? 0.96 : 1 }],
-              },
-            ]}
-          >
-            <Grid2x2 size={14} color={theme.primaryText} />
-            <Text style={[styles.gridBtnText, { color: theme.primaryText }]}>
-              {activeLetter ?? "A-Z"}
-            </Text>
-          </Pressable>
+            label={activeLetter ?? "A-Z"}
+            icon={<Grid2x2 size={14} color={theme.primaryText} />}
+          />
         )}
       </Animated.View>
     );
@@ -89,21 +71,5 @@ const styles = StyleSheet.create({
   },
   langToggle: {
     flex: 1,
-  },
-  gridBtn: {
-    alignSelf: "stretch",
-    minHeight: 44,
-    minWidth: 52,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-  },
-  gridBtnText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
   },
 });

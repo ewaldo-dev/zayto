@@ -20,7 +20,7 @@ const PILLAR_LABELS: Record<ExamPillar, string> = {
 
 /**
  * Conjunctive scoring for chapter and phase exams.
- * Passed when the total AND every tested pillar reach the count of the exam level.
+ * Passed when the total reaches the count of the exam level AND every tested pillar reaches half.
  * Percentages are rounded, so they are for display only.
  */
 export function evaluateExam(
@@ -71,7 +71,7 @@ export function evaluateExam(
       correct,
       total,
       pct,
-      passed: correct >= getRequiredPillarCorrect(level, total),
+      passed: correct >= getRequiredPillarCorrect(total),
     };
   });
 

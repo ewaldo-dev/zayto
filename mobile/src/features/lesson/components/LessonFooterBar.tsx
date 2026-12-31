@@ -2,9 +2,10 @@ import React from "react";
 import { StyleSheet } from "react-native";
 import { ArrowRight } from "lucide-react-native";
 import { BottomDock, SuryoyeButton } from "@suryoye-ui";
-import { isSentenceLessonStep, LessonStep } from "../../../engine/lessonSession";
+import { LessonStep } from "../../../engine/lessonSession";
 import { QuizFeedbackDock } from "../../quiz/components/QuizFeedbackDock";
-import { resolveQuizFeedbackContext } from "../../quiz/model/quizScriptDisplay";
+import { resolveQuizFeedbackSolution } from "../../quiz/model/quizFeedbackSolution";
+import { useAppStore } from "../../../store/useAppStore";
 import type { useLessonController } from "../hooks/useLessonController";
 
 type LessonController = ReturnType<typeof useLessonController>;
@@ -20,6 +21,7 @@ interface LessonFooterBarProps {
  * no footer action.
  */
 export const LessonFooterBar: React.FC<LessonFooterBarProps> = ({ step, ctrl }) => {
+  const scriptMode = useAppStore((s) => s.scriptMode);
   const showDock =
     step?.type === "intro" ||
     (step?.type === "sentence_build" && !ctrl.isAnswered) ||
@@ -53,10 +55,7 @@ export const LessonFooterBar: React.FC<LessonFooterBarProps> = ({ step, ctrl }) 
           isCorrect={Boolean(ctrl.isLastCorrect)}
           earnedXp={ctrl.lastEarnedXp}
           feedbackNote={ctrl.feedbackNote}
-          word={isSentenceLessonStep(step) ? undefined : step.word}
-          dialogueSentence={isSentenceLessonStep(step) ? step.sentence : undefined}
-          scriptContext={resolveQuizFeedbackContext(step.type)}
-          onReplayAudio={isSentenceLessonStep(step) ? () => ctrl.handlePlayAudio(1.0) : undefined}
+          solution={resolveQuizFeedbackSolution(step, scriptMode)}
           onNext={ctrl.handleContinue}
         />
       )}

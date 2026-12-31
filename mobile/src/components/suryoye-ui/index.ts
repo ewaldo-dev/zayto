@@ -1,4 +1,5 @@
 export * from "./controls/AudioIconButton";
+export * from "./controls/IconButton";
 export * from "./controls/OpenSettingsButton";
 export * from "./controls/Pill";
 export * from "./controls/PressableScale";

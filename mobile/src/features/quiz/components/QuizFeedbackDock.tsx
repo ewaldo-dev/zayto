@@ -1,185 +1,57 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { ArrowRight, CheckCircle2, RotateCcw } from "lucide-react-native";
-import { useSuryoyeTheme } from "../../../theme/colors";
-import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
-import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
-import { SentenceRow, WordRow } from "../../../db/schema";
-import { DualScriptText } from "../../../components/typography/DualScriptText";
-import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { SurfaceCard, SuryoyeButton } from "@suryoye-ui";
-import { useAppStore } from "../../../store/useAppStore";
-import { QuizScriptContext, resolveQuizFeedbackScriptMode } from "../model/quizScriptDisplay";
+import { StyleSheet, View } from "react-native";
+import { ArrowRight } from "lucide-react-native";
+import { SuryoyeButton } from "@suryoye-ui";
+import type { AnswerDetail, AnswerNote } from "../model/quizFeedbackSolution";
+import { AnswerVerdict } from "./AnswerVerdict";
 
 interface QuizFeedbackDockProps {
   isCorrect: boolean;
   isRetry?: boolean;
   earnedXp: number;
-  feedbackNote?: string | null;
-  word?: WordRow;
-  dialogueSentence?: SentenceRow;
-  scriptCorrectAnswer?: { serto: string; sound: string; nameLat: string };
-  scriptContext: QuizScriptContext;
-  prefixLabel?: string;
-  onReplayAudio?: () => void;
+  /** Replaces the standard verdict of a correct answer. */
+  feedbackNote?: AnswerNote | null;
+  /** Shown after a wrong answer only. */
+  solution: AnswerDetail | null;
   onNext: () => void;
 }
 
+/** XP arrives after saving, so it is a hint on the button: the live region must not change. */
 export const QuizFeedbackDock: React.FC<QuizFeedbackDockProps> = ({
   isCorrect,
   isRetry = false,
   earnedXp,
   feedbackNote,
-  word,
-  dialogueSentence,
-  scriptCorrectAnswer,
-  scriptContext,
-  prefixLabel = "Juiste antwoord: ",
-  onReplayAudio,
+  solution,
   onNext,
 }) => {
-  const theme = useSuryoyeTheme();
-  const preference = useAppStore((s) => s.scriptMode);
-  const scriptMode = resolveQuizFeedbackScriptMode(scriptContext, preference);
-  const showWordSerto = scriptContext === "force_serto" || scriptMode !== "latin_only";
-  const showWordLatin = scriptContext === "force_serto" || scriptMode !== "serto_only";
-
-  const scriptMeta = scriptCorrectAnswer
-    ? [scriptCorrectAnswer.sound.trim(), scriptCorrectAnswer.nameLat.trim()]
-        .filter(Boolean)
-        .join(", ")
-    : "";
-
-  const positiveVisualText =
-    feedbackNote ?? (isRetry && earnedXp === 0 ? "Goed hersteld!" : "Goed!");
-  const positiveAccessibilityLabel =
-    isCorrect && earnedXp > 0
-      ? feedbackNote
-        ? `${feedbackNote}, +${earnedXp} XP`
-        : `Goed! +${earnedXp} XP`
-      : undefined;
+  const note: AnswerNote | null = isCorrect
+    ? (feedbackNote ?? (isRetry ? { verdictNl: "Goed hersteld!" } : null))
+    : null;
+  const noteDetail: AnswerDetail | null = note?.detailNl
+    ? { latin: note.detailNl, mode: "latin_only" }
+    : null;
 
   return (
-    <View>
-      <View style={styles.feedbackRow}>
-        {isCorrect ? (
-          <CheckCircle2 size={18} color={theme.oliveText} />
-        ) : (
-          <RotateCcw size={18} color={theme.errorText} />
-        )}
-        <Text
-          accessibilityLabel={positiveAccessibilityLabel}
-          style={[styles.feedbackText, { color: isCorrect ? theme.oliveText : theme.errorText }]}
-        >
-          {isCorrect ? (
-            positiveVisualText
-          ) : dialogueSentence ? (
-            "Juiste zin:"
-          ) : scriptCorrectAnswer ? (
-            <>
-              {"Juiste teken: "}
-              <Text style={styles.feedbackSerto}>
-                {padSertoText(cleanSertoDisplay(scriptCorrectAnswer.serto))}
-              </Text>
-              {scriptMeta ? ` (${scriptMeta})` : ""}
-            </>
-          ) : word ? (
-            <>
-              {prefixLabel}
-              {showWordSerto ? (
-                <Text style={styles.feedbackSerto}>
-                  {padSertoText(cleanSertoDisplay(word.suraytSerto))}
-                </Text>
-              ) : null}
-              {showWordSerto && showWordLatin ? ": " : showWordSerto ? " " : null}
-              {showWordLatin ? word.suraytLat : null}
-              {showWordLatin ? " " : null}
-              {`(${word.translationNl})`}
-            </>
-          ) : null}
-        </Text>
-      </View>
-
-      {dialogueSentence && (
-        <SurfaceCard tone="elevated" padding="sm" style={styles.dialogueRecapCard}>
-          <View style={styles.dialogueRecapRow}>
-            <View style={styles.dialogueRecapText}>
-              <DualScriptText
-                serto={dialogueSentence.suraytSerto}
-                latin={dialogueSentence.suraytLat}
-                forceMode={scriptMode}
-                variant="md"
-                align="left"
-              />
-            </View>
-            {onReplayAudio && (
-              <BoundAudioIconButton
-                itemId={dialogueSentence.id}
-                size="lg"
-                variant="soft"
-                playingIcon="volume"
-                hitSlop={8}
-                onPress={onReplayAudio}
-                accessibilityLabel="Opnieuw luisteren"
-                stopAccessibilityLabel="Opnieuw luisteren"
-              />
-            )}
-          </View>
-          <Text style={[styles.dialogueNlText, { color: theme.textSecondary }]}>
-            {dialogueSentence.translationNl}
-          </Text>
-        </SurfaceCard>
-      )}
-
+    <View style={styles.wrap}>
+      <AnswerVerdict
+        isCorrect={isCorrect}
+        verdictNl={note?.verdictNl}
+        detail={isCorrect ? noteDetail : solution}
+      />
       <SuryoyeButton
         label="Volgende"
         onPress={onNext}
         variant={isCorrect ? "growth" : "primary"}
         trailingIcon={ArrowRight}
-        style={styles.nextBtn}
+        accessibilityHint={earnedXp > 0 ? `${earnedXp} XP verdiend` : undefined}
       />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  feedbackRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    marginBottom: 10,
-  },
-  feedbackText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
-    flex: 1,
-  },
-  feedbackSerto: {
-    fontFamily: SURAYT_FONTS.sertoRegular,
-    fontSize: 22,
-    lineHeight: Math.round(22 * 1.55),
-    paddingHorizontal: 2,
-    includeFontPadding: true,
-    writingDirection: "rtl",
-  },
-  dialogueRecapCard: {
-    marginBottom: 12,
-  },
-  dialogueRecapRow: {
-    flexDirection: "row",
-    alignItems: "center",
+  wrap: {
     gap: 10,
-  },
-  dialogueRecapText: {
-    flex: 1,
-    minWidth: 0,
-  },
-  dialogueNlText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    marginTop: 4,
-  },
-  nextBtn: {
-    marginTop: 2,
   },
 });

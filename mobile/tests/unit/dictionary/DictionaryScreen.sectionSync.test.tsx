@@ -6,6 +6,15 @@ import DictionaryScreen from "../../../src/features/dictionary/DictionaryScreen"
 const mockSetParams = jest.fn();
 const mockPush = jest.fn();
 const mockUseLocalSearchParams = jest.fn();
+const mockStopAudio = jest.fn();
+const mockCloseDetail = jest.fn();
+const mockSetSelectedLetter = jest.fn();
+let mockSelectedEntry: object | null = null;
+let mockSelectedLetter: object | null = null;
+
+jest.mock("../../../src/engine/audio", () => ({
+  suraytAudio: { stop: () => mockStopAudio() },
+}));
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, setParams: mockSetParams }),
@@ -16,14 +25,30 @@ jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: ({ children }: { children?: mockReact.ReactNode }) => children,
 }));
 
-jest.mock("lucide-react-native", () => ({
-  BookOpen: () => null,
-  BookText: () => null,
-  Search: () => null,
-}));
-
 jest.mock("../../../src/components/suryoye-ui/layout/KeyboardScrollSpacer", () => ({
   KeyboardScrollSpacer: () => null,
+}));
+
+jest.mock("../../../src/features/alphabet/hooks/useAlphabetHubController", () => ({
+  useAlphabetHubController: () => ({
+    selectedLetter: mockSelectedLetter,
+    setSelectedLetter: mockSetSelectedLetter,
+  }),
+}));
+
+jest.mock("../../../src/features/alphabet/components/AlphabetReferencePane", () => ({
+  AlphabetReferencePane: ({
+    showPracticeAction,
+    insideTabBar,
+  }: {
+    showPracticeAction?: boolean;
+    insideTabBar?: boolean;
+  }) =>
+    mockReact.createElement(
+      mockText,
+      { testID: "alphabet-pane" },
+      `${String(showPracticeAction)}:${String(insideTabBar)}`
+    ),
 }));
 
 jest.mock("../../../src/features/reading/components/ReferenceLibraryPane", () => ({
@@ -45,7 +70,6 @@ jest.mock("../../../src/features/dictionary/components/DictionaryHeader", () => 
 }));
 jest.mock("../../../src/features/dictionary/components/DictionaryListChrome", () => ({
   DictionaryEmptyState: () => null,
-  DictionaryQuickLinksBar: () => null,
   DictionarySectionHeader: () => null,
 }));
 jest.mock("../../../src/features/dictionary/components/DictionaryOptionsSheet", () => ({
@@ -88,7 +112,7 @@ jest.mock("../../../src/features/dictionary/useDictionaryController", () => ({
     handleResetFilters: jest.fn(),
     handleJumpToEntry: jest.fn(),
     handleOpenDetail: jest.fn(),
-    handleCloseDetail: jest.fn(),
+    handleCloseDetail: mockCloseDetail,
     handleNavigateBackDetail: jest.fn(),
     handleOpenConjugations: jest.fn(),
     handleSelectRelatedWord: jest.fn(),
@@ -98,7 +122,7 @@ jest.mock("../../../src/features/dictionary/useDictionaryController", () => ({
     setSelectedVerb: jest.fn(),
     optionsVisible: false,
     alphabetPickerVisible: false,
-    selectedEntry: null,
+    selectedEntry: mockSelectedEntry,
     selectedContext: null,
     detailHistory: [],
     activeLessonOrder: 1,
@@ -113,6 +137,11 @@ describe("DictionaryScreen section param synchronization", () => {
     mockSetParams.mockClear();
     mockPush.mockClear();
     mockUseLocalSearchParams.mockReset();
+    mockStopAudio.mockClear();
+    mockCloseDetail.mockClear();
+    mockSetSelectedLetter.mockClear();
+    mockSelectedEntry = null;
+    mockSelectedLetter = null;
   });
 
   it("syncs taps without 1-frame bounce and accepts repeated deep links", async () => {
@@ -190,5 +219,72 @@ describe("DictionaryScreen section param synchronization", () => {
     mockUseLocalSearchParams.mockReturnValue({ section: "surcofo" });
     await rerender(<DictionaryScreen />);
     expect(getByTestId("ref-pane").props.children).toBe("surcofo");
+  });
+
+  it("switches inline to Olafbeṯ pane via tab tap and accepts section=alphabet deep links", async () => {
+    mockUseLocalSearchParams.mockReturnValue({ section: "words" });
+    const { getByTestId, queryByTestId, rerender } = await render(<DictionaryScreen />);
+
+    expect(queryByTestId("alphabet-pane")).toBeNull();
+
+    await fireEvent.press(getByTestId("naslag-tab-alphabet"));
+    expect(mockSetParams).toHaveBeenCalledWith({ section: "alphabet" });
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(getByTestId("alphabet-pane").props.children).toBe("true:true");
+    expect(queryByTestId("dict-header")).toBeNull();
+
+    mockUseLocalSearchParams.mockReturnValue({ section: "alphabet" });
+    await rerender(<DictionaryScreen />);
+    expect(getByTestId("alphabet-pane")).toBeTruthy();
+
+    mockUseLocalSearchParams.mockReturnValue({ section: "readings" });
+    await rerender(<DictionaryScreen />);
+    expect(getByTestId("ref-pane").props.children).toBe("readings");
+    expect(queryByTestId("alphabet-pane")).toBeNull();
+  });
+
+  it("drops the queue on returning to the routed section, so a later deep link applies", async () => {
+    mockUseLocalSearchParams.mockReturnValue({ section: "words" });
+    const { getByTestId, rerender } = await render(<DictionaryScreen />);
+
+    // Both taps land before the route param ever leaves "words".
+    await fireEvent.press(getByTestId("naslag-tab-readings"));
+    await fireEvent.press(getByTestId("naslag-tab-words"));
+
+    mockUseLocalSearchParams.mockReturnValue({ section: "readings" });
+    await rerender(<DictionaryScreen />);
+    expect(getByTestId("ref-pane").props.children).toBe("readings");
+  });
+
+  it("keeps a visited section mounted but hidden from screen readers", async () => {
+    mockUseLocalSearchParams.mockReturnValue({ section: "words" });
+    const { getByTestId, queryByTestId } = await render(<DictionaryScreen />);
+
+    await fireEvent.press(getByTestId("naslag-tab-readings"));
+    expect(queryByTestId("dict-header")).toBeNull();
+    expect(queryByTestId("dict-header", { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it("stops audio and closes the word sheet when a deep link hides the word list", async () => {
+    mockUseLocalSearchParams.mockReturnValue({ section: "words" });
+    mockSelectedEntry = {};
+    const { rerender } = await render(<DictionaryScreen />);
+    expect(mockStopAudio).not.toHaveBeenCalled();
+    expect(mockCloseDetail).not.toHaveBeenCalled();
+
+    mockUseLocalSearchParams.mockReturnValue({ section: "surcofo" });
+    await rerender(<DictionaryScreen />);
+    expect(mockStopAudio).toHaveBeenCalledTimes(1);
+    expect(mockCloseDetail).toHaveBeenCalled();
+  });
+
+  it("closes the letter sheet of a hidden alphabet section", async () => {
+    mockUseLocalSearchParams.mockReturnValue({ section: "alphabet" });
+    const { rerender } = await render(<DictionaryScreen />);
+    mockSelectedLetter = {};
+
+    mockUseLocalSearchParams.mockReturnValue({ section: "words" });
+    await rerender(<DictionaryScreen />);
+    expect(mockSetSelectedLetter).toHaveBeenCalledWith(null);
   });
 });

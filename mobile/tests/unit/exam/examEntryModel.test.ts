@@ -57,7 +57,7 @@ describe("phase exam copy", () => {
   test("names duration, gain and what stays the same", () => {
     const progress = makeProgress({ 1: PASSED });
     expect(buildEarlyStartOutcomesNl(progress.phases[0], false, "normal")).toEqual([
-      "20 vragen in 7 minuten, 15 goed nodig en genoeg per onderdeel",
+      "20 vragen in 7 minuten. Je hebt 15 goede antwoorden nodig, en minstens de helft per onderdeel.",
       "Gehaald: Fase 3 gaat open en 3 hoofdstukken worden overgeslagen",
       "Niet gehaald: je lessen en woorden blijven zoals ze zijn",
     ]);
@@ -87,7 +87,7 @@ describe("phase exam copy", () => {
     expect(
       buildRepeatStartOutcomesNl("phase", "strict", { bestScore: 90, passedLevel: "normal" })
     ).toEqual([
-      "20 vragen in 7 minuten, 18 goed nodig en genoeg per onderdeel",
+      "20 vragen in 7 minuten. Je hebt 18 goede antwoorden nodig, en minstens de helft per onderdeel.",
       "Gehaald op normaal, beste score 90%",
       "Niet gehaald: je eerdere resultaat blijft staan",
     ]);
@@ -95,7 +95,9 @@ describe("phase exam copy", () => {
       bestScore: 85,
       passedLevel: null,
     });
-    expect(chapter[0]).toBe("12 vragen in 4 minuten, 8 goed nodig en genoeg per onderdeel");
+    expect(chapter[0]).toBe(
+      "12 vragen in 4 minuten. Je hebt 8 goede antwoorden nodig, en minstens de helft per onderdeel."
+    );
     expect(chapter[1]).toBe("Je beste score is 85%");
     expect(chapter[2]).toContain("je fouten komen terug in de herhaling");
   });

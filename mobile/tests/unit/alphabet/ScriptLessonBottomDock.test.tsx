@@ -2,8 +2,8 @@ import React from "react";
 import { render } from "@testing-library/react-native";
 import { ScriptLessonBottomDock } from "../../../src/features/alphabet/components/ScriptLessonBottomDock";
 
-function renderDock(selectedId: string) {
-  return render(
+const spokenFor = async (selectedId: string, explanationNl?: string) => {
+  const view = await render(
     <ScriptLessonBottomDock
       kind="quiz"
       canGoBackIntro={false}
@@ -11,26 +11,27 @@ function renderDock(selectedId: string) {
       introCtaIsJoiningStep={false}
       selectedId={selectedId}
       correctOptionId="letter_a"
-      explanationNl="Uitleg bij de letter."
+      explanationNl={explanationNl}
       isLastStep={false}
       onStepBack={jest.fn()}
       onAdvance={jest.fn()}
     />
   );
-}
+  expect(view.getByLabelText("Volgende")).toBeTruthy();
+  return view.getByTestId("answer-verdict").props.accessibilityLabel;
+};
 
 describe("ScriptLessonBottomDock", () => {
-  test("states a correct answer in text next to the explanation", async () => {
-    const { getByText, queryByText } = await renderDock("letter_a");
-    expect(getByText("Goed!")).toBeTruthy();
-    expect(getByText("Uitleg bij de letter.")).toBeTruthy();
-    expect(queryByText("Nog even oefenen")).toBeNull();
+  test("a correct answer shows only the verdict", async () => {
+    expect(await spokenFor("letter_a", "Bet")).toBe("Goed!");
   });
 
-  test("states a wrong answer in text next to the explanation", async () => {
-    const { getByText, queryByText } = await renderDock("letter_b");
-    expect(getByText("Nog even oefenen")).toBeTruthy();
-    expect(getByText("Uitleg bij de letter.")).toBeTruthy();
-    expect(queryByText("Goed!")).toBeNull();
+  test("a wrong answer adds what is not on screen yet", async () => {
+    expect(await spokenFor("letter_b", "Bet")).toBe("Niet goed. Bet");
+  });
+
+  test("the next button stays when there is nothing to add", async () => {
+    expect(await spokenFor("letter_b")).toBe("Niet goed");
+    expect(await spokenFor("letter_a")).toBe("Goed!");
   });
 });

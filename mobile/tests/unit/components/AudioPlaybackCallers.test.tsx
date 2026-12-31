@@ -1,9 +1,8 @@
 import React from "react";
-import { act, fireEvent, render } from "@testing-library/react-native";
+import { fireEvent, render } from "@testing-library/react-native";
 import AlphabetPracticeScreen from "../../../src/features/alphabet/AlphabetPracticeScreen";
 import { LessonIntroCard } from "../../../src/features/lesson/components/LessonIntroCard";
 import { LessonStageView } from "../../../src/features/lesson/components/LessonStageView";
-import { QuizFeedbackDock } from "../../../src/features/quiz/components/QuizFeedbackDock";
 import { ScriptReviewPromptCard } from "../../../src/features/review/components/ScriptReviewPromptCard";
 import ReviewSessionScreen from "../../../src/features/review/ReviewSessionScreen";
 
@@ -213,25 +212,5 @@ describe("audio playback callers", () => {
     expect(view.queryByLabelText("Stop audio")).toBeNull();
     await fireEvent.press(view.getByLabelText(PLAY));
     expect(onPlayAudio).toHaveBeenCalledTimes(2);
-  });
-
-  test("B8: feedback replay keeps its label while the clip plays", async () => {
-    const onReplayAudio = jest.fn(() => mockEmit("sentence_id", 1));
-    const view = await render(
-      <QuizFeedbackDock
-        isCorrect
-        earnedXp={0}
-        dialogueSentence={{ ...WORD, id: "sentence_id" } as never}
-        scriptContext="follow_preference"
-        onReplayAudio={onReplayAudio}
-        onNext={jest.fn()}
-      />
-    );
-
-    await fireEvent.press(view.getByLabelText("Opnieuw luisteren"));
-    await act(async () => mockEmit("sentence_id", 1));
-    expect(view.queryByLabelText("Stop audio")).toBeNull();
-    await fireEvent.press(view.getByLabelText("Opnieuw luisteren"));
-    expect(onReplayAudio).toHaveBeenCalledTimes(2);
   });
 });

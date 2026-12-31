@@ -98,7 +98,17 @@ describe("scriptExamEngine", () => {
     expect(counts.vowels).toBe(5);
   });
 
-  test("enforces conjunctive scoring: fails if one pillar is below 60% even with a sufficient total", () => {
+  test("syllables explain only how they are built up", () => {
+    const syllables = generateScriptPhaseExam(letters, vowels, {
+      rng: deterministicRng,
+    }).questions.filter((q) => q.id.startsWith("se_syl_"));
+    expect(syllables.length).toBeGreaterThan(0);
+    for (const q of syllables) {
+      expect(q.explanationNl).toMatch(/^\S+ \+ \S+ \([aeo]\) \+ \S+$/);
+    }
+  });
+
+  test("enforces conjunctive scoring: fails if one pillar is below half even with a sufficient total", () => {
     const exam = generateScriptPhaseExam(letters, vowels, { rng: deterministicRng });
     // Miss 3 of 5 vowel questions (40% on vowels), get all 15 other questions right -> 17/20 = 85% total
     let vowelMisses = 0;
@@ -257,10 +267,11 @@ describe("scriptExamEngine", () => {
     });
   });
 
-  test("early, 20 of 24 with 3 of 6 on one pillar passes only on lenient", () => {
+  test("early, 3 of 6 on one pillar is enough, and 2 of 6 is not", () => {
     const correct = { base_letters: 6, joining_forms: 6, variants: 5, vowels: 3 };
     expect(evaluateEarly(correct, "lenient")).toMatchObject({ totalCorrect: 20, passed: true });
-    expect(evaluateEarly(correct, "normal").passed).toBe(false);
+    expect(evaluateEarly(correct, "normal").passed).toBe(true);
+    expect(evaluateEarly({ ...correct, variants: 6, vowels: 2 }, "normal").passed).toBe(false);
     expect(evaluateEarly(correct, "strict").passed).toBe(false);
   });
 
@@ -276,7 +287,7 @@ describe("scriptExamEngine", () => {
         ...SCRIPT_PILLAR_LESSON_IDS.base_letters,
         ...SCRIPT_PILLAR_LESSON_IDS.joining_forms,
       ]);
-      expect(result.pillarScores.every((p) => p.passed)).toBe(level === "lenient");
+      expect(result.pillarScores.every((p) => p.passed)).toBe(true);
     }
   );
 

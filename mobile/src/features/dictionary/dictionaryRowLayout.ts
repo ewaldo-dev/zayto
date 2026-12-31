@@ -111,6 +111,35 @@ function measureText(text: string, glyphs: GlyphWidths, fontSize: number, lineHe
   };
 }
 
+// The chrome of `DictionarySectionHeader`.
+const HEADER_FONT_SIZE = 13;
+const HEADER_SUBTITLE_FONT_SIZE = 11;
+const HEADER_LINE_HEIGHT = 18;
+const HEADER_VERTICAL_CHROME = 16;
+const HEADER_GAP = 8;
+/** The chevron of a letter header and its gap. */
+const HEADER_CHEVRON = 18;
+/** The bundled glyph widths are of the regular face; headers are bold. */
+const BOLD_WIDTH_FACTOR = 1.1;
+
+/** Estimated height of a section header, whose title wraps instead of being cut off. */
+export function resolveDictionaryHeaderHeight(
+  { title, subtitle, letter }: { title: string; subtitle: string; letter?: string },
+  { listWidth, fontScale }: DictionaryRowMetrics
+): number {
+  const boldScale = fontScale * BOLD_WIDTH_FACTOR;
+  const measure = (text: string, fontSize: number) =>
+    measureText(text, LATIN_GLYPHS, fontSize * boldScale, HEADER_LINE_HEIGHT * fontScale);
+  const titleWidth =
+    listWidth -
+    LIST_PADDING -
+    HEADER_GAP -
+    measure(subtitle, HEADER_SUBTITLE_FONT_SIZE).lineWidth -
+    (letter ? HEADER_CHEVRON : 0);
+  const height = measure(title, HEADER_FONT_SIZE).getHeight(Math.max(1, titleWidth));
+  return Math.max(DICT_LAYOUT_HEIGHTS.header, Math.ceil(height + HEADER_VERTICAL_CHROME));
+}
+
 /**
  * Estimates the height of a row before it renders, so the list knows its offsets for A-Z jumps.
  * The row uses the estimate as its minimum height. If the real text needs more, the row grows and

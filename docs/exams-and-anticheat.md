@@ -10,13 +10,13 @@
 **Conjunctive Scoring (`mobile/src/features/exam/engine/examEvaluator.ts`):**
 A learner passes **only** if:
 - The number of correct answers reaches the total of the chosen level, **AND**
-- Every tested pillar (`serto_reading`, `listening`, `production`) reaches its own minimum.
+- Every tested pillar (`serto_reading`, `listening`, `production`) has at least half right, rounded up, on every level.
 
-| Level (`examLevelOptions.ts`, ADR-027) | Total | Per pillar | 12 questions | 20 questions | 24 questions |
-|---|---|---|---|---|---|
-| Soepel (`lenient`) | 65% | 50% | 8 | 13 | 16 |
-| Normaal (`normal`, default) | 75% | 60% | 9 | 15 | 18 |
-| Streng (`strict`) | 90% | 60% | 11 | 18 | 22 |
+| Level (`examLevelOptions.ts`, ADR-027) | Total | 12 questions | 20 questions | 24 questions |
+|---|---|---|---|---|
+| Soepel (`lenient`) | 65% | 8 | 13 | 16 |
+| Normaal (`normal`, default) | 75% | 9 | 15 | 18 |
+| Streng (`strict`) | 90% | 11 | 18 | 22 |
 
 The level is fixed when an attempt starts. The early Fasetoets 1 ticks off a script lesson at 4 of 6 in its section, at every level.
 

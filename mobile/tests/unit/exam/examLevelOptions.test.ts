@@ -1,5 +1,6 @@
 import {
   DEFAULT_EXAM_LEVEL,
+  EXAM_LEVEL_HINT_NL,
   EXAM_LEVELS,
   getExamLevelSummaryNl,
   getRequiredCorrect,
@@ -16,14 +17,25 @@ describe("examLevelOptions", () => {
     expect([12, 20, 24].map((total) => getRequiredCorrect(level, total))).toEqual(expected);
   });
 
-  test.each([
-    ["lenient", [2, 2, 3, 3, 5]],
-    ["normal", [2, 3, 3, 4, 6]],
-    ["strict", [2, 3, 3, 4, 6]],
-  ] as const)("%s asks a minimum per pillar of 3, 4, 5, 6 and 10", (level, expected) => {
-    expect([3, 4, 5, 6, 10].map((total) => getRequiredPillarCorrect(level, total))).toEqual(
-      expected
-    );
+  test("asks half of every pillar, rounded up", () => {
+    expect([3, 4, 5, 6, 10, 11].map(getRequiredPillarCorrect)).toEqual([2, 2, 3, 3, 5, 6]);
+  });
+
+  test("a strict total always includes half of every pillar", () => {
+    const realExams = [
+      [3, 3, 6],
+      [4, 6, 10],
+      [4, 5, 11],
+      [5, 5, 5, 5],
+      [6, 6, 6, 6],
+    ];
+    for (const pillars of realExams) {
+      const total = pillars.reduce((sum, size) => sum + size, 0);
+      const mistakes = total - getRequiredCorrect("strict", total);
+      for (const size of pillars) {
+        expect(size - mistakes).toBeGreaterThanOrEqual(getRequiredPillarCorrect(size));
+      }
+    }
   });
 
   test("never rounds a score up to the pass mark", () => {
@@ -45,7 +57,7 @@ describe("examLevelOptions", () => {
 
   test.each([0, -3])("asks nothing of %i questions", (total) => {
     expect(getRequiredCorrect("strict", total)).toBe(0);
-    expect(getRequiredPillarCorrect("strict", total)).toBe(0);
+    expect(getRequiredPillarCorrect(total)).toBe(0);
   });
 
   test("starts on normal and names a level without the exam size", () => {
@@ -55,6 +67,10 @@ describe("examLevelOptions", () => {
       "Normaal (75%)",
       "Streng (90%)",
     ]);
+  });
+
+  test("the choice explains the rule for every section", () => {
+    expect(EXAM_LEVEL_HINT_NL).toContain("bij elk onderdeel minstens de helft");
   });
 
   test("accepts only known levels", () => {

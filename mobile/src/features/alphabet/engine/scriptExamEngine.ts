@@ -27,7 +27,7 @@ export const SCRIPT_PLACEMENT_EXAM_QUESTIONS = 24;
 export const SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC = 300;
 export const SCRIPT_PLACEMENT_EXAM_TIME_LIMIT_SEC = 360;
 /** Ticks a lesson off after the early version (4 of 6), the same on every exam level. */
-const LESSON_CREDIT_PCT = 60;
+export const LESSON_CREDIT_PCT = 60;
 
 export { SCRIPT_VARIANT_ORDERS };
 
@@ -35,7 +35,7 @@ export const SCRIPT_PILLAR_LABELS_NL: Record<ScriptExamPillar, string> = {
   base_letters: "Basisletters",
   joining_forms: "Verbindingsvormen",
   variants: "Klankvarianten",
-  vowels: "Klinkers & lezen",
+  vowels: "Klinkers en lezen",
 };
 
 /** The lessons each pillar proves, together covering every script lesson exactly once. */
@@ -156,7 +156,7 @@ export function buildSyllableReadingQuestion(
     promptSubtitleNl: "Lees van rechts naar links met klinkertekens",
     options,
     correctOptionId: target.id,
-    explanationNl: `${target.serto} lees je als "${target.latin}" (${target.hintNl}).`,
+    explanationNl: target.hintNl,
     pillar: "vowels",
     itemId: remediationVowelId,
     itemType: "vowel",
@@ -390,7 +390,7 @@ export function buildScriptReplacementQuestion(
 
 /**
  * Conjunctive evaluation for both versions of Fasetoets 1.
- * Passed when the total AND every tested pillar reach the count of the exam level.
+ * Passed when the total reaches the count of the exam level AND every tested pillar has half.
  * `creditedLessonIds` has its own fixed bar, so a lenient pass mark never ticks off more lessons.
  */
 export function evaluateScriptExam(
@@ -438,7 +438,7 @@ export function evaluateScriptExam(
       correct,
       total,
       pct,
-      passed: correct >= getRequiredPillarCorrect(level, total),
+      passed: correct >= getRequiredPillarCorrect(total),
     };
   });
 

@@ -145,6 +145,32 @@ const getEntrySearchIndex = (item: PreparedDictionaryEntry): DictionarySearchInd
 const getEntrySortKey = (item: PreparedDictionaryEntry): string => item.sortKey;
 const getEntryPrimaryLength = (item: PreparedDictionaryEntry): number => item.primaryNlLength;
 
+/** Last ranking per catalog: the counts and the list ask for the same query on every keystroke. */
+const lastSearchByCatalog = new WeakMap<
+  PreparedDictionaryEntry[],
+  { query: string; matched: PreparedDictionaryEntry[] }
+>();
+
+/** Callers must not reorder the returned array. */
+function searchPreparedEntries(
+  items: PreparedDictionaryEntry[],
+  query: string
+): PreparedDictionaryEntry[] {
+  if (query.trim().length === 0) return items;
+  const last = lastSearchByCatalog.get(items);
+  if (last?.query === query) return last.matched;
+
+  const matched = rankSearchMatches(
+    items,
+    getEntrySearchIndex,
+    getEntrySortKey,
+    getEntryPrimaryLength,
+    query
+  );
+  lastSearchByCatalog.set(items, { query, matched });
+  return matched;
+}
+
 /**
  * Filters and ranks prepared dictionary entries by search query and active filter ("all" or "learned").
  * When a search query is active, results are returned in descending relevance order.
@@ -154,13 +180,7 @@ export function filterPreparedEntries(
   query: string,
   filter: DictionaryFilter
 ): PreparedDictionaryEntry[] {
-  const hasQuery = query.trim().length > 0;
-  if (!hasQuery && filter === "all") return items;
-
-  const matched = hasQuery
-    ? rankSearchMatches(items, getEntrySearchIndex, getEntrySortKey, getEntryPrimaryLength, query)
-    : items;
-
+  const matched = searchPreparedEntries(items, query);
   if (filter !== "learned") return matched;
 
   const result: PreparedDictionaryEntry[] = [];
@@ -179,10 +199,7 @@ export function computePreparedCounts(
   items: PreparedDictionaryEntry[],
   query: string
 ): DictionaryCounts {
-  const matched =
-    query.trim().length > 0
-      ? rankSearchMatches(items, getEntrySearchIndex, getEntrySortKey, getEntryPrimaryLength, query)
-      : items;
+  const matched = searchPreparedEntries(items, query);
 
   let learned = 0;
   for (let i = 0; i < matched.length; i += 1) {

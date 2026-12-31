@@ -161,10 +161,16 @@ describe("useScriptExamController", () => {
       await act(async () => {
         result.current.submitAnswer("o2");
       });
-      return result.current.areAllLessonsDone;
+      return result.current;
     };
-    expect(await fail(lessonIds.slice(1))).toBe(true);
-    expect(await fail(lessonIds.slice(2))).toBe(false);
+    expect(await fail(lessonIds.slice(1))).toMatchObject({
+      areAllLessonsDone: true,
+      completedLessonIds: lessonIds,
+    });
+    expect(await fail(lessonIds.slice(2))).toMatchObject({
+      areAllLessonsDone: false,
+      completedLessonIds: [lessonIds[0], ...lessonIds.slice(2)],
+    });
   });
 
   it("shows remediation gate in phase mode when needsRemediation is true and no active session", async () => {

@@ -87,7 +87,9 @@ describe("ScriptExamEntryScreen", () => {
 
     expect(view.getByText("Fasetoets 1: Het schrift")).toBeTruthy();
     expect(
-      view.getByText("24 vragen in 6 minuten, 18 goed nodig en genoeg per onderdeel")
+      view.getByText(
+        "24 vragen in 6 minuten. Je hebt 18 goede antwoorden nodig, en minstens de helft per onderdeel."
+      )
     ).toBeTruthy();
     expect(db.select().from(examSessions).all()).toEqual([]);
 

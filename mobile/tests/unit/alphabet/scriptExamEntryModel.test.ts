@@ -4,6 +4,12 @@ import {
   SCRIPT_LESSONS,
 } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import {
+  SCRIPT_PILLAR_LABELS_NL,
+  SCRIPT_PILLAR_LESSON_IDS,
+  type ScriptExamPillar,
+} from "../../../src/features/alphabet/engine/scriptExamEngine";
+import {
+  buildEarlyFailScoreRows,
   buildScriptEarlyOutcomesNl,
   buildScriptExamResultCopyNl,
   buildScriptRepeatCopyNl,
@@ -70,7 +76,7 @@ describe("script exam copy", () => {
     [5, "Gehaald: Deel 2 gaat open en je slaat de laatste schriftles over"],
   ])("the early start with %i lessons done names what is skipped", (doneCount, passedLine) => {
     expect(buildScriptEarlyOutcomesNl(makeSummary(doneCount), "lenient")).toEqual([
-      "24 vragen in 6 minuten, 16 goed nodig en genoeg per onderdeel",
+      "24 vragen in 6 minuten. Je hebt 16 goede antwoorden nodig, en minstens de helft per onderdeel.",
       passedLine,
       "Niet gehaald: wat je al kunt, wordt afgevinkt",
     ]);
@@ -81,7 +87,7 @@ describe("script exam copy", () => {
     expect(buildScriptRepeatCopyNl(summary, "normal")).toEqual({
       introNl: "Je hebt Fasetoets 1 al gehaald. Je kunt hem opnieuw doen om te oefenen.",
       outcomesNl: [
-        "20 vragen in 5 minuten, 15 goed nodig en genoeg per onderdeel",
+        "20 vragen in 5 minuten. Je hebt 15 goede antwoorden nodig, en minstens de helft per onderdeel.",
         "Je beste score is 92%",
         "Niet gehaald: Deel 2 blijft open en je fouten komen terug in de herhaling",
       ],
@@ -103,72 +109,58 @@ describe("script exam copy", () => {
     expect(JSON.stringify(copy)).not.toMatch(/score|null|undefined|30%/);
   });
 
+  const REASON = "Je had 14 van de 24 goed. Je hebt er 18 nodig.";
   const failedEarly = {
     mode: "placement" as const,
     passed: false,
     isRepeat: false,
-    isAborted: false,
+    reasonNl: REASON as string | undefined,
     lessonsDoneBefore: 0,
     lessonsTotal: 6,
-    isTotalEnough: false,
-    hasCredit: false,
+    hasTickedSection: false,
     areAllLessonsDone: false,
   };
   const failedShort = { ...failedEarly, mode: "phase" as const, lessonsDoneBefore: 6 };
+  const stopped = { reasonNl: undefined };
 
   test.each([
+    ["early without a tick on the card", failedEarly, REASON],
     [
-      "nothing ticked off",
-      failedEarly,
-      "Je begint bij Deel 1: Het schrift, omdat je nog niet genoeg vragen goed had.",
+      "early with a tick on the card",
+      { ...failedEarly, hasTickedSection: true },
+      `${REASON} Onderdelen met een vinkje zijn afgerond.`,
     ],
     [
-      "total too low with lessons ticked off (lenient 4-4-3-3 = 14 of 24)",
-      { ...failedEarly, hasCredit: true },
-      "Je begint bij Deel 1: Het schrift, omdat je nog niet genoeg vragen goed had. Wat je al kunt, is afgevinkt.",
+      "early with every lesson ticked off",
+      { ...failedEarly, hasTickedSection: true, areAllLessonsDone: true },
+      `${REASON} Alle schriftlessen zijn afgevinkt.`,
+    ],
+    ["after all lessons", failedShort, REASON],
+    ["early, stopped", { ...failedEarly, ...stopped }, "Je begint bij Deel 1: Het schrift."],
+    [
+      "early, stopped with lessons done before",
+      { ...failedEarly, ...stopped, lessonsDoneBefore: 2, hasTickedSection: true },
+      "Je gaat verder in Deel 1: Het schrift.",
     ],
     [
-      "only a section too low, nothing ticked off",
-      { ...failedEarly, isTotalEnough: true },
-      "Je begint bij Deel 1: Het schrift, omdat nog niet elk onderdeel goed genoeg ging.",
-    ],
-    [
-      "only a section too low with lessons ticked off",
-      { ...failedEarly, isTotalEnough: true, hasCredit: true },
-      "Je begint bij Deel 1: Het schrift, omdat nog niet elk onderdeel goed genoeg ging. Wat je al kunt, is afgevinkt.",
-    ],
-    [
-      "lessons done before",
-      { ...failedEarly, lessonsDoneBefore: 2 },
-      "Je gaat verder in Deel 1: Het schrift, omdat je nog niet genoeg vragen goed had.",
-    ],
-    ["stopped early", { ...failedEarly, isAborted: true }, "Je begint bij Deel 1: Het schrift."],
-    [
-      "stopped early with lessons ticked off",
-      { ...failedEarly, isAborted: true, hasCredit: true },
-      "Je begint bij Deel 1: Het schrift. Wat je al kunt, is afgevinkt.",
-    ],
-    [
-      "every lesson ticked off",
-      { ...failedEarly, hasCredit: true, areAllLessonsDone: true },
-      "Alle schriftlessen zijn afgevinkt. Haal Fasetoets 1 om Deel 2 te openen.",
-    ],
-    [
-      "failed after all lessons",
-      failedShort,
+      "after all lessons, stopped",
+      { ...failedShort, ...stopped },
       "Oefen eerst je fouten. Daarna kun je de toets opnieuw doen.",
     ],
-  ])("failed, %s: names the starting point without the pass mark", (_label, input, subtitleNl) => {
+  ])("failed %s", (_label, input, subtitleNl) => {
     expect(buildScriptExamResultCopyNl(input)).toEqual({
       titleNl: "Fasetoets 1 nog niet gehaald",
       subtitleNl,
     });
   });
 
-  test("a failed repeat keeps Part 2 open and names the review", () => {
-    expect(buildScriptExamResultCopyNl({ ...failedShort, isRepeat: true })).toEqual({
+  test.each([
+    [REASON, `${REASON} Deel 2 blijft open.`],
+    [undefined, "Deel 2 blijft open. Je fouten komen terug in de herhaling."],
+  ])("a failed repeat keeps Part 2 open (%s)", (reasonNl, subtitleNl) => {
+    expect(buildScriptExamResultCopyNl({ ...failedShort, reasonNl, isRepeat: true })).toEqual({
       titleNl: "Deze keer niet gehaald",
-      subtitleNl: "Deel 2 blijft open. Je fouten komen terug in de herhaling.",
+      subtitleNl,
     });
   });
 
@@ -182,5 +174,61 @@ describe("script exam copy", () => {
       titleNl: "Fasetoets 1 gehaald",
       subtitleNl,
     });
+  });
+});
+
+describe("buildEarlyFailScoreRows", () => {
+  const PILLARS: ScriptExamPillar[] = ["base_letters", "joining_forms", "variants", "vowels"];
+  const toScores = (correct: number[]) =>
+    PILLARS.map((pillar, idx) => ({
+      pillar,
+      label: SCRIPT_PILLAR_LABELS_NL[pillar],
+      correct: correct[idx],
+      total: 6,
+      pct: Math.round((correct[idx] / 6) * 100),
+      passed: correct[idx] >= 3,
+    }));
+  const lessonsOf = (...pillars: ScriptExamPillar[]) =>
+    pillars.flatMap((pillar): string[] => SCRIPT_PILLAR_LESSON_IDS[pillar]);
+  const TICKED = ["passed", undefined];
+  const OPEN = ["neutral", "Afvinken vanaf 4 van de 6 goed"];
+  const LOW = ["failed", "Nodig: 3"];
+
+  test.each([
+    [
+      "6-6-3-2",
+      [6, 6, 3, 2],
+      lessonsOf("base_letters", "joining_forms"),
+      [TICKED, TICKED, OPEN, LOW],
+    ],
+    ["3-3-3-3 without earlier lessons", [3, 3, 3, 3], [], [OPEN, OPEN, OPEN, OPEN]],
+    ["lessons done before", [6, 3, 3, 2], lessonsOf(...PILLARS), [TICKED, TICKED, TICKED, LOW]],
+    [
+      "only a part of the letter lessons done before",
+      [3, 2, 2, 2],
+      lessonsOf("base_letters").slice(0, 2),
+      [OPEN, LOW, LOW, LOW],
+    ],
+  ])("%s", (_label, correct, completed, expected) => {
+    const rows = buildEarlyFailScoreRows(toScores(correct), completed, false);
+    expect(rows.map(({ state, noteNl }) => [state, noteNl])).toEqual(expected);
+  });
+
+  test("an open section says so to a screen reader", () => {
+    const [row] = buildEarlyFailScoreRows(toScores([3, 3, 3, 3]), [], false);
+    expect(row.accessibilityLabelNl).toBe(
+      "Basisletters: 3 van de 6 goed, afvinken vanaf 4 van de 6 goed"
+    );
+  });
+
+  test("a stopped exam ticks nothing off and does not mention it", () => {
+    const rows = buildEarlyFailScoreRows(toScores([6, 1, 0, 0]), [], true);
+    expect(rows.map(({ state, noteNl }) => [state, noteNl])).toEqual([
+      ["neutral", undefined],
+      LOW,
+      LOW,
+      LOW,
+    ]);
+    expect(rows[0].accessibilityLabelNl).toBe("Basisletters: 6 van de 6 goed");
   });
 });

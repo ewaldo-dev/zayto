@@ -73,7 +73,7 @@ describe("examEngine.evaluateExam (Conjunctive Scoring)", () => {
     expect(res.missedWordIds).toHaveLength(0);
   });
 
-  test("fails when one pillar drops below 60% despite high scores on other pillars", () => {
+  test("fails when one pillar drops below half despite high scores on other pillars", () => {
     const questions = makeQuestions();
     // 4/6 = 67% overall, and listening = 0/2 = 0%
     const answers: ExamAnswer[] = questions.map((q) => ({
@@ -93,7 +93,14 @@ describe("examEngine.evaluateExam (Conjunctive Scoring)", () => {
 
   /** A chapter exam: 3 reading, 3 listening, and 6 production questions. */
   function evaluateChapter(correct: Record<ExamPillar, number>, level: ExamLevel) {
-    const sizes: Record<ExamPillar, number> = { serto_reading: 3, listening: 3, production: 6 };
+    return evaluateSized({ serto_reading: 3, listening: 3, production: 6 }, correct, level);
+  }
+
+  function evaluateSized(
+    sizes: Record<ExamPillar, number>,
+    correct: Record<ExamPillar, number>,
+    level: ExamLevel
+  ) {
     const questions: WordExamQuestion[] = [];
     const answers: ExamAnswer[] = [];
     for (const pillar of Object.keys(sizes) as ExamPillar[]) {
@@ -124,10 +131,24 @@ describe("examEngine.evaluateExam (Conjunctive Scoring)", () => {
     expect(evaluateChapter(correct, level)).toMatchObject({ totalCorrect, passed });
   });
 
-  test("a weak pillar fails on normal and passes on lenient", () => {
-    const correct = { serto_reading: 3, listening: 3, production: 3 };
-    expect(evaluateChapter(correct, "normal").passed).toBe(false);
-    expect(evaluateChapter(correct, "lenient").passed).toBe(true);
+  test("with the same total, half of every pillar decides", () => {
+    const half = { serto_reading: 3, listening: 3, production: 3 };
+    expect(evaluateChapter(half, "normal")).toMatchObject({ totalCorrect: 9, passed: true });
+    const weakListening = { serto_reading: 3, listening: 1, production: 5 };
+    expect(evaluateChapter(weakListening, "normal")).toMatchObject({
+      totalCorrect: 9,
+      passed: false,
+    });
+    expect(evaluateChapter(weakListening, "lenient").passed).toBe(false);
+  });
+
+  test("on strict, 18 of 20 passes with both mistakes among the 4 reading questions", () => {
+    const sizes = { serto_reading: 4, listening: 6, production: 10 };
+    const correct = { serto_reading: 2, listening: 6, production: 10 };
+    expect(evaluateSized(sizes, correct, "strict")).toMatchObject({
+      totalCorrect: 18,
+      passed: true,
+    });
   });
 
   test("an exam without questions never passes", () => {

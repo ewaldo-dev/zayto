@@ -4,6 +4,7 @@ import {
   buildJoiningToLetterQuestion,
   buildWriteLetterQuestion,
 } from "../../../src/features/alphabet/engine/alphabetQuiz";
+import { getDutchLetterName } from "../../../src/features/alphabet/engine/scriptLetterMeta";
 
 function makeSampleLetters(): AlphabetLetterItem[] {
   return [
@@ -296,6 +297,25 @@ describe("buildAlphabetQuiz", () => {
         expect(q.audioUrl).toBeNull();
         expect(q.audioAltUrl).toBeNull();
         expect(q.promptSubtitleNl).toBeUndefined();
+      }
+    }
+  });
+
+  test("explains only the heard letter, by its bare name", () => {
+    const questions = buildAlphabetQuiz(makeSampleLetters(), makeSampleVowels(), {
+      count: 16,
+      focus: "all",
+      rng: makeDeterministicRng(23),
+    });
+    const heard = questions.filter((q) => q.type === "audio_to_serto");
+    expect(heard.length).toBeGreaterThan(0);
+
+    for (const q of questions) {
+      if (q.type === "audio_to_serto") {
+        const letter = makeSampleLetters().find((l) => l.id === q.correctOptionId)!;
+        expect(q.explanationNl).toBe(getDutchLetterName(letter.orderSyriac, letter.nameLat));
+      } else {
+        expect(q.explanationNl).toBeUndefined();
       }
     }
   });

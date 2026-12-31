@@ -175,7 +175,9 @@ export function SegmentedControl<T extends string>({
             isTrack && size === "md" && styles.segmentTrackMd,
             !isTrack && size === "md" && styles.segmentCardMd,
             { borderRadius: segmentRadius },
-            stackIcon ? styles.segmentStacked : styles.segmentInline,
+            stackIcon
+              ? styles.segmentStacked
+              : [styles.segmentInline, size === "sm" && styles.segmentInlineSm],
             isScrollable
               ? { flexGrow: option.weight ?? 1, flexShrink: 0, flexBasis: "auto" }
               : styles.segmentFlex,
@@ -341,6 +343,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 5,
     paddingHorizontal: 10,
+  },
+  segmentInlineSm: {
+    gap: 3,
+    paddingHorizontal: 5,
   },
   segmentStacked: {
     flexDirection: "column",

@@ -152,18 +152,6 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
 
   return (
     <View style={styles.container}>
-      <View style={styles.searchWrap}>
-        <SearchField
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          size="sm"
-          placeholder={
-            mode === "readings" ? "Zoek een verhaal..." : "Zoek op grammaticaonderwerp..."
-          }
-          clearAccessibilityLabel="Zoekveld wissen"
-        />
-      </View>
-
       <ScrollView
         ref={scrollViewRef}
         testID="reference-library-scroll"
@@ -173,6 +161,18 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
+        <View style={styles.searchWrap}>
+          <SearchField
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            size="sm"
+            placeholder={
+              mode === "readings" ? "Zoek een verhaal..." : "Zoek op grammaticaonderwerp..."
+            }
+            clearAccessibilityLabel="Zoekveld wissen"
+          />
+        </View>
+
         {mode === "readings" ? (
           <>
             {normalizedQuery.length === 0 && (
@@ -339,13 +339,11 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
 const styles = StyleSheet.create({
   container: { flex: 1 },
   searchWrap: {
-    paddingHorizontal: 16,
-    paddingBottom: 6,
-    paddingTop: 4,
-    ...centeredContentStyle,
+    marginBottom: 2,
   },
   scrollContent: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 10,
     gap: 12,
     ...centeredContentStyle,
   },

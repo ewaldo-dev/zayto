@@ -154,23 +154,22 @@ describe("dictionaryModel", () => {
   });
 
   test("reuses cached dictionary views per sort mode and resets when active lesson changes", () => {
-    const curriculum = getCachedDictionaryView(prepared, "curriculum", 2, true, false);
-    expect(getCachedDictionaryView(prepared, "curriculum", 2, true, false)).toBe(curriculum);
+    const curriculum = getCachedDictionaryView(prepared, "curriculum", 2, false);
+    expect(getCachedDictionaryView(prepared, "curriculum", 2, false)).toBe(curriculum);
 
-    const alphabetical = getCachedDictionaryView(prepared, "az_nl", 2, true, false);
-    expect(getCachedDictionaryView(prepared, "az_nl", 2, true, false)).toBe(alphabetical);
+    const alphabetical = getCachedDictionaryView(prepared, "az_nl", 2, false);
+    expect(getCachedDictionaryView(prepared, "az_nl", 2, false)).toBe(alphabetical);
     expect(alphabetical).not.toBe(curriculum);
 
-    const nextActive = getCachedDictionaryView(prepared, "curriculum", 3, true, false);
+    const nextActive = getCachedDictionaryView(prepared, "curriculum", 3, false);
     expect(nextActive).not.toBe(curriculum);
   });
 
-  test("builds flat curriculum items with quick_links at index 0 and exact stickyHeaderIndices", () => {
-    const result = buildDictionaryFlatItems(prepared, "curriculum", 2, true);
-    expect(result.items[0]).toEqual({ type: "quick_links", key: "quick_links" });
-    expect(result.stickyHeaderIndices).toEqual([1, 3, 5]);
+  test("builds flat curriculum items with active chapter at index 0 and exact stickyHeaderIndices", () => {
+    const result = buildDictionaryFlatItems(prepared, "curriculum", 2);
+    expect(result.stickyHeaderIndices).toEqual([0, 2, 4]);
 
-    const firstHeader = result.items[1];
+    const firstHeader = result.items[0];
     expect(firstHeader.type).toBe("header");
     if (firstHeader.type === "header") {
       expect(firstHeader.title).toBe("Les 2: Thuis en familie");
@@ -180,13 +179,12 @@ describe("dictionaryModel", () => {
   });
 
   test("builds flat Surayt A-Z items with fast ASCII ordering and exact alphabetIndex offsets", () => {
-    const result = buildDictionaryFlatItems(prepared, "az_surayt", 2, true);
-    expect(result.items[0].type).toBe("quick_links");
-    expect(result.stickyHeaderIndices).toEqual([1, 3, 5]);
+    const result = buildDictionaryFlatItems(prepared, "az_surayt", 2);
+    expect(result.stickyHeaderIndices).toEqual([0, 2, 4]);
     expect(result.alphabetIndex).toEqual([
-      { letter: "A", displayTitle: "A", count: 1, listIndex: 1 },
-      { letter: "B", displayTitle: "B", count: 1, listIndex: 3 },
-      { letter: "K", displayTitle: "K", count: 1, listIndex: 5 },
+      { letter: "A", displayTitle: "A", count: 1, listIndex: 0 },
+      { letter: "B", displayTitle: "B", count: 1, listIndex: 2 },
+      { letter: "K", displayTitle: "K", count: 1, listIndex: 4 },
     ]);
   });
 
@@ -204,13 +202,13 @@ describe("dictionaryModel", () => {
       }),
     ]);
 
-    const result = buildDictionaryFlatItems(withParens, "az_nl", 2, true);
+    const result = buildDictionaryFlatItems(withParens, "az_nl", 2);
     expect(result.alphabetIndex).toEqual([
-      { letter: "D", displayTitle: "D", count: 2, listIndex: 1 },
-      { letter: "H", displayTitle: "H", count: 1, listIndex: 4 },
-      { letter: "S", displayTitle: "S", count: 1, listIndex: 6 },
+      { letter: "D", displayTitle: "D", count: 2, listIndex: 0 },
+      { letter: "H", displayTitle: "H", count: 1, listIndex: 3 },
+      { letter: "S", displayTitle: "S", count: 1, listIndex: 5 },
     ]);
-    const firstHeader = result.items[1];
+    const firstHeader = result.items[0];
     expect(firstHeader.type).toBe("header");
     if (firstHeader.type === "header") {
       expect(firstHeader.title).toBe("D");
@@ -249,7 +247,7 @@ describe("dictionaryModel", () => {
       }),
     ]);
 
-    const result = buildDictionaryFlatItems(special, "az_surayt", 1, false);
+    const result = buildDictionaryFlatItems(special, "az_surayt", 1);
     expect(result.alphabetIndex).toEqual([
       { letter: "S", displayTitle: "S / Š", count: 2, listIndex: 0 },
       { letter: "#", displayTitle: "Overige tekens (#)", count: 1, listIndex: 3 },
@@ -273,25 +271,21 @@ describe("dictionaryModel", () => {
         },
       }),
     ]);
-    const flat = buildDictionaryFlatItems(mixed, "az_surayt", 1, true);
+    const flat = buildDictionaryFlatItems(mixed, "az_surayt", 1);
     const layouts = computeDictionaryItemLayouts(flat.items);
 
     expect(layouts.length).toBe(flat.items.length);
-    expect(layouts[0]).toEqual({ length: DICT_LAYOUT_HEIGHTS.quickLinks, offset: 0 });
-    expect(layouts[1]).toEqual({
+    expect(layouts[0]).toEqual({
       length: DICT_LAYOUT_HEIGHTS.header,
-      offset: DICT_LAYOUT_HEIGHTS.quickLinks,
+      offset: 0,
     });
-    expect(layouts[2]).toEqual({
+    expect(layouts[1]).toEqual({
       length: DICT_LAYOUT_HEIGHTS.wordCompact,
-      offset: DICT_LAYOUT_HEIGHTS.quickLinks + DICT_LAYOUT_HEIGHTS.header,
+      offset: DICT_LAYOUT_HEIGHTS.header,
     });
-    expect(layouts[4]).toEqual({
+    expect(layouts[3]).toEqual({
       length: 105,
-      offset:
-        DICT_LAYOUT_HEIGHTS.quickLinks +
-        DICT_LAYOUT_HEIGHTS.header * 2 +
-        DICT_LAYOUT_HEIGHTS.wordCompact,
+      offset: DICT_LAYOUT_HEIGHTS.header * 2 + DICT_LAYOUT_HEIGHTS.wordCompact,
     });
   });
 
@@ -337,14 +331,14 @@ describe("dictionaryModel", () => {
   });
 
   test("buildCachedDictionaryView returns matching flat items and prefix-sum layouts", () => {
-    const cached = buildCachedDictionaryView(prepared, "az_nl", 1, true, false);
+    const cached = buildCachedDictionaryView(prepared, "az_nl", 1, false);
     expect(cached.itemLayouts.length).toBe(cached.flatResult.items.length);
     expect(cached.flatResult.alphabetIndex.map((a) => a.letter)).toEqual(["D", "H", "S"]);
   });
 
   test("preserves relevance order without section headers when isSearching is true", () => {
     const reversed = [prepared[2], prepared[1], prepared[0]];
-    const result = buildDictionaryFlatItems(reversed, "az_surayt", 2, false, true);
+    const result = buildDictionaryFlatItems(reversed, "az_surayt", 2, true);
     expect(result.stickyHeaderIndices).toEqual([]);
     expect(result.alphabetIndex).toEqual([]);
     expect(result.items.map((item) => item.key)).toEqual(["w_kotaw", "w_bayto", "w_almanoyo"]);
@@ -413,9 +407,9 @@ describe("dictionaryModel", () => {
 
     const bulkPrepared = prepareDictionaryEntries(bulkRaw);
     const start = Date.now();
-    const azResult = buildDictionaryFlatItems(bulkPrepared, "az_nl", 1, true);
+    const azResult = buildDictionaryFlatItems(bulkPrepared, "az_nl", 1);
     const learnedOnly = filterPreparedEntries(bulkPrepared, "", "learned");
-    const currResult = buildDictionaryFlatItems(learnedOnly, "curriculum", 1, true);
+    const currResult = buildDictionaryFlatItems(learnedOnly, "curriculum", 1);
     const elapsedMs = Date.now() - start;
 
     expect(azResult.items.length).toBeGreaterThan(2500);

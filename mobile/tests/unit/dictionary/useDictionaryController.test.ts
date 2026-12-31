@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react-native";
 import { useDictionaryController } from "../../../src/features/dictionary/useDictionaryController";
 import type { UserPreferences } from "../../../src/core/preferences/userPreferencesModel";
 import { useAppStore } from "../../../src/store/useAppStore";
+import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
 let mockDeferredFilterImpl: ((value: unknown) => unknown) | null = null;
 const mockUpdateUserPreferences = jest.fn();
@@ -92,6 +93,40 @@ describe("useDictionaryController view preference wiring", () => {
     await rerender({});
     expect(mockFilterPreparedEntries).toHaveBeenCalledTimes(1);
     expect(mockFilterPreparedEntries.mock.calls[0]?.[2]).toBe("learned");
+  });
+
+  test("counts the list header in the offsets and ignores a jump outside the list", async () => {
+    const { prepareDictionaryEntries } = jest.requireActual(
+      "../../../src/features/dictionary/dictionaryModel"
+    );
+    mockFilterPreparedEntries.mockReturnValue(
+      prepareDictionaryEntries([
+        {
+          word: SAMPLE_WORDS[0],
+          lessonTitleNl: null,
+          lessonOrderIndex: 1,
+          lessons: [],
+          learningState: "new",
+          repetitions: 0,
+          hasConjugations: false,
+        },
+      ])
+    );
+    const scrollToIndex = jest.fn();
+    const flatListRef = { current: { scrollToIndex, scrollToOffset: jest.fn() } } as never;
+    const { result } = await renderHook(() => useDictionaryController(flatListRef));
+    const before = result.current.getItemLayout(null, 1).offset;
+
+    await act(async () => {
+      result.current.handleListHeaderLayout(58);
+    });
+    expect(result.current.getItemLayout(null, 1).offset).toBe(before + 58);
+
+    await act(async () => {
+      result.current.handleJumpToEntry({ letter: "B", label: "B", listIndex: 99 } as never);
+    });
+    expect(scrollToIndex).not.toHaveBeenCalled();
+    mockFilterPreparedEntries.mockReturnValue([]);
   });
 
   test("does not clear the query or scroll when resetting the filter fails", async () => {

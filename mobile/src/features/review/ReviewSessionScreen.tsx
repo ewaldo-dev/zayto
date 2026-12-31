@@ -24,7 +24,10 @@ import { buildPrimaryWordWriteTarget } from "../writing/engine/writingTargetBuil
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
 import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
-import { resolveQuizFeedbackContext } from "../quiz/model/quizScriptDisplay";
+import {
+  resolveQuizFeedbackSolution,
+  resolveScriptReviewSolution,
+} from "../quiz/model/quizFeedbackSolution";
 import { SessionMutedPill } from "../quiz/components/SessionTopBarPills";
 import { WordQuizStimulus } from "../quiz/components/WordQuizStimulus";
 import { getWordQuizPromptLabel } from "../quiz/model/quizPromptLabels";
@@ -41,6 +44,7 @@ export default function ReviewSessionScreen() {
   const mode: ReviewSessionMode =
     params.mode === "struggle" ? "struggle" : params.mode === "early" ? "early" : "due";
   const persistedSilentMode = useAppStore((s) => s.reviewSilentMode);
+  const scriptMode = useAppStore((s) => s.scriptMode);
   const silentMode =
     params.silent === "1" ? true : params.silent === "0" ? false : persistedSilentMode;
 
@@ -249,21 +253,11 @@ export default function ReviewSessionScreen() {
               isRetry={Boolean(currentStep.isRetry)}
               earnedXp={ctrl.lastEarnedXp}
               feedbackNote={ctrl.feedbackNote}
-              word={isScriptReviewStep(currentStep) ? undefined : currentStep.word}
-              scriptCorrectAnswer={
+              solution={
                 isScriptReviewStep(currentStep)
-                  ? {
-                      serto: currentStep.correctSerto,
-                      sound: currentStep.correctSound,
-                      nameLat: currentStep.correctNameLat,
-                    }
-                  : undefined
+                  ? resolveScriptReviewSolution(currentStep)
+                  : resolveQuizFeedbackSolution(currentStep, scriptMode)
               }
-              scriptContext={resolveQuizFeedbackContext(
-                currentStep.type,
-                isScriptReviewStep(currentStep)
-              )}
-              prefixLabel="Juist: "
               onNext={ctrl.handleNext}
             />
           </BottomDock>
