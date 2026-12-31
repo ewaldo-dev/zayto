@@ -22,5 +22,7 @@ export function signalSessionEnd(passed: boolean): void {
 /** Ends a session after its result was recorded. Celebrates only an earned one. */
 export function endSession(earned: boolean): void {
   signalSessionEnd(earned);
+  // The last step leaves its sound to the end, so a session that is not earned needs one too.
+  if (!earned && !useAppStore.getState().pendingLevelUp) playCue("completion-1");
   useAppStore.getState().triggerPendingLevelUp();
 }

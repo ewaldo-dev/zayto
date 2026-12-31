@@ -300,7 +300,7 @@ export function useScriptLessonController({
     }
     completedSpeakStepRef.current.add(stepIndex);
     const isLastStep = stepIndex + 1 >= queue.length;
-    if (result.outcome !== "deferred" && !isLastStep) completeStep();
+    if (!isLastStep) completeStep();
 
     const { xpDelta, spokenDelta } = recordScriptSpeakOutcome(result);
 

@@ -27,13 +27,16 @@ describe("endSession", () => {
   test.each([
     [true, ["success"], undefined],
     [false, undefined, ["light"]],
-  ])("earned: %s gives one haptic and no level-up of its own", (earned, success, light) => {
-    endSession(earned);
-    expect(jest.mocked(playCue).mock.calls).toEqual(earned ? [["complete"]] : []);
-    expect(jest.mocked(triggerNotificationHaptic).mock.calls[0]).toEqual(success);
-    expect(jest.mocked(triggerImpactHaptic).mock.calls[0]).toEqual(light);
-    expect(useAppStore.getState().showLevelUpModal).toBe(false);
-  });
+  ])(
+    "earned: %s gives one sound, one haptic and no level-up of its own",
+    (earned, success, light) => {
+      endSession(earned);
+      expect(jest.mocked(playCue).mock.calls).toEqual([[earned ? "complete" : "completion-1"]]);
+      expect(jest.mocked(triggerNotificationHaptic).mock.calls[0]).toEqual(success);
+      expect(jest.mocked(triggerImpactHaptic).mock.calls[0]).toEqual(light);
+      expect(useAppStore.getState().showLevelUpModal).toBe(false);
+    }
+  );
 
   test.each([true, false])("earned: %s shows a waiting level-up after the signal", (earned) => {
     useAppStore.setState({ pendingLevelUp });

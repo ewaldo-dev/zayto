@@ -3,6 +3,7 @@ import type { EventSubscription } from "expo";
 import { type AudioPlayer, type AudioStatus, createAudioPlayer } from "expo-audio";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
+import { disposeManagedAudioPlayer } from "../../../engine/audioPlayerAdapter";
 import { setVoiceActive, stopCue } from "../../../engine/cueClock";
 import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
 import {
@@ -59,13 +60,7 @@ export function useShadowPlayback({
     setVoiceActive(userVoiceRef.current, false);
     const player = userPlayerRef.current;
     userPlayerRef.current = null;
-    if (!player) return;
-    try {
-      player.pause();
-      player.remove();
-    } catch {
-      // Ignore cleanup errors on already-disposed native players.
-    }
+    if (player) disposeManagedAudioPlayer({ kind: "native", player });
   }, []);
 
   const clearPlayback = useCallback(() => {

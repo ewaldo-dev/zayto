@@ -104,7 +104,7 @@ def build_correct(semitones: int) -> bytes:
 
 def build_completion(pitch: float) -> bytes:
     """The same round note twice: noted, without the rise that means right."""
-    return render([Note(pitch, 0, 0.5), Note(pitch, 80)], 320, peak=0.21, timbre=ROUND)
+    return render([Note(pitch, 0, 0.5), Note(pitch, 80)], 320, peak=0.32, timbre=ROUND)
 
 
 def main() -> None:

@@ -58,32 +58,41 @@ function buildTimedPlayer(source: unknown) {
   const kind: Kind = typeof source === "string" ? "voice" : "cue";
   const listeners: ((status: { playing?: boolean; didJustFinish?: boolean }) => void)[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let shouldPlay = false;
+  const begin = () => {
+    const start = () => {
+      startSound(player, kind);
+      listeners.forEach((cb) => cb({ playing: true }));
+      timer = setTimeout(
+        () => {
+          sounding.delete(player);
+          listeners.forEach((cb) => cb({ playing: false, didJustFinish: true }));
+        },
+        kind === "voice" ? VOICE_MS : cueLengthMs + CUE_LATENCY_MS
+      );
+    };
+    clearTimeout(timer);
+    if (kind === "cue" && cueStartMs > 0) timer = setTimeout(start, cueStartMs);
+    else start();
+  };
   const player = {
     volume: 1,
     play: () => {
-      const start = () => {
-        startSound(player, kind);
-        listeners.forEach((cb) => cb({ playing: true }));
-        timer = setTimeout(
-          () => {
-            sounding.delete(player);
-            listeners.forEach((cb) => cb({ playing: false, didJustFinish: true }));
-          },
-          kind === "voice" ? VOICE_MS : cueLengthMs + CUE_LATENCY_MS
-        );
-      };
-      clearTimeout(timer);
-      if (kind === "cue" && cueStartMs > 0) timer = setTimeout(start, cueStartMs);
-      else start();
+      shouldPlay = true;
+      // Android leaves a short preloaded clip silent until it is rewound while it plays.
+      if (kind === "voice") begin();
     },
     pause: () => {
+      shouldPlay = false;
       clearTimeout(timer);
       if (sounding.get(player) === "cue") cutVolumes.push(player.volume);
       sounding.delete(player);
     },
     remove: () => player.pause(),
+    release: jest.fn(),
     seekTo: async () => {
       if (cueRewindMs > 0) await new Promise((resolve) => setTimeout(resolve, cueRewindMs));
+      if (shouldPlay) begin();
     },
     setPlaybackRate: jest.fn(),
     addListener: (_event: string, cb: (typeof listeners)[number]) => {

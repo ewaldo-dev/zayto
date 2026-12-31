@@ -336,7 +336,7 @@ export function useLessonController(
   const handleSpeakingComplete = async (outcome: SpeakingCompletionOutcome = "confident") => {
     if (speakingCompletingRef.current) return;
     speakingCompletingRef.current = true;
-    if (outcome !== "deferred" && currentIdx + 1 < steps.length) quizState.completeStep();
+    if (currentIdx + 1 < steps.length) quizState.completeStep();
 
     const wordId =
       currentStep && !isSentenceLessonStep(currentStep) ? currentStep.word.id : undefined;

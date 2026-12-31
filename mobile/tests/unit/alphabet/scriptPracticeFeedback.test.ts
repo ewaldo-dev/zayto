@@ -202,12 +202,12 @@ describe("script lesson feedback", () => {
     expect(cues()).toEqual(["completion-1", "completion-2"]);
   });
 
-  test("a step that is saved for later is silent", async () => {
+  test("a step that is saved for later sounds like any other finished step", async () => {
     const { result } = await renderLesson([speakStep("s1"), speakStep("s2"), quizStep("q1")]);
     await act(async () => result.current.handleCompleteSpeakStep(spoken("deferred")));
-    expect(cues()).toEqual([]);
-    await act(async () => result.current.handleCompleteSpeakStep(spoken("needs_practice")));
     expect(cues()).toEqual(["completion-1"]);
+    await act(async () => result.current.handleCompleteSpeakStep(spoken("needs_practice")));
+    expect(cues()).toEqual(["completion-1", "completion-2"]);
   });
 
   test.each([true, false])("a last drawing (passed: %s) only ends the lesson", async (passed) => {

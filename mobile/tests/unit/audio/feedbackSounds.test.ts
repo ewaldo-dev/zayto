@@ -14,6 +14,7 @@ function buildPlayer() {
     play: jest.fn(),
     pause: jest.fn(),
     remove: jest.fn(),
+    release: jest.fn(),
     seekTo: jest.fn(async () => undefined),
     addListener: jest.fn((_event: string, cb: StatusCallback) => {
       listeners.push(cb);
@@ -25,10 +26,12 @@ function buildPlayer() {
 
 const flush = () => jest.advanceTimersByTimeAsync(0);
 const createPlayer = createAudioPlayer as jest.Mock;
+const loadAssets = jest.fn(async (_modules: number[]) => undefined as void);
 
 /** Players and the audio mode are module state, so every test loads the modules again. */
 function loadModules() {
   jest.resetModules();
+  jest.doMock("expo-asset", () => ({ Asset: { loadAsync: loadAssets } }));
   jest.doMock("expo-audio", () => ({ createAudioPlayer, setAudioModeAsync }));
   jest.doMock("../../../src/store/useAppStore", () => ({ useAppStore }));
   jest.doMock("react-native", () => ({ Platform }));
@@ -88,6 +91,7 @@ describe("feedbackSounds", () => {
     releaseFeedbackSounds();
     expect(players.map((player) => player.remove.mock.calls.length)).toEqual(Array(11).fill(1));
     preloadFeedbackSounds();
+    await flush();
     expect(createPlayer).toHaveBeenCalledTimes(22);
   });
 
@@ -118,7 +122,10 @@ describe("feedbackSounds", () => {
       await jest.advanceTimersByTimeAsync(100);
       expect(getRemainingCueMs()).toBe(0);
       expect(players.every((player) => player.remove.mock.calls.length === 1)).toBe(true);
-      if (moment !== "while it sounds") {
+      if (moment === "while it rewinds") {
+        // Paused before the rewind ends, so the rewind does not start it.
+        expect(players[0].pause).toHaveBeenCalled();
+      } else if (moment === "before it starts") {
         expect(players.flatMap((player) => player.play.mock.calls)).toHaveLength(0);
       }
       expect(warnSpy).not.toHaveBeenCalled();
@@ -186,6 +193,77 @@ describe("feedbackSounds", () => {
     expect(createPlayer).toHaveBeenCalledTimes(1);
     expect(players[0].seekTo).toHaveBeenCalledWith(0);
     expect(players[0].play).toHaveBeenCalledTimes(2);
+  });
+
+  test.each(["correct-1", "completion-1", "wrong"] as const)(
+    "%s is rewound after play on Android, or a short preloaded clip stays silent",
+    async (cue) => {
+      const { playCue } = loadModules();
+      for (let round = 0; round < 2; round += 1) {
+        playCue(cue);
+        await flush();
+        await jest.advanceTimersByTimeAsync(2_000);
+      }
+      const [player] = players;
+      expect(player.seekTo).toHaveBeenCalledTimes(2);
+      player.play.mock.invocationCallOrder.forEach((order, i) =>
+        expect(order).toBeLessThan(player.seekTo.mock.invocationCallOrder[i])
+      );
+    }
+  );
+
+  test("iOS rewinds only a used player, and before it plays", async () => {
+    Platform.OS = "ios";
+    const { playCue } = loadModules();
+    playCue("wrong");
+    await flush();
+    expect(players[0].seekTo).not.toHaveBeenCalled();
+    playCue("wrong");
+    await flush();
+    expect(players[0].seekTo.mock.invocationCallOrder[0]).toBeLessThan(
+      players[0].play.mock.invocationCallOrder[1]
+    );
+  });
+
+  test("a cue that fails while it plays frees the next word at once", async () => {
+    const { playCue, fadeCueForVoice, getRemainingCueMs } = loadModules();
+    playCue("wrong");
+    await flush();
+    let isFree = false;
+    void fadeCueForVoice().then(() => {
+      isFree = true;
+    });
+    players[0].emit({ error: "source" });
+    await flush();
+    expect(getRemainingCueMs()).toBe(0);
+    expect(isFree).toBe(true);
+  });
+
+  test("the dev server's files are copied to the phone before the players load", async () => {
+    let finish = () => {};
+    loadAssets.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
+    const { preloadFeedbackSounds } = loadModules();
+    preloadFeedbackSounds();
+    await flush();
+    expect(createPlayer).not.toHaveBeenCalled();
+    finish();
+    await flush();
+    expect(createPlayer).toHaveBeenCalledTimes(11);
+  });
+
+  test("a failed copy still loads the players, and switching off meanwhile does not", async () => {
+    loadAssets.mockRejectedValueOnce(new Error("offline"));
+    const { preloadFeedbackSounds } = loadModules();
+    preloadFeedbackSounds();
+    await flush();
+    expect(createPlayer).toHaveBeenCalledTimes(11);
+
+    createPlayer.mockClear();
+    const next = loadModules();
+    next.preloadFeedbackSounds();
+    useAppStore.setState({ soundEffects: false });
+    await flush();
+    expect(createPlayer).not.toHaveBeenCalled();
   });
 
   test("a second cue silences the first", async () => {

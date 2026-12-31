@@ -101,12 +101,10 @@ describe("bundled feedback sounds", () => {
     expect(Math.max(...levels) - Math.min(...levels)).toBeLessThan(1);
   });
 
-  test("a completion touches its note twice and is quieter than a correct answer", () => {
+  test("a completion touches its note twice and is as loud as a correct answer", () => {
     for (const cue of completionCues) {
       expect(levelBetween(cue, 82, 100) - levelBetween(cue, 62, 80)).toBeGreaterThan(6);
-      const difference = loudness("correct-1") - loudness(cue);
-      expect(difference).toBeGreaterThan(2);
-      expect(difference).toBeLessThan(6);
+      expect(Math.abs(loudness("correct-1") - loudness(cue))).toBeLessThan(1.5);
     }
   });
 

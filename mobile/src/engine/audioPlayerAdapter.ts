@@ -51,6 +51,8 @@ export function disposeManagedAudioPlayer(managed: ManagedAudioPlayer): void {
   if (managed.kind === "native") {
     ignoreErrors(() => managed.player.pause());
     ignoreErrors(() => managed.player.remove());
+    // On Android `remove` keeps the native player, and phones allow only a few dozen of them.
+    ignoreErrors(() => managed.player.release());
   } else {
     releaseWebAudioElement(managed.audio);
   }
@@ -111,9 +113,7 @@ export async function createAndStartManagedPlayer(
 
   const player = createAudioPlayer(sourceUri);
   if (!callbacks.isCurrent()) {
-    try {
-      player.remove();
-    } catch {}
+    disposeManagedAudioPlayer({ kind: "native", player });
     return null;
   }
 

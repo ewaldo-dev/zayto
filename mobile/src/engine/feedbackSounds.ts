@@ -1,4 +1,6 @@
+import { Asset } from "expo-asset";
 import { type AudioPlayer, createAudioPlayer } from "expo-audio";
+import { Platform } from "react-native";
 import { useAppStore } from "../store/useAppStore";
 import { ensurePlaybackAudioMode } from "./audioMode";
 import { disposeManagedAudioPlayer, isFailedAudioStatus } from "./audioPlayerAdapter";
@@ -36,6 +38,7 @@ interface CuePlayer {
   needsRewind: boolean;
   onPlaying: (() => void) | null;
   onFinished: (() => void) | null;
+  onFailed: (() => void) | null;
 }
 
 const cuePlayers = new Map<FeedbackCue, CuePlayer>();
@@ -57,12 +60,19 @@ function getCuePlayer(cue: FeedbackCue): CuePlayer {
   const existing = cuePlayers.get(cue);
   if (existing) return existing;
   const player = createAudioPlayer(CUE_SOURCES[cue]);
-  const created: CuePlayer = { player, needsRewind: false, onPlaying: null, onFinished: null };
+  const created: CuePlayer = {
+    player,
+    needsRewind: false,
+    onPlaying: null,
+    onFinished: null,
+    onFailed: null,
+  };
   cuePlayers.set(cue, created);
   player.addListener("playbackStatusUpdate", (status) => {
     if (cuePlayers.get(cue) !== created) return;
     if (isFailedAudioStatus(status)) {
       dropCuePlayer(cue);
+      created.onFailed?.();
     } else if (status.didJustFinish) {
       created.onFinished?.();
     } else if (status.playing) {
@@ -105,19 +115,27 @@ async function startCue(cue: FeedbackCue): Promise<void> {
     if (isCancelled) return;
     const cuePlayer = getCuePlayer(cue);
     cuePlayer.onPlaying = () => markCueSounding(stop);
+    cuePlayer.onFailed = () => endCue(stop);
     cuePlayer.onFinished = () => {
       // With time left, this event is a late one from the previous play of the same player.
       if (getRemainingCueMs() === 0) endCue(stop);
     };
     // Android already plays on when a finished player is rewound, so a stop must reach it now.
     started = cuePlayer.player;
+    // A voice may have faded the previous play.
+    if (cuePlayer.player.volume !== 1) cuePlayer.player.volume = 1;
+    if (Platform.OS === "android") {
+      // A short clip that loaded while paused stays silent on its first play, although the player
+      // reports that it plays (media3 1.9). A rewind during play gives it a new audio track.
+      cuePlayer.player.play();
+      await cuePlayer.player.seekTo(0);
+      return;
+    }
     if (cuePlayer.needsRewind) {
       await cuePlayer.player.seekTo(0);
       if (isCancelled) return;
     }
     cuePlayer.needsRewind = true;
-    // A voice may have faded the previous play.
-    if (cuePlayer.player.volume !== 1) cuePlayer.player.volume = 1;
     cuePlayer.player.play();
   } catch (error) {
     if (isCancelled) return;
@@ -134,10 +152,18 @@ export function playCue(cue: FeedbackCue): void {
   if (canPlayCue(conditions)) void startCue(cue);
 }
 
-/** Loads the players ahead, so the first cue is not late. */
-export function preloadFeedbackSounds(): void {
+/** Without this, a player fetches its file over Wi-Fi again for every replay. */
+async function copyDevServerFiles(): Promise<void> {
+  if (!__DEV__) return;
+  await Asset.loadAsync(Object.values(CUE_SOURCES)).catch(() => {});
+}
+
+/** Loads the players ahead, so the first cue is not late. Never rejects. */
+export async function preloadFeedbackSounds(): Promise<void> {
   if (!useAppStore.getState().soundEffects) return;
   void ensurePlaybackAudioMode();
+  await copyDevServerFiles();
+  if (!useAppStore.getState().soundEffects) return;
   for (const cue of Object.keys(CUE_SOURCES) as FeedbackCue[]) {
     try {
       getCuePlayer(cue);

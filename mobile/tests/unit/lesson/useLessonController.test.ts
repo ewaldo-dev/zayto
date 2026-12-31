@@ -393,7 +393,7 @@ describe("useLessonController step cues", () => {
     await act(async () => lesson.current.handleSpeakingComplete("deferred"));
     await act(async () => lesson.current.handleCheckAnswered(false, { haptic: false }));
     await act(async () => lesson.current.handleWritingComplete({ passed: true }));
-    expect(cues().slice(3)).toEqual(["wrong", "correct-1"]);
+    expect(cues().slice(3)).toEqual(["completion-1", "wrong", "correct-1"]);
     expect(mockRecordExerciseAttempt).toHaveBeenCalledTimes(2);
   });
 
@@ -428,7 +428,7 @@ describe("useLessonController step cues", () => {
 
   test.each([
     ["needs_practice", ["completion-1"]],
-    ["deferred", []],
+    ["deferred", ["completion-1"]],
   ] as const)("speaking that ends as %s gives %j", async (outcome, expected) => {
     const lesson = await openLesson(["speak_shadow", "audio_only"]);
     await act(async () => lesson.current.handleSpeakingComplete(outcome));
