@@ -2,6 +2,7 @@ import { ExamResultRow, LessonWithProgress } from "../../../src/core/db/reposito
 import { resolveLearningProgress } from "../../../src/engine/learningProgress";
 import {
   resolveScriptPhaseSummary,
+  SCRIPT_LESSONS,
   ScriptPhaseSummary,
 } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../../src/features/alphabet/engine/scriptExamEngine";
@@ -74,6 +75,7 @@ function makePassedPhaseExams(upToPhaseId: number): Record<string, ExamResultRow
       needsRemediation: false,
       remediationWordIds: [],
       passedAt: 1000,
+      passedLevel: null,
     };
   }
   return results;
@@ -90,6 +92,7 @@ function makeScriptSummary(passed: boolean): ScriptPhaseSummary {
         needsRemediation: false,
         remediationWordIds: [],
         passedAt: 1000,
+        passedLevel: null,
       }
     : null;
   return resolveScriptPhaseSummary({}, false, exam);
@@ -375,5 +378,62 @@ describe("learnPathLayoutModel", () => {
       scriptPassed
     );
     expect(getActiveJumpTarget(snapDone, scriptPassed)).toBeNull();
+  });
+
+  describe("open exams keep an active target on the path", () => {
+    const NOW_MS = 1_000_000;
+    const openExam = (examKey: string, timeLimitSec: number) => ({
+      examKey,
+      examType: examKey.startsWith("chapter_") ? ("chapter" as const) : ("phase" as const),
+      currentIndex: 2,
+      totalQuestions: 12,
+      leaveWarnings: 0,
+      startedAt: NOW_MS - 60_000,
+      timeLimitSec,
+      status: "in_progress" as const,
+    });
+    const lessonsDone = resolveScriptPhaseSummary(
+      Object.fromEntries(
+        SCRIPT_LESSONS.map(({ id }) => [id, { status: "completed", bestScore: 90, updatedAt: 1 }])
+      ),
+      false
+    );
+    const scriptPassed = resolveScriptPhaseSummary({}, true);
+
+    test.each([
+      ["resume_exam", 600],
+      ["expired_exam", 30],
+    ])("%s marks the card of its own exam", (kind, timeLimitSec) => {
+      const resolve = (examKey: string, script: ScriptPhaseSummary, passedUpTo: number) =>
+        resolveLearningProgress(
+          makeAll24Lessons(passedUpTo),
+          {},
+          [openExam(examKey, timeLimitSec)],
+          NOW_MS,
+          script
+        );
+
+      const chapter = resolve("chapter_lesson_2", scriptPassed, 1);
+      expect(chapter.primaryAction?.kind).toBe(kind);
+      expect(chapter.activeLessonId).toBe("lesson_2");
+      expect(resolve("phase_1", scriptPassed, 1).activePhaseExamKey).toBe("phase_1");
+      expect(resolve(SCRIPT_PHASE_EXAM_KEY, lessonsDone, 0).activePhaseExamKey).toBe(
+        SCRIPT_PHASE_EXAM_KEY
+      );
+    });
+
+    test("an early Fasetoets 1 leaves the open script lesson as the active card", () => {
+      const progress = resolveLearningProgress(
+        makeAll24Lessons(0),
+        {},
+        [openExam(SCRIPT_PHASE_EXAM_KEY, 600)],
+        NOW_MS,
+        resolveScriptPhaseSummary({}, false)
+      );
+      expect(progress.activePhaseExamKey).toBeNull();
+      expect(getActiveJumpTarget(progress, resolveScriptPhaseSummary({}, false))?.targetKey).toBe(
+        SCRIPT_LESSONS[0].id
+      );
+    });
   });
 });

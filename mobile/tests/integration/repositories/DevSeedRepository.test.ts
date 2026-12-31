@@ -458,6 +458,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
       dictionarySortMode: "az_nl" as const,
       dictionaryFilter: "learned" as const,
       dailyGoal: "intensive" as const,
+      examLevel: "strict" as const,
       soundEffects: true,
       haptics: false,
     };

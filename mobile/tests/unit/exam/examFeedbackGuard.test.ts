@@ -61,6 +61,7 @@ function activeSession(questions: unknown[]) {
     leaveWarnings: 0,
     startedAt: Date.now(),
     timeLimitSec: 420,
+    examLevel: "normal",
   };
 }
 

@@ -59,6 +59,7 @@ function saveSession(overrides: { questionsJson?: string; startedAt?: number } =
     startedAt: Date.now(),
     timeLimitSec: 420,
     status: "in_progress",
+    examLevel: "normal",
     ...overrides,
   });
 }
@@ -68,6 +69,7 @@ function recordPhaseExam(examKey: string, passed: boolean) {
     examKey,
     examType: "phase",
     passed,
+    level: "normal",
     scorePct: passed ? 90 : 30,
     missedWordIds: ["w_1"],
   });
@@ -83,7 +85,9 @@ describe("ExamEntryScreen", () => {
     const db = await setupCourse();
     const view = await render(<ExamEntryScreen />);
 
-    expect(view.getByText("20 vragen in 7 minuten")).toBeTruthy();
+    expect(
+      view.getByText("20 vragen in 7 minuten, 15 goed nodig en genoeg per onderdeel")
+    ).toBeTruthy();
     expect(view.queryByText("EXAM SCREEN")).toBeNull();
     expect(db.select().from(examSessions).all()).toEqual([]);
     expect(examRepository.getResult("phase_1")).toBeNull();
@@ -153,7 +157,7 @@ describe("ExamEntryScreen", () => {
     const readAll = jest.spyOn(lessonRepository, "getAllWithProgress");
     const view = await render(<ExamEntryScreen />);
 
-    expect(view.getByText("Je beste score is 90%")).toBeTruthy();
+    expect(view.getByText("Gehaald op normaal, beste score 90%")).toBeTruthy();
     expect(view.queryByText("EXAM SCREEN")).toBeNull();
     await fireEvent.press(view.getByText(start));
     expect(view.getByText("EXAM SCREEN")).toBeTruthy();

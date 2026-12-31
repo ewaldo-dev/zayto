@@ -9,6 +9,7 @@ import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { claimPostSessionOffer } from "../post-session/engine/postSessionOfferEngine";
+import { buildPostSessionOfferHref } from "../post-session/engine/postSessionOfferRoute";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
 import { ScriptQuizStage } from "../quiz/components/ScriptQuizStage";
@@ -117,16 +118,19 @@ export default function ScriptLessonScreen() {
             const offer = claimPostSessionOffer();
             router.replace(
               offer
-                ? {
-                    pathname: offer === "reminder" ? "/reminder-offer" : "/save-progress",
-                    params: { nextScriptLessonId: nextId },
-                  }
+                ? buildPostSessionOfferHref(offer, { nextScriptLessonId: nextId })
                 : { pathname: "/alphabet/lesson/[id]", params: { id: nextId } }
             );
           })
         }
         onRestart={ctrl.handleRestart}
-        onBack={() => leaveSummaryOnce(handleExit)}
+        onBack={() =>
+          leaveSummaryOnce(() => {
+            const offer = claimPostSessionOffer();
+            if (offer) router.replace(buildPostSessionOfferHref(offer, { exitTo: "learn" }));
+            else handleExit();
+          })
+        }
       />
     );
   }

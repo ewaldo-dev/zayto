@@ -1,3 +1,4 @@
+import type { ExamLevel } from "../../../core/config/examLevelOptions";
 import { ExamType } from "../../../db/schema";
 
 export const PER_QUESTION_TIMEOUT_SEC = 30;
@@ -11,6 +12,23 @@ export function computeRemainingSec(
   return Math.max(0, timeLimitSec - elapsed);
 }
 
+/** Passing stays the goal, so an easier mark is only offered to a learner who is stuck. */
+export function canChangeExamLevelAfterResult(input: {
+  /** Null while the attempt is running. */
+  passed: boolean | null;
+  isRepeat: boolean;
+  examLevel: ExamLevel;
+  /** Stored attempts, including this one. */
+  attempts: number;
+}): boolean {
+  return (
+    input.passed === false &&
+    !input.isRepeat &&
+    input.examLevel !== "lenient" &&
+    input.attempts >= 2
+  );
+}
+
 export interface InitialExamSessionState<
   TQuestion extends { id: string },
   TAnswer,
@@ -20,6 +38,8 @@ export interface InitialExamSessionState<
   needsRemediationGate: boolean;
   lockMessageNl: string | null;
   examTitle: string;
+  /** Fixed for the whole attempt, also when the setting changes in between. */
+  examLevel: ExamLevel;
   questions: TQuestion[];
   answers: TAnswer[];
   currentIndex: number;
@@ -46,7 +66,7 @@ export interface UseExamSessionConfig<
   examType: ExamType | null;
   isPersisted: boolean;
   initSession: () => TInit;
-  evaluate: (questions: TQuestion[], answers: TAnswer[]) => TEvaluation;
+  evaluate: (questions: TQuestion[], answers: TAnswer[], level: ExamLevel) => TEvaluation;
   /**
    * Optional domain hook invoked when an exam is forcibly failed (abort, timeout,
    * or 2 background strikes) so side-effect fields such as `creditedLessonIds`
@@ -64,7 +84,8 @@ export interface UseExamSessionConfig<
   persistOutcome: (
     questions: TQuestion[],
     answers: TAnswer[],
-    evaluation: TEvaluation
+    evaluation: TEvaluation,
+    level: ExamLevel
   ) => Promise<void>;
   abortDialogMessageNl: string;
   abortReasonNl: string;
@@ -76,6 +97,7 @@ export interface LiveSessionSnapshot<TQuestion extends { id: string }, TAnswer> 
   examKey: string;
   examType: ExamType | null;
   isPersisted: boolean;
+  examLevel: ExamLevel;
   questions: TQuestion[];
   answers: TAnswer[];
   currentIndex: number;

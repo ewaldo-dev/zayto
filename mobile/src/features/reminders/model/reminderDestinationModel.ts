@@ -10,6 +10,7 @@ const FULL_SCREEN_ROUTES = new Set([
   "chapter-story",
   "save-progress",
   "reminder-offer",
+  "exam-level-offer",
 ]);
 const ALPHABET_SESSIONS = new Set(["lesson", "exam", "practice", "write"]);
 

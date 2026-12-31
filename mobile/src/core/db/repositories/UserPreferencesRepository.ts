@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import type { ExamLevel } from "../../config/examLevelOptions";
 import { appMeta } from "../../../db/schema";
 import {
   buildMergedOnboardingPreferencesJson,
@@ -16,12 +17,14 @@ import {
   UserPreferences,
 } from "../../preferences/userPreferencesModel";
 import { BaseRepository } from "./BaseRepository";
+import { EXAM_LEVEL_OFFER_CLOSED_ROW } from "./ExamLevelOfferRepository";
 
 export interface CompleteOnboardingInput {
   learnerProfile: LearnerProfile;
-  scriptAutoPlayAudio: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
   dailyGoal: DailyGoal;
+  /** Only when the learner chose it, which also closes the offer after the first lesson. */
+  examLevel?: ExamLevel;
 }
 
 export interface CompleteOnboardingResult {
@@ -70,7 +73,7 @@ export class UserPreferencesRepository extends BaseRepository {
 
   /**
    * Atomically marks onboarding completed and persists the chosen script preferences.
-   * Runs strictly synchronously; a failure rolls back both `app_meta` rows.
+   * Runs strictly synchronously; a failure rolls back every `app_meta` row.
    */
   public completeOnboarding(input: CompleteOnboardingInput): CompleteOnboardingResult {
     return this.db.transaction((tx) => {
@@ -91,9 +94,11 @@ export class UserPreferencesRepository extends BaseRepository {
       );
       const nextPreferences = coerceUserPreferences(
         applyUserPreferencesPatch(resolved.preferences, {
-          scriptAutoPlayAudio: input.scriptAutoPlayAudio,
+          // New learners start with sound; the default stays off for whoever never chose it.
+          scriptAutoPlayAudio: true,
           scriptSpeakingMode: input.scriptSpeakingMode,
           dailyGoal: input.dailyGoal,
+          ...(input.examLevel && { examLevel: input.examLevel }),
         })
       );
       const mergedOnboarding = buildMergedOnboardingPreferencesJson(onboardingRow?.value, {
@@ -116,6 +121,16 @@ export class UserPreferencesRepository extends BaseRepository {
           set: { value: preferencesJson },
         })
         .run();
+
+      if (input.examLevel) {
+        tx.insert(appMeta)
+          .values(EXAM_LEVEL_OFFER_CLOSED_ROW)
+          .onConflictDoUpdate({
+            target: appMeta.key,
+            set: { value: EXAM_LEVEL_OFFER_CLOSED_ROW.value },
+          })
+          .run();
+      }
 
       return {
         onboarding: mergedOnboarding.preferences,

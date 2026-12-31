@@ -1,3 +1,4 @@
+import type { ExamLevel } from "../../../src/core/config/examLevelOptions";
 import { AlphabetLetterItem, AlphabetVowelItem } from "../../../src/core/db/repositories";
 import {
   buildScriptReplacementQuestion,
@@ -97,7 +98,7 @@ describe("scriptExamEngine", () => {
     expect(counts.vowels).toBe(5);
   });
 
-  test("enforces conjunctive scoring: fails if one pillar is below 60% even with >= 80% total", () => {
+  test("enforces conjunctive scoring: fails if one pillar is below 60% even with a sufficient total", () => {
     const exam = generateScriptPhaseExam(letters, vowels, { rng: deterministicRng });
     // Miss 3 of 5 vowel questions (40% on vowels), get all 15 other questions right -> 17/20 = 85% total
     let vowelMisses = 0;
@@ -118,14 +119,14 @@ describe("scriptExamEngine", () => {
       };
     });
 
-    const evalRes = evaluateScriptExam(exam.questions, answers, "phase");
+    const evalRes = evaluateScriptExam(exam.questions, answers, "normal");
     expect(evalRes.totalPct).toBe(85);
     expect(evalRes.passed).toBe(false);
     expect(evalRes.pillarScores.find((p) => p.pillar === "vowels")?.passed).toBe(false);
     expect(evalRes.missedItemIds.length).toBeGreaterThan(0);
   });
 
-  test("passes Fasetoets 1 when total >= 80% and every pillar >= 60%", () => {
+  test("passes Fasetoets 1 with every answer right", () => {
     const exam = generateScriptPhaseExam(letters, vowels, { rng: deterministicRng });
     const answers: ScriptExamAnswer[] = exam.questions.map((q) => ({
       questionId: q.id,
@@ -137,7 +138,7 @@ describe("scriptExamEngine", () => {
       responseTimeMs: 1000,
     }));
 
-    const evalRes = evaluateScriptExam(exam.questions, answers, "phase");
+    const evalRes = evaluateScriptExam(exam.questions, answers, "normal");
     expect(evalRes.totalPct).toBe(100);
     expect(evalRes.passed).toBe(true);
   });
@@ -153,7 +154,7 @@ describe("scriptExamEngine", () => {
       isCorrect: idx >= 2,
       responseTimeMs: 1000,
     }));
-    const evalRes = evaluateScriptExam(exam.questions, answers, "placement");
+    const evalRes = evaluateScriptExam(exam.questions, answers, "normal");
     expect(evalRes.totalCorrect).toBe(22);
     expect(evalRes.totalPct).toBe(92);
     expect(evalRes.passed).toBe(true);
@@ -174,7 +175,7 @@ describe("scriptExamEngine", () => {
       responseTimeMs: 1000,
     }));
 
-    const evalRes = evaluateScriptExam(exam.questions, answers, "placement");
+    const evalRes = evaluateScriptExam(exam.questions, answers, "normal");
     expect(evalRes.passed).toBe(false);
     expect(evalRes.creditedLessonIds).toContain("script_01_letters_a");
     expect(evalRes.creditedLessonIds).toContain("script_04_forms_begadkefat");
@@ -205,7 +206,7 @@ describe("scriptExamEngine", () => {
         isCorrect: q.pillar === pillar,
         responseTimeMs: 1000,
       }));
-      const evalRes = evaluateScriptExam(exam.questions, answers, "placement");
+      const evalRes = evaluateScriptExam(exam.questions, answers, "normal");
       expect(evalRes.passed).toBe(false);
       expect(evalRes.creditedLessonIds).toEqual(lessonIds);
     }
@@ -226,10 +227,58 @@ describe("scriptExamEngine", () => {
         responseTimeMs: 1000,
       };
     });
-    const evalRes = evaluateScriptExam(exam.questions, answers, "placement");
+    const evalRes = evaluateScriptExam(exam.questions, answers, "normal");
     expect(evalRes).toMatchObject({ totalPct: 67, passed: false });
     expect(evalRes.creditedLessonIds).toHaveLength(SCRIPT_LESSONS.length);
   });
+
+  function evaluateEarly(correct: Record<ScriptExamPillar, number>, level: ExamLevel) {
+    const exam = generateScriptPlacementExam(letters, vowels, { rng: deterministicRng });
+    const seen: Partial<Record<ScriptExamPillar, number>> = {};
+    const answers: ScriptExamAnswer[] = exam.questions.map((q) => {
+      const nth = (seen[q.pillar] = (seen[q.pillar] ?? 0) + 1);
+      return {
+        questionId: q.id,
+        itemId: q.itemId,
+        itemType: q.itemType,
+        pillar: q.pillar,
+        skillPillar: q.skillPillar,
+        isCorrect: nth <= correct[q.pillar],
+        responseTimeMs: 1000,
+      };
+    });
+    return evaluateScriptExam(exam.questions, answers, level);
+  }
+
+  test("an exam without questions never passes and ticks off nothing", () => {
+    expect(evaluateScriptExam([], [], "lenient")).toMatchObject({
+      passed: false,
+      creditedLessonIds: [],
+    });
+  });
+
+  test("early, 20 of 24 with 3 of 6 on one pillar passes only on lenient", () => {
+    const correct = { base_letters: 6, joining_forms: 6, variants: 5, vowels: 3 };
+    expect(evaluateEarly(correct, "lenient")).toMatchObject({ totalCorrect: 20, passed: true });
+    expect(evaluateEarly(correct, "normal").passed).toBe(false);
+    expect(evaluateEarly(correct, "strict").passed).toBe(false);
+  });
+
+  test.each(["lenient", "normal", "strict"] as const)(
+    "on %s, a lesson is ticked off from 4 of 6 and never from 3",
+    (level) => {
+      const result = evaluateEarly(
+        { base_letters: 4, joining_forms: 4, variants: 3, vowels: 3 },
+        level
+      );
+      expect(result).toMatchObject({ totalCorrect: 14, passed: false });
+      expect(result.creditedLessonIds).toEqual([
+        ...SCRIPT_PILLAR_LESSON_IDS.base_letters,
+        ...SCRIPT_PILLAR_LESSON_IDS.joining_forms,
+      ]);
+      expect(result.pillarScores.every((p) => p.passed)).toBe(level === "lenient");
+    }
+  );
 
   test("replaces current question cleanly for proctoring strike and builds 5-question remediation deck", () => {
     const exam = generateScriptPhaseExam(letters, vowels, { rng: deterministicRng });
@@ -267,6 +316,7 @@ describe("scriptExamEngine", () => {
       needsRemediation: false,
       remediationWordIds: [],
       passedAt: Date.now(),
+      passedLevel: null,
     });
     expect(afterExam.isPhaseFullyPassed).toBe(true);
     expect(afterExam.isPhaseExamReady).toBe(false);

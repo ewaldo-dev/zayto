@@ -33,17 +33,20 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
       startedAt: 1_700_000_000_000,
       timeLimitSec: 240,
       status: "in_progress",
+      examLevel: "strict",
     });
 
     const resumed = repo.getActiveSession("chapter_lesson_01");
     expect(resumed?.currentIndex).toBe(3);
     expect(resumed?.leaveWarnings).toBe(1);
+    expect(resumed?.examLevel).toBe("strict");
 
     // 1st attempt failed -> needsRemediation = true, active session cleared
     const failOutcome = repo.recordOutcome({
       examKey: "chapter_lesson_01",
       examType: "chapter",
       passed: false,
+      level: "normal",
       scorePct: 65,
       missedWordIds: ["w_slomo", "w_mes"],
     });
@@ -61,6 +64,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
       examKey: "chapter_lesson_01",
       examType: "chapter",
       passed: true,
+      level: "normal",
       scorePct: 92,
       missedWordIds: [],
     });
@@ -73,6 +77,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
       examKey: "chapter_lesson_01",
       examType: "chapter",
       passed: false,
+      level: "normal",
       scorePct: 70,
       missedWordIds: ["w_slomo"],
     });
@@ -96,6 +101,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
       startedAt: 1_700_000_000_000,
       timeLimitSec: 240,
       status: "in_progress",
+      examLevel: "strict",
     });
 
     const summaries = repo.getActiveSessionSummaries();
@@ -155,6 +161,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
       examKey: "chapter_lesson_01",
       examType: "chapter",
       passed: false,
+      level: "normal",
       scorePct: 50,
       missedWordIds: ["w_slomo"],
     });
@@ -169,6 +176,7 @@ describe("Drizzle ORM OOP Repositories (in-memory sql.js)", () => {
       examKey: "chapter_lesson_01",
       examType: "chapter",
       passed: true,
+      level: "normal",
       scorePct: 90,
       missedWordIds: [],
     });

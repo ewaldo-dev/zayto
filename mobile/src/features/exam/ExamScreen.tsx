@@ -162,6 +162,8 @@ export default function ExamScreen({ entryProgress }: ExamScreenProps) {
       <ExamReportView
         examTitle={ctrl.examTitle}
         evaluation={ctrl.evaluation}
+        examLevel={ctrl.examLevel}
+        canChangeExamLevel={ctrl.canChangeExamLevel}
         isOutcomeSaved={ctrl.outcomePersisted}
         abortReason={ctrl.abortReason}
         noteNl={resultNoteNl}

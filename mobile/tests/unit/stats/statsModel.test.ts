@@ -91,6 +91,7 @@ function makeScriptPhase(passed: boolean): ScriptPhaseSummary {
     phaseExamPassed: passed,
     phaseExamNeedsRemediation: false,
     phaseExamBestScore: passed ? 92 : null,
+    phaseExamPassedLevel: null,
     isPhaseExamReady: false,
     isPhaseFullyPassed: passed,
     isPhaseExamEarly: !passed,
@@ -111,6 +112,7 @@ function makeProgress(isScriptGateActive: boolean): LearningProgressSnapshot {
     phaseExamPassed: false,
     phaseExamNeedsRemediation: false,
     phaseExamBestScore: null,
+    phaseExamPassedLevel: null,
     isPhaseExamReady: false,
     isPhaseExamEarly: false,
     isPhaseUnlocked: !isScriptGateActive,
@@ -192,6 +194,7 @@ describe("statsModel", () => {
         needsRemediation: false,
         remediationWordIds: [],
         passedAt: new Date(2023, 10, 14, 12).getTime(),
+        passedLevel: null,
       },
     };
     const skippedStages = buildPassportStages(
@@ -243,6 +246,7 @@ describe("statsModel", () => {
       skippedChapters: 3,
       phaseExamPassed: true,
       phaseExamBestScore: 85,
+      phaseExamPassedLevel: null,
     };
     const stages = buildPassportStages(
       { ...progress, phases: [skippedPhase] },
@@ -264,6 +268,7 @@ describe("statsModel", () => {
       needsRemediation: false,
       remediationWordIds: [],
       passedAt,
+      passedLevel: null,
     };
     const examResults = { [SCRIPT_PHASE_EXAM_KEY]: exam };
     const mastery = makeScriptMastery();
@@ -310,6 +315,7 @@ describe("statsModel", () => {
           needsRemediation: false,
           remediationWordIds: [],
           passedAt: new Date(2026, 11, 14, 12).getTime(),
+          passedLevel: null,
         },
       }
     );
@@ -342,6 +348,7 @@ describe("statsModel", () => {
         needsRemediation: false,
         remediationWordIds: [],
         passedAt: 1700000000000,
+        passedLevel: null,
       },
     };
     const part2Stages = buildPassportStages(

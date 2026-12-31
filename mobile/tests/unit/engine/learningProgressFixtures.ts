@@ -70,6 +70,7 @@ export function makeExamResult(
     needsRemediation: false,
     remediationWordIds: [],
     passedAt: 1000,
+    passedLevel: null,
     ...overrides,
   };
 }

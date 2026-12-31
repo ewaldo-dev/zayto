@@ -1,17 +1,21 @@
-import { StyleSheet, Text, View } from "react-native";
-import { GraduationCap } from "lucide-react-native";
-import { SheetOptionRow } from "@suryoye-ui";
+import { Platform, StyleSheet, Text, View } from "react-native";
+import { SheetOptionRow, StartPointIcon } from "@suryoye-ui";
 import { LearnerProfile } from "../../../core/db/repositories";
 import { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
+import { RESTORE_ISSUE_HINT_NL } from "../../backup/model/backupCopy";
+import { OnboardingStepIntro } from "./OnboardingStepIntro";
 
-interface ProfileOption {
-  id: LearnerProfile;
+/** `returning` is a way into the course, not a level, so it is never stored as a profile. */
+export type StartPoint = LearnerProfile | "returning";
+
+interface StartPointOption {
+  id: StartPoint;
   titleNl: string;
   subtitleNl: string;
 }
 
-const PROFILE_OPTIONS: ProfileOption[] = [
+const START_POINTS: StartPointOption[] = [
   {
     id: "beginner",
     titleNl: "Ik ben helemaal nieuw",
@@ -27,91 +31,69 @@ const PROFILE_OPTIONS: ProfileOption[] = [
     titleNl: "Ik kan Serto al lezen",
     subtitleNl: "Doe Fasetoets 1 en sla het schrift over.",
   },
+  {
+    id: "returning",
+    titleNl: "Ik ben een terugkerende leerling",
+    subtitleNl: "Zet je opgeslagen voortgang terug.",
+  },
 ];
 
 interface OnboardingProfileStepProps {
   theme: SuryoyeTheme;
   compact?: boolean;
-  profile: LearnerProfile;
-  onSelectProfile: (profile: LearnerProfile) => void;
+  startPoint: StartPoint;
+  /** The automatic copy could not be restored, so choosing a new start needs a reminder. */
+  hasRestoreIssue: boolean;
+  onSelect: (startPoint: StartPoint) => void;
 }
 
 export function OnboardingProfileStep({
   theme,
   compact = false,
-  profile,
-  onSelectProfile,
+  startPoint,
+  hasRestoreIssue,
+  onSelect,
 }: OnboardingProfileStepProps) {
+  const options =
+    Platform.OS === "web" ? START_POINTS.filter(({ id }) => id !== "returning") : START_POINTS;
+
   return (
     <View style={styles.stepWrap} testID="onboarding-profile-step">
-      <View
-        style={[
-          styles.iconBadge,
-          compact && styles.iconBadgeCompact,
-          { backgroundColor: theme.goldSoft },
-        ]}
-      >
-        <GraduationCap size={compact ? 22 : 26} color={theme.saffronText} />
-      </View>
-      <Text style={[styles.kicker, { color: theme.primaryText }]}>JOUW STARTPUNT</Text>
-      <Text style={[styles.title, compact && styles.titleCompact, { color: theme.textPrimary }]}>
-        Hoe bekend ben je met Surayt?
-      </Text>
-
-      <View
-        accessibilityRole="radiogroup"
-        style={[styles.cardList, compact && styles.cardListCompact]}
-      >
-        {PROFILE_OPTIONS.map((opt) => (
+      <OnboardingStepIntro
+        theme={theme}
+        compact={compact}
+        title="Hoe bekend ben je met Surayt?"
+        subtitle="Zo begin je op de juiste plek."
+      />
+      <View accessibilityRole="radiogroup" style={styles.options}>
+        {options.map(({ id, titleNl, subtitleNl }) => (
           <SheetOptionRow
-            key={opt.id}
-            title={opt.titleNl}
-            subtitle={opt.subtitleNl}
-            selected={profile === opt.id}
+            key={id}
+            icon={<StartPointIcon kind={id} selected={startPoint === id} />}
+            title={titleNl}
+            subtitle={subtitleNl}
+            selected={startPoint === id}
             accessibilityRole="radio"
             haptic={false}
-            onPress={() => onSelectProfile(opt.id)}
+            onPress={() => onSelect(id)}
           />
         ))}
       </View>
+      {hasRestoreIssue && startPoint !== "returning" ? (
+        <Text style={[styles.hint, { color: theme.textSecondary }]}>{RESTORE_ISSUE_HINT_NL}</Text>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   stepWrap: { alignItems: "center", width: "100%" },
-  iconBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
-  iconBadgeCompact: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    marginBottom: 8,
-  },
-  kicker: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 1.1,
-    marginBottom: 6,
-  },
-  title: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 23,
-    lineHeight: 30,
+  options: { width: "100%", gap: 8 },
+  hint: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13,
+    lineHeight: 19,
     textAlign: "center",
-    marginBottom: 10,
+    marginTop: 12,
   },
-  titleCompact: {
-    fontSize: 20,
-    lineHeight: 26,
-    marginBottom: 6,
-  },
-  cardList: { width: "100%", gap: 10, marginTop: 8 },
-  cardListCompact: { gap: 8, marginTop: 4 },
 });

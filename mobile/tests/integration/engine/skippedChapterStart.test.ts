@@ -27,6 +27,7 @@ function recordExam(examKey: string, passed: boolean, missedWordIds: string[] = 
     examKey,
     examType: examKey.startsWith("phase_") ? "phase" : "chapter",
     passed,
+    level: "normal",
     scorePct: passed ? 85 : 40,
     missedWordIds,
   });

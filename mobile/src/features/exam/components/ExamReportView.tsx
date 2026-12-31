@@ -10,17 +10,26 @@ import {
   SuryoyeButton,
   WordListRow,
 } from "@suryoye-ui";
+import {
+  type ExamLevel,
+  formatExamLevelResultNl,
+  formatPillarSectionLabelNl,
+} from "../../../core/config/examLevelOptions";
 import { ExamEvaluation, isDialogueExamQuestion } from "../../../engine/examEngine";
 import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { useExamCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
+import { ExamLevelChangeButton } from "./ExamLevelChangeButton";
 import { ExamReportLayout } from "./ExamReportLayout";
 import { PillarScoreCard } from "./PillarScoreCard";
 
 interface ExamReportViewProps {
   examTitle: string;
   evaluation: ExamEvaluation;
+  /** Level of this attempt, not the current setting. */
+  examLevel: ExamLevel;
+  canChangeExamLevel: boolean;
   isOutcomeSaved: boolean;
   abortReason: string | null;
   /** What this result changes for the learner, shown right under the score. */
@@ -35,6 +44,8 @@ interface ExamReportViewProps {
 export const ExamReportView: React.FC<ExamReportViewProps> = ({
   examTitle,
   evaluation,
+  examLevel,
+  canChangeExamLevel,
   isOutcomeSaved,
   abortReason,
   noteNl,
@@ -70,7 +81,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
                   ? "Nog niet gehaald"
                   : "Deze keer niet gehaald"
             }
-            subtitle={`${examTitle}: ${evaluation.totalCorrect}/${evaluation.totalQuestions} goed (${evaluation.totalPct}%)`}
+            subtitle={examTitle}
             tone={evaluation.passed ? "olive" : "primary"}
             size="lg"
           />
@@ -84,7 +95,17 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
       abortReason={abortReason}
       pillarScoreCard={
         <PillarScoreCard
-          sectionLabel="Score per vaardigheid (min. 60% per pijler, 80% totaal)"
+          sectionLabel={formatPillarSectionLabelNl(
+            "Score per vaardigheid",
+            examLevel,
+            evaluation.passed
+          )}
+          headerSummary={{
+            label: "Eindscore",
+            value: `${evaluation.totalPct}% (${evaluation.totalCorrect}/${evaluation.totalQuestions})`,
+            note: formatExamLevelResultNl(examLevel, evaluation.totalQuestions, evaluation.passed),
+            passed: evaluation.passed,
+          }}
           pillarScores={evaluation.pillarScores}
         />
       }
@@ -116,6 +137,13 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
             onPress={onBack}
             style={styles.fullWidthBtn}
           />
+
+          {canChangeExamLevel && (
+            <ExamLevelChangeButton
+              attemptLevel={examLevel}
+              questionCount={evaluation.totalQuestions}
+            />
+          )}
         </>
       }
     >

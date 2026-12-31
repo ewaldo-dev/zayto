@@ -33,6 +33,7 @@ function makeSession(overrides: Partial<PersistedExamSession> = {}): PersistedEx
     startedAt: 1_000_000,
     timeLimitSec: 240,
     status: "in_progress",
+    examLevel: "strict",
     ...overrides,
   };
 }
@@ -112,6 +113,13 @@ describe("tryRestoreExamSession", () => {
     expect(res?.shouldFinalizeInitial).toBe(true);
     expect(res?.abortReason).toBeNull();
     expect(res?.evaluation?.passed).toBe(true);
+  });
+
+  it("scores an expired session on the level it was started with", () => {
+    const evaluate = jest.fn(evaluateDummy);
+    const res = tryRestoreExamSession(makeSession(), evaluate, 1_000_000 + 250_000);
+    expect(evaluate).toHaveBeenCalledWith(expect.any(Array), expect.any(Array), "strict");
+    expect(res?.examLevel).toBe("strict");
   });
 
   it("clamps future startedAt (clock skew) so remainingSec never exceeds timeLimitSec", () => {

@@ -1,3 +1,4 @@
+import type { ExamLevel } from "../core/config/examLevelOptions";
 import { sqliteTable, text, integer, real, index, primaryKey } from "drizzle-orm/sqlite-core";
 
 export const appMeta = sqliteTable("app_meta", {
@@ -340,6 +341,8 @@ export const examResults = sqliteTable("exam_results", {
   needsRemediation: integer("needs_remediation").notNull().default(0),
   remediationWordIdsJson: text("remediation_word_ids_json").notNull().default("[]"),
   passedAt: integer("passed_at"),
+  /** Strictest level passed; null when not passed, or passed at 80% before levels existed. */
+  passedLevel: text("passed_level").$type<ExamLevel>(),
 });
 
 export const examSessions = sqliteTable("exam_sessions", {
@@ -352,6 +355,7 @@ export const examSessions = sqliteTable("exam_sessions", {
   startedAt: integer("started_at").notNull(),
   timeLimitSec: integer("time_limit_sec").notNull(),
   status: text("status").$type<ExamSessionStatus>().notNull().default("in_progress"),
+  examLevel: text("exam_level").$type<ExamLevel>(),
 });
 
 export type StudyMilestoneStatus = "in_progress" | "completed";

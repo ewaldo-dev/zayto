@@ -1,6 +1,9 @@
 import { fireEvent, render, waitFor } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
-import { DAILY_GOAL_HINT_NL } from "../../../src/core/config/dailyGoalOptions";
+import {
+  DAILY_GOAL_HINT_NL,
+  DAILY_GOAL_SAVE_FAILED_NL,
+} from "../../../src/core/config/dailyGoalOptions";
 import { setHapticsEnabled } from "../../../src/core/utils/hapticsUtils";
 import { DailyGoalAndEffectsSection } from "../../../src/features/settings/components/DailyGoalAndEffectsSection";
 import { playCue } from "../../../src/engine/feedbackSounds";
@@ -72,6 +75,11 @@ describe("DailyGoalAndEffectsSection", () => {
     await fireEvent.press(view.getByText("Intensief"));
     expect(view.getByText(DAILY_GOAL_HINT_NL)).toBeTruthy();
     expect(useAppStore.getState().dailyGoal).toBe("calm");
+    expect(view.getByText(DAILY_GOAL_SAVE_FAILED_NL)).toBeTruthy();
+
+    await fireEvent.press(view.getByText("Intensief"));
+    await waitFor(() => expect(view.queryByText(DAILY_GOAL_SAVE_FAILED_NL)).toBeNull());
+    expect(useAppStore.getState().dailyGoal).toBe("intensive");
     warnSpy.mockRestore();
   });
 

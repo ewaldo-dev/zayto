@@ -7,7 +7,6 @@ import {
   buildScriptEarlyOutcomesNl,
   buildScriptExamResultCopyNl,
   buildScriptRepeatCopyNl,
-  buildScriptScoreLabelNl,
   resolveScriptExamEntry,
 } from "../../../src/features/alphabet/model/scriptExamEntryModel";
 
@@ -31,6 +30,7 @@ function makeSummary(
         needsRemediation: false,
         remediationWordIds: [],
         passedAt: null,
+        passedLevel: null,
         ...options.result,
       }
     : null;
@@ -69,8 +69,8 @@ describe("script exam copy", () => {
     [3, "Gehaald: Deel 2 gaat open en je slaat de overige 3 schriftlessen over"],
     [5, "Gehaald: Deel 2 gaat open en je slaat de laatste schriftles over"],
   ])("the early start with %i lessons done names what is skipped", (doneCount, passedLine) => {
-    expect(buildScriptEarlyOutcomesNl(makeSummary(doneCount))).toEqual([
-      "24 vragen in 6 minuten",
+    expect(buildScriptEarlyOutcomesNl(makeSummary(doneCount), "lenient")).toEqual([
+      "24 vragen in 6 minuten, 16 goed nodig en genoeg per onderdeel",
       passedLine,
       "Niet gehaald: wat je al kunt, wordt afgevinkt",
     ]);
@@ -78,21 +78,27 @@ describe("script exam copy", () => {
 
   test("a repeat names the best score of a passed exam", () => {
     const summary = makeSummary(0, { isSkipped: true, result: { passed: true, bestScore: 92 } });
-    expect(buildScriptRepeatCopyNl(summary)).toEqual({
+    expect(buildScriptRepeatCopyNl(summary, "normal")).toEqual({
       introNl: "Je hebt Fasetoets 1 al gehaald. Je kunt hem opnieuw doen om te oefenen.",
       outcomesNl: [
-        "20 vragen in 5 minuten",
+        "20 vragen in 5 minuten, 15 goed nodig en genoeg per onderdeel",
         "Je beste score is 92%",
         "Niet gehaald: Deel 2 blijft open en je fouten komen terug in de herhaling",
       ],
     });
   });
 
+  test("a repeat names the level when it is known", () => {
+    const result = { passed: true, bestScore: 92, passedLevel: "strict" as const };
+    const copy = buildScriptRepeatCopyNl(makeSummary(6, { result }), "normal");
+    expect(copy.outcomesNl[1]).toBe("Gehaald op streng, beste score 92%");
+  });
+
   test.each([
     ["no result at all", makeSummary(0, { isSkipped: true })],
     ["only a failed result", makeSummary(0, { isSkipped: true, result: { bestScore: 30 } })],
   ])("a repeat of old skipped progress with %s shows no score", (_label, summary) => {
-    const copy = buildScriptRepeatCopyNl(summary);
+    const copy = buildScriptRepeatCopyNl(summary, "normal");
     expect(copy.outcomesNl[1]).toBe("Deel 2 is al open");
     expect(JSON.stringify(copy)).not.toMatch(/score|null|undefined|30%/);
   });
@@ -104,6 +110,7 @@ describe("script exam copy", () => {
     isAborted: false,
     lessonsDoneBefore: 0,
     lessonsTotal: 6,
+    isTotalEnough: false,
     hasCredit: false,
     areAllLessonsDone: false,
   };
@@ -116,8 +123,18 @@ describe("script exam copy", () => {
       "Je begint bij Deel 1: Het schrift, omdat je nog niet genoeg vragen goed had.",
     ],
     [
-      "some lessons ticked off",
+      "total too low with lessons ticked off (lenient 4-4-3-3 = 14 of 24)",
       { ...failedEarly, hasCredit: true },
+      "Je begint bij Deel 1: Het schrift, omdat je nog niet genoeg vragen goed had. Wat je al kunt, is afgevinkt.",
+    ],
+    [
+      "only a section too low, nothing ticked off",
+      { ...failedEarly, isTotalEnough: true },
+      "Je begint bij Deel 1: Het schrift, omdat nog niet elk onderdeel goed genoeg ging.",
+    ],
+    [
+      "only a section too low with lessons ticked off",
+      { ...failedEarly, isTotalEnough: true, hasCredit: true },
       "Je begint bij Deel 1: Het schrift, omdat nog niet elk onderdeel goed genoeg ging. Wat je al kunt, is afgevinkt.",
     ],
     [
@@ -126,6 +143,11 @@ describe("script exam copy", () => {
       "Je gaat verder in Deel 1: Het schrift, omdat je nog niet genoeg vragen goed had.",
     ],
     ["stopped early", { ...failedEarly, isAborted: true }, "Je begint bij Deel 1: Het schrift."],
+    [
+      "stopped early with lessons ticked off",
+      { ...failedEarly, isAborted: true, hasCredit: true },
+      "Je begint bij Deel 1: Het schrift. Wat je al kunt, is afgevinkt.",
+    ],
     [
       "every lesson ticked off",
       { ...failedEarly, hasCredit: true, areAllLessonsDone: true },
@@ -160,15 +182,5 @@ describe("script exam copy", () => {
       titleNl: "Fasetoets 1 gehaald",
       subtitleNl,
     });
-  });
-
-  test("the pass mark is only in the score heading of a failed exam", () => {
-    expect(buildScriptScoreLabelNl("placement", true)).toBe("Score per onderdeel");
-    expect(buildScriptScoreLabelNl("placement", false)).toBe(
-      "Score per onderdeel (min. 67% per onderdeel, 80% totaal)"
-    );
-    expect(buildScriptScoreLabelNl("phase", false)).toBe(
-      "Score per onderdeel (min. 60% per onderdeel, 80% totaal)"
-    );
   });
 });

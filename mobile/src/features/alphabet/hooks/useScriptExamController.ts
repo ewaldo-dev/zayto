@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ExamLevel } from "../../../core/config/examLevelOptions";
 import {
   markProgressBackupDirty,
   scheduleDeferredProgressBackupSync,
@@ -14,6 +15,7 @@ import { suraytAudio } from "../../../engine/audio";
 import { recordExerciseAttemptsBatch, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { readScriptPhaseSummary } from "../../../engine/learningProgressReader";
+import { canChangeExamLevelAfterResult } from "../../exam/model/examSessionModel";
 import { tryRestoreExamSession } from "../../exam/model/examSessionRestore";
 import { InitialExamSessionState, useExamSession } from "../../exam/hooks/useExamSession";
 import {
@@ -51,6 +53,7 @@ function initScriptExamState(
     needsRemediationGate: false,
     lockMessageNl: null,
     examTitle: SCRIPT_PHASE_EXAM_TITLE_NL,
+    examLevel: useAppStore.getState().examLevel,
     questions: [],
     answers: [],
     currentIndex: 0,
@@ -82,7 +85,7 @@ function initScriptExamState(
         ScriptExamQuestion,
         ScriptExamAnswer,
         ScriptExamEvaluation
-      >(activeSession, (qs, ans) => evaluateScriptExam(qs, ans, mode), now);
+      >(activeSession, evaluateScriptExam, now);
 
       if (restored) {
         return {
@@ -130,7 +133,8 @@ export function useScriptExamController(mode: ScriptExamMode) {
     async (
       finalQuestions: ScriptExamQuestion[],
       finalAnswers: ScriptExamAnswer[],
-      finalEval: ScriptExamEvaluation
+      finalEval: ScriptExamEvaluation,
+      level: ExamLevel
     ) => {
       if (isPhaseMode) {
         const missedIds =
@@ -146,6 +150,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
             examKey: SCRIPT_PHASE_EXAM_KEY,
             examType: "script_phase",
             passed: finalEval.passed,
+            level,
             scorePct: finalEval.totalPct,
             missedWordIds: missedIds,
           });
@@ -158,6 +163,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
             examKey: SCRIPT_PHASE_EXAM_KEY,
             examType: "script_phase",
             passed: true,
+            level,
             scorePct: finalEval.totalPct,
             missedWordIds: [],
           });
@@ -210,7 +216,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
     examType: isPhaseMode ? "script_phase" : null,
     isPersisted: isPhaseMode,
     initSession: () => initScriptExamState(mode, letters, vowels, silentMode, isRepeat),
-    evaluate: (qs, ans) => evaluateScriptExam(qs, ans, mode),
+    evaluate: evaluateScriptExam,
     onForceFail: (ev) => ({ ...ev, passed: false, creditedLessonIds: [] }),
     buildAnswer: (curQ, selectedOptionId, responseTimeMs, timedOut) => ({
       questionId: curQ.id,
@@ -234,7 +240,21 @@ export function useScriptExamController(mode: ScriptExamMode) {
     abortReasonNl: "Je hebt de toets voortijdig afgebroken.",
   });
 
-  const { isActive: isRunning, currentQuestion } = session;
+  const { currentQuestion, evaluation, examLevel, isActive: isRunning, outcomePersisted } = session;
+
+  // Read after `recordOutcome`. A failed early version stores no attempt: the lessons come first.
+  const canChangeExamLevel = useMemo(
+    () =>
+      isPhaseMode &&
+      outcomePersisted &&
+      canChangeExamLevelAfterResult({
+        passed: evaluation?.passed ?? null,
+        isRepeat,
+        examLevel,
+        attempts: examRepository.getResult(SCRIPT_PHASE_EXAM_KEY)?.attempts ?? 0,
+      }),
+    [evaluation, examLevel, isPhaseMode, isRepeat, outcomePersisted]
+  );
 
   useEffect(() => {
     if (!isRunning || !currentQuestion || silentMode) return;
@@ -263,7 +283,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
     );
   }, [currentQuestion]);
 
-  const creditedLessonIds = session.evaluation?.creditedLessonIds ?? [];
+  const creditedLessonIds = evaluation?.creditedLessonIds ?? [];
   const areAllLessonsDone = phaseAtStart.lessons.every(
     ({ lesson, state }) => state === "completed" || creditedLessonIds.includes(lesson.id)
   );
@@ -275,6 +295,8 @@ export function useScriptExamController(mode: ScriptExamMode) {
     lessonsDoneBefore: phaseAtStart.completedCount,
     lessonsTotal: phaseAtStart.totalCount,
     examTitle: session.examTitle,
+    examLevel,
+    canChangeExamLevel,
     questions: session.questions,
     currentQuestion: session.currentQuestion,
     currentIndex: session.currentIndex,
@@ -282,8 +304,8 @@ export function useScriptExamController(mode: ScriptExamMode) {
     startedAt: session.startedAt,
     timeLimitSec: session.timeLimitSec,
     warningBanner: session.warningBanner,
-    evaluation: session.evaluation,
-    outcomePersisted: session.outcomePersisted,
+    evaluation,
+    outcomePersisted,
     abortReason: session.abortReason,
     isRunning,
     submitAnswer: session.submitAnswer,

@@ -569,6 +569,7 @@ describe("Spiral lesson repository integrity", () => {
       examKey: "chapter_lesson_03_slomo",
       examType: "chapter",
       passed: false,
+      level: "normal",
       scorePct: 60,
       missedWordIds: ["w_fin_1"],
     });
@@ -579,6 +580,7 @@ describe("Spiral lesson repository integrity", () => {
       examKey: "chapter_lesson_03_slomo",
       examType: "chapter",
       passed: true,
+      level: "normal",
       scorePct: 92,
       missedWordIds: [],
     });

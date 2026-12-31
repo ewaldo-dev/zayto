@@ -1,18 +1,17 @@
-import React, { memo, useEffect, useRef } from "react";
+import React, { memo } from "react";
 import { StyleSheet, View } from "react-native";
-import Animated, {
-  cancelAnimation,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import Svg, { Ellipse, G, Path } from "react-native-svg";
 import { useSuryoyeTheme } from "@/theme/colors";
 import { leafPaths } from "./OliveFigure";
+import { type MotionStep, useSelectionMotion } from "./useSelectionMotion";
 
 const SIZE = 48;
+const SWAY: readonly MotionStep[] = [
+  [-7, 80],
+  [4, 110],
+  [0, 90],
+];
 
 type OliveCount = 1 | 2 | 3;
 type Leaf = readonly [x: number, y: number, angle: number, length: number, halfWidth: number];
@@ -137,26 +136,7 @@ export interface OliveTwigProps {
 
 /** Olive twig that shows a small amount by count, for the `icon` slot of `SheetOptionRow`. */
 export const OliveTwig: React.FC<OliveTwigProps> = ({ olives, selected }) => {
-  const reducedMotion = useReducedMotion();
-  const wasSelected = useRef(selected);
-  const angle = useSharedValue(0);
-
-  useEffect(() => {
-    if (selected && !wasSelected.current && !reducedMotion) {
-      angle.set(
-        withSequence(
-          withTiming(-7, { duration: 80 }),
-          withTiming(4, { duration: 110 }),
-          withTiming(0, { duration: 90 })
-        )
-      );
-    }
-    wasSelected.current = selected;
-  }, [angle, reducedMotion, selected]);
-
-  // Apart from the effect above, so a twig that is no longer chosen still ends upright.
-  useEffect(() => () => cancelAnimation(angle), [angle]);
-
+  const angle = useSelectionMotion(selected, 0, SWAY);
   const sway = useAnimatedStyle(() => ({ transform: [{ rotate: `${angle.value}deg` }] }));
 
   return (

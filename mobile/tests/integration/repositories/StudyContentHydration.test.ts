@@ -146,18 +146,18 @@ describe("StudyContentRepository queries (in-memory sql.js)", () => {
 
     // Script lesson milestones: < 80% stays in_progress, >= 80% completes and preserves bestScore
     const failRun = contentRepo.recordScriptLessonCompletion("script_01_letters_a", 65);
-    expect(failRun).toEqual({ passed: false, bestScore: 65 });
+    expect(failRun).toEqual({ passed: false, isFirstPass: false, bestScore: 65 });
     expect(contentRepo.getScriptLessonProgress()["script_01_letters_a"]).toEqual({
       status: "in_progress",
       bestScore: 65,
     });
 
     const passRun = contentRepo.recordScriptLessonCompletion("script_01_letters_a", 92);
-    expect(passRun).toEqual({ passed: true, bestScore: 92 });
+    expect(passRun).toEqual({ passed: true, isFirstPass: true, bestScore: 92 });
 
     // Lower voluntary retake preserves completed status and historical bestScore
     const lowerRetake = contentRepo.recordScriptLessonCompletion("script_01_letters_a", 70);
-    expect(lowerRetake).toEqual({ passed: true, bestScore: 92 });
+    expect(lowerRetake).toEqual({ passed: true, isFirstPass: false, bestScore: 92 });
     expect(contentRepo.getScriptLessonProgress()["script_01_letters_a"]).toEqual({
       status: "completed",
       bestScore: 92,

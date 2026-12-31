@@ -10,6 +10,7 @@ import {
 } from "../../../src/core/config/learningPreferencesCopy";
 import { SPEAKING_PRIVACY_HINT_NL } from "../../../src/core/config/speakingModeOptions";
 import SettingsScreen from "../../../src/features/settings/SettingsScreen";
+import { EXAM_LEVEL_SAVE_FAILED_NL } from "../../../src/core/config/examLevelOptions";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockCanOpenManualStoreReview = jest.fn(() => true);
@@ -122,6 +123,7 @@ describe("SettingsScreen", () => {
       scriptAutoPlayAudio: false,
       dictionarySortMode: "curriculum",
       dictionaryFilter: "all",
+      examLevel: "normal",
     });
   });
 
@@ -277,6 +279,7 @@ describe("SettingsScreen", () => {
       "Meespreken",
       "Uitspraak automatisch afspelen",
       "Schrift in lessen",
+      "Toetsnorm",
     ];
     let searchFrom = 0;
     for (const label of orderedLabels) {
@@ -305,6 +308,23 @@ describe("SettingsScreen", () => {
     await fireEvent.press(getByLabelText("Stil oefenen"));
     expect(useAppStore.getState().reviewSilentMode).toBe(false);
     expect(warnSpy).toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
+  test("says so when another pass mark could not be stored", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockSaveUserPreferences.mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
+    const { getByText, queryByText } = await render(<SettingsScreen />);
+    await fireEvent.press(getByText("Toetsnorm"));
+    await fireEvent.press(getByText("Streng (90%)"));
+    expect(getByText(EXAM_LEVEL_SAVE_FAILED_NL)).toBeTruthy();
+    expect(useAppStore.getState().examLevel).toBe("normal");
+
+    await fireEvent.press(getByText("Streng (90%)"));
+    expect(queryByText(EXAM_LEVEL_SAVE_FAILED_NL)).toBeNull();
+    expect(useAppStore.getState().examLevel).toBe("strict");
     warnSpy.mockRestore();
   });
 
@@ -347,8 +367,8 @@ describe("SettingsScreen", () => {
       expect(queryByText("Herinneringen")).toBeNull();
       expect(queryByText("Trillingen")).toBeNull();
       expect(getByText("Geluidseffecten")).toBeTruthy();
-      // Practice 4 rows, goal and sound 2, feedback 2, about 3, privacy 3: one divider fewer per section.
-      expect(getAllByTestId("settings-row-divider")).toHaveLength(9);
+      // Practice 5 rows, goal and sound 2, feedback 2, about 3, privacy 3: one divider fewer per section.
+      expect(getAllByTestId("settings-row-divider")).toHaveLength(10);
     } finally {
       Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs });
     }
@@ -397,6 +417,27 @@ describe("SettingsScreen", () => {
     await fireEvent.press(getByText("Alleen Latijn"));
     expect(useAppStore.getState().scriptMode).toBe("serto_only");
     expect(queryByText(SCRIPT_MODE_SCOPE_HINT_NL)).not.toBeNull();
+    warnSpy.mockRestore();
+  });
+
+  test("changes the exam level from its own row, and a failed save keeps the sheet open", async () => {
+    const { getByLabelText, getByText, queryByText } = await render(<SettingsScreen />);
+    await fireEvent.press(getByLabelText("Toetsnorm. Normaal (75%)"));
+    await fireEvent.press(getByText("Soepel (65%)"));
+    expect(mockSaveUserPreferences).toHaveBeenCalledWith(
+      expect.objectContaining({ examLevel: "lenient" })
+    );
+    await waitFor(() => expect(queryByText("8 van de 12 goed")).toBeNull());
+    expect(getByLabelText("Toetsnorm. Soepel (65%)")).toBeTruthy();
+
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockSaveUserPreferences.mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
+    await fireEvent.press(getByLabelText("Toetsnorm. Soepel (65%)"));
+    await fireEvent.press(getByText("Streng (90%)"));
+    expect(useAppStore.getState().examLevel).toBe("lenient");
+    expect(getByText("8 van de 12 goed")).toBeTruthy();
     warnSpy.mockRestore();
   });
 

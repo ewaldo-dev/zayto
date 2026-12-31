@@ -4,6 +4,7 @@ import * as schema from "./schema";
 import {
   backfillSrsMeaningQualified,
   ensureLegacyCefrColumnsRemoved,
+  ensureExamLevelColumns,
   ensureRuntimeTables,
   ensureSchemaV2,
   ensureSentenceSchema,
@@ -95,6 +96,7 @@ async function openAndPrepareDatabase(): Promise<ExpoSQLiteDatabase<typeof schem
   try {
     const rawDb = db as unknown as RawSqliteDb;
     ensureRuntimeTables(rawDb);
+    ensureExamLevelColumns(rawDb);
     ensureSentenceSchema(rawDb);
     backfillSrsMeaningQualified(rawDb);
     prepareSrsStorage(rawDb);

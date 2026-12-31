@@ -1,15 +1,21 @@
-import { StyleSheet } from "react-native";
+import React from "react";
+import { StyleSheet, Text } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import { ScriptMasteryBreakdown, VocabularyBreakdown } from "../../../src/core/db/repositories";
 import StatsScreen from "../../../src/features/stats/StatsScreen";
 import { PassportStageItem } from "../../../src/features/stats/model/statsModel";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
+
+const mockCreateElement = React.createElement;
+const mockText = Text;
 
 jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
   ChevronDown: () => null,
   ChevronRight: () => null,
   Lock: () => null,
-  Settings: () => null,
+  Settings: ({ size, color }: { size?: number; color?: string }) =>
+    mockCreateElement(mockText, { testID: "settings-icon" }, `${size}|${color}`),
 }));
 
 jest.mock("react-native-svg", () => ({
@@ -106,12 +112,17 @@ describe("StatsScreen shortcut script stage", () => {
   });
 
   test("keeps a 44x44 settings button in the tab header that opens settings", async () => {
-    const { getByLabelText } = await render(<StatsScreen />);
+    const { getByLabelText, getByTestId } = await render(<StatsScreen />);
     const settingsBtn = getByLabelText("Instellingen");
     const style = StyleSheet.flatten(settingsBtn.props.style);
 
-    expect(style.width).toBeGreaterThanOrEqual(44);
-    expect(style.height).toBeGreaterThanOrEqual(44);
+    expect(style.width).toBe(44);
+    expect(style.height).toBe(44);
+    expect(style.borderRadius).toBe(22);
+    expect(style.marginRight).toBe(-11);
+    expect(getByTestId("settings-icon").props.children).toBe(
+      `22|${buildSuryoyeTheme("light").textSecondary}`
+    );
 
     await fireEvent.press(settingsBtn);
 

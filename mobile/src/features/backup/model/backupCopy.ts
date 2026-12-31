@@ -22,8 +22,11 @@ export const LINKED_UNINSTALL_WARNING_NL =
   "Verwijder je Zayto? Controleer dan eerst of je bestand hieronder is bijgewerkt en buiten Zayto staat.";
 export const DASHBOARD_LINKED_FILE_ERROR_NL =
   "Je voortgangsbestand kon niet worden bijgewerkt. Controleer of het nog op dezelfde plek staat.";
-export const FRESH_START_NOTE_NL =
-  "Zet je opgeslagen bestand terug. Begin je opnieuw, dan kan een oudere automatische kopie worden vervangen.";
+export const RESTORE_FILE_LABEL_NL = "Terugzetten uit bestand";
+export const NO_FILE_LABEL_NL = "Ik heb geen bestand";
+export const NO_FILE_WARNING_NL = `Kies je '${NO_FILE_LABEL_NL}' en begin je opnieuw, dan kan een oudere automatische kopie worden vervangen.`;
+export const RESTORE_ISSUE_HINT_NL =
+  "Je automatische kopie kon niet worden teruggezet. De uitleg staat ook bij Instellingen, onder Voortgang bewaren.";
 
 interface AutomaticCopyStatusInput {
   isIos: boolean;

@@ -50,6 +50,7 @@ function recordExam(passed: boolean, scorePct: number) {
     examKey: "phase_script",
     examType: "script_phase",
     passed,
+    level: "normal",
     scorePct,
     missedWordIds: ["let_1"],
   });
@@ -68,6 +69,7 @@ function saveSession(overrides: { questionsJson?: string; startedAt?: number } =
     startedAt: Date.now(),
     timeLimitSec: 300,
     status: "in_progress",
+    examLevel: "normal",
     ...overrides,
   });
 }
@@ -84,7 +86,9 @@ describe("ScriptExamEntryScreen", () => {
     const view = await render(<ScriptExamEntryScreen />);
 
     expect(view.getByText("Fasetoets 1: Het schrift")).toBeTruthy();
-    expect(view.getByText("24 vragen in 6 minuten")).toBeTruthy();
+    expect(
+      view.getByText("24 vragen in 6 minuten, 18 goed nodig en genoeg per onderdeel")
+    ).toBeTruthy();
     expect(db.select().from(examSessions).all()).toEqual([]);
 
     await fireEvent.press(view.getByText(START));
@@ -104,7 +108,7 @@ describe("ScriptExamEntryScreen", () => {
     recordExam(true, 92);
     const view = await render(<ScriptExamEntryScreen />);
 
-    expect(view.getByText("Je beste score is 92%")).toBeTruthy();
+    expect(view.getByText("Gehaald op normaal, beste score 92%")).toBeTruthy();
     expect(db.select().from(examSessions).all()).toEqual([]);
     await fireEvent.press(view.getByText(START));
     expect(view.getByText("EXAM phase")).toBeTruthy();

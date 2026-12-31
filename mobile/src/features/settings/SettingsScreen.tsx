@@ -44,6 +44,7 @@ import { SURAYT_FONTS } from "../../theme/typography";
 import { BACKUP_SCREEN_TITLE_NL } from "../backup/model/backupCopy";
 import { ReminderSettingsRow } from "../reminders/components/ReminderSettingsRow";
 import { DailyGoalAndEffectsSection } from "./components/DailyGoalAndEffectsSection";
+import { ExamLevelSettingsRow } from "./components/ExamLevelSettingsRow";
 import { GitHubIcon } from "./components/GitHubIcon";
 import { ScriptModeSheet } from "./components/ScriptModeSheet";
 import { SettingsSection } from "./components/SettingsSection";
@@ -124,6 +125,7 @@ export default function SettingsScreen() {
             sublabel={scriptModeSublabel}
             onPress={ctrl.openScriptModeSheet}
           />
+          <ExamLevelSettingsRow />
           {!ctrl.isWeb ? <ReminderSettingsRow /> : null}
         </SettingsSection>
 

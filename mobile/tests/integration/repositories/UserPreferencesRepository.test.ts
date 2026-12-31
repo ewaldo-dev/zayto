@@ -1,5 +1,8 @@
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
-import { UserPreferencesRepository } from "../../../src/core/db/repositories";
+import {
+  EXAM_LEVEL_OFFER_META_KEY,
+  UserPreferencesRepository,
+} from "../../../src/core/db/repositories";
 import {
   DEFAULT_USER_PREFERENCES,
   ONBOARDING_PREFS_META_KEY,
@@ -191,6 +194,7 @@ describe("UserPreferencesRepository", () => {
       dictionarySortMode: "az_surayt",
       dictionaryFilter: "learned",
       dailyGoal: "intensive",
+      examLevel: "strict",
       soundEffects: true,
       haptics: false,
     };
@@ -241,9 +245,9 @@ describe("UserPreferencesRepository", () => {
 
     const result = repo.completeOnboarding({
       learnerProfile: "reader",
-      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "focus",
       dailyGoal: "regular",
+      examLevel: "strict",
     });
 
     expect(result.onboarding).toEqual({
@@ -257,6 +261,7 @@ describe("UserPreferencesRepository", () => {
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "focus",
       dailyGoal: "regular",
+      examLevel: "strict",
     });
 
     const meta = readMetaMap(db);
@@ -287,7 +292,7 @@ describe("UserPreferencesRepository", () => {
       ...DEFAULT_USER_PREFERENCES,
       scriptMode: "serto_only",
       reviewSilentMode: true,
-      scriptAutoPlayAudio: true,
+      scriptAutoPlayAudio: false,
       scriptSpeakingMode: "all",
       dictionarySortMode: "az_nl",
       dictionaryFilter: "learned",
@@ -296,9 +301,9 @@ describe("UserPreferencesRepository", () => {
 
     const result = repo.completeOnboarding({
       learnerProfile: "heritage",
-      scriptAutoPlayAudio: false,
       scriptSpeakingMode: "all",
       dailyGoal: "regular",
+      examLevel: "strict",
     });
 
     expect(result.onboarding).toEqual({
@@ -310,9 +315,10 @@ describe("UserPreferencesRepository", () => {
     expect(result.preferences).toEqual({
       ...existingPreferences,
       reviewSilentMode: false,
-      scriptAutoPlayAudio: false,
+      scriptAutoPlayAudio: true,
       scriptSpeakingMode: "all",
       dailyGoal: "regular",
+      examLevel: "strict",
     });
 
     const meta = readMetaMap(db);
@@ -335,13 +341,46 @@ describe("UserPreferencesRepository", () => {
 
     const result = repo.completeOnboarding({
       learnerProfile: "beginner",
-      scriptAutoPlayAudio: false,
       scriptSpeakingMode: "silent",
       dailyGoal: "regular",
+      examLevel: "strict",
     });
 
     expect(result.preferences.reviewSilentMode).toBe(true);
     expect(result.preferences.scriptSpeakingMode).toBe("silent");
+  });
+
+  test.each([
+    ["normal", "normal", "1"],
+    ["strict", "strict", "1"],
+    [undefined, "normal", undefined],
+  ] as const)("chosen level %s stores %s and closes the offer: %s", async (chosen, level, key) => {
+    const { db } = await createTestDrizzleDb();
+    const result = new UserPreferencesRepository(db as any).completeOnboarding({
+      learnerProfile: "reader",
+      scriptSpeakingMode: "all",
+      dailyGoal: "calm",
+      examLevel: chosen,
+    });
+    expect(result.preferences.examLevel).toBe(level);
+    expect(readMetaMap(db)[EXAM_LEVEL_OFFER_META_KEY]).toBe(key);
+  });
+
+  test("a failed key rolls back the level and the onboarding", async () => {
+    const { db, sqlDb } = await createTestDrizzleDb();
+    sqlDb.run(`CREATE TRIGGER abort_offer BEFORE INSERT ON app_meta
+      WHEN NEW.key = '${EXAM_LEVEL_OFFER_META_KEY}' BEGIN SELECT RAISE(ABORT, 'blocked'); END;`);
+    expect(() =>
+      new UserPreferencesRepository(db as any).completeOnboarding({
+        learnerProfile: "reader",
+        scriptSpeakingMode: "all",
+        dailyGoal: "calm",
+        examLevel: "strict",
+      })
+    ).toThrow();
+    const meta = readMetaMap(db);
+    expect(meta[USER_PREFERENCES_META_KEY]).toBeUndefined();
+    expect(meta[ONBOARDING_PREFS_META_KEY]).toBeUndefined();
   });
 
   test("completeOnboarding rolls back the onboarding row when user_preferences upsert fails on sql.js", async () => {
@@ -362,9 +401,9 @@ describe("UserPreferencesRepository", () => {
     expect(() =>
       repo.completeOnboarding({
         learnerProfile: "heritage",
-        scriptAutoPlayAudio: false,
         scriptSpeakingMode: "all",
         dailyGoal: "regular",
+        examLevel: "strict",
       })
     ).toThrow();
 
@@ -381,9 +420,9 @@ describe("UserPreferencesRepository", () => {
     expect(() =>
       repo.completeOnboarding({
         learnerProfile: "beginner",
-        scriptAutoPlayAudio: false,
         scriptSpeakingMode: "silent",
         dailyGoal: "regular",
+        examLevel: "strict",
       })
     ).toThrow();
 

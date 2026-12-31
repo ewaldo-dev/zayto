@@ -3,6 +3,7 @@ import type { LinkedProgressFile } from "../core/backup/progressBackupModel";
 import type { ReminderState } from "../core/db/repositories/ReminderRepository";
 import type { SaveOfferState } from "../core/db/repositories/SaveOfferRepository";
 import { DAILY_GOAL_XP } from "../core/config/dailyGoalOptions";
+import type { ExamLevel } from "../core/config/examLevelOptions";
 import { DEFAULT_CRASH_REPORTING_ENABLED } from "../core/config/feedbackDefaults";
 import type { LearnerProfile } from "../core/preferences/onboardingPreferencesModel";
 import {
@@ -34,8 +35,10 @@ let nextXpGainId = 1;
 export interface OnboardingDraft {
   stepIndex: number;
   profile: LearnerProfile;
-  autoPlay: boolean;
+  /** Wants to restore a saved file; `undefined` until the learner has chosen a starting point. */
+  isReturning?: boolean;
   dailyGoal: DailyGoal;
+  examLevel: ExamLevel;
   optedSilentOnMicStep: boolean;
 }
 
@@ -76,6 +79,8 @@ interface AppState extends UserPreferences, SyncedUserStats {
   reminder: ReminderState;
   /** Transient: a session was passed since the last chance to offer reminders. */
   reminderOfferArmed: boolean;
+  /** Transient: the first script lesson was just passed, so the pass mark may be offered. */
+  examLevelOfferArmed: boolean;
   /** Transient: `null` until the OS was asked for the first time after app start. */
   reminderDelivery: ReminderDelivery | null;
   feedbackShakeEnabled: boolean;
@@ -100,7 +105,8 @@ interface AppState extends UserPreferences, SyncedUserStats {
   setReminder: (state: ReminderState) => void;
   setReminderOfferArmed: (armed: boolean) => void;
   setReminderDelivery: (delivery: ReminderDelivery) => void;
-  /** Arms or drops both offers that may follow a session. */
+  setExamLevelOfferArmed: (armed: boolean) => void;
+  /** Arms or drops both offers that may follow any session, and drops a waiting exam level. */
   setPostSessionOffersArmed: (armed: boolean) => void;
   setFeedbackShakeEnabled: (enabled: boolean) => void;
   setCrashReportingEnabled: (enabled: boolean) => void;
@@ -154,6 +160,7 @@ export const useAppStore = create<AppState>((set) => ({
   saveOffer: { shownCount: 0, lastShownAtMs: null },
   reminder: { preset: "off", offerCount: 0, lastOfferedAtMs: null, isOfferClosed: false },
   reminderOfferArmed: false,
+  examLevelOfferArmed: false,
   reminderDelivery: null,
   feedbackShakeEnabled: true,
   crashReportingEnabled: DEFAULT_CRASH_REPORTING_ENABLED,
@@ -180,7 +187,9 @@ export const useAppStore = create<AppState>((set) => ({
   setReminder: (state) => set({ reminder: state }),
   setReminderOfferArmed: (armed) => set({ reminderOfferArmed: armed }),
   setReminderDelivery: (delivery) => set({ reminderDelivery: delivery }),
-  setPostSessionOffersArmed: (armed) => set({ saveOfferArmed: armed, reminderOfferArmed: armed }),
+  setExamLevelOfferArmed: (armed) => set({ examLevelOfferArmed: armed }),
+  setPostSessionOffersArmed: (armed) =>
+    set({ saveOfferArmed: armed, reminderOfferArmed: armed, examLevelOfferArmed: false }),
   setFeedbackShakeEnabled: (enabled) => set({ feedbackShakeEnabled: enabled }),
   setCrashReportingEnabled: (enabled) => set({ crashReportingEnabled: enabled }),
   setPendingFeedbackCount: (count) => set({ pendingFeedbackCount: count }),

@@ -1,3 +1,4 @@
+import type { ExamLevel } from "../../../core/config/examLevelOptions";
 import { ExamResultRow, ScriptLessonProgressEntry } from "../../../core/db/repositories";
 import { SertoContextualForm } from "../../../engine/suraytLinguistics";
 import { WritingStage } from "../../writing/model/writingTypes";
@@ -290,6 +291,7 @@ export interface ScriptPhaseSummary {
   phaseExamKey: string;
   phaseExamPassed: boolean;
   phaseExamBestScore: number | null;
+  phaseExamPassedLevel: ExamLevel | null;
   phaseExamNeedsRemediation: boolean;
   isPhaseExamReady: boolean;
   isPhaseFullyPassed: boolean;
@@ -364,6 +366,7 @@ export function resolveScriptPhaseSummary(
     phaseExamKey: SCRIPT_PHASE_EXAM_KEY,
     phaseExamPassed,
     phaseExamBestScore: phaseExamResult ? phaseExamResult.bestScore : null,
+    phaseExamPassedLevel: phaseExamResult?.passedLevel ?? null,
     phaseExamNeedsRemediation,
     isPhaseExamReady,
     isPhaseFullyPassed,

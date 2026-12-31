@@ -62,6 +62,7 @@ async function finishPhaseExam(passed: boolean) {
     examKey: "phase_1",
     examType: "phase",
     passed,
+    level: "normal",
     scorePct: passed ? 85 : 30,
     missedWordIds: ["lesson_03_w1"],
   });
@@ -85,6 +86,7 @@ describe("skipping a phase, end to end on a seeded profile", () => {
       startedAt: Date.now(),
       timeLimitSec: 420,
       status: "in_progress",
+      examLevel: "normal",
     });
 
     const progress = readLearningProgress();

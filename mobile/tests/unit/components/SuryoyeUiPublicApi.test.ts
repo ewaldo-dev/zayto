@@ -42,6 +42,7 @@ describe("@suryoye-ui public API", () => {
     expect(ui.BottomSheet).toBeDefined();
     expect(ui.CircularProgressRing).toBeDefined();
     expect(ui.EmptyStateView).toBeDefined();
+    expect(ui.FlowProgressHeader).toBeDefined();
     expect(ui.GoalProgressCard).toBeDefined();
     expect(ui.KeyboardScrollSpacer).toBeDefined();
     expect(ui.LevelBadge).toBeDefined();

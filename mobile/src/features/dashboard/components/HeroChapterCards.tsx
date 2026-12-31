@@ -1,6 +1,9 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { ArrowRight, ClipboardCheck, Lock } from "lucide-react-native";
+import { formatExamRequirementNl } from "../../../core/config/examLevelOptions";
+import { CHAPTER_EXAM_QUESTION_COUNT } from "../../../engine/examEngine";
+import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { LearningNextAction } from "../../../engine/learningProgress";
@@ -96,6 +99,7 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const styles = createHeroCardStyles(theme);
+  const examLevel = useAppStore((s) => s.examLevel);
   const { lesson, examKey } = action;
 
   return (
@@ -124,7 +128,9 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
         <Text style={styles.heroTitleNl}>{lesson.titleNl}</Text>
 
         <View style={styles.heroFooterRowSpaced}>
-          <Text style={styles.heroHint}>12 vragen (min. 80% nodig)</Text>
+          <Text style={styles.heroHint}>
+            {formatExamRequirementNl(examLevel, CHAPTER_EXAM_QUESTION_COUNT)}
+          </Text>
           <View style={[styles.heroCtaBtn, { backgroundColor: theme.onPrimary }]}>
             {/* contrast-allow: white-pill */}
             <Text style={[styles.heroCtaText, { color: theme.primary }]}>Start toets</Text>

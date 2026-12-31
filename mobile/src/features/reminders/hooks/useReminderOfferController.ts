@@ -1,5 +1,7 @@
 import { useState } from "react";
+import { useLocalSearchParams } from "expo-router";
 import { reminderRepository } from "../../../core/db/repositories";
+import { computeOnboardingProgressPct } from "../../../core/progress/goalGradientModel";
 import { usePostSessionExit } from "../../../hooks/usePostSessionExit";
 import { useAppStore } from "../../../store/useAppStore";
 import { requestReminderDelivery } from "../engine/reminderService";
@@ -15,6 +17,9 @@ export function useReminderOfferController() {
   const [busy, setBusy] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const { leave } = usePostSessionExit(busy);
+  const { series } = useLocalSearchParams<{ series?: string }>();
+  const seriesProgressPct = phase === "choose" ? computeOnboardingProgressPct(2, 3) : 100;
+  const flowProgressPct = series === "first_lesson" ? seriesProgressPct : undefined;
 
   const accept = async () => {
     if (busy) return;
@@ -40,5 +45,14 @@ export function useReminderOfferController() {
     }
   };
 
-  return { preset, setPreset, phase, busy, saveFailed, accept: () => void accept(), leave };
+  return {
+    preset,
+    setPreset,
+    phase,
+    busy,
+    saveFailed,
+    flowProgressPct,
+    accept: () => void accept(),
+    leave,
+  };
 }

@@ -66,6 +66,7 @@ function makeSamplePayload(overrides: Partial<ProgressBackupPayload> = {}): Prog
         needsRemediation: 0,
         remediationWordIdsJson: "[]",
         passedAt: 1699999000000,
+        passedLevel: "strict",
       },
     ],
     studyMilestones: [
@@ -158,6 +159,7 @@ describe("progressBackupModel", () => {
     expect(parsed?.srsReviewLogs).toHaveLength(1);
     expect(parsed?.dailyActivity).toHaveLength(1);
     expect(parsed?.examResults).toHaveLength(1);
+    expect(parsed?.examResults[0].passedLevel).toBeNull();
     expect(parsed?.studyMilestones).toHaveLength(1);
     expect(parsed?.speakingProgress).toHaveLength(1);
     expect(parsed?.appMeta).toEqual([{ key: "reading_ex_progress:ex1", value: "{}" }]);

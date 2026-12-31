@@ -1,12 +1,15 @@
+import {
+  type ExamLevel,
+  formatBestScoreNl,
+  formatExamEffortNl,
+} from "../../../core/config/examLevelOptions";
 import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
 import type { ScriptPhaseSummary } from "../engine/scriptCurriculum";
 import {
-  SCRIPT_EXAM_PILLAR_PASS_PCT,
   SCRIPT_PHASE_EXAM_QUESTIONS,
   SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC,
   SCRIPT_PLACEMENT_EXAM_QUESTIONS,
   SCRIPT_PLACEMENT_EXAM_TIME_LIMIT_SEC,
-  SCRIPT_PLACEMENT_PILLAR_PASS_PCT,
   type ScriptExamMode,
 } from "../engine/scriptExamEngine";
 
@@ -32,7 +35,10 @@ export function resolveScriptExamEntry(
     : { screen: "early_start", mode: "placement" };
 }
 
-export function buildScriptEarlyOutcomesNl(summary: ScriptPhaseSummary): [string, string, string] {
+export function buildScriptEarlyOutcomesNl(
+  summary: ScriptPhaseSummary,
+  level: ExamLevel
+): [string, string, string] {
   const lessonsLeft = summary.totalCount - summary.completedCount;
   const skippedNl =
     summary.completedCount === 0
@@ -41,23 +47,34 @@ export function buildScriptEarlyOutcomesNl(summary: ScriptPhaseSummary): [string
         ? "de laatste schriftles"
         : `de overige ${lessonsLeft} schriftlessen`;
   return [
-    `${SCRIPT_PLACEMENT_EXAM_QUESTIONS} vragen in ${SCRIPT_PLACEMENT_EXAM_TIME_LIMIT_SEC / 60} minuten`,
+    formatExamEffortNl(
+      level,
+      SCRIPT_PLACEMENT_EXAM_QUESTIONS,
+      SCRIPT_PLACEMENT_EXAM_TIME_LIMIT_SEC
+    ),
     `Gehaald: Deel 2 gaat open en je slaat ${skippedNl} over`,
     "Niet gehaald: wat je al kunt, wordt afgevinkt",
   ];
 }
 
 /** Progress from before exam results existed is skipped without a score. */
-export function buildScriptRepeatCopyNl(summary: ScriptPhaseSummary): {
+export function buildScriptRepeatCopyNl(
+  summary: ScriptPhaseSummary,
+  level: ExamLevel
+): {
   introNl: string;
   outcomesNl: [string, string, string];
 } {
-  const durationNl = `${SCRIPT_PHASE_EXAM_QUESTIONS} vragen in ${SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC / 60} minuten`;
+  const effortNl = formatExamEffortNl(
+    level,
+    SCRIPT_PHASE_EXAM_QUESTIONS,
+    SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC
+  );
   if (!summary.phaseExamPassed || summary.phaseExamBestScore === null) {
     return {
       introNl: "Je hebt het schrift al overgeslagen. Je kunt Fasetoets 1 doen om te oefenen.",
       outcomesNl: [
-        durationNl,
+        effortNl,
         "Deel 2 is al open",
         "Niet gehaald: Deel 2 blijft open en je fouten komen terug in de herhaling",
       ],
@@ -66,8 +83,8 @@ export function buildScriptRepeatCopyNl(summary: ScriptPhaseSummary): {
   return {
     introNl: "Je hebt Fasetoets 1 al gehaald. Je kunt hem opnieuw doen om te oefenen.",
     outcomesNl: [
-      durationNl,
-      `Je beste score is ${summary.phaseExamBestScore}%`,
+      effortNl,
+      formatBestScoreNl(summary.phaseExamBestScore, summary.phaseExamPassedLevel),
       "Niet gehaald: Deel 2 blijft open en je fouten komen terug in de herhaling",
     ],
   };
@@ -83,6 +100,9 @@ interface ScriptExamResult {
   /** Before this attempt, so without the lessons that it ticked off. */
   lessonsDoneBefore: number;
   lessonsTotal: number;
+  /** False explains the failure by the total, also when a section was too low as well. */
+  isTotalEnough: boolean;
+  /** Lessons ticked off, which has its own bar and says nothing about why it failed. */
   hasCredit: boolean;
   areAllLessonsDone: boolean;
 }
@@ -103,10 +123,13 @@ function buildFailedSubtitleNl(result: ScriptExamResult): string {
     result.lessonsDoneBefore > 0
       ? "Je gaat verder in Deel 1: Het schrift"
       : "Je begint bij Deel 1: Het schrift";
-  if (result.isAborted) return `${startNl}.`;
-  return result.hasCredit
-    ? `${startNl}, omdat nog niet elk onderdeel goed genoeg ging. Wat je al kunt, is afgevinkt.`
-    : `${startNl}, omdat je nog niet genoeg vragen goed had.`;
+  const reasonNl = result.isAborted
+    ? ""
+    : result.isTotalEnough
+      ? ", omdat nog niet elk onderdeel goed genoeg ging"
+      : ", omdat je nog niet genoeg vragen goed had";
+  const creditNl = result.hasCredit ? " Wat je al kunt, is afgevinkt." : "";
+  return `${startNl}${reasonNl}.${creditNl}`;
 }
 
 export function buildScriptExamResultCopyNl(result: ScriptExamResult): {
@@ -123,14 +146,6 @@ export function buildScriptExamResultCopyNl(result: ScriptExamResult): {
     };
   }
   return { titleNl: "Fasetoets 1 nog niet gehaald", subtitleNl: buildFailedSubtitleNl(result) };
-}
-
-/** The pass mark only explains a failed exam. */
-export function buildScriptScoreLabelNl(mode: ScriptExamMode, passed: boolean): string {
-  if (passed) return "Score per onderdeel";
-  const minPct =
-    mode === "placement" ? SCRIPT_PLACEMENT_PILLAR_PASS_PCT : SCRIPT_EXAM_PILLAR_PASS_PCT;
-  return `Score per onderdeel (min. ${minPct}% per onderdeel, 80% totaal)`;
 }
 
 /** What passing Fasetoets 1 did to Part 1, for the eye and as one screen reader label. */

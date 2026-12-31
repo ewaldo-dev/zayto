@@ -1,4 +1,5 @@
 import type { SpeakingMode } from "../../db/schema";
+import { DEFAULT_EXAM_LEVEL, type ExamLevel, isExamLevel } from "../config/examLevelOptions";
 import { DEFAULT_SOUND_EFFECTS_ENABLED } from "../config/feedbackDefaults";
 
 export type ScriptDisplayMode = "dual" | "serto_only" | "latin_only";
@@ -15,6 +16,7 @@ export interface UserPreferences {
   dictionarySortMode: DictionarySortMode;
   dictionaryFilter: DictionaryFilter;
   dailyGoal: DailyGoal;
+  examLevel: ExamLevel;
   /** Short tones for answers and finished sessions; never the pronunciation audio. */
   soundEffects: boolean;
   haptics: boolean;
@@ -36,6 +38,7 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   dictionarySortMode: "curriculum",
   dictionaryFilter: "all",
   dailyGoal: "calm",
+  examLevel: DEFAULT_EXAM_LEVEL,
   soundEffects: DEFAULT_SOUND_EFFECTS_ENABLED,
   haptics: true,
 };
@@ -60,7 +63,7 @@ function isScriptSpeakingMode(value: unknown): value is ScriptSpeakingMode {
   return value === "all" || value === "focus" || value === "silent";
 }
 
-function isDailyGoal(value: unknown): value is DailyGoal {
+export function isDailyGoal(value: unknown): value is DailyGoal {
   return value === "calm" || value === "regular" || value === "intensive";
 }
 
@@ -108,6 +111,9 @@ export function coerceUserPreferences(value: unknown): UserPreferences {
   }
   if (isDailyGoal(value.dailyGoal)) {
     preferences.dailyGoal = value.dailyGoal;
+  }
+  if (isExamLevel(value.examLevel)) {
+    preferences.examLevel = value.examLevel;
   }
   if (typeof value.soundEffects === "boolean") {
     preferences.soundEffects = value.soundEffects;
@@ -200,6 +206,9 @@ export function applyUserPreferencesPatch(
   if (isDailyGoal(patch.dailyGoal)) {
     next.dailyGoal = patch.dailyGoal;
   }
+  if (isExamLevel(patch.examLevel)) {
+    next.examLevel = patch.examLevel;
+  }
   if (typeof patch.soundEffects === "boolean") {
     next.soundEffects = patch.soundEffects;
   }
@@ -212,7 +221,7 @@ export function applyUserPreferencesPatch(
 
 /**
  * Preferences row after importing a progress file. The file decides, but sound and haptics belong
- * to this device, and a file from before the daily goal existed keeps the goal chosen here.
+ * to this device, and a file without a daily goal or exam level keeps the one chosen here.
  */
 export function mergeImportedUserPreferencesJson(
   localRaw: string | undefined,
@@ -224,6 +233,7 @@ export function mergeImportedUserPreferencesJson(
   return JSON.stringify({
     ...coerceUserPreferences(file),
     dailyGoal: isDailyGoal(file.dailyGoal) ? file.dailyGoal : local.dailyGoal,
+    examLevel: isExamLevel(file.examLevel) ? file.examLevel : local.examLevel,
     soundEffects: local.soundEffects,
     haptics: local.haptics,
   });

@@ -36,6 +36,7 @@ import {
   SRS_PROGRESS_TABLES_MIGRATED_META_KEY,
 } from "../../../db/srsSchemaBootstrap";
 import { BaseRepository } from "./BaseRepository";
+import { EXAM_LEVEL_OFFER_META_KEY } from "./ExamLevelOfferRepository";
 import { REMINDER_META_KEY } from "./ReminderRepository";
 import {
   DEFAULT_NEW_SRS_CARD_RESET,
@@ -56,6 +57,7 @@ const USER_META_KEYS_TO_RESET: readonly string[] = [
   LINKED_PROGRESS_FILE_META_KEY,
   SAVE_OFFER_META_KEY,
   REMINDER_META_KEY,
+  EXAM_LEVEL_OFFER_META_KEY,
 ];
 
 /** `archived_at` follows from the content on the device that restores the file. */

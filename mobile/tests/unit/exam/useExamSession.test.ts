@@ -57,6 +57,7 @@ function makeInit(overrides: Partial<TestInit> = {}): TestInit {
     needsRemediationGate: false,
     lockMessageNl: null,
     examTitle: "Testtoets",
+    examLevel: "normal",
     questions: [{ id: "q1" }, { id: "q2" }],
     answers: [],
     currentIndex: 0,
@@ -150,6 +151,35 @@ describe("useExamSession", () => {
       )
     );
     expect(order).toEqual(["clear"]);
+  });
+
+  it("keeps the level of the start in every save, the evaluation and the outcome", async () => {
+    const evaluate = jest.fn(() => ({ correct: 0, passed: false }));
+    const persistOutcome = jest.fn().mockResolvedValue(undefined);
+    const { result, rerender } = await renderHook(
+      ({ level }: { level: TestInit["examLevel"] }) =>
+        useExamSession(
+          makeConfig({
+            evaluate,
+            persistOutcome,
+            initSession: () => makeInit({ examLevel: level }),
+          })
+        ),
+      { initialProps: { level: "strict" } as { level: TestInit["examLevel"] } }
+    );
+    await rerender({ level: "lenient" });
+    await act(async () => result.current.submitAnswer(true));
+    await act(async () => result.current.replaceCurrentQuestion("Vervangen"));
+    await act(async () => result.current.submitAnswer(true));
+
+    expect(mockSaveActiveSession.mock.calls.map(([saved]) => saved.examLevel)).toEqual([
+      "strict",
+      "strict",
+      "strict",
+    ]);
+    expect(evaluate).toHaveBeenCalledWith(expect.any(Array), expect.any(Array), "strict");
+    expect(persistOutcome.mock.calls[0][3]).toBe("strict");
+    expect(result.current.examLevel).toBe("strict");
   });
 
   it("blocks same-tick double submitAnswer and clears Strike 1 banner on next answer", async () => {
@@ -398,10 +428,12 @@ describe("useExamSession", () => {
 
     expect(onForceFail).toHaveBeenCalledTimes(1);
     expect(result.current.evaluation).toEqual({ passed: false, correct: 0 });
-    expect(persistOutcome).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
-      passed: false,
-      correct: 0,
-    });
+    expect(persistOutcome).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      { passed: false, correct: 0 },
+      "normal"
+    );
     expect(result.current.outcomePersisted).toBe(true);
   });
 

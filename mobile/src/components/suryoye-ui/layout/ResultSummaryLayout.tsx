@@ -4,6 +4,7 @@ import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { useSuryoyeTheme } from "@/theme/colors";
 import { centeredContentStyle, resolveOliveRoom } from "@/theme/layout";
 import { StatusLine, type StatusLineProps } from "../display/StatusLine";
+import { FlowProgressHeader } from "./FlowProgressHeader";
 
 const FALLBACK_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -14,6 +15,8 @@ export interface ResultSummaryLayoutProps {
   statusLines?: readonly StatusLineProps[];
   actions: React.ReactNode;
   embedded?: boolean;
+  /** Bar at the top while more screens follow, such as after the first lesson. */
+  flowProgressPct?: number;
   testID?: string;
 }
 
@@ -32,6 +35,7 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
   statusLines = [],
   actions,
   embedded = false,
+  flowProgressPct,
   testID,
 }) => {
   const theme = useSuryoyeTheme();
@@ -74,6 +78,9 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
         },
       ]}
     >
+      {flowProgressPct === undefined ? null : (
+        <FlowProgressHeader progressPct={flowProgressPct} accessibilityLabel="Voortgang" />
+      )}
       <ScrollView
         testID="result-summary-scroll"
         contentContainerStyle={[

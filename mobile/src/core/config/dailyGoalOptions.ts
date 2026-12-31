@@ -10,6 +10,9 @@ export const DAILY_GOAL_XP: Readonly<Record<DailyGoal, number>> = {
 export const DAILY_GOAL_HINT_NL =
   "Je reeks telt al door vanaf één goed antwoord, ook zonder je dagdoel.";
 
+export const DAILY_GOAL_SAVE_FAILED_NL =
+  "Je dagdoel kon niet worden opgeslagen. Probeer het opnieuw.";
+
 export interface DailyGoalOptionItem {
   goal: DailyGoal;
   titleNl: string;

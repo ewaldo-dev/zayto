@@ -35,11 +35,16 @@ describe("OliveTwig", () => {
     expect(calls.at(-1)?.[0]).toBe(0);
   });
 
-  test("finishes its sway when another row is chosen and stops when it leaves", async () => {
+  test("stops its sway when another row is chosen and when it leaves", async () => {
     const view = await render(<OliveTwig olives={1} selected={false} />);
     await view.rerender(<OliveTwig olives={1} selected />);
+    jest.mocked(cancelAnimation).mockClear();
+    jest.mocked(withTiming).mockClear();
     await view.rerender(<OliveTwig olives={1} selected={false} />);
-    expect(cancelAnimation).not.toHaveBeenCalled();
+    expect(cancelAnimation).toHaveBeenCalledTimes(1);
+    expect(withTiming).not.toHaveBeenCalled();
+
+    jest.mocked(cancelAnimation).mockClear();
     await view.unmount();
     expect(cancelAnimation).toHaveBeenCalledTimes(1);
   });

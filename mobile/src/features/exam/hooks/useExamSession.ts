@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
+import type { ExamLevel } from "../../../core/config/examLevelOptions";
 import { examRepository } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
-import { ExamType } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { endSession, signalSessionEnd } from "../../../engine/sessionFeedback";
 import {
@@ -84,6 +84,7 @@ export function useExamSession<
     examKey,
     examType,
     isPersisted,
+    examLevel: state.initState.examLevel,
     questions: state.questions,
     answers: state.answers,
     currentIndex: state.currentIndex,
@@ -96,33 +97,21 @@ export function useExamSession<
     renderedIndexRef.current = state.currentIndex;
   }, [state.currentIndex, state.sessionKey]);
 
-  const persistProgress = useCallback(
-    (
-      targetExamKey: string,
-      targetExamType: ExamType | null,
-      persistFlag: boolean,
-      nextQuestions: TQuestion[],
-      nextAnswers: TAnswer[],
-      nextIdx: number,
-      nextWarnings: number,
-      nextStartedAt: number,
-      nextTimeLimit: number
-    ) => {
-      if (!persistFlag || !targetExamType) return;
-      examRepository.saveActiveSession({
-        examKey: targetExamKey,
-        examType: targetExamType,
-        questionsJson: JSON.stringify(nextQuestions),
-        answersJson: JSON.stringify(nextAnswers),
-        currentIndex: nextIdx,
-        leaveWarnings: nextWarnings,
-        startedAt: nextStartedAt,
-        timeLimitSec: nextTimeLimit,
-        status: "in_progress",
-      });
-    },
-    []
-  );
+  const persistProgress = useCallback((snapshot: LiveSessionSnapshot<TQuestion, TAnswer>) => {
+    if (!snapshot.isPersisted || !snapshot.examType) return;
+    examRepository.saveActiveSession({
+      examKey: snapshot.examKey,
+      examType: snapshot.examType,
+      questionsJson: JSON.stringify(snapshot.questions),
+      answersJson: JSON.stringify(snapshot.answers),
+      currentIndex: snapshot.currentIndex,
+      leaveWarnings: snapshot.leaveWarnings,
+      startedAt: snapshot.startedAt,
+      timeLimitSec: snapshot.timeLimitSec,
+      status: "in_progress",
+      examLevel: snapshot.examLevel,
+    });
+  }, []);
 
   const safePersistOutcome = useCallback(
     async (
@@ -130,10 +119,11 @@ export function useExamSession<
       finalQuestions: TQuestion[],
       finalAnswers: TAnswer[],
       finalEval: TEvaluation,
+      level: ExamLevel,
       commitResult?: { evaluation: TEvaluation; abortReason: string | null }
     ) => {
       try {
-        await adapterRef.current.persistOutcome(finalQuestions, finalAnswers, finalEval);
+        await adapterRef.current.persistOutcome(finalQuestions, finalAnswers, finalEval, level);
       } catch (err) {
         console.warn("Failed to persist exam outcome:", err);
       } finally {
@@ -163,7 +153,8 @@ export function useExamSession<
       pendingTimerResetOnResumeRef.current = false;
       suraytAudio.stop();
 
-      const evalResult = adapterRef.current.evaluate(finalQuestions, finalAnswers);
+      const level = stateRef.current.examLevel;
+      const evalResult = adapterRef.current.evaluate(finalQuestions, finalAnswers, level);
       const finalEval: TEvaluation = forcedFailReason
         ? adapterRef.current.onForceFail
           ? adapterRef.current.onForceFail(evalResult)
@@ -176,6 +167,7 @@ export function useExamSession<
         finalQuestions,
         finalAnswers,
         finalEval,
+        level,
         { evaluation: finalEval, abortReason: forcedFailReason ?? null }
       );
     },
@@ -226,6 +218,7 @@ export function useExamSession<
       examKey,
       examType,
       isPersisted,
+      examLevel: init.examLevel,
       questions: init.questions,
       answers: init.answers,
       currentIndex: init.currentIndex,
@@ -249,17 +242,7 @@ export function useExamSession<
 
     if (canPersistInitial && persistedSessionIdRef.current !== init.sessionId) {
       persistedSessionIdRef.current = init.sessionId;
-      persistProgress(
-        examKey,
-        examType,
-        isPersisted,
-        init.questions,
-        [],
-        0,
-        0,
-        init.startedAt,
-        init.timeLimitSec
-      );
+      persistProgress(stateRef.current);
     }
 
     if (
@@ -269,7 +252,13 @@ export function useExamSession<
     ) {
       finalizedSessionIdRef.current = init.sessionId;
       suraytAudio.stop();
-      void safePersistOutcome(sessionKey, init.questions, init.answers, init.evaluation);
+      void safePersistOutcome(
+        sessionKey,
+        init.questions,
+        init.answers,
+        init.evaluation,
+        init.examLevel
+      );
     }
   }, [
     examKey,
@@ -327,17 +316,7 @@ export function useExamSession<
           currentIndex: nextIdx,
           warningBanner: null,
         }));
-        persistProgress(
-          s.examKey,
-          s.examType,
-          s.isPersisted,
-          s.questions,
-          nextAnswers,
-          nextIdx,
-          s.leaveWarnings,
-          s.startedAt,
-          s.timeLimitSec
-        );
+        persistProgress(stateRef.current);
       }
     },
     [finalizeExam, persistProgress]
@@ -366,17 +345,7 @@ export function useExamSession<
         leaveWarnings: resolvedWarnings,
         warningBanner: reasonBanner,
       }));
-      persistProgress(
-        s.examKey,
-        s.examType,
-        s.isPersisted,
-        updated,
-        s.answers,
-        s.currentIndex,
-        resolvedWarnings,
-        s.startedAt,
-        s.timeLimitSec
-      );
+      persistProgress(stateRef.current);
     },
     [persistProgress]
   );
@@ -447,6 +416,7 @@ export function useExamSession<
     needsRemediationGate: state.initState.needsRemediationGate,
     lockMessageNl: state.initState.lockMessageNl,
     examTitle: state.initState.examTitle,
+    examLevel: state.initState.examLevel,
     questions: state.questions,
     answers: state.answers,
     currentIndex: state.currentIndex,

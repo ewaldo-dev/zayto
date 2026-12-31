@@ -77,6 +77,7 @@ function makeActiveSession(examKey: string) {
     leaveWarnings: 0,
     startedAt: Date.now(),
     timeLimitSec: 420,
+    examLevel: "normal",
   };
 }
 
@@ -223,6 +224,61 @@ describe("useExamController fallback phase exam titles", () => {
     expect(mockRecordOutcome).toHaveBeenCalledTimes(1);
   });
 
+  test("an attempt started on strict stays strict after a change of the setting", async () => {
+    useAppStore.setState({ examLevel: "lenient" });
+    mockGetResult.mockReturnValue(null);
+    // 4 of 5 passes on lenient and normal, not on strict.
+    mockGetActiveSession.mockReturnValue({
+      ...makeActiveSession("chapter_lesson_1"),
+      questionsJson: JSON.stringify(
+        [1, 2, 3, 4, 5].map((n) => ({
+          id: `q${n}`,
+          type: "audio_only",
+          pillar: "listening",
+          word: { id: `w${n}`, audioUrl: null },
+        }))
+      ),
+      examLevel: "strict",
+    });
+    const { result } = await renderHook(() => useExamController("chapter_lesson_1"));
+    for (const isCorrect of [true, true, true, true, false]) {
+      await act(async () => result.current.submitAnswer(isCorrect));
+    }
+    expect(result.current.examLevel).toBe("strict");
+    expect(result.current.evaluation).toMatchObject({ totalPct: 80, passed: false });
+    expect(mockRecordOutcome).toHaveBeenCalledWith(
+      expect.objectContaining({ passed: false, level: "strict" })
+    );
+    useAppStore.setState({ examLevel: "normal" });
+  });
+
+  test.each([
+    { before: 0, examLevel: "normal", passed: false, expected: false },
+    { before: 1, examLevel: "normal", passed: false, expected: true },
+    { before: 1, examLevel: "strict", passed: false, expected: true },
+    { before: 1, examLevel: "lenient", passed: false, expected: false },
+    { before: 4, examLevel: "normal", passed: true, expected: false },
+  ])(
+    "failing on $examLevel after $before attempts (passed before: $passed) offers a change: $expected",
+    async ({ before, examLevel, passed, expected }) => {
+      let attempts = before;
+      mockGetResult.mockImplementation(() =>
+        attempts > 0 ? { passed, needsRemediation: false, attempts } : null
+      );
+      mockRecordOutcome.mockImplementationOnce(() => {
+        attempts += 1;
+      });
+      mockGetActiveSession.mockReturnValue({
+        ...makeActiveSession("chapter_lesson_1"),
+        examLevel,
+      });
+      const { result } = await renderHook(() => useExamController("chapter_lesson_1"));
+      expect(result.current.canChangeExamLevel).toBe(false);
+      await act(async () => result.current.submitAnswer(false));
+      expect(result.current.canChangeExamLevel).toBe(expected);
+    }
+  );
+
   test("persists non-dialogue word attempts in a single batch call on exam completion", async () => {
     mockGetResult.mockReturnValue(null);
     mockGetActiveSession.mockReturnValue({
@@ -242,6 +298,7 @@ describe("useExamController fallback phase exam titles", () => {
       leaveWarnings: 0,
       startedAt: Date.now(),
       timeLimitSec: 420,
+      examLevel: "normal",
     });
 
     const { result } = await renderHook(() => useExamController("chapter_lesson_1"));

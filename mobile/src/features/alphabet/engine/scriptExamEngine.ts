@@ -1,3 +1,9 @@
+import {
+  type ExamLevel,
+  getCorrectCountForPct,
+  getRequiredCorrect,
+  getRequiredPillarCorrect,
+} from "../../../core/config/examLevelOptions";
 import { AlphabetLetterItem, AlphabetVowelItem } from "../../../core/db/repositories";
 import { SkillPillar } from "../../../db/schema";
 import { isScriptVariantLetter, SCRIPT_VARIANT_ORDERS } from "../../../engine/scriptItemKind";
@@ -20,9 +26,8 @@ export const SCRIPT_PHASE_EXAM_QUESTIONS = 20;
 export const SCRIPT_PLACEMENT_EXAM_QUESTIONS = 24;
 export const SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC = 300;
 export const SCRIPT_PLACEMENT_EXAM_TIME_LIMIT_SEC = 360;
-export const SCRIPT_EXAM_TOTAL_PASS_PCT = 80;
-export const SCRIPT_EXAM_PILLAR_PASS_PCT = 60;
-export const SCRIPT_PLACEMENT_PILLAR_PASS_PCT = 67;
+/** Ticks a lesson off after the early version (4 of 6), the same on every exam level. */
+const LESSON_CREDIT_PCT = 60;
 
 export { SCRIPT_VARIANT_ORDERS };
 
@@ -385,14 +390,13 @@ export function buildScriptReplacementQuestion(
 
 /**
  * Conjunctive evaluation for both versions of Fasetoets 1.
- * - "phase", after all lessons: total >= 80% AND every tested pillar >= 60%.
- * - "placement", with lessons left: total >= 80% AND every tested pillar >= 67% (4/6); also returns
- *   individually credited script lesson IDs for passed blocks so partial mastery is respected.
+ * Passed when the total AND every tested pillar reach the count of the exam level.
+ * `creditedLessonIds` has its own fixed bar, so a lenient pass mark never ticks off more lessons.
  */
 export function evaluateScriptExam(
   questions: readonly ScriptExamQuestion[],
   answers: readonly ScriptExamAnswer[],
-  mode: ScriptExamMode = "phase"
+  level: ExamLevel
 ): ScriptExamEvaluation {
   const answerByQ = new Map<string, ScriptExamAnswer>();
   for (const a of answers) {
@@ -424,8 +428,6 @@ export function evaluateScriptExam(
 
   const totalQuestions = questions.length;
   const totalPct = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
-  const pillarThreshold =
-    mode === "placement" ? SCRIPT_PLACEMENT_PILLAR_PASS_PCT : SCRIPT_EXAM_PILLAR_PASS_PCT;
 
   const pillarScores: ScriptExamPillarScore[] = pillars.map((p) => {
     const { correct, total } = pillarTotals[p];
@@ -436,14 +438,20 @@ export function evaluateScriptExam(
       correct,
       total,
       pct,
-      passed: total === 0 || pct >= pillarThreshold,
+      passed: correct >= getRequiredPillarCorrect(level, total),
     };
   });
 
-  const passed = totalPct >= SCRIPT_EXAM_TOTAL_PASS_PCT && pillarScores.every((p) => p.passed);
+  const passed =
+    totalQuestions > 0 &&
+    totalCorrect >= getRequiredCorrect(level, totalQuestions) &&
+    pillarScores.every((p) => p.passed);
 
   const creditedLessonIds = pillarScores
-    .filter((score) => score.passed)
+    .filter(
+      ({ correct, total }) =>
+        total > 0 && correct >= getCorrectCountForPct(LESSON_CREDIT_PCT, total)
+    )
     .flatMap((score) => SCRIPT_PILLAR_LESSON_IDS[score.pillar]);
 
   return {

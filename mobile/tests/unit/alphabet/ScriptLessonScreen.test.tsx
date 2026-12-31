@@ -8,7 +8,7 @@ const mockCanGoBack = jest.fn(() => true);
 const mockSetOptions = jest.fn();
 const mockUseScriptLessonController = jest.fn();
 const mockSummaryProps = jest.fn();
-const mockClaimOffer = jest.fn<"reminder" | "save" | null, []>(() => null);
+const mockClaimOffer = jest.fn<"exam_level" | "reminder" | "save" | null, []>(() => null);
 
 jest.mock("lucide-react-native", () => ({
   ArrowLeft: () => null,
@@ -132,7 +132,24 @@ function makeControllerState(overrides: Record<string, unknown> = {}) {
 }
 
 describe("ScriptLessonScreen next lesson", () => {
+  test("back to the learning path also opens a waiting offer first, once", async () => {
+    mockReplace.mockReset();
+    mockBack.mockReset();
+    mockClaimOffer.mockReturnValueOnce("exam_level");
+    mockUseScriptLessonController.mockReturnValue(
+      makeControllerState({ summaryMeta: { passed: true } })
+    );
+    await render(<ScriptLessonScreen />);
+    mockSummaryProps.mock.lastCall[0].onBack();
+    mockSummaryProps.mock.lastCall[0].onOpenNextLesson("script_02");
+    expect(mockReplace.mock.calls).toEqual([
+      [{ pathname: "/exam-level-offer", params: { exitTo: "learn" } }],
+    ]);
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
   test.each([
+    ["exam_level", { pathname: "/exam-level-offer", params: { nextScriptLessonId: "script_02" } }],
     ["reminder", { pathname: "/reminder-offer", params: { nextScriptLessonId: "script_02" } }],
     ["save", { pathname: "/save-progress", params: { nextScriptLessonId: "script_02" } }],
     [null, { pathname: "/alphabet/lesson/[id]", params: { id: "script_02" } }],

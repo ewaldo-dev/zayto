@@ -29,6 +29,7 @@
 | ADR-024 | FSRS-5 Scheduling, Derived Mastery & One Active SRS Registry | Accepted |
 | ADR-025 | Early Phase Exams & Derived Skipped Chapters | Accepted |
 | ADR-026 | Chosen Daily Goal, Derived Streak with Rest Days & Feedback for Finished Steps | Accepted |
+| ADR-027 | Chosen Pass Mark for Every Exam (65%, 75%, or 90%) | Accepted |
 
 ---
 
@@ -58,6 +59,7 @@
 - **Consequences:** Readable, authentic cursive keycaps (`minWidth: 92, minHeight: 80`) that reinforce real Syriac syllable recognition.
 
 ## ADR-006: Conjunctive Exam Scoring (`>= 80%` Overall AND `>= 60%` per Pillar)
+- **Status:** Still conjunctive, but the learner now chooses the pass mark (ADR-027).
 - **Context:** Simple total-percentage pass thresholds allow learners to pass a chapter by guessing multiple-choice recognition questions while failing active production or Serto reading.
 - **Decision:** Require both `totalPct >= 80%` and `>= 60%` on each of the 3 exam pillars (`serto_reading`, `listening`, `production`) in `evaluateExam()`.
 - **Consequences:** Honest chapter mastery (`chapterState = "passed"`) and actionable per-pillar diagnostic end reports.
@@ -84,6 +86,7 @@
 - **Consequences:** Complete offline Dutch Surayt curriculum (24 chapters, 31 letters, 20 vowels, 10 Qëryono stories, 1,222 Surcofo verb forms) with zero user-progress loss on upgrade and transparent distinction between letter-name and example-word audio.
 
 ## ADR-009: Unified Part 1 (Het Schrift: Pre-A1) Progression & 80% Placement Gate
+- **Status:** The 80% bar of the placement gate is replaced by the chosen pass mark (ADR-027).
 - **Context:** Previously, the 5-lesson Serto script track sat outside `resolveLearningProgress()` as a small white card above a much larger red `Les 1: Alfabet I` hero card (`0/24` progress strip above 4 segments), creating two competing tracks, visual hierarchy inversion, naming overlap, and accidental bypassing of the script before vocabulary chapters.
 - **Decision:**
   1. Promote *Het Schrift* into Part 1 (`Pre-A1`) inside `resolveLearningProgress()` (`kind: "script_lesson"`), gating upcoming regular chapters behind `script_phase_incomplete` for brand-new learners without retroactively locking learners who already started regular chapters.
@@ -95,6 +98,7 @@
 ---
 
 ## ADR-010: Part 1 Phase Exam (Fasetoets 1), Script SRS Tracking & Single-Active-Card LearnPath
+- **Status:** The pass marks are amended by ADR-027: the learner chooses the total, and lesson credit has its own fixed bar.
 - **Context:** Even after ADR-009, Part 1 (*Het Schrift*) lacked a formal proctored phase exam, framed script lessons as quick `± 2-3 min` tasks with a collapsible onboarding header, allowed a light 10-question placement bypass, omitted individual SRS tracking for the 31 letters and 7 Zow'e vowels, and rendered two competing red active cards on `LearnPathScreen` whenever a learner already had progress in Part 2.
 - **Decision:**
   1. Introduced **Fasetoets 1: Het Schrift** (`examKey: "phase_script"`, `examType: "script_phase"`) in `scriptExamEngine.ts` + `ScriptExamScreen.tsx` using the same proctoring (`useExamProctoring`), `exam_sessions` persistence, conjunctive scoring (`>= 80%` total and `>= 60%` across 4 pillars: `base_letters`, `joining_forms`, `variants`, `vowels`), and mandatory 5-mistake remediation as Part 2+ phase exams.
@@ -220,6 +224,7 @@
 - **Exceptions:**
   - The ADR-019 high-risk boundary still applies: do not opportunistically refactor exam/proctoring logic, Serto render primitives (`DualScriptText`, `MixedScriptText`, `padSertoText`), or learning-path phase sections.
     - Deliberate exception: the two shortcut cards above the rail in `LearnPathScriptPhase` (alphabet reference and Fasetoets 1) use `NavRowCard`. The rail and phase logic stay untouched.
+  - Deliberate exception: `DashboardHeader` shows the streak and level without the frame of `Pill`, so they share one calm line with the Surayt greeting. Only there; every other status badge uses `Pill`.
   - Genuine functional or domain variations stay local: proctoring timers and strike UI in `ExamTopBar`, Serto typography and line-height invariants, reading/exam domain content inside sheets and detail modals, and transport controls whose icon semantics differ (`ReadingAudioBar` play/pause vs the speaker `AudioIconButton`).
 - **Consequences:**
   - Accessibility, contrast, and interaction bugs are fixed once in shared primitives instead of per screen.
@@ -267,7 +272,7 @@
   3. **Updates without gaps:** IDs hold the trigger time (`practice-reminder-<ms>`). A sync cancels only prefixed IDs outside the new plan and schedules the plan over the rest. An unchanged plan makes no native calls; the in-memory copy is stored only after every reminder was scheduled. Android may deliver up to an hour late, so today stays in the plan after its time until the goal is reached. Such a passed time is never scheduled again, not even with a new text, because Expo then removes it. It is cancelled when it names an amount of XP that is no longer right. Delivered reminders are cleared when the app opens.
   4. **No exact alarms, push, or badges:** `SCHEDULE_EXACT_ALARM`, `USE_EXACT_ALARM`, the FCM receive permission, `AD_ID`, and launcher badge permissions are blocked in `app.json`. Never block `RECEIVE_BOOT_COMPLETED`, which restores the schedule after a restart. Delivery can be later than the chosen time, so copy says "rond 20:30". Only `reminderService.ts` imports `expo-notifications`; it never requests a push token.
   5. **Choice and OS permission are separate:** SQLite keeps the choice, the device decides delivery. When the OS or the Android channel blocks reminders, settings say so and the schedule returns with the permission.
-  6. **One offer per session:** `features/post-session/` alone knows both offers, so `backup` and `reminders` never import each other. `claimPostSessionOffer()` opens the reminder offer after the first passed session and the save offer (ADR-022) after the next. The offer counts as shown once it opens. A second and last one needs 7 days and 3 distinct active days after the first. A choice or a refused OS prompt ends it.
+  6. **One offer per session, two after the first lesson:** `features/post-session/` alone knows every offer, so `backup` and `reminders` never import each other. `claimPostSessionOffer()` opens the reminder offer after the first passed session and the save offer (ADR-022) after the next. Only after the first passed script lesson does the pass mark (ADR-027) come before the reminder, and a bar then runs from the result to the last screen. `isReminderOfferDue()` holds every condition, for looking ahead and for claiming. Reminders that the OS blocks are not offered and do not count as shown. The offer counts as shown once it opens. A second and last one needs 7 days and 3 distinct active days after the first. A choice or a refused OS prompt ends it.
   7. **Taps never interrupt or start an exam:** The destination is resolved at the tap: due reviews, the next lesson, otherwise the learning path. An open session, onboarding, or "Welkom terug" stays in place.
   8. **Time zone refresh:** Hermes caches the time zone and expects the app to report changes; React Native 0.88 never does. The Android module `modules/zayto-time-zone` calls `resetTimezoneCache()`. `localTimeZone.ts` triggers it when the app opens or closes, and `syncReminders()` and `syncUserStatsFromDb()` repeat it, so no listener order can bring the old day back. After a trip west the newest practice day can be tomorrow; the streak counts that day and skips anything later. Never reload the app for this: it would end an open lesson or exam. Remove the module once React Native does this itself.
 - **Consequences:** Adds native code, so a new development build is required. On iOS the module is missing, so after a trip the old time zone probably stays until the app restarts (not tested). After a forced stop on Android no reminder arrives until the app is opened again. Reopening the app from Recents in the task of that first start, also right after installing, makes Android 15 send `BOOT_COMPLETED` again; Expo then drops a reminder of today that is due but not yet delivered. The choice stays on the device and is not part of the backup.
@@ -303,6 +308,7 @@
 ---
 
 ## ADR-025: Early Phase Exams & Derived Skipped Chapters
+- **Status:** The pass mark of an early exam follows the chosen level (ADR-027).
 - **Context:** Advanced learners had to repeat chapters they already knew, because a phase exam opened only after every chapter of the phase was passed. Opening it early must not fake knowledge or hide what was skipped.
 - **Decision:**
   1. **An exam changes where you are, never what you know.** A phase exam books XP and an active day (`recordPhaseExamActivity`) and stores its result. It touches no SRS card, pillar, review log, or `sentence_practice`, passed or not. Chapter exams stay practice and still do. Remediation is normal practice too.
@@ -318,7 +324,7 @@
 ## ADR-026: Chosen Daily Goal, Derived Streak with Rest Days & Feedback for Finished Steps
 - **Context:** Everyone had the same goal of 100 XP, one missed day ended a streak, and answers had no sound. ZAY-9 asks for retention and direct feedback without guilt, loss, or pressure (ADR-014).
 - **Decision:**
-  1. **The learner chooses the goal:** 30, 60, or 100 XP (`dailyGoalOptions.ts`), 30 by default, in onboarding and Settings. The goal and the streak are separate: one correct answer or one finished round keeps the streak; wrong answers alone do not, also in an exam. Start shows the goal from 0 XP on, as a neutral count. Rereading a chapter story counts as a round.
+  1. **The learner chooses the goal:** 30, 60, or 100 XP (`dailyGoalOptions.ts`), 30 by default, in a step of its own in onboarding and in Settings. The goal and the streak are separate: one correct answer or one finished round keeps the streak; wrong answers alone do not, also in an exam. Start shows the goal from 0 XP on, as a neutral count. Rereading a chapter story counts as a round.
   2. **The streak is derived, never stored:** `deriveStreak()` in `streakModel.ts` reads it from the active days. Every five practised days earn a rest day, at most two, and a rest day covers a missed day by itself. There is no migration or backup change, and no existing streak gets shorter.
   3. **XP follows correct answers:** the round bonus of a lesson and of a review is 15 XP times the share of right first tries (`resolveRoundBonusXp`), and a round without graded questions gets all 15, because a fixed bonus reached the calm goal without knowing anything. A library story gives 25 XP once.
   4. **One cue per finished step (`feedbackCueModel.ts`):** `correct` rises at 3, 5, and 8 in a row, `wrong` is one soft low tone, and `completion-1` to `-4` closes a step the app did not judge, such as speaking. It must never sound like `correct`. Silent checks and drawings in a session share its run, so the climb covers every judged exercise. The tap that ends a session gives only the session end. Skips, exam questions, and silent practice stay silent; a speaking step saved for later is a skip.
@@ -327,3 +333,16 @@
   7. **Animation only for something earned:** the olive figure (`OliveCelebration`, `LevelUpEmblem`) appears for an earned result and a new level, never while the learner reads or answers. Earned means a passed exam or script lesson, or a round with at least half of the first tries right or without graded questions (`isEarnedResult`). A speaking catch-up round is earned once at least one card was spoken. The model that finishes a lesson or script lesson decides this once, for the sound and the summary alike. Another finished round gets a calm leaf, a light tap, and honest words, while XP, streak, and a level-up still count. Result screens always keep room above the hero for the olive (`resolveOliveRoom`). It takes at most about two seconds, never moves or blocks the button, plays its sound accents on the same times, and shows its end pose with reduced motion.
   8. **Short finish lines are visual only:** a new lesson shows words known from earlier chapters (not from skipped ones), or else the exact size of its first round from `selectLessonRound`, which also picks the words of the round itself, and a long phase shows blocks of at most four chapters. Locks and exams still follow the phase.
 - **Consequences:** The rules live in pure models with tests, and older progress needs no conversion. Trade-offs: 30 XP is close to what one short round gives, so it rewards showing up more than effort, which guardrail 8 warns about. Eleven short sounds are loaded while sound effects are on. Android can leave a clip that fits in its audio buffer (at most 750 ms) silent on its first play, so every file lasts at least 850 ms, with silence at the end. How the sounds and animations feel needs a real phone: tests cover only their timing and overlap.
+
+---
+
+## ADR-027: Chosen Pass Mark for Every Exam (65%, 75%, or 90%)
+- **Context:** A tester kept missing the fixed 80% of ADR-006 and got stuck. ZAY-104 asks for a choice in onboarding that is easy to change later, without easier questions.
+- **Decision:**
+  1. **One setting for every exam (`examLevelOptions.ts`):** `examLevel` is `lenient` (65% total, 50% per pillar), `normal` (75%, 60%; the default), or `strict` (90%, 60%). It covers chapter exams, phase exams, and both versions of Fasetoets 1. The questions stay the same.
+  2. **Counts decide, never rounded percentages:** `getRequiredCorrect()` and `getRequiredPillarCorrect()` turn a percentage into a whole number of correct answers. The evaluators and the UI use the same helpers, so a promise and a result cannot differ. Totals are 8, 9, or 11 of 12; 13, 15, or 18 of 20; and 16, 18, or 22 of 24.
+  3. **The level belongs to the attempt:** `exam_sessions.exam_level` fixes it at the start. A result always shows that level, and a new choice counts from the next attempt. A session from before this column counts as `normal`.
+  4. **The strictest pass stays:** `exam_results.passed_level` holds the strictest level passed. It is null for a pass from before this ADR, which was at 80%, so only a `strict` pass replaces null. Passed always stays passed.
+  5. **Lesson credit is separate from passing:** the early Fasetoets 1 ticks off lessons at a fixed 4 of 6 per section, also at `lenient`, where 3 of 6 is enough to pass.
+  6. **Where it is offered:** as the last onboarding step for readers, who go straight to Fasetoets 1; for everyone else once, right after the first passed script lesson; and always in Settings. `exam_level_offer_closed` in `app_meta` is written with the choice of a reader, also when that stays `normal`, or just before the offer opens. Skipping onboarding does not write it. From that first passed lesson until the offer opens the row says `0` (waiting): if the app closes on the result, the offer comes after the next passed script lesson instead. Learners who already passed a lesson, have an exam result, or chose another level are not asked. There is also a quiet button on a failed result from the second stored attempt on. The button is absent on a repeat, at `lenient`, and after a failed early Fasetoets 1, which stores no attempt. The 5-question remediation stays mandatory.
+- **Consequences:** Existing learners move from 80% to 75% and keep every result. Backups stay version 1: both fields are optional, a missing or invalid setting keeps the local one, and an unknown passed level becomes null. At `lenient` someone who knows part of the script passes the early Fasetoets 1 more often and skips Part 1; those lessons stay on the path and mistakes return in the review. No study was found that compares these exact marks, so they sit in one file and can change after testing.

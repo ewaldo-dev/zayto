@@ -88,7 +88,12 @@ describe.each<ThemeMode>(["light", "dark"])("progress and selection tokens (%s)"
     );
 
     const step = await render(
-      <OnboardingProfileStep theme={theme} profile="heritage" onSelectProfile={jest.fn()} />
+      <OnboardingProfileStep
+        theme={theme}
+        startPoint="heritage"
+        hasRestoreIssue={false}
+        onSelect={jest.fn()}
+      />
     );
     const [unselected, selected] = step.getAllByRole("radio");
     expect(StyleSheet.flatten(selected.props.style).borderColor).toBe(theme.primaryIndicator);

@@ -133,7 +133,7 @@ describe("DashboardHeroCard truncation elimination", () => {
     };
     await expectFullTexts(scriptPhaseExam, [
       "Fasetoets 1: Het schrift",
-      "Min. 80% totaal, 60% per pijler",
+      "15 van de 20 goed nodig en genoeg per onderdeel",
     ]);
   });
 
@@ -150,6 +150,7 @@ describe("DashboardHeroCard truncation elimination", () => {
     await expectFullTexts(phaseExam, [
       `Fase 2: ${LONG_TITLE}`,
       LONG_SUBTITLE,
+      "15 van de 20 goed nodig en genoeg per onderdeel",
       `Of ga alvast verder met Het lichaam & bewegen`,
     ]);
 
@@ -169,7 +170,11 @@ describe("DashboardHeroCard truncation elimination", () => {
       secondaryLesson: null,
       lockNoteNl: LONG_LOCK_NOTE,
     };
-    await expectFullTexts(chapterExam, [LONG_TITLE, "12 vragen (min. 80% nodig)", LONG_LOCK_NOTE]);
+    await expectFullTexts(chapterExam, [
+      LONG_TITLE,
+      "9 van de 12 goed nodig en genoeg per onderdeel",
+      LONG_LOCK_NOTE,
+    ]);
   });
 
   test("renders long lesson and completed text without numberOfLines", async () => {

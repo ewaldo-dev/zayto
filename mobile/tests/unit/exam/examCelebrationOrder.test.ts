@@ -36,6 +36,7 @@ async function finishExam({ passed = true, levelUp = false, saveFails = false })
     needsRemediationGate: false,
     lockMessageNl: null,
     examTitle: "Toets",
+    examLevel: "normal",
     questions: [{ id: "q1" }],
     answers: [],
     currentIndex: 0,

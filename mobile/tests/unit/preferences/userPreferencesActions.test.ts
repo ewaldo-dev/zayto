@@ -122,6 +122,21 @@ describe("userPreferencesActions", () => {
     warnSpy.mockRestore();
   });
 
+  test("the exam level is saved, and a failed save keeps the old one", () => {
+    mockSave.mockImplementation((next) => next);
+    expect(updateUserPreferences({ examLevel: "strict" })).toBe(true);
+    expect(mockSave).toHaveBeenLastCalledWith(expect.objectContaining({ examLevel: "strict" }));
+    expect(useAppStore.getState().examLevel).toBe("strict");
+
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockSave.mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
+    expect(updateUserPreferences({ examLevel: "lenient" })).toBe(false);
+    expect(useAppStore.getState().examLevel).toBe("strict");
+    warnSpy.mockRestore();
+  });
+
   test("the haptics choice works from startup and after every change", () => {
     mockSave.mockImplementation((next) => next);
     mockResolveInitial.mockReturnValue({
@@ -156,9 +171,9 @@ describe("userPreferencesActions", () => {
     expect(
       completeOnboardingWithPreferences({
         learnerProfile: "heritage",
-        scriptAutoPlayAudio: true,
         scriptSpeakingMode: "focus",
         dailyGoal: "calm",
+        examLevel: "normal",
       })
     ).toBe(true);
     expect(useAppStore.getState().scriptSpeakingMode).toBe("focus");
@@ -170,9 +185,9 @@ describe("userPreferencesActions", () => {
     expect(
       completeOnboardingWithPreferences({
         learnerProfile: "heritage",
-        scriptAutoPlayAudio: false,
         scriptSpeakingMode: "all",
         dailyGoal: "calm",
+        examLevel: "normal",
       })
     ).toBe(false);
     expect(useAppStore.getState().scriptSpeakingMode).toBe("focus");
@@ -194,9 +209,9 @@ describe("userPreferencesActions", () => {
     expect(
       completeOnboardingWithPreferences({
         learnerProfile: "beginner",
-        scriptAutoPlayAudio: true,
         scriptSpeakingMode: "all",
         dailyGoal: "calm",
+        examLevel: "normal",
       })
     ).toBe(true);
     expect(mockMarkBackupNoticeSeenAndDirty).not.toHaveBeenCalled();

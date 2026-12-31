@@ -28,6 +28,7 @@ export default function ReminderOfferScreen() {
     const isConfirmed = offer.phase === "confirmed";
     return (
       <ResultSummaryLayout
+        flowProgressPct={offer.flowProgressPct}
         hero={
           <ResultHero
             icon={
@@ -65,6 +66,7 @@ export default function ReminderOfferScreen() {
 
   return (
     <ResultSummaryLayout
+      flowProgressPct={offer.flowProgressPct}
       hero={
         <ResultHero
           icon={<Bell size={36} color={theme.oliveText} />}

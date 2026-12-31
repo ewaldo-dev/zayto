@@ -1,130 +1,85 @@
 import { StyleSheet, Text, View } from "react-native";
-import { Volume2, VolumeX } from "lucide-react-native";
-import { SettingsToggleRow, SurfaceCard } from "@suryoye-ui";
-import { DailyGoalPicker } from "../../../components/shell/DailyGoalPicker";
 import { LearnerProfile } from "../../../core/db/repositories";
-import type { DailyGoal } from "../../../core/preferences/userPreferencesModel";
 import { SuryoyeTheme } from "../../../theme/colors";
-import { SURAYT_FONTS } from "../../../theme/typography";
+import { padSertoText, SERTO_LINE_HEIGHT_SCALE, SURAYT_FONTS } from "../../../theme/typography";
+import { SCRIPT_LESSONS } from "../../alphabet/engine/scriptCurriculum";
+import { OnboardingStepIntro } from "./OnboardingStepIntro";
 
-const PROFILE_SUBTITLES: Record<LearnerProfile, string> = {
-  beginner: "Je begint bij de basis van het Serto-schrift.",
-  heritage: "Je koppelt bekende klanken direct aan het Serto-schrift.",
-  reader: "We starten met Fasetoets 1 om je startpunt te bepalen.",
-};
+const LETTER_SIZE = 40;
+const FIRST_LESSON = SCRIPT_LESSONS[0];
+const LETTERS = FIRST_LESSON.sertoPreview.split(" ");
 
 interface OnboardingReadyStepProps {
   theme: SuryoyeTheme;
   compact?: boolean;
   profile: LearnerProfile;
-  autoPlay: boolean;
-  onAutoPlayChange: (nextValue: boolean) => void;
-  dailyGoal: DailyGoal;
-  onDailyGoalChange: (goal: DailyGoal) => void;
 }
 
-export function OnboardingReadyStep({
-  theme,
-  compact = false,
-  profile,
-  autoPlay,
-  onAutoPlayChange,
-  dailyGoal,
-  onDailyGoalChange,
-}: OnboardingReadyStepProps) {
-  const titleText = profile === "reader" ? "Klaar voor Fasetoets 1" : "Klaar voor je eerste les";
-  const subtitleText = PROFILE_SUBTITLES[profile];
-  const AudioIcon = autoPlay ? Volume2 : VolumeX;
-
+/** Calm last step that shows what the first lesson holds and asks nothing. */
+export function OnboardingReadyStep({ theme, compact = false, profile }: OnboardingReadyStepProps) {
   return (
     <View style={styles.stepWrap} testID="onboarding-ready-step">
-      <Text style={[styles.title, compact && styles.titleCompact, { color: theme.textPrimary }]}>
-        {titleText}
-      </Text>
-      <Text
-        style={[styles.subtitle, compact && styles.subtitleCompact, { color: theme.textSecondary }]}
+      <OnboardingStepIntro
+        theme={theme}
+        compact={compact}
+        title="Klaar voor je eerste les"
+        subtitle={
+          profile === "heritage"
+            ? "Je koppelt bekende klanken direct aan het Serto-schrift."
+            : "Je begint bij de basis van het Serto-schrift."
+        }
+      />
+      {/* Separate texts, so the letters never join; the line below says what they are. */}
+      <View
+        testID="onboarding-letters"
+        aria-hidden
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={styles.letters}
       >
-        {subtitleText}
+        {LETTERS.map((letter) => (
+          <Text
+            key={letter}
+            testID="onboarding-letter"
+            style={[styles.letter, { color: theme.primaryText }]}
+          >
+            {padSertoText(letter)}
+          </Text>
+        ))}
+      </View>
+      <Text style={[styles.lessonTitle, { color: theme.textPrimary }]}>
+        {FIRST_LESSON.dashboardTitleNl}
       </Text>
-
-      <Text
-        accessibilityRole="header"
-        style={[
-          styles.goalHeading,
-          compact && styles.goalHeadingCompact,
-          { color: theme.textPrimary },
-        ]}
-      >
-        Kies je dagdoel
+      <Text style={[styles.duration, { color: theme.textSecondary }]}>
+        {`Ongeveer ${FIRST_LESSON.estimatedMinutes} minuten`}
       </Text>
-      <Text style={[styles.goalHint, { color: theme.textSecondary }]}>
-        Met goede antwoorden verdien je XP. Je past dit later aan in Instellingen.
-      </Text>
-      <DailyGoalPicker value={dailyGoal} onChange={onDailyGoalChange} />
-
-      <SurfaceCard
-        tone="elevated"
-        padding="none"
-        testID="onboarding-ready-prefs-card"
-        style={[styles.prefsCard, compact && styles.prefsCardCompact]}
-      >
-        <SettingsToggleRow
-          testID="onboarding-audio-toggle"
-          icon={<AudioIcon size={18} color={theme.textSecondary} />}
-          label="Uitspraak automatisch"
-          sublabel={autoPlay ? "Spreekt woorden direct uit" : "Alleen afspelen wanneer je tikt"}
-          value={autoPlay}
-          onValueChange={onAutoPlayChange}
-        />
-      </SurfaceCard>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   stepWrap: { alignItems: "center", width: "100%" },
-  // No `lineHeight` on headings: Android enlarges it less than the font, which cuts off the g and j.
-  title: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 23,
-    textAlign: "center",
-    marginBottom: 8,
+  letters: {
+    width: "100%",
+    flexDirection: "row-reverse",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    marginBottom: 12,
   },
-  titleCompact: {
-    fontSize: 20,
-    marginBottom: 6,
+  letter: {
+    fontFamily: SURAYT_FONTS.sertoRegular,
+    fontSize: LETTER_SIZE,
+    lineHeight: Math.round(LETTER_SIZE * SERTO_LINE_HEIGHT_SCALE),
+    writingDirection: "rtl",
+    includeFontPadding: true,
+    paddingHorizontal: 5,
   },
-  subtitle: {
+  lessonTitle: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 16, textAlign: "center" },
+  duration: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
     lineHeight: 21,
     textAlign: "center",
-    maxWidth: 330,
-  },
-  subtitleCompact: {
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  goalHeading: {
-    width: "100%",
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
-    marginTop: 20,
-    marginBottom: 2,
-  },
-  goalHeadingCompact: { marginTop: 12 },
-  goalHint: {
-    width: "100%",
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12.5,
-    lineHeight: 18,
-    marginBottom: 8,
-  },
-  prefsCard: {
-    width: "100%",
-    marginTop: 20,
-  },
-  prefsCardCompact: {
-    marginTop: 12,
+    marginTop: 2,
   },
 });

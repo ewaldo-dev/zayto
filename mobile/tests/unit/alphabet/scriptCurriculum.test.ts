@@ -415,6 +415,7 @@ describe("scriptCurriculum", () => {
       needsRemediation: true,
       remediationWordIds: ["alpha_01"],
       passedAt: null,
+      passedLevel: null,
     });
     expect(needsRemediation.phaseExamNeedsRemediation).toBe(true);
     expect(needsRemediation.isPhaseExamEarly).toBe(false);
@@ -428,6 +429,7 @@ describe("scriptCurriculum", () => {
       needsRemediation: false,
       remediationWordIds: [],
       passedAt: 1000,
+      passedLevel: null,
     });
     expect(examPassed.isPhaseFullyPassed).toBe(true);
     expect(examPassed.isPhaseExamEarly).toBe(false);
