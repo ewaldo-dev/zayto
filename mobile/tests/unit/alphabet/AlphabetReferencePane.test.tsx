@@ -112,7 +112,9 @@ describe("AlphabetReferencePane (inline Naslag mode)", () => {
     const scroll = getByTestId("alphabet-reference-scroll");
     const contentStyle = StyleSheet.flatten(scroll.props.contentContainerStyle);
     expect(contentStyle.paddingBottom).toBeGreaterThanOrEqual(24);
-    expect(mockKeyboardSpacer).toHaveBeenCalledWith(expect.objectContaining({ insideTabBar: true }));
+    expect(mockKeyboardSpacer).toHaveBeenCalledWith(
+      expect.objectContaining({ insideTabBar: true })
+    );
 
     expect(getByText("Letters (22)")).toBeTruthy();
     expect(getByText("Klinkers (7)")).toBeTruthy();

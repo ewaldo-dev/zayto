@@ -86,7 +86,9 @@ describe("ExamEntryScreen", () => {
     const view = await render(<ExamEntryScreen />);
 
     expect(
-      view.getByText("20 vragen in 7 minuten. Je hebt 15 goede antwoorden nodig, en minstens de helft per onderdeel.")
+      view.getByText(
+        "20 vragen in 7 minuten. Je hebt 15 goede antwoorden nodig, en minstens de helft per onderdeel."
+      )
     ).toBeTruthy();
     expect(view.queryByText("EXAM SCREEN")).toBeNull();
     expect(db.select().from(examSessions).all()).toEqual([]);

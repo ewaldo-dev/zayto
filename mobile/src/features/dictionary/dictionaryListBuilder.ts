@@ -1,9 +1,5 @@
 import type { DictionarySortMode } from "../../core/preferences/userPreferencesModel";
-import {
-  DICT_LAYOUT_HEIGHTS,
-  formatLessonSectionTitle,
-  formatWordCountLabel,
-} from "./dictionaryFormatters";
+import { formatLessonSectionTitle, formatWordCountLabel } from "./dictionaryFormatters";
 import type { PreparedDictionaryEntry } from "./dictionaryModel";
 import {
   DEFAULT_ROW_METRICS,

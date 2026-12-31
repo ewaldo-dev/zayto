@@ -95,7 +95,9 @@ describe("phase exam copy", () => {
       bestScore: 85,
       passedLevel: null,
     });
-    expect(chapter[0]).toBe("12 vragen in 4 minuten. Je hebt 8 goede antwoorden nodig, en minstens de helft per onderdeel.");
+    expect(chapter[0]).toBe(
+      "12 vragen in 4 minuten. Je hebt 8 goede antwoorden nodig, en minstens de helft per onderdeel."
+    );
     expect(chapter[1]).toBe("Je beste score is 85%");
     expect(chapter[2]).toContain("je fouten komen terug in de herhaling");
   });

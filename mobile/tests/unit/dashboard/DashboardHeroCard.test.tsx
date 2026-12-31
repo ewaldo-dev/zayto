@@ -131,10 +131,7 @@ describe("DashboardHeroCard truncation elimination", () => {
       examKey: "phase_script",
       needsRemediation: false,
     };
-    await expectFullTexts(scriptPhaseExam, [
-      "Fasetoets 1: Het schrift",
-      "15 van de 20 goed nodig",
-    ]);
+    await expectFullTexts(scriptPhaseExam, ["Fasetoets 1: Het schrift", "15 van de 20 goed nodig"]);
   });
 
   test("renders long phase-exam, remediation, and chapter-exam text without numberOfLines", async () => {
@@ -170,11 +167,7 @@ describe("DashboardHeroCard truncation elimination", () => {
       secondaryLesson: null,
       lockNoteNl: LONG_LOCK_NOTE,
     };
-    await expectFullTexts(chapterExam, [
-      LONG_TITLE,
-      "9 van de 12 goed nodig",
-      LONG_LOCK_NOTE,
-    ]);
+    await expectFullTexts(chapterExam, [LONG_TITLE, "9 van de 12 goed nodig", LONG_LOCK_NOTE]);
   });
 
   test("renders long lesson and completed text without numberOfLines", async () => {

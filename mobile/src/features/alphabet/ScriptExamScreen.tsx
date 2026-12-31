@@ -117,10 +117,7 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
     });
 
     const scoreCard = (
-      <PillarScoreCard
-        total={buildExamTotalRow(ev, ctrl.examLevel, isAborted)}
-        rows={rows}
-      />
+      <PillarScoreCard total={buildExamTotalRow(ev, ctrl.examLevel, isAborted)} rows={rows} />
     );
 
     return (

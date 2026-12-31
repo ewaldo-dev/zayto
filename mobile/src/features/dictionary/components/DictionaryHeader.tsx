@@ -3,7 +3,7 @@ import { Keyboard, StyleSheet, Text, View } from "react-native";
 import { Clock, SlidersHorizontal, X } from "lucide-react-native";
 import { Pill, PILL_ROW_HIT_SLOP, SearchField, IconButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { RADII, TABULAR_NUMS } from "../../../theme/tokens";
+import { TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { DICTIONARY_SEARCH_EXAMPLES, DictionaryFilter } from "../dictionaryModel";
 

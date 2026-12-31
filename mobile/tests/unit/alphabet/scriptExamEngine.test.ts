@@ -101,9 +101,7 @@ describe("scriptExamEngine", () => {
   test("syllables explain only how they are built up", () => {
     const syllables = generateScriptPhaseExam(letters, vowels, {
       rng: deterministicRng,
-    }).questions.filter((q) =>
-      q.id.startsWith("se_syl_")
-    );
+    }).questions.filter((q) => q.id.startsWith("se_syl_"));
     expect(syllables.length).toBeGreaterThan(0);
     for (const q of syllables) {
       expect(q.explanationNl).toMatch(/^\S+ \+ \S+ \([aeo]\) \+ \S+$/);

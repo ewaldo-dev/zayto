@@ -216,7 +216,9 @@ describe("buildEarlyFailScoreRows", () => {
 
   test("an open section says so to a screen reader", () => {
     const [row] = buildEarlyFailScoreRows(toScores([3, 3, 3, 3]), [], false);
-    expect(row.accessibilityLabelNl).toBe("Basisletters: 3 van de 6 goed, afvinken vanaf 4 van de 6 goed");
+    expect(row.accessibilityLabelNl).toBe(
+      "Basisletters: 3 van de 6 goed, afvinken vanaf 4 van de 6 goed"
+    );
   });
 
   test("a stopped exam ticks nothing off and does not mention it", () => {
