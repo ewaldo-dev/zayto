@@ -55,7 +55,7 @@ npm run device -- run reminders --only <scenario>   # names: npm run device -- h
 | Phase exam taken early, start screen | `phase_exam_early` |
 | Skipped chapters in the learning path | `phase_skipped` |
 | Due reviews and difficult words | `review_due` |
-| Practice row on Start: words missed today, then reviews | `missed_today` |
+| Practice row on Start: today's mistakes, then reviews | `missed_today` |
 | Large mixed review backlog, order of a round | `srs_backlog` |
 | Mastered, almost mastered, and expired words | `srs_mastery` |
 | Long lists, high level | `advanced_all` |

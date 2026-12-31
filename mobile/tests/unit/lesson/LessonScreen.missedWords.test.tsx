@@ -59,7 +59,7 @@ beforeEach(() => {
 test("a finished lesson offers its mistakes and opens them", async () => {
   const { getByText } = await render(<LessonScreen />);
   expect(mockPractice).toHaveBeenLastCalledWith(MISSED);
-  await fireEvent.press(getByText("Oefen 1 gemist woord"));
+  await fireEvent.press(getByText("Oefen je fout"));
   expect(mockOpenPractice).toHaveBeenCalledTimes(1);
 });
 

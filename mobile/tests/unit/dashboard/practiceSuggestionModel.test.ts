@@ -74,14 +74,14 @@ describe("copy", () => {
 
   test("mistakes, singular and plural", () => {
     expect(missed(1)).toEqual({
-      titleNl: "Oefen 1 gemist woord",
+      titleNl: "Oefen je fout",
       detailNl: "Van vandaag, ± 1 min",
-      accessibilityLabelNl: "Oefen 1 gemist woord. Van vandaag, ongeveer 1 minuut",
+      accessibilityLabelNl: "Oefen je fout. Van vandaag, ongeveer 1 minuut",
     });
     expect(missed(10)).toEqual({
-      titleNl: "Oefen 10 gemiste woorden",
+      titleNl: "Oefen je 10 fouten",
       detailNl: "Van vandaag, ± 3 min",
-      accessibilityLabelNl: "Oefen 10 gemiste woorden. Van vandaag, ongeveer 3 minuten",
+      accessibilityLabelNl: "Oefen je 10 fouten. Van vandaag, ongeveer 3 minuten",
     });
   });
 

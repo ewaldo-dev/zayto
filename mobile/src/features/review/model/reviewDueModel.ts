@@ -25,8 +25,13 @@ export function resolvePlannedReviewCounts(
   return { wordCount, scriptCount, totalCount: wordCount + scriptCount };
 }
 
-export function formatMissedWordsNl(count: number): string {
-  return count === 1 ? "1 gemist woord" : `${count} gemiste woorden`;
+export function formatMistakesNl(count: number): string {
+  return count === 1 ? "1 fout" : `${count} fouten`;
+}
+
+/** The call to redo the mistakes: learners look for the word "fouten". */
+export function formatPracticeMistakesNl(count: number): string {
+  return count === 1 ? "Oefen je fout" : `Oefen je ${formatMistakesNl(count)}`;
 }
 
 export function formatDueCountsNl(wordDue: number, scriptDue: number): string {

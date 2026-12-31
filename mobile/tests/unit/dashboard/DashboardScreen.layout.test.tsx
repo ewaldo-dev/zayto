@@ -138,10 +138,10 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     expect(queryByText("Woordenboek")).toBeNull();
     expect(queryByText("Herhaal 12 kaarten")).toBeNull();
     const serialized = JSON.stringify(toJSON());
-    expect(serialized.indexOf("Oefen 2 gemiste woorden")).toBeGreaterThan(
+    expect(serialized.indexOf("Oefen je 2 fouten")).toBeGreaterThan(
       serialized.indexOf("dashboard-progress-bento")
     );
-    await fireEvent.press(getByText("Oefen 2 gemiste woorden"));
+    await fireEvent.press(getByText("Oefen je 2 fouten"));
     expect(mockPush.mock.calls).toEqual([
       [{ pathname: "/review-session", params: { mode: "struggle", words: "w_1,w_2" } }],
     ]);
@@ -150,7 +150,7 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
   test("a heavier planned round takes the same row", async () => {
     mockPractice = { missedWordIds: ["w_1"], reviewCount: 12, reviewLoad: 6 };
     const { getByText, queryByText } = await render(<DashboardScreen />);
-    expect(queryByText(/gemist/)).toBeNull();
+    expect(queryByText(/fout/)).toBeNull();
     await fireEvent.press(getByText("Herhaal 12 kaarten"));
     expect(mockPush.mock.calls).toEqual([
       [{ pathname: "/review-session", params: { mode: "due" } }],

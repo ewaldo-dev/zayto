@@ -30,7 +30,7 @@ import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
-import { formatMissedWordsNl } from "../../review/model/reviewDueModel";
+import { formatMistakesNl, formatPracticeMistakesNl } from "../../review/model/reviewDueModel";
 import type { MissedWordsPractice } from "../hooks/useMissedWordsPractice";
 import {
   LessonCompletionResolution,
@@ -156,7 +156,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
     if (!missedWords?.practicedCount) {
       return buildSummaryStatusLines(activeToday, showChapterProgress ? daily : undefined);
     }
-    const text = `${formatMissedWordsNl(missedWords.practicedCount)} geoefend`;
+    const text = `${formatMistakesNl(missedWords.practicedCount)} geoefend`;
     return [...buildSummaryStatusLines(activeToday), { icon: CircleCheck, text, reached: true }];
   };
 
@@ -223,10 +223,10 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
 
           {offersMissedWords && (
             <SuryoyeButton
-              label={`Oefen ${formatMissedWordsNl(missedWords!.openCount)}`}
+              label={formatPracticeMistakesNl(missedWords!.openCount)}
               variant="secondary"
               disabled={isTransitioning}
-              accessibilityLabel={`Oefen ${formatMissedWordsNl(missedWords!.openCount)}`}
+              accessibilityLabel={formatPracticeMistakesNl(missedWords!.openCount)}
               onPress={missedWords!.openPractice}
               style={styles.fullWidthBtn}
             />

@@ -1,5 +1,5 @@
 import type { LearningNextAction } from "../../../engine/learningProgress";
-import { formatMissedWordsNl } from "../../review/model/reviewDueModel";
+import { formatPracticeMistakesNl } from "../../review/model/reviewDueModel";
 
 /** What the learner could practise now, limited to one round of each kind. */
 export interface PracticeSupply {
@@ -56,7 +56,7 @@ export function describePracticeSuggestion(suggestion: PracticeSuggestion): Prac
   const isMissed = suggestion.kind === "missed";
   const count = isMissed ? suggestion.wordIds.length : suggestion.cardCount;
   const titleNl = isMissed
-    ? `Oefen ${formatMissedWordsNl(count)}`
+    ? formatPracticeMistakesNl(count)
     : `Herhaal ${count} ${count === 1 ? "kaart" : "kaarten"}`;
   const originNl = isMissed ? "Van vandaag" : "Staat klaar";
   const minutes = Math.max(1, Math.round(count / CARDS_PER_MINUTE));

@@ -18,7 +18,7 @@ test("is one button that says what it starts", async () => {
   const buttons = getAllByRole("button");
   expect(buttons).toHaveLength(1);
   expect(buttons[0].props.accessibilityLabel).toBe(
-    "Oefen 2 gemiste woorden. Van vandaag, ongeveer 1 minuut"
+    "Oefen je 2 fouten. Van vandaag, ongeveer 1 minuut"
   );
   expect(getByText("Van vandaag, ± 1 min")).toBeTruthy();
   await fireEvent.press(buttons[0]);
@@ -36,5 +36,5 @@ test.each([
     <PracticeSuggestionRow suggestion={suggestion} onPress={jest.fn()} />
   );
   expect(queryByTestId("practice-suggestion-icon") !== null).toBe(hasIcon);
-  expect(getByText("Oefen 2 gemiste woorden").props.numberOfLines).toBeUndefined();
+  expect(getByText("Oefen je 2 fouten").props.numberOfLines).toBeUndefined();
 });

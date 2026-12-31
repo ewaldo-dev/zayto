@@ -84,8 +84,8 @@ describe("LessonSummaryView", () => {
     };
 
     test.each([
-      [1, "Oefen 1 gemist woord"],
-      [3, "Oefen 3 gemiste woorden"],
+      [1, "Oefen je fout"],
+      [3, "Oefen je 3 fouten"],
     ])("%i open: one button between the main action and the way out", async (openCount, label) => {
       const { view, openPractice } = renderWith({ openCount, practicedCount: 0 });
       const { getAllByRole, getByText } = await view;
@@ -99,8 +99,8 @@ describe("LessonSummaryView", () => {
     });
 
     test.each([
-      [1, "1 gemist woord geoefend"],
-      [3, "3 gemiste woorden geoefend"],
+      [1, "1 fout geoefend"],
+      [3, "3 fouten geoefend"],
     ])("%i practised: a line confirms it and the button is gone", async (practicedCount, text) => {
       const { getByText, queryByText } = await renderWith({ openCount: 0, practicedCount }).view;
       expect(getByText(text)).toBeTruthy();
@@ -109,7 +109,7 @@ describe("LessonSummaryView", () => {
 
     test("a lesson without mistakes looks as before", async () => {
       const { queryByText } = await renderWith({ openCount: 0, practicedCount: 0 }).view;
-      expect(queryByText(/gemist/)).toBeNull();
+      expect(queryByText(/fout/)).toBeNull();
     });
   });
 
