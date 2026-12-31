@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "expo-router";
-import { Check, Flame, Settings } from "lucide-react-native";
+import { Flame, Settings } from "lucide-react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -94,12 +94,8 @@ export function DashboardHeader({
   const greeting = getTimeBasedSuraytGreeting();
   const pulseStyle = useStreakPulse(practicedToday);
 
-  const streakColor = practicedToday ? theme.oliveText : theme.saffronText;
-  const flameFill = practicedToday
-    ? theme.oliveText
-    : currentStreak > 0
-      ? theme.saffronText
-      : "none";
+  const streakColor = practicedToday ? theme.warningText : theme.textMuted;
+  const flameFill = practicedToday ? theme.saffron : "none";
 
   return (
     <View style={styles.heroHeader}>
@@ -116,7 +112,6 @@ export function DashboardHeader({
             >
               <Flame size={16} color={streakColor} fill={flameFill} />
               <Text style={[styles.statusText, { color: streakColor }]}>{currentStreak}</Text>
-              {practicedToday ? <Check size={15} color={streakColor} /> : null}
             </View>
           </Animated.View>
 
@@ -134,11 +129,12 @@ export function DashboardHeader({
 
         <PressableScale
           onPress={onOpenSettings}
+          activeScale={0.94}
           accessibilityRole="button"
           accessibilityLabel="Instellingen"
           style={styles.settingsBtn}
         >
-          <Settings size={21} color={theme.textSecondary} />
+          <Settings size={22} color={theme.textSecondary} />
         </PressableScale>
       </View>
 
@@ -197,7 +193,6 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     justifyContent: "space-between",
     gap: 8,
-    marginTop: -6,
   },
   statusRow: {
     flexDirection: "row",
@@ -227,8 +222,8 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
-    // Compensates the (44 - 21) / 2 inner hit padding so the gear aligns with the hero card edge.
+    borderRadius: 22,
+    // Compensates the (44 - 22) / 2 inner hit padding so the gear aligns with the hero card edge.
     marginRight: -11,
   },
   greetingBlock: {

@@ -35,7 +35,7 @@ export default function StatsScreen() {
               accessibilityLabel="Instellingen"
               style={styles.settingsBtn}
             >
-              <Settings size={22} color={theme.textPrimary} />
+              <Settings size={22} color={theme.textSecondary} />
             </PressableScale>
           }
         />
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 22,
-    marginRight: -10,
+    marginRight: -11,
   },
   passportHeader: {
     marginTop: SPACING.sectionTop - SPACING.cardGap,
