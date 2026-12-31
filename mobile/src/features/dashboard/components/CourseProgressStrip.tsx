@@ -2,7 +2,6 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 import { SurfaceCard } from "@suryoye-ui";
-import { formatMilestoneProximityNl } from "../../../core/progress/goalGradientModel";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -13,7 +12,6 @@ import { splitPhaseIntoBlocks } from "../../learning-path/engine/learnPathPhaseM
 
 interface CourseProgressStripProps {
   progress: LearningProgressSnapshot;
-  compact?: boolean;
   onPress: () => void;
 }
 
@@ -52,19 +50,12 @@ function resolveInProgressPct(rawPct: number): number {
 }
 
 /**
- * Dashboard phase progress card.
- * - `compact={true}` (2-column Bento alongside DailyGoalStrip): ultra-minimal Option B2 layout
- *   with vertically centered 8px olive segments and a calm secondary line only for exam status.
- * - `compact={false}` (full-width when todayXp <= 0): shows full `"Fase X: <Titel>"` header
- *   plus calm proximity (>= 50%) or exam status subtext.
+ * Dashboard phase progress card, next to DailyGoalStrip.
+ * - Vertically centered segments, with a calm secondary line only for exam status.
  * - Uses one calm olive family (`theme.oliveText`) over `theme.borderStrong` tracks, with an
  *   honest 80% notch for `ready_for_exam`/`needs_remediation` chapters (Guardrail #8).
  */
-export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
-  progress,
-  compact = false,
-  onPress,
-}) => {
+export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progress, onPress }) => {
   const theme = useSuryoyeTheme();
 
   let titleNl: string;
@@ -76,17 +67,10 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
   if (progress.isScriptGateActive && progress.scriptPhase) {
     const scriptPhase = progress.scriptPhase;
     const isScriptReady = scriptPhase.completedCount >= scriptPhase.totalCount;
-    const fullProximityNl = formatMilestoneProximityNl(
-      scriptPhase.completedCount,
-      scriptPhase.totalCount,
-      "les",
-      "lessen",
-      "Fasetoets 1"
-    );
 
-    titleNl = compact ? "Fase 1" : "Fase 1: Het schrift";
+    titleNl = "Fase 1";
     ratioNl = `${scriptPhase.completedCount}/${scriptPhase.totalCount}`;
-    statusSubtextNl = compact ? (isScriptReady ? "Fasetoets klaar" : undefined) : fullProximityNl;
+    statusSubtextNl = isScriptReady ? "Fasetoets klaar" : undefined;
     a11yLabel = `Fase 1: Het schrift, ${scriptPhase.completedCount} van ${scriptPhase.totalCount} lessen behaald${statusSubtextNl ? `, ${statusSubtextNl}` : ""}`;
     segments = scriptPhase.lessons.map((item) => ({
       key: item.lesson.id,
@@ -115,29 +99,15 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
     const pendingExamLabel =
       pendingExamsCount === 1 ? "Toets klaar" : `${pendingExamsCount} toetsen klaar`;
 
-    const fullProximityNl = phaseExamPassed
-      ? undefined
-      : formatMilestoneProximityNl(
-          currentPhase.passedChapters,
-          currentPhase.totalChapters,
-          "hoofdstuk",
-          "hoofdstukken",
-          `Fasetoets ${displayPhaseNumber}`
-        );
-
-    titleNl = compact
-      ? `Fase ${displayPhaseNumber}`
-      : `Fase ${displayPhaseNumber}: ${currentPhase.phase.title}`;
+    titleNl = `Fase ${displayPhaseNumber}`;
     ratioNl = `${currentPhase.passedChapters}/${currentPhase.totalChapters}`;
 
     if (phaseExamPassed) {
       statusSubtextNl = "Fase behaald";
     } else if (phaseExamReady) {
-      statusSubtextNl = compact ? "Fasetoets klaar" : fullProximityNl;
+      statusSubtextNl = "Fasetoets klaar";
     } else if (pendingExamsCount > 0) {
       statusSubtextNl = pendingExamLabel;
-    } else if (!compact) {
-      statusSubtextNl = fullProximityNl;
     }
 
     a11yLabel = `Fase ${displayPhaseNumber}: ${currentPhase.phase.title}, ${currentPhase.passedChapters} van ${currentPhase.totalChapters} hoofdstukken gehaald${statusSubtextNl ? `, ${statusSubtextNl}` : ""}`;
@@ -155,7 +125,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
     );
   }
 
-  const segmentHeight = compact && !statusSubtextNl && segments.length < 5 ? 8 : 6;
+  const segmentHeight = !statusSubtextNl && segments.length < 5 ? 8 : 6;
   const segmentRadius = segmentHeight / 2;
 
   return (
@@ -179,8 +149,8 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
           </View>
         </View>
 
-        <View style={[styles.bodyArea, compact && styles.compactBodyArea]}>
-          <View style={[styles.segmentsRow, compact && styles.compactSegmentsRow]}>
+        <View style={styles.bodyArea}>
+          <View style={styles.segmentsRow}>
             {segments.map((segment) => {
               const isFull = segment.fillPct >= 100;
               const isPartial = segment.fillPct > 0 && segment.fillPct < 100;
@@ -270,16 +240,11 @@ const styles = StyleSheet.create({
   bodyArea: {
     justifyContent: "center",
     gap: 8,
-  },
-  compactBodyArea: {
     minHeight: 38,
   },
   segmentsRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-  },
-  compactSegmentsRow: {
     gap: 4,
   },
   segmentTrack: {

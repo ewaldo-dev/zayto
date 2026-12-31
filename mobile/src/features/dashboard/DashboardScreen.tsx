@@ -100,7 +100,6 @@ export default function DashboardScreen() {
 
   const hasAnyProgress =
     totalXp > 0 || totalLearned > 0 || scriptPhase.completedCount > 0 || scriptPhase.isSkipped;
-  const showDailyGoalTile = todayXp > 0;
   // After the last phase exam the strip would only repeat the last phase.
   const hasCourseProgress =
     progress.primaryAction?.kind !== "completed" &&
@@ -248,21 +247,11 @@ export default function DashboardScreen() {
           />
         ) : null}
 
-        {/* 4. 2-Column Progress Bento (Daily Goal Ring + Phase Segments; full-width at 0 XP) */}
-        {(showDailyGoalTile || hasCourseProgress) && (
-          <View testID="dashboard-progress-bento" style={styles.progressBentoRow}>
-            {showDailyGoalTile && (
-              <DailyGoalStrip todayXp={todayXp} dailyGoalXp={dailyGoalXp} onPress={openStats} />
-            )}
-            {hasCourseProgress && (
-              <CourseProgressStrip
-                progress={progress}
-                compact={showDailyGoalTile}
-                onPress={openLearnPath}
-              />
-            )}
-          </View>
-        )}
+        {/* 4. 2-Column Progress Bento (Daily Goal Ring + Phase Segments) */}
+        <View testID="dashboard-progress-bento" style={styles.progressBentoRow}>
+          <DailyGoalStrip todayXp={todayXp} dailyGoalXp={dailyGoalXp} onPress={openStats} />
+          {hasCourseProgress && <CourseProgressStrip progress={progress} onPress={openLearnPath} />}
+        </View>
 
         {/* 3b. Single Calm Alphabet Overview + Optional Early Fasetoets 1 */}
         {scriptPhase.isPhaseExamEarly && progress.primaryAction?.kind === "script_lesson" && (

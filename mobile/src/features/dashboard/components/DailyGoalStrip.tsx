@@ -16,7 +16,7 @@ interface DailyGoalStripProps {
 
 /**
  * Compact Daily Goal Bento tile on the Dashboard.
- * - todayXp <= 0: returns null (Guardrail #1: guilt-free Start screen).
+ * - 0 XP: empty ring with a neutral count (`0/30 XP`), never what is still missing (Guardrail #1).
  * - 1% to 99%: saffron SVG ring + single compact value (`30/100 XP` or `Nog 45 XP`).
  * - >= 100%: closed olive SVG ring with center Check icon + honest earned XP (`144 XP`).
  */
@@ -30,10 +30,6 @@ export const DailyGoalStrip: React.FC<DailyGoalStripProps> = ({
   const storeDailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const todayXp = todayXpProp ?? storeTodayXp;
   const dailyGoalXp = dailyGoalXpProp ?? storeDailyGoalXp;
-
-  if (todayXp <= 0) {
-    return null;
-  }
 
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const ringFillColor = daily.reached ? theme.oliveIndicator : theme.saffronIndicator;

@@ -84,12 +84,8 @@ jest.mock("../../../src/features/dashboard/components/DashboardHeroCard", () => 
 }));
 
 jest.mock("../../../src/features/dashboard/components/CourseProgressStrip", () => ({
-  CourseProgressStrip: ({ compact }: { compact?: boolean }) =>
-    mockCreateElement(
-      mockText,
-      { testID: "dashboard-course-marker" },
-      `COURSE:${compact ? "compact" : "full"}`
-    ),
+  CourseProgressStrip: () =>
+    mockCreateElement(mockText, { testID: "dashboard-course-marker" }, "COURSE"),
 }));
 
 jest.mock("../../../src/features/dashboard/components/WordOfTheDayCard", () => ({
@@ -114,8 +110,8 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     });
   });
 
-  test("renders sections in order: Hero -> Backup banner -> Progress Bento (DailyGoal left, Course compact right) -> Alphabet overview", async () => {
-    const { toJSON, getByTestId } = await render(<DashboardScreen />);
+  test("renders sections in order: Hero -> Backup banner -> Progress Bento (DailyGoal left, Course right) -> Alphabet overview", async () => {
+    const { toJSON } = await render(<DashboardScreen />);
     const serialized = JSON.stringify(toJSON());
 
     const heroIdx = serialized.indexOf("dashboard-hero-marker");
@@ -131,7 +127,6 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     expect(goalIdx).toBeGreaterThan(bentoIdx);
     expect(courseIdx).toBeGreaterThan(goalIdx);
     expect(alphabetIdx).toBeGreaterThan(courseIdx);
-    expect(getByTestId("dashboard-course-marker").props.children).toBe("COURSE:compact");
   });
 
   test("a completed course drops the phase strip, which would only show the last phase", async () => {
@@ -142,14 +137,12 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     expect(getByTestId("dashboard-progress-bento")).toBeTruthy();
   });
 
-  test("omits DailyGoalStrip and renders CourseProgressStrip full-width when todayXp is 0 (Guardrail #1)", async () => {
-    mockIsBackupNoticeSeen.mockReturnValue(true);
-    useAppStore.setState({ todayXp: 0 });
+  test("shows the daily goal next to the course before the first answer of the day", async () => {
+    useAppStore.setState({ todayXp: 0, dailyGoalXp: 30 });
 
-    const { queryByTestId, queryByText, getByTestId } = await render(<DashboardScreen />);
-    expect(queryByTestId("dashboard-backup-upgrade-notice")).toBeNull();
-    expect(queryByText("Dagdoel", { includeHiddenElements: true })).toBeNull();
-    expect(getByTestId("dashboard-course-marker").props.children).toBe("COURSE:full");
+    const { getByText, getByTestId } = await render(<DashboardScreen />);
+    expect(getByText("0/30 XP", { includeHiddenElements: true })).toBeTruthy();
+    expect(getByTestId("dashboard-course-marker")).toBeTruthy();
   });
 
   test("ties the streak pill to practice today, never to the daily goal", async () => {
