@@ -66,6 +66,61 @@ describe("words missed today", () => {
     expect(repo.getMissedTodayIds()).toEqual([]);
   });
 
+  test("a correct answer on another skill leaves the mistake open", async () => {
+    await answer("w_1", false);
+    await answer("w_1", true, { skillPillar: "listening" });
+    expect(repo.getMissedToday()).toEqual([{ wordId: "w_1", skillPillar: "vocabulary" }]);
+    await answer("w_1", true);
+    expect(repo.getMissedTodayIds()).toEqual([]);
+  });
+
+  test("of several open skills the newest mistake counts", async () => {
+    await answer("w_1", false);
+    await answer("w_1", false, { skillPillar: "listening" });
+    expect(repo.getMissedToday()).toEqual([{ wordId: "w_1", skillPillar: "listening" }]);
+  });
+
+  test("a lesson that asks a word again in another way keeps Start and summary equal", async () => {
+    const summary: string[] = [];
+    for (const [id, isCorrect] of [
+      ["w_1", false],
+      ["w_2", true],
+      ["w_3", false],
+    ] as const) {
+      await answer(id, isCorrect);
+      if (!isCorrect) summary.push(id);
+    }
+    for (const id of ["w_1", "w_2", "w_3"]) await answer(id, true, { skillPillar: "listening" });
+    expect(repo.getMissedTodayIds().sort()).toEqual(summary.sort());
+  });
+
+  test("the list is complete beyond one round", async () => {
+    const ids = Array.from({ length: 12 }, (_, i) => `many_${i}`);
+    db.insert(words)
+      .values(
+        ids.map((id) => ({
+          id,
+          suraytLat: id,
+          suraytLatSearch: id,
+          suraytSerto: "x",
+          suraytSertoUnvocalized: "x",
+          partOfSpeech: "noun",
+          translationNl: "x",
+          translationEn: "x",
+          translationDe: "x",
+        }))
+      )
+      .run();
+    for (const id of ids) await answer(id, false);
+    expect(repo.getMissedToday()).toHaveLength(12);
+  });
+
+  test("a card without its word is left out", async () => {
+    await answer("w_1", false);
+    db.delete(words).where(eq(words.id, "w_1")).run();
+    expect(repo.getMissedTodayIds()).toEqual([]);
+  });
+
   test("the newest mistake comes first", async () => {
     await answer("w_1", false);
     await answer("w_2", false);

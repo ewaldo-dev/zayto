@@ -159,6 +159,8 @@ describe("ReviewLobbyScreen responsive layout", () => {
       pathname: "/review-session",
       params: { mode: "struggle", silent: "0" },
     });
+    await fireEvent.press(getByText("Moeilijke woorden (2)"));
+    expect(mockPush).toHaveBeenCalledTimes(1);
     mockStruggleWords = [];
   });
 

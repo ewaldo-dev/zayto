@@ -39,6 +39,8 @@ export interface DueReviewCard {
   repetitions: number;
   correctStreak: number;
   passedPillars: SkillPillar[];
+  /** Asks this skill first, set for a mistakes round. */
+  preferredPillar?: SkillPillar;
 }
 
 export interface DueScriptReviewCard {
@@ -90,7 +92,8 @@ function queryWordCandidates(db: ReadDb, where: SQL | undefined, nowMs: number) 
 function loadWordCards(
   db: ReadDb,
   selected: readonly { itemId: string }[],
-  nowMs: number
+  nowMs: number,
+  filter?: SQL
 ): DueReviewCard[] {
   if (!selected.length) return [];
   const itemIds = selected.map(({ itemId }) => itemId);
@@ -98,7 +101,7 @@ function loadWordCards(
     .select({ word: words, card: srsCards })
     .from(srsCards)
     .innerJoin(words, eq(words.id, srsCards.itemId))
-    .where(inArray(srsCards.itemId, itemIds))
+    .where(and(filter, inArray(srsCards.itemId, itemIds)))
     .all();
   const rowById = new Map(rows.map((row) => [row.word.id, row]));
   return hydrateWordCards(
@@ -145,15 +148,8 @@ export function queryReviewCardsByIds(
   wordIds: readonly string[],
   nowMs: number
 ): DueReviewCard[] {
-  if (!wordIds.length) return [];
-  const active = db
-    .select({ itemId: srsCards.itemId })
-    .from(srsCards)
-    .where(and(ACTIVE_WORD_CARD_WHERE, inArray(srsCards.itemId, [...wordIds])))
-    .all();
-  const activeIds = new Set(active.map(({ itemId }) => itemId));
-  const selected = wordIds.filter((id) => activeIds.has(id)).map((itemId) => ({ itemId }));
-  return loadWordCards(db, selected, nowMs);
+  const selected = wordIds.map((itemId) => ({ itemId }));
+  return loadWordCards(db, selected, nowMs, ACTIVE_WORD_CARD_WHERE);
 }
 
 export function queryLearnedPracticeCards(

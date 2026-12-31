@@ -14,6 +14,7 @@ const mockIsWelcomeBackPending = jest.fn(() => false);
 
 jest.mock("expo-router", () => ({
   useIsFocused: () => true,
+  useFocusEffect: () => undefined,
   useRouter: () => ({ push: mockPush, replace: mockReplace }),
 }));
 

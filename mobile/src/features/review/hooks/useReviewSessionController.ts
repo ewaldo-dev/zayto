@@ -1,10 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  alphabetRepository,
-  analyticsRepository,
-  missedWordsRepository,
-  wordRepository,
-} from "../../../core/db/repositories";
+import { analyticsRepository, missedWordsRepository } from "../../../core/db/repositories";
 import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { convertWordWriteStepToFallback } from "../../../engine/lessonSession";
@@ -19,77 +14,17 @@ import {
   setActiveStudyContext,
 } from "../../feedback/model/breadcrumbTracker";
 import {
-  buildMixedReviewBatch,
   getReviewStepItemId,
   isScriptReviewStep,
   ReviewSessionMode,
   ReviewStep,
 } from "../model/reviewBatchBuilder";
-import { resolvePlannedReviewCounts } from "../model/reviewDueModel";
+import { loadReviewBatch } from "../model/reviewBatchLoader";
 
-export type { ReviewSessionMode } from "../model/reviewBatchBuilder";
 
 const NO_WORDS: readonly string[] = [];
 
-interface InitialReviewBatch {
-  steps: ReviewStep[];
-  wordCount: number;
-  scriptCount: number;
-}
-
-function buildInitialBatch(
-  mode: ReviewSessionMode,
-  silentMode: boolean,
-  writingMuted: boolean,
-  missedWordIds: readonly string[]
-): InitialReviewBatch {
-  const pool = wordRepository.getDistractorPool(80);
-
-  if (mode !== "due") {
-    const cards = missedWordIds.length
-      ? analyticsRepository.getReviewCardsByIds(missedWordIds)
-      : mode === "struggle"
-        ? analyticsRepository.getStruggleReviewCards(10)
-        : analyticsRepository.getLearnedPracticeQueue(10);
-    const result = buildMixedReviewBatch({
-      mode,
-      silentMode,
-      writingMuted,
-      wordDue: cards.length,
-      scriptDue: 0,
-      wordCards: cards,
-      scriptCards: [],
-      wordPool: pool,
-      allLetters: [],
-      allVowels: [],
-      planned: { wordCount: cards.length, scriptCount: 0, totalCount: cards.length },
-    });
-    return { steps: result.steps, wordCount: result.wordCount, scriptCount: result.scriptCount };
-  }
-
-  const wordDue = analyticsRepository.countDueWords();
-  const scriptDue = analyticsRepository.getDueScriptReviewCount();
-  const planned = resolvePlannedReviewCounts(wordDue, scriptDue);
-  const wordCards = analyticsRepository.getDueReviewQueue(planned.wordCount);
-  const scriptCards =
-    planned.scriptCount > 0 ? analyticsRepository.getDueScriptReviewQueue(planned.scriptCount) : [];
-  const result = buildMixedReviewBatch({
-    mode,
-    silentMode,
-    writingMuted,
-    wordDue,
-    scriptDue,
-    wordCards,
-    scriptCards,
-    wordPool: pool,
-    allLetters: scriptCards.length ? alphabetRepository.getAllLetters("syriac") : [],
-    allVowels: scriptCards.length ? alphabetRepository.getAllVowels() : [],
-    planned,
-  });
-  return { steps: result.steps, wordCount: result.wordCount, scriptCount: result.scriptCount };
-}
-
-/** `missedWordIds` makes it a mistakes round: only these words, and correct answers recover them. */
+/** `missedWordIds` are the words of the `missed` mode; correct answers there recover them. */
 export function useReviewSessionController(
   mode: ReviewSessionMode,
   silentModeParam?: boolean,
@@ -105,7 +40,7 @@ export function useReviewSessionController(
     initialWordCount: number;
     initialScriptCount: number;
   }>(() => {
-    const initial = buildInitialBatch(mode, silentMode, false, missedWordIds);
+    const initial = loadReviewBatch(mode, silentMode, false, missedWordIds);
     return {
       steps: initial.steps,
       initialCardCount: initial.steps.length,
@@ -215,7 +150,7 @@ export function useReviewSessionController(
             isRetry,
             immediateLevelUpModal: false,
           });
-      if (missedWordIds.length && ctx.isCorrect && !isScriptReviewStep(currentStep)) {
+      if (mode === "missed" && ctx.isCorrect && !isScriptReviewStep(currentStep)) {
         try {
           missedWordsRepository.markRecovered(currentStep.word.id);
         } catch {
@@ -224,7 +159,7 @@ export function useReviewSessionController(
       }
       return res.xpEarned;
     },
-    [currentStep, missedWordIds]
+    [currentStep, mode]
   );
 
   const quizState = useQuizStepState({
@@ -289,7 +224,7 @@ export function useReviewSessionController(
   }, [currentStep, currentWordStep, isCompleted, silentMode, markStepStarted, markAudioAutoplayed]);
 
   const startNewRound = useCallback(() => {
-    const next = buildInitialBatch(mode, silentMode, writingMutedForSession, missedWordIds);
+    const next = loadReviewBatch(mode, silentMode, writingMutedForSession, missedWordIds);
     retriedItemIdsRef.current = new Set();
     isFinishingRef.current = false;
     lastAdvancedStepRef.current = null;

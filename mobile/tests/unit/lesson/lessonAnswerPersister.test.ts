@@ -158,3 +158,20 @@ test.each([true, false])("passes help on a word step (%s)", async (wasAssisted) 
   });
   expect(record).toHaveBeenLastCalledWith(expect.objectContaining({ wasAssisted }));
 });
+
+test.each([
+  ["word", { type: "audio_only", word: SAMPLE_WORDS[0], options: [] }],
+  ["D1", { type: "dialogue_listen", sentence: MOCK_SENTENCE, options: [] }],
+  ["D2", { type: "sentence_build", sentence: MOCK_SENTENCE, options: [] }],
+])("hands a failed save of a %s step to the caller", async (_kind, step) => {
+  jest.mocked(recordExerciseAttempt).mockRejectedValueOnce(new Error("SQLITE_BUSY"));
+  mockedRecordDialogueAttempt.mockRejectedValueOnce(new Error("SQLITE_BUSY"));
+  await expect(
+    persistLessonStepAttempt({
+      step: { stepKey: "failing", skillPillar: "listening", ...step } as LessonStep,
+      isCorrect: true,
+      responseTimeMs: 900,
+      d1OutcomesBySentence: {},
+    })
+  ).rejects.toThrow("SQLITE_BUSY");
+});

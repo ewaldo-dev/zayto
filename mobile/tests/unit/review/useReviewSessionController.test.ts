@@ -49,6 +49,7 @@ jest.mock("../../../src/core/db/repositories", () => {
     },
     missedWordsRepository: {
       markRecovered: (id: string) => mockMarkRecovered(id),
+      getMissedToday: () => [],
     },
     analyticsRepository: {
       getReviewCardsByIds: (ids: string[]) =>
@@ -185,7 +186,7 @@ describe("useReviewSessionController final-card completion guard", () => {
   describe("mistakes round", () => {
     const missed = [SAMPLE_WORDS[1].id, SAMPLE_WORDS[2].id];
     const start = (wordIds?: string[]) =>
-      renderHook(() => useReviewSessionController("struggle", true, wordIds));
+      renderHook(() => useReviewSessionController("missed", true, wordIds));
 
     test("holds one card for each given word and nothing else", async () => {
       const { result } = await start(missed);
@@ -226,9 +227,22 @@ describe("useReviewSessionController final-card completion guard", () => {
       expect(result.current.lastEarnedXp).toBe(10);
     });
 
-    test("other rounds never recover words", async () => {
+    test.each([[[]], [["unknown"]]])(
+      "without a loadable word (%p) there is no round at all",
+      async (wordIds) => {
+        const { result } = await start(wordIds);
+        expect(result.current.steps).toEqual([]);
+      }
+    );
+
+    test("other rounds ignore the words and never recover them", async () => {
       mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 10 });
-      const { result } = await start();
+      const { result } = await renderHook(() =>
+        useReviewSessionController("struggle", true, missed)
+      );
+      expect(result.current.steps.map((step) => "word" in step && step.word.id)).toEqual([
+        SAMPLE_WORDS[0].id,
+      ]);
       await act(async () => result.current.handleTileSubmit(true));
       expect(mockMarkRecovered).not.toHaveBeenCalled();
     });

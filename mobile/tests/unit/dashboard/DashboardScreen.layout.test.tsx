@@ -18,6 +18,7 @@ const mockIsWelcomeBackPending = jest.fn(() => false);
 
 jest.mock("expo-router", () => ({
   useIsFocused: () => true,
+  useFocusEffect: () => undefined,
   useRouter: () => ({ push: mockPush, replace: mockReplace }),
 }));
 
@@ -143,8 +144,17 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     );
     await fireEvent.press(getByText("Oefen je 2 fouten"));
     expect(mockPush.mock.calls).toEqual([
-      [{ pathname: "/review-session", params: { mode: "struggle", words: "w_1,w_2" } }],
+      [{ pathname: "/review-session", params: { mode: "missed", words: "w_1,w_2" } }],
     ]);
+  });
+
+  test("a fast double tap on the practice row opens one round", async () => {
+    mockPrimaryKind = "lesson";
+    mockPractice = { missedWordIds: ["w_1"], reviewCount: 0, reviewLoad: 0 };
+    const { getByText } = await render(<DashboardScreen />);
+    await fireEvent.press(getByText("Oefen je fout"));
+    await fireEvent.press(getByText("Oefen je fout"));
+    expect(mockPush).toHaveBeenCalledTimes(1);
   });
 
   test("a heavier planned round takes the same row", async () => {

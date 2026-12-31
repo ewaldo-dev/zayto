@@ -34,8 +34,8 @@ import { getWordQuizPromptLabel } from "../quiz/model/quizPromptLabels";
 import { ReviewSummaryView } from "./components/ReviewSummaryView";
 import { ScriptReviewPromptCard } from "./components/ScriptReviewPromptCard";
 import { isScriptReviewStep } from "./model/reviewBatchBuilder";
-import { parseMissedWordIds } from "./model/reviewSessionRoute";
-import { ReviewSessionMode, useReviewSessionController } from "./hooks/useReviewSessionController";
+import { parseMissedWordIds, parseReviewSessionMode } from "./model/reviewSessionRoute";
+import { useReviewSessionController } from "./hooks/useReviewSessionController";
 
 export default function ReviewSessionScreen() {
   const theme = useSuryoyeTheme();
@@ -47,8 +47,7 @@ export default function ReviewSessionScreen() {
     from?: string;
   }>();
 
-  const mode: ReviewSessionMode =
-    params.mode === "struggle" ? "struggle" : params.mode === "early" ? "early" : "due";
+  const mode = parseReviewSessionMode(params.mode);
   const persistedSilentMode = useAppStore((s) => s.reviewSilentMode);
   const scriptMode = useAppStore((s) => s.scriptMode);
   const silentMode =
@@ -123,7 +122,11 @@ export default function ReviewSessionScreen() {
         edges={["top", "bottom"]}
       >
         <EmptyStateView
-          message="Geen woorden klaar om te oefenen."
+          message={
+            mode === "missed"
+              ? "Er zijn geen fouten om te oefenen."
+              : "Geen woorden klaar om te oefenen."
+          }
           actionVariant="growth"
           onAction={handleBack}
         />

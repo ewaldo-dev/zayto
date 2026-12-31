@@ -27,6 +27,7 @@ import { DashboardBackupNoticeCard } from "./components/DashboardBackupNoticeCar
 import { DashboardHeader } from "./components/DashboardHeader";
 import { DashboardHeroCard } from "./components/DashboardHeroCard";
 import { PracticeSuggestionRow } from "./components/PracticeSuggestionRow";
+import { useOpenOnce } from "../../hooks/useOpenOnce";
 import { useDashboardSnapshot } from "./hooks/useDashboardSnapshot";
 import { resolvePracticeSuggestion } from "./model/practiceSuggestionModel";
 import { countLearnedWords } from "../../engine/srsMastery";
@@ -34,6 +35,7 @@ import { countLearnedWords } from "../../engine/srsMastery";
 export default function DashboardScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
+  const openOnce = useOpenOnce();
 
   const totalXp = useAppStore((s) => s.totalXp);
   const todayXp = useAppStore((s) => s.todayXp);
@@ -153,36 +155,40 @@ export default function DashboardScreen() {
     router.push("/alphabet");
   };
 
-  const openLesson = (lessonId: string, params?: LessonRouteParams) => {
-    triggerImpactHaptic("light");
-    router.push({
-      pathname: "/lesson/[id]",
-      params: {
-        id: lessonId,
-        ...(params?.mode ? { mode: params.mode } : {}),
-        ...(params?.examKey ? { examKey: params.examKey } : {}),
-      },
+  const openLesson = (lessonId: string, params?: LessonRouteParams) =>
+    openOnce(() => {
+      triggerImpactHaptic("light");
+      router.push({
+        pathname: "/lesson/[id]",
+        params: {
+          id: lessonId,
+          ...(params?.mode ? { mode: params.mode } : {}),
+          ...(params?.examKey ? { examKey: params.examKey } : {}),
+        },
+      });
     });
-  };
 
-  const openScriptLesson = (lessonId: ScriptLessonId) => {
-    triggerImpactHaptic("light");
-    router.push({ pathname: "/alphabet/lesson/[id]", params: { id: lessonId } });
-  };
+  const openScriptLesson = (lessonId: ScriptLessonId) =>
+    openOnce(() => {
+      triggerImpactHaptic("light");
+      router.push({ pathname: "/alphabet/lesson/[id]", params: { id: lessonId } });
+    });
 
-  const openScriptExam = () => {
-    triggerImpactHaptic("light");
-    router.push("/alphabet/exam");
-  };
-
-  const openExam = (examKey: string) => {
-    triggerImpactHaptic("medium");
-    if (examKey === "phase_script") {
+  const openScriptExam = () =>
+    openOnce(() => {
+      triggerImpactHaptic("light");
       router.push("/alphabet/exam");
-      return;
-    }
-    router.push({ pathname: "/exam/[key]", params: { key: examKey } });
-  };
+    });
+
+  const openExam = (examKey: string) =>
+    openOnce(() => {
+      triggerImpactHaptic("medium");
+      if (examKey === "phase_script") {
+        router.push("/alphabet/exam");
+        return;
+      }
+      router.push({ pathname: "/exam/[key]", params: { key: examKey } });
+    });
 
   const openLearnPath = () => {
     triggerImpactHaptic("light");
@@ -196,12 +202,14 @@ export default function DashboardScreen() {
 
   const startSuggestedPractice = () => {
     if (!practiceSuggestion) return;
-    triggerImpactHaptic("light");
-    router.push(
-      practiceSuggestion.kind === "missed"
-        ? buildMissedWordsHref(practiceSuggestion.wordIds)
-        : buildDueReviewHref()
-    );
+    openOnce(() => {
+      triggerImpactHaptic("light");
+      router.push(
+        practiceSuggestion.kind === "missed"
+          ? buildMissedWordsHref(practiceSuggestion.wordIds)
+          : buildDueReviewHref()
+      );
+    });
   };
 
   const openStats = () => {

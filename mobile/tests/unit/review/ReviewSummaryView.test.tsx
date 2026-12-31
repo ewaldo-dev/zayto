@@ -24,6 +24,25 @@ describe("ReviewSummaryView", () => {
     useAppStore.setState({ todayXp: 0, dailyGoalXp: 100, currentStreak: 0, practicedToday: false });
   });
 
+  test("a mistakes round says that today's mistakes were practised", async () => {
+    const { getByText, queryByText } = await render(
+      <ReviewSummaryView
+        mode="missed"
+        cardCount={3}
+        wordCount={3}
+        scriptCount={0}
+        accuracy={100}
+        sessionXp={30}
+        remainingWordDueCount={0}
+        remainingScriptDueCount={0}
+        onNextRound={jest.fn()}
+        onFinish={jest.fn()}
+      />
+    );
+    expect(getByText("Je hebt je fouten van vandaag geoefend.")).toBeTruthy();
+    expect(queryByText(/moeilijke woorden/)).toBeNull();
+  });
+
   test("omits the streak line when today is not active and shows Small-Area hint at >= 50%", async () => {
     useAppStore.setState({ todayXp: 75, dailyGoalXp: 100, currentStreak: 0 });
 

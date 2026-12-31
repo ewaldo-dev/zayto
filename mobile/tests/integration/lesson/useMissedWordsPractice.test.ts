@@ -9,9 +9,15 @@ import { recordExerciseAttempt } from "../../../src/engine/tracker";
 const mockPush = jest.fn();
 const mockRouter = { push: mockPush };
 let mockReturn: () => void = () => undefined;
+let mockFocus: () => void = () => undefined;
 
 jest.mock("../../../src/db/client", () => ({ getDb: jest.fn() }));
-jest.mock("expo-router", () => ({ useRouter: () => mockRouter }));
+jest.mock("expo-router", () => ({
+  useRouter: () => mockRouter,
+  useFocusEffect: (effect: () => void) => {
+    mockFocus = effect;
+  },
+}));
 jest.mock("../../../src/hooks/useRefreshOnReturn", () => ({
   useRefreshOnReturn: (refresh: () => void) => {
     mockReturn = refresh;
@@ -67,7 +73,11 @@ async function missInLesson(wordIds: string[]) {
   return { wordIds, missedAtMs: Date.now() };
 }
 
-const returnFromRound = () => act(async () => mockReturn());
+const returnFromRound = () =>
+  act(async () => {
+    mockFocus();
+    mockReturn();
+  });
 
 describe("mistakes button after a lesson", () => {
   test("offers the missed words and opens exactly those", async () => {
@@ -82,7 +92,7 @@ describe("mistakes button after a lesson", () => {
       [
         {
           pathname: "/review-session",
-          params: { mode: "struggle", words: "w_1,w_2,w_3", from: "lesson" },
+          params: { mode: "missed", words: "w_1,w_2,w_3", from: "lesson" },
         },
       ],
     ]);

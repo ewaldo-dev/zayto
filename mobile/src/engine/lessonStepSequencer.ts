@@ -1,4 +1,4 @@
-import { SentenceRow, WordRow } from "../db/schema";
+import { SentenceRow, SkillPillar, WordRow } from "../db/schema";
 import { DueReviewCard } from "../core/db/repositories";
 import { shuffle } from "../core/utils/arrayUtils";
 import { WritingStage } from "../features/writing/model/writingTypes";
@@ -273,8 +273,23 @@ export function buildReviewStepForCard(
   const writingStage: WritingStage =
     card.status === "mastered" ? "freehand" : useUnvocalized ? "copy" : "guided";
 
+  const productionType = (): WordLessonStepType =>
+    canWriteCard
+      ? "word_write"
+      : graphemes.length >= 2 && graphemes.length <= 9
+        ? "serto_tile_build"
+        : "nl_to_surayt_type";
+
   let type: WordLessonStepType;
-  if (!hasMeaningPillar) {
+  if (card.preferredPillar) {
+    const preferredTypes: Record<SkillPillar, WordLessonStepType> = {
+      vocabulary: "surayt_to_nl",
+      listening: "audio_only",
+      serto_reading: "serto_only_to_nl",
+      grammar_roots: productionType(),
+    };
+    type = preferredTypes[card.preferredPillar];
+  } else if (!hasMeaningPillar) {
     type = "surayt_to_nl";
   } else if (card.correctStreak === 0 && !passed.has("vocabulary")) {
     type = "surayt_to_nl";
@@ -283,11 +298,7 @@ export function buildReviewStepForCard(
   } else if (!passed.has("serto_reading")) {
     type = "serto_only_to_nl";
   } else if (!passed.has("grammar_roots")) {
-    type = canWriteCard
-      ? "word_write"
-      : graphemes.length >= 2 && graphemes.length <= 9
-        ? "serto_tile_build"
-        : "nl_to_surayt_type";
+    type = productionType();
   } else if (passed.size < getSrsItemPolicy("word").requiredPillars && !passed.has("vocabulary")) {
     // Listening is not possible now (silent mode or no audio), so meaning completes the word.
     type = "surayt_to_nl";

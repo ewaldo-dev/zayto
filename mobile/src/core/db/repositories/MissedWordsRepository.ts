@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, inArray } from "drizzle-orm";
-import { appMeta, srsCards, srsReviewLogs } from "../../../db/schema";
+import { appMeta, SkillPillar, srsCards, srsReviewLogs, words } from "../../../db/schema";
 import { getLocalMidnight } from "../../utils/localDate";
 import { BaseRepository } from "./BaseRepository";
 import { ACTIVE_WORD_CARD_WHERE } from "./srsCardQueries";
@@ -9,22 +9,32 @@ export const MISSED_WORDS_RECOVERED_META_KEY = "missed_words_recovered";
 /** Word id to the moment of recovery, in ms like `srs_review_logs.reviewed_at`. */
 type RecoveredAtById = Record<string, number>;
 
+export interface MissedWord {
+  wordId: string;
+  /** The skill of the newest open mistake. */
+  skillPillar: SkillPillar;
+}
+
 /**
- * Drizzle ORM repository for words answered wrong and not recovered yet. A lesson already repairs
- * its mistakes with retries, so only a correct answer in a mistakes round recovers a word. This
- * never changes the review planning (ADR-024). Stays on this device.
+ * Drizzle ORM repository for words answered wrong and not recovered yet. A mistake closes with a
+ * later correct answer on the same skill, or with a correct answer in a mistakes round. A retry
+ * inside a lesson does not count, as it follows right after the solution. The retry inside a
+ * mistakes round does, so that round can always be finished. This never changes the review
+ * planning (ADR-024). Stays on this device.
  */
 export class MissedWordsRepository extends BaseRepository {
-  /** Active words whose latest regular answer today was wrong, newest mistake first. */
-  public getMissedTodayIds(nowMs = Date.now()): string[] {
+  /** Every active word with an open mistake of today, newest mistake first. Not limited. */
+  public getMissedToday(nowMs = Date.now()): MissedWord[] {
     const answers = this.db
       .select({
-        itemId: srsReviewLogs.itemId,
+        wordId: srsReviewLogs.itemId,
+        skillPillar: srsReviewLogs.skillPillar,
         isCorrect: srsReviewLogs.isCorrect,
         reviewedAt: srsReviewLogs.reviewedAt,
       })
       .from(srsReviewLogs)
       .innerJoin(srsCards, eq(srsCards.itemId, srsReviewLogs.itemId))
+      .innerJoin(words, eq(words.id, srsReviewLogs.itemId))
       .where(
         and(
           ACTIVE_WORD_CARD_WHERE,
@@ -34,15 +44,22 @@ export class MissedWordsRepository extends BaseRepository {
       )
       .orderBy(desc(srsReviewLogs.reviewedAt), desc(srsReviewLogs.id))
       .all();
-    const latestById = new Map<string, (typeof answers)[number]>();
-    for (const answer of answers) {
-      if (!latestById.has(answer.itemId)) latestById.set(answer.itemId, answer);
-    }
     const recoveredAt = this.readRecovered();
-    return [...latestById.values()]
-      .filter((answer) => !answer.isCorrect)
-      .filter(({ itemId, reviewedAt }) => !isRecoveredAfter(recoveredAt, itemId, reviewedAt))
-      .map(({ itemId }) => itemId);
+    const seenSkills = new Set<string>();
+    const missed = new Map<string, MissedWord>();
+    for (const { wordId, skillPillar, isCorrect, reviewedAt } of answers) {
+      const skillKey = `${wordId}|${skillPillar}`;
+      if (seenSkills.has(skillKey)) continue;
+      seenSkills.add(skillKey);
+      if (isCorrect || missed.has(wordId)) continue;
+      if (isRecoveredAfter(recoveredAt, wordId, reviewedAt)) continue;
+      missed.set(wordId, { wordId, skillPillar });
+    }
+    return [...missed.values()];
+  }
+
+  public getMissedTodayIds(nowMs = Date.now()): string[] {
+    return this.getMissedToday(nowMs).map(({ wordId }) => wordId);
   }
 
   /** The given words without a recovery strictly after `missedAtMs`, in the same order. */

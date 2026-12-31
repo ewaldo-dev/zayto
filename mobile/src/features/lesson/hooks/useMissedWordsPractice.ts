@@ -1,6 +1,7 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "expo-router";
 import { analyticsRepository, missedWordsRepository } from "../../../core/db/repositories";
+import { useOpenOnce } from "../../../hooks/useOpenOnce";
 import { useRefreshOnReturn } from "../../../hooks/useRefreshOnReturn";
 import { buildMissedWordsHref, limitMissedWords } from "../../review/model/reviewSessionRoute";
 
@@ -44,7 +45,7 @@ function readPracticeState(missed: MissedLessonWords | null): PracticeState {
 /** Mistakes of a finished lesson; pass `null` while there is nothing to offer. */
 export function useMissedWordsPractice(missed: MissedLessonWords | null): MissedWordsPractice {
   const router = useRouter();
-  const isOpeningRef = useRef(false);
+  const openOnce = useOpenOnce();
   const [state, setState] = useState(() => ({ missed, practice: readPracticeState(missed) }));
   if (state.missed !== missed) {
     setState({ missed, practice: readPracticeState(missed) });
@@ -53,16 +54,14 @@ export function useMissedWordsPractice(missed: MissedLessonWords | null): Missed
 
   useRefreshOnReturn(
     useCallback(() => {
-      isOpeningRef.current = false;
       setState({ missed, practice: readPracticeState(missed) });
     }, [missed])
   );
 
   const openPractice = useCallback(() => {
-    if (!openIds.length || isOpeningRef.current) return;
-    isOpeningRef.current = true;
-    router.push(buildMissedWordsHref(openIds, "lesson"));
-  }, [openIds, router]);
+    if (!openIds.length) return;
+    openOnce(() => router.push(buildMissedWordsHref(openIds, "lesson")));
+  }, [openIds, openOnce, router]);
 
   return { openCount: openIds.length, practicedCount, openPractice };
 }

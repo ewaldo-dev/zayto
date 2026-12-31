@@ -95,13 +95,13 @@ function readFirstRoundNewWords({ primaryAction }: LearningProgressSnapshot): nu
 /** Both kinds are cut to one round, so a long backlog never outweighs a few fresh mistakes. */
 function readPracticeSupply(wordDueCount: number, nowMs: number): PracticeSupply {
   try {
-    const missedIds = limitMissedWords(missedWordsRepository.getMissedTodayIds(nowMs));
+    const missedWordIds = limitMissedWords(missedWordsRepository.getMissedTodayIds(nowMs));
     const { wordCount, scriptCount, totalCount } = resolvePlannedReviewCounts(
       wordDueCount,
       analyticsRepository.getDueScriptReviewCount(nowMs)
     );
     return {
-      missedWordIds: analyticsRepository.getReviewCardsByIds(missedIds).map(({ word }) => word.id),
+      missedWordIds,
       reviewCount: totalCount,
       reviewLoad: totalCount
         ? analyticsRepository.getForgettingLoad(wordCount, scriptCount, nowMs)

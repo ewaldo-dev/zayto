@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { useLessonController } from "../../../src/features/lesson/hooks/useLessonController";
+import { readLiveCompletionSnapshot } from "../../../src/features/lesson/model/lessonRoundLoader";
 import { suraytAudio } from "../../../src/engine/audio";
 import { playCue } from "../../../src/engine/feedbackSounds";
 import { endSession } from "../../../src/engine/sessionFeedback";
@@ -261,6 +262,43 @@ describe("useLessonController writing session lifecycle", () => {
     expect(result.current.isCompleted).toBe(true);
     expect(result.current.completionResolution).not.toBeNull();
     expect(jest.mocked(endSession).mock.calls).toEqual([[true]]);
+    warnSpy.mockRestore();
+  });
+
+  const oneStepRound = () =>
+    mockLoadRound.mockReturnValue({
+      roundData: { batchWords: [], lesson: { titleNl: "Les" } },
+      steps: [{ stepKey: "one", type: "audio_only", options: [], word: { id: "w" } }],
+      isCompleted: false,
+      completionResolution: null,
+    });
+
+  test("a failed save is logged, gives no XP and leaves the lesson finishable", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    mockRecordExerciseAttempt.mockRejectedValueOnce(new Error("SQLITE_BUSY"));
+    oneStepRound();
+    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+
+    await act(async () => result.current.handleTileSubmit(true));
+    expect(warnSpy).toHaveBeenCalledWith("Failed to persist quiz answer:", expect.any(Error));
+    expect(result.current.lastEarnedXp).toBe(0);
+    await act(async () => result.current.handleContinue());
+    expect(result.current.isCompleted).toBe(true);
+    warnSpy.mockRestore();
+  });
+
+  test("an unreadable end state still shows the summary and books the bonus once", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    jest.mocked(readLiveCompletionSnapshot).mockImplementationOnce(() => {
+      throw new Error("SQLITE_BUSY");
+    });
+    oneStepRound();
+    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+
+    await act(async () => result.current.handleContinue());
+    expect(result.current.isCompleted).toBe(true);
+    expect(result.current.completionResolution).not.toBeNull();
+    expect(mockRecordLessonCompletion).toHaveBeenCalledTimes(1);
     warnSpy.mockRestore();
   });
 

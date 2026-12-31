@@ -42,6 +42,16 @@ function clearFinishedRemediation(
   } catch {}
 }
 
+/** Null when the end state cannot be read; the summary then leads back to the path. */
+function readSnapshot(id: string, titleNl: string): LessonCompletionSnapshot | null {
+  try {
+    return readLiveCompletionSnapshot(id, titleNl);
+  } catch (err) {
+    console.warn("Failed to read the lesson end state:", err);
+    return null;
+  }
+}
+
 /** Stores the result of a finished round and decides what the summary shows next. */
 export async function completeLessonRound({
   id,
@@ -84,9 +94,7 @@ export async function completeLessonRound({
     roundData.refresherWordIds.length === roundData.batchWords.length;
 
   const snapshot =
-    sessionMode === "normal" && id
-      ? readLiveCompletionSnapshot(id, roundData?.lesson.titleNl ?? "")
-      : null;
+    sessionMode === "normal" && id ? readSnapshot(id, roundData?.lesson.titleNl ?? "") : null;
 
   const isNothingSpoken = sessionMode === "speaking" && spokenCount === 0;
 

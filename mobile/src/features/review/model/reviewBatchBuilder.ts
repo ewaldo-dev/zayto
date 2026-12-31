@@ -12,7 +12,7 @@ import { ReviewQuizSession } from "../../quiz/sessions/BaseQuizSession";
 import { PlannedReviewCounts, resolvePlannedReviewCounts } from "./reviewDueModel";
 import { buildScriptReviewStep, ScriptReviewStep } from "./scriptReviewStepBuilder";
 
-export type ReviewSessionMode = "due" | "early" | "struggle";
+export type ReviewSessionMode = "due" | "early" | "struggle" | "missed";
 export type ReviewStep = WordLessonStep | ScriptReviewStep;
 
 export function isScriptReviewStep(step: ReviewStep): step is ScriptReviewStep {

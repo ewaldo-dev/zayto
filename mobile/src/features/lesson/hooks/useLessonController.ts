@@ -11,15 +11,11 @@ import {
   resolveSpeakingOutcomeXp,
   SpeakingCompletionOutcome,
 } from "../../../engine/speakingEngine";
-import { type PlayPronunciationOptions, suraytAudio } from "../../../engine/audio";
+import { suraytAudio } from "../../../engine/audio";
 import { markChapterResumedIfSkipped } from "../../../engine/chapterResume";
 import { endSession } from "../../../engine/sessionFeedback";
 import { recordSpeakingPractice } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
-import {
-  clearActiveStudyContext,
-  setActiveStudyContext,
-} from "../../feedback/model/breadcrumbTracker";
 import { FinalizeAnswerContext, useQuizStepState } from "../../quiz/hooks/useQuizStepState";
 import { buildRetryLessonStep, persistLessonStepAttempt } from "../model/lessonAnswerPersister";
 import {
@@ -27,26 +23,18 @@ import {
   LessonCompletionSnapshot,
   resolveLessonSessionMode,
 } from "../model/lessonCompletionModel";
+import { getLessonExitCopy } from "../model/lessonExitCopy";
 import { completeLessonRound } from "../model/lessonRoundCompletion";
 import { loadLessonRoundForMode } from "../model/lessonRoundLoader";
+import {
+  autoPlayLessonStepAudio,
+  playLessonStepAudio,
+  useLessonStepEffects,
+} from "./useLessonStepEffects";
 import type { MissedLessonWords } from "./useMissedWordsPractice";
 import { useSentenceBuildPicker } from "./useSentenceBuildPicker";
 
 const NO_MISSED_WORDS: MissedLessonWords = { wordIds: [], missedAtMs: 0 };
-
-/** Plays the sentence of a sentence step, or else the word of the step. */
-function playLessonStepAudio(
-  step: LessonStep,
-  playbackRate = 1.0,
-  options?: PlayPronunciationOptions
-): void {
-  const { id, audioUrl, audioAltUrl } = isSentenceLessonStep(step) ? step.sentence : step.word;
-  suraytAudio.playPronunciation(id, audioUrl, playbackRate, audioAltUrl, options);
-}
-
-function autoPlayLessonStepAudio(step: LessonStep): void {
-  playLessonStepAudio(step, 1.0, { haptic: false });
-}
 
 export function useLessonController(
   id: string | undefined,
@@ -75,8 +63,6 @@ export function useLessonController(
     setWritingMutedForSession(muted);
   }, []);
 
-  const [introLatinStepKey, setIntroLatinStepKey] = useState<string | null>(null);
-
   const [firstTryTotal, setFirstTryTotal] = useState(0);
   const [firstTryCorrect, setFirstTryCorrect] = useState(0);
   const [missedWords, setMissedWords] = useState(NO_MISSED_WORDS);
@@ -99,10 +85,6 @@ export function useLessonController(
 
   const currentStep = steps[currentIdx] ?? null;
   const currentStepKey = currentStep?.stepKey ?? null;
-  const currentWordId =
-    currentStep && !isSentenceLessonStep(currentStep) ? currentStep.word.id : undefined;
-  const currentSentenceId = currentStep?.sentence?.id;
-  const currentStepType = currentStep?.type;
 
   const handlePlayAudio = useCallback(
     (playbackRate = 1.0) => {
@@ -236,31 +218,7 @@ export function useLessonController(
     suraytAudio.stop();
   }, [routeKey, id, sessionMode, examKey, loadRound]);
 
-  // Also runs before the next step autoplays, so a clip never plays on into another question.
-  useEffect(() => {
-    return () => {
-      suraytAudio.stop();
-    };
-  }, [currentIdx, isCompleted]);
-
-  useEffect(() => {
-    if (isCompleted || !currentStepType) {
-      clearActiveStudyContext();
-      return;
-    }
-    setActiveStudyContext({
-      lessonId: id,
-      wordId: currentWordId,
-      sentenceId: currentSentenceId,
-      stepType: currentStepType,
-    });
-    return () => {
-      clearActiveStudyContext();
-    };
-  }, [isCompleted, id, currentWordId, currentSentenceId, currentStepType]);
-
   const mountedStepKeyRef = useRef<string | null>(currentStepKey);
-  const showIntroLatin = introLatinStepKey === currentStepKey;
   useEffect(() => {
     if (mountedStepKeyRef.current === currentStepKey) {
       return;
@@ -270,26 +228,14 @@ export function useLessonController(
     resetSentenceBuild();
   }, [currentStepKey, resetSentenceBuild]);
 
-  useEffect(() => {
-    if (!currentStep || isCompleted) return;
-    markStepStarted();
-    const isSilent = useAppStore.getState().reviewSilentMode;
-
-    if (currentStep.type === "intro") {
-      if (!isSilent) autoPlayLessonStepAudio(currentStep);
-      const timer = setTimeout(() => setIntroLatinStepKey(currentStepKey), 1500);
-      return () => clearTimeout(timer);
-    }
-
-    if (!isSilent) {
-      if (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl") {
-        markAudioAutoplayed();
-        autoPlayLessonStepAudio(currentStep);
-      } else if (currentStep.type === "dialogue_listen" && currentStep.sentence) {
-        autoPlayLessonStepAudio(currentStep);
-      }
-    }
-  }, [currentStep, currentStepKey, isCompleted, markStepStarted, markAudioAutoplayed]);
+  const { showIntroLatin } = useLessonStepEffects({
+    lessonId: id,
+    currentStep,
+    currentIdx,
+    isCompleted,
+    markStepStarted,
+    markAudioAutoplayed,
+  });
 
   const handleSkipWritingSession = () => {
     updateWritingMuted(true);
@@ -400,24 +346,12 @@ export function useLessonController(
     steps.length > 0 &&
     (currentIdx > 0 || quizState.isAnswered || spokenCountThisRun > 0);
 
-  const exitTitle =
-    isRemediationMode || isSpeakingCatchUpMode || isWriteTrainingMode
-      ? "Oefening stoppen?"
-      : "Les stoppen?";
-
-  const exitMessage = isRemediationMode
-    ? "Als je nu stopt, blijft het fouten oefenen voor de toets openstaan en begin je de volgende keer opnieuw."
-    : isSpeakingCatchUpMode
-      ? "Je ingesproken woorden blijven bewaard. Je kunt de rest later verder oefenen."
-      : "Als je nu stopt, begin je de volgende keer weer bij het begin van deze ronde. Je beantwoorde vragen blijven wel bewaard voor je voortgang.";
-
   return {
     isRemediationMode,
     isSpeakingCatchUpMode,
     isWriteTrainingMode,
     hasSessionProgress,
-    exitTitle,
-    exitMessage,
+    ...getLessonExitCopy(sessionMode),
     roundData,
     steps,
     initialStepCount,

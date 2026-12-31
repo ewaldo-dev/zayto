@@ -89,9 +89,11 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
               ? `Nog ${remainingLabel} klaar voor vandaag`
               : !isEarned
                 ? "Je fouten komen terug in de herhaling."
-                : mode === "struggle"
-                  ? "Je moeilijke woorden zijn weer versterkt."
-                  : "Je geheugen is weer aangescherpt voor vandaag."
+                : mode === "missed"
+                  ? "Je hebt je fouten van vandaag geoefend."
+                  : mode === "struggle"
+                    ? "Je moeilijke woorden zijn weer versterkt."
+                    : "Je geheugen is weer aangescherpt voor vandaag."
           }
           tone="olive"
           size="lg"

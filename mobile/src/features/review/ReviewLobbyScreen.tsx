@@ -19,6 +19,7 @@ import { NavRowCard, Pill, TabScreenHeader } from "@suryoye-ui";
 import { SpeakingQueueBanner } from "../../components/exercises/SpeakingQueueBanner";
 import { readScriptPhaseSummary } from "../../engine/learningProgressReader";
 import { syncUserStatsFromDb } from "../../engine/tracker";
+import { useOpenOnce } from "../../hooks/useOpenOnce";
 import { useRefreshOnReturn } from "../../hooks/useRefreshOnReturn";
 import { ReviewEmptyStateCard } from "./components/ReviewEmptyStateCard";
 import { ReviewCaughtUpCard, ReviewDueHeroCard } from "./components/ReviewLobbyStatusCards";
@@ -55,6 +56,7 @@ function readReviewLobbyState(): ReviewLobbyState {
 export default function ReviewLobbyScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
+  const openOnce = useOpenOnce();
   const { height: windowHeight } = useWindowDimensions();
   const isCompactHeight = windowHeight < COMPACT_HEIGHT_BREAKPOINT;
 
@@ -106,14 +108,15 @@ export default function ReviewLobbyScreen() {
         ? "Korte ronde uit je geoefende tekens. Je kunt op elk moment veilig stoppen."
         : "Korte ronde van maximaal 10 kaarten uit je geleerde woorden. Je kunt op elk moment veilig stoppen.";
 
-  const startSession = (mode: "due" | "early" | "struggle") => {
-    triggerImpactHaptic("light");
-    const silentParam = reviewSilentMode ? "1" : "0";
-    router.push({
-      pathname: "/review-session",
-      params: { mode, silent: silentParam },
+  const startSession = (mode: "due" | "early" | "struggle") =>
+    openOnce(() => {
+      triggerImpactHaptic("light");
+      const silentParam = reviewSilentMode ? "1" : "0";
+      router.push({
+        pathname: "/review-session",
+        params: { mode, silent: silentParam },
+      });
     });
-  };
 
   const toggleSilentMode = () => {
     if (
