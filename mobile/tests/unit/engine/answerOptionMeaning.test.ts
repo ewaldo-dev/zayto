@@ -64,7 +64,13 @@ describe("word option builders never offer two readings of one answer", () => {
   });
 
   it("shows fewer exam options instead of refilling with a colliding word", () => {
-    const options = buildExamOptions(bocu, [bocu, fqud, word("brood", "brood")], false, new Set(), 1);
+    const options = buildExamOptions(
+      bocu,
+      [bocu, fqud, word("brood", "brood")],
+      false,
+      new Set(),
+      1
+    );
     expect(options.map((o) => o.wordId).sort()).toEqual(["bocu", "brood"]);
   });
 });

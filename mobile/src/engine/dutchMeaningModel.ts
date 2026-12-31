@@ -49,7 +49,9 @@ function isSubsequence(shorter: string[], longer: string[]): boolean {
  */
 export function isSameSentenceMeaning(a: string, b: string): boolean {
   if (QUESTION_RE.test(a) !== QUESTION_RE.test(b)) return false;
-  const [shorter, longer] = [sentenceWords(a), sentenceWords(b)].sort((x, y) => x.length - y.length);
+  const [shorter, longer] = [sentenceWords(a), sentenceWords(b)].sort(
+    (x, y) => x.length - y.length
+  );
   if (shorter.length === 0 || countNegations(shorter) !== countNegations(longer)) return false;
   const extraWords = longer.length - shorter.length;
   if (extraWords > 1 || (extraWords === 1 && shorter.length < 2)) return false;

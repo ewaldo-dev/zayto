@@ -81,9 +81,7 @@ def _same_meaning_issues(conn: sqlite3.Connection) -> list[str]:
 
 def find_translation_duplicates(conn: sqlite3.Connection) -> list[str]:
     """Returns unreviewed near-duplicate Dutch words and same-meaning pairs within a lesson."""
-    tables = {
-        row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
-    }
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     issues: list[str] = []
     if {"words", "sentences"} <= tables:
         issues.extend(_near_duplicate_issues(conn))

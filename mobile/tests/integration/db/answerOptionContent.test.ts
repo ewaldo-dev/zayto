@@ -23,7 +23,13 @@ afterAll(() => sqlDb.close());
 
 function loadContent() {
   const db = drizzle(sqlDb, { schema });
-  const words = new Map(db.select().from(schema.words).all().map((w) => [w.id, w]));
+  const words = new Map(
+    db
+      .select()
+      .from(schema.words)
+      .all()
+      .map((w) => [w.id, w])
+  );
   const lessons = new Map<string, schema.WordRow[]>();
   for (const link of db.select().from(schema.lessonWords).all()) {
     const word = words.get(link.wordId);
