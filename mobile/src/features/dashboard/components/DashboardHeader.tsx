@@ -89,28 +89,29 @@ export function DashboardHeader({
 
   return (
     <View style={styles.heroHeader}>
-      <View style={styles.greetingWrap}>
-        <Text style={[styles.greetingNl, { color: theme.textMuted }]}>
-          {greeting.nl.toUpperCase()}
-        </Text>
-        <DualScriptText
-          serto={greeting.serto}
-          latin={greeting.latin}
-          variant="xl"
-          bold
-          forceMode={latinOnlyGreeting ? "latin_only" : undefined}
-        />
-      </View>
+      <Text style={[styles.greetingNl, { color: theme.textMuted }]}>
+        {greeting.nl.toUpperCase()}
+      </Text>
 
-      <View style={styles.headerActions}>
-        <PressableScale
-          onPress={onOpenSettings}
-          accessibilityRole="button"
-          accessibilityLabel="Instellingen"
-          style={styles.settingsBtn}
-        >
-          <Settings size={21} color={theme.textSecondary} />
-        </PressableScale>
+      <PressableScale
+        onPress={onOpenSettings}
+        accessibilityRole="button"
+        accessibilityLabel="Instellingen"
+        style={styles.settingsBtn}
+      >
+        <Settings size={21} color={theme.textSecondary} />
+      </PressableScale>
+
+      <View style={styles.greetingRow}>
+        <View style={styles.greetingWrap}>
+          <DualScriptText
+            serto={greeting.serto}
+            latin={greeting.latin}
+            variant="xl"
+            bold
+            forceMode={latinOnlyGreeting ? "latin_only" : undefined}
+          />
+        </View>
 
         <View style={styles.headerPills}>
           <Animated.View style={pulseStyle}>
@@ -150,6 +151,9 @@ export function DashboardHeader({
 
 const styles = StyleSheet.create({
   settingsBtn: {
+    position: "absolute",
+    top: 0,
+    right: 0,
     width: 44,
     height: 44,
     alignItems: "center",
@@ -157,12 +161,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   heroHeader: {
+    marginBottom: 8,
+  },
+  greetingRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
     alignItems: "flex-start",
     gap: 10,
-    marginBottom: 8,
   },
   greetingWrap: {
     flex: 1,
@@ -173,17 +177,17 @@ const styles = StyleSheet.create({
     fontSize: 11,
     lineHeight: 15,
     letterSpacing: 1.1,
-  },
-  headerActions: {
-    alignItems: "flex-end",
-    gap: 8,
-    flexShrink: 0,
+    // The whole width up to the settings button, so a long greeting never breaks inside a word.
+    marginRight: 54,
   },
   headerPills: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-end",
     flexWrap: "wrap",
+    flexShrink: 0,
     gap: 8,
+    // Below the settings button, which starts at the top of the greeting.
+    marginTop: 37,
   },
 });

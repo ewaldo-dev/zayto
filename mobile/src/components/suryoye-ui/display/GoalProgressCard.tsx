@@ -83,10 +83,10 @@ const styles = StyleSheet.create({
     columnGap: 8,
     rowGap: 4,
   },
+  // No `lineHeight`: Android enlarges it less than the font, which cuts off the g and j.
   title: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
-    lineHeight: 18,
     flex: 1,
     minWidth: 0,
     flexShrink: 1,

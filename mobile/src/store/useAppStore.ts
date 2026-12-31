@@ -4,7 +4,9 @@ import type { ReminderState } from "../core/db/repositories/ReminderRepository";
 import type { SaveOfferState } from "../core/db/repositories/SaveOfferRepository";
 import { DAILY_GOAL_XP } from "../core/config/dailyGoalOptions";
 import { DEFAULT_CRASH_REPORTING_ENABLED } from "../core/config/feedbackDefaults";
+import type { LearnerProfile } from "../core/preferences/onboardingPreferencesModel";
 import {
+  type DailyGoal,
   DEFAULT_USER_PREFERENCES,
   UserPreferences,
 } from "../core/preferences/userPreferencesModel";
@@ -29,6 +31,14 @@ export interface XpGainEvent {
 
 let nextXpGainId = 1;
 
+export interface OnboardingDraft {
+  stepIndex: number;
+  profile: LearnerProfile;
+  autoPlay: boolean;
+  dailyGoal: DailyGoal;
+  optedSilentOnMicStep: boolean;
+}
+
 interface AppState extends UserPreferences, SyncedUserStats {
   /**
    * Always "light" for learners, so there is no setter. It is the switch for a future dark mode, and
@@ -49,6 +59,8 @@ interface AppState extends UserPreferences, SyncedUserStats {
   sessionEndSeq: number;
   /** Transient: what the streak pill on Start last showed for today, `null` before that. */
   streakShownActive: boolean | null;
+  /** Transient: Android rebuilds the screen when the font size changes during onboarding. */
+  onboardingDraft: OnboardingDraft | null;
 
   // In-app feedback & backup state (hydrated from SQLite app_meta + feedback_outbox)
   legalAccepted: boolean;
@@ -104,6 +116,7 @@ interface AppState extends UserPreferences, SyncedUserStats {
   /** Counts a passed session. Its summary shows the XP, so the XP toast goes. */
   markSessionPassed: () => void;
   setStreakShownActive: (active: boolean) => void;
+  setOnboardingDraft: (draft: OnboardingDraft | null) => void;
   emitXpGain: (amount: number) => void;
   clearXpGain: (id: number, pulseSeq: number) => void;
 }
@@ -128,6 +141,7 @@ export const useAppStore = create<AppState>((set) => ({
   xpGainEvent: null,
   sessionEndSeq: 0,
   streakShownActive: null,
+  onboardingDraft: null,
 
   legalAccepted: false,
   cloudBackupEnabled: true,
@@ -216,6 +230,7 @@ export const useAppStore = create<AppState>((set) => ({
     set((state) => ({ sessionEndSeq: state.sessionEndSeq + 1, xpGainEvent: null })),
 
   setStreakShownActive: (active) => set({ streakShownActive: active }),
+  setOnboardingDraft: (draft) => set({ onboardingDraft: draft }),
 
   emitXpGain: (amount) =>
     set((state) => {

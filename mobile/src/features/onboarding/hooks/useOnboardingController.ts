@@ -76,7 +76,13 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       : NATIVE_STEPS;
 
   const devMicMode = useMemo(() => resolveDevOnboardingMicMode(), []);
-  const [stepIndex, setStepIndex] = useState(0);
+  // Without consent there is no draft to go on with, such as after erasing all data.
+  const [draft] = useState(() =>
+    existingPrefs.legalAcceptedAt && !existingPrefs.completed
+      ? useAppStore.getState().onboardingDraft
+      : null
+  );
+  const [stepIndex, setStepIndex] = useState(draft?.stepIndex ?? 0);
   const [legalAccepted, setLegalAccepted] = useState(Boolean(existingPrefs.legalAcceptedAt));
   const mic = useMicPermission({ enabled: !isLegalOnlyUpgrade });
   const [micRequesting, setMicRequesting] = useState(false);
@@ -87,10 +93,14 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     devMicMode,
     mic.state
   );
-  const [profile, setProfile] = useState<LearnerProfile>("beginner");
-  const [autoPlay, setAutoPlay] = useState(true);
-  const [dailyGoal, setDailyGoal] = useState(() => useAppStore.getState().dailyGoal);
-  const [optedSilentOnMicStep, setOptedSilentOnMicStep] = useState(false);
+  const [profile, setProfile] = useState<LearnerProfile>(draft?.profile ?? "beginner");
+  const [autoPlay, setAutoPlay] = useState(draft?.autoPlay ?? true);
+  const [dailyGoal, setDailyGoal] = useState(
+    () => draft?.dailyGoal ?? useAppStore.getState().dailyGoal
+  );
+  const [optedSilentOnMicStep, setOptedSilentOnMicStep] = useState(
+    draft?.optedSilentOnMicStep ?? false
+  );
   const [saveError, setSaveError] = useState<OnboardingSaveError | null>(null);
 
   const mountedRef = useRef(true);
@@ -105,6 +115,13 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       mountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (isLegalOnlyUpgrade) return;
+    useAppStore
+      .getState()
+      .setOnboardingDraft({ stepIndex, profile, autoPlay, dailyGoal, optedSilentOnMicStep });
+  }, [isLegalOnlyUpgrade, stepIndex, profile, autoPlay, dailyGoal, optedSilentOnMicStep]);
 
   const currentStep = steps[stepIndex] ?? "ready";
 
@@ -161,6 +178,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       return;
     }
     setSaveError(null);
+    useAppStore.getState().setOnboardingDraft(null);
     triggerImpactHaptic("light");
 
     if (destination === "script_exam") {

@@ -83,16 +83,15 @@ export function OnboardingReadyStep({
 
 const styles = StyleSheet.create({
   stepWrap: { alignItems: "center", width: "100%" },
+  // No `lineHeight` on headings: Android enlarges it less than the font, which cuts off the g and j.
   title: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 23,
-    lineHeight: 30,
     textAlign: "center",
     marginBottom: 8,
   },
   titleCompact: {
     fontSize: 20,
-    lineHeight: 26,
     marginBottom: 6,
   },
   subtitle: {
@@ -110,7 +109,6 @@ const styles = StyleSheet.create({
     width: "100%",
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
-    lineHeight: 20,
     marginTop: 20,
     marginBottom: 2,
   },

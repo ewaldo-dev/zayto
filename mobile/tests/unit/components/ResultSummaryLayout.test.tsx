@@ -1,7 +1,8 @@
 import React from "react";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { render } from "@testing-library/react-native";
 import { Flame, Target } from "lucide-react-native";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { ResultSummaryLayout, StatusLine } from "@suryoye-ui";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
@@ -27,8 +28,7 @@ describe("ResultSummaryLayout", () => {
       />
     );
 
-    const root = getByTestId("summary-fullscreen");
-    expect(root.type).toBe("RNCSafeAreaView");
+    expect(getByTestId("summary-fullscreen").type).toBe("View");
     expect(getByText("Hero inhoud")).toBeTruthy();
     expect(getByText("Stats inhoud")).toBeTruthy();
     expect(getByText("Progress inhoud")).toBeTruthy();
@@ -39,6 +39,19 @@ describe("ResultSummaryLayout", () => {
     expect(positions[1]).toBeGreaterThan(positions[0]);
     expect(positions[2]).toBeGreaterThan(positions[1]);
     expect(getByText("Actie knop")).toBeTruthy();
+  });
+
+  test("has the insets in its first render, so the content does not jump", async () => {
+    const view = await render(
+      <SafeAreaInsetsContext.Provider value={{ top: 48, right: 0, bottom: 24, left: 0 }}>
+        <ResultSummaryLayout testID="summary" hero={<Text>Hero</Text>} actions={null} />
+      </SafeAreaInsetsContext.Provider>
+    );
+    expect(StyleSheet.flatten(view.getByTestId("summary").props.style)).toMatchObject({
+      paddingTop: 48,
+      paddingBottom: 24,
+    });
+    expect(JSON.stringify(view.toJSON())).not.toContain("RNCSafeAreaView");
   });
 
   test.each([

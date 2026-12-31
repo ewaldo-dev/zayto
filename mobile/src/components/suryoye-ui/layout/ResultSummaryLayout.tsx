@@ -1,9 +1,11 @@
-import React from "react";
+import React, { useContext } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { useSuryoyeTheme } from "@/theme/colors";
 import { centeredContentStyle, resolveOliveRoom } from "@/theme/layout";
 import { StatusLine, type StatusLineProps } from "../display/StatusLine";
+
+const FALLBACK_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 
 export interface ResultSummaryLayoutProps {
   hero: React.ReactNode;
@@ -20,6 +22,8 @@ export interface ResultSummaryLayoutProps {
  * alphabet practice, review, exam gate, chapter story, and embedded sheet confirmations).
  * Provides consistent SafeArea insets, 320dp/tablet width centering, room above the hero
  * for the olive, optional status lines, and bottom CTA stack.
+ * Reads the insets from context: a native `SafeAreaView` adds its padding a few frames after it
+ * mounts, so the whole summary would jump down while the olive already moves.
  */
 export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
   hero,
@@ -32,6 +36,7 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const { height, fontScale } = useWindowDimensions();
+  const insets = useContext(SafeAreaInsetsContext) ?? FALLBACK_INSETS;
 
   const innerContent = (
     <>
@@ -58,10 +63,16 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
   }
 
   return (
-    <SafeAreaView
+    <View
       testID={testID}
-      style={[styles.safe, { backgroundColor: theme.background }]}
-      edges={["top", "bottom"]}
+      style={[
+        styles.safe,
+        {
+          backgroundColor: theme.background,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+        },
+      ]}
     >
       <ScrollView
         testID="result-summary-scroll"
@@ -74,7 +85,7 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
       >
         <View style={styles.body}>{innerContent}</View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 

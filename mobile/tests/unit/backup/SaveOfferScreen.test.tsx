@@ -15,6 +15,7 @@ jest.mock("expo-router", () => ({
     jest.requireActual<typeof import("react")>("react").useEffect(effect, [effect]),
 }));
 jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaInsetsContext: jest.requireActual("react").createContext(null),
   SafeAreaView: ({ children }: { children?: React.ReactNode }) => children,
 }));
 

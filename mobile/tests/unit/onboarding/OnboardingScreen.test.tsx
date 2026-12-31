@@ -88,6 +88,7 @@ describe("OnboardingScreen", () => {
       dictionarySortMode: "curriculum",
       dictionaryFilter: "all",
       dailyGoal: "calm",
+      onboardingDraft: null,
     });
     mockReplace.mockReset();
     mockGetOnboardingPreferences.mockReset();
@@ -684,6 +685,32 @@ describe("OnboardingScreen", () => {
         expect.objectContaining({ dailyGoal: "intensive" })
       );
       expect(useAppStore.getState().dailyGoalXp).toBe(100);
+    });
+
+    test("goes on at the same step with the same choices after Android rebuilds the screen", async () => {
+      const first = await openReadyStep();
+      await fireEvent.press(first.getByText("Intensief"));
+      await first.unmount();
+      mockGetOnboardingPreferences.mockReturnValue({
+        completed: false,
+        learnerProfile: "beginner",
+        legalAcceptedAt: "2026-12-31T09:00:00.000Z",
+        legalVersion: LEGAL_VERSION,
+      });
+
+      const second = await render(<OnboardingScreen />);
+      expect(
+        second.getByRole("radio", { name: /Intensief/ }).props.accessibilityState.checked
+      ).toBe(true);
+      await fireEvent.press(second.getByText("Start mijn eerste les"));
+      expect(useAppStore.getState().onboardingDraft).toBeNull();
+    });
+
+    test("starts at step 1 when the consent is gone, such as after erasing all data", async () => {
+      const first = await openReadyStep();
+      await first.unmount();
+      const second = await render(<OnboardingScreen />);
+      expect(second.getByText("Akkoord en doorgaan")).toBeTruthy();
     });
 
     test("keeps the chosen goal when saving fails and stores it on retry", async () => {
