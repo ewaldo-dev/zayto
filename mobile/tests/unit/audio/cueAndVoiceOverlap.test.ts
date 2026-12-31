@@ -4,7 +4,11 @@ import { Platform } from "react-native";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import { suraytAudio } from "../../../src/engine/audio";
 import { setVoiceActive, stopCue } from "../../../src/engine/cueClock";
-import { FEEDBACK_CUE_DURATION_MS, FeedbackCue } from "../../../src/engine/feedbackCueModel";
+import {
+  FEEDBACK_CUE_DURATION_MS,
+  FEEDBACK_CUE_VOICE_WAIT_MS,
+  FeedbackCue,
+} from "../../../src/engine/feedbackCueModel";
 import { playCue } from "../../../src/engine/feedbackSounds";
 import { signalSessionEnd } from "../../../src/engine/sessionFeedback";
 import { useAnswerFeedback } from "../../../src/hooks/useAnswerFeedback";
@@ -32,6 +36,9 @@ const CUE_NAMES = Object.keys(FEEDBACK_CUE_DURATION_MS) as FeedbackCue[];
 type Kind = "voice" | "cue";
 /** Bundled files look the same to Jest, so every cue lasts as long as this one. */
 let cueLengthMs = FEEDBACK_CUE_DURATION_MS["correct-1"];
+/** Time a phone takes to rewind a cue, and to make it audible after `play`. */
+let cueRewindMs = 0;
+let cueStartMs = 0;
 const sounding = new Map<object, Kind>();
 let timeline: string[] = [];
 let overlaps: string[] = [];
@@ -49,20 +56,25 @@ function startSound(owner: object, kind: Kind): void {
 /** A string source is spoken Surayt; bundled cues are module references. */
 function buildTimedPlayer(source: unknown) {
   const kind: Kind = typeof source === "string" ? "voice" : "cue";
-  const listeners: ((status: { didJustFinish: boolean }) => void)[] = [];
+  const listeners: ((status: { playing?: boolean; didJustFinish?: boolean }) => void)[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   const player = {
     volume: 1,
     play: () => {
-      startSound(player, kind);
+      const start = () => {
+        startSound(player, kind);
+        listeners.forEach((cb) => cb({ playing: true }));
+        timer = setTimeout(
+          () => {
+            sounding.delete(player);
+            listeners.forEach((cb) => cb({ playing: false, didJustFinish: true }));
+          },
+          kind === "voice" ? VOICE_MS : cueLengthMs + CUE_LATENCY_MS
+        );
+      };
       clearTimeout(timer);
-      timer = setTimeout(
-        () => {
-          sounding.delete(player);
-          listeners.forEach((cb) => cb({ didJustFinish: true }));
-        },
-        kind === "voice" ? VOICE_MS : cueLengthMs + CUE_LATENCY_MS
-      );
+      if (kind === "cue" && cueStartMs > 0) timer = setTimeout(start, cueStartMs);
+      else start();
     },
     pause: () => {
       clearTimeout(timer);
@@ -70,7 +82,9 @@ function buildTimedPlayer(source: unknown) {
       sounding.delete(player);
     },
     remove: () => player.pause(),
-    seekTo: async () => undefined,
+    seekTo: async () => {
+      if (cueRewindMs > 0) await new Promise((resolve) => setTimeout(resolve, cueRewindMs));
+    },
     setPlaybackRate: jest.fn(),
     addListener: (_event: string, cb: (typeof listeners)[number]) => {
       listeners.push(cb);
@@ -98,6 +112,8 @@ beforeEach(() => {
   overlaps = [];
   cutVolumes = [];
   cueLengthMs = FEEDBACK_CUE_DURATION_MS["correct-1"];
+  cueRewindMs = 0;
+  cueStartMs = 0;
 });
 
 afterEach(async () => {
@@ -144,7 +160,7 @@ describe("an answer or a finished step makes speech stop", () => {
     feedback.answered(true);
     say();
     await pass(1_000);
-    expect(timeline.slice(1)).toEqual([`cue@${answeredAt}`, `voice@${answeredAt + 180}`]);
+    expect(timeline.slice(1)).toEqual([`cue@${answeredAt}`, `voice@${answeredAt + 280}`]);
     expect(overlaps).toEqual([]);
   });
 
@@ -176,6 +192,43 @@ describe("an answer or a finished step makes speech stop", () => {
   });
 });
 
+describe("a slow phone still lets the cue be heard before the next word", () => {
+  const audibleCueMs = () => {
+    const [cueAt, voiceAt] = timeline.slice(-2).map((entry) => Number(entry.split("@")[1]));
+    return voiceAt - cueAt;
+  };
+
+  test.each([
+    ["answered", "correct-1"],
+    ["completed", "completion-1"],
+  ] as const)("a step that is %s and moves on to a word at once", async (how, cue) => {
+    cueStartMs = 150;
+    cueRewindMs = 200;
+    const feedback = await openFeedback();
+    // The second time the player has to rewind as well.
+    for (let round = 0; round < 2; round += 1) {
+      feedback.reset();
+      if (how === "answered") feedback.answered(true);
+      else feedback.completed();
+      say(`next-${round}`);
+      await pass(2_000);
+      expect(timeline.at(-2)).toMatch(/^cue/);
+      expect(timeline.at(-1)).toMatch(/^voice/);
+      expect(audibleCueMs()).toBeGreaterThanOrEqual(FEEDBACK_CUE_VOICE_WAIT_MS[cue] + 100);
+    }
+    expect(overlaps).toEqual([]);
+  });
+
+  test("a cue that never starts does not hold the word for long", async () => {
+    cueStartMs = 60_000;
+    playCue("completion-1");
+    say();
+    await pass(1_000);
+    expect(timeline).toHaveLength(1);
+    expect(Number(timeline[0].split("voice@")[1])).toBeLessThanOrEqual(START + 850);
+  });
+});
+
 describe("a cue and spoken Surayt never overlap", () => {
   test("a word without a cue starts at once", async () => {
     say();
@@ -186,10 +239,10 @@ describe("a cue and spoken Surayt never overlap", () => {
   test("autoplay right after an answer waits for the cue", async () => {
     playCue("correct-1");
     say();
-    await pass(179);
+    await pass(279);
     expect(soundsNow()).toEqual(["cue"]);
     await pass(1);
-    expect(timeline).toEqual([`cue@${START}`, `voice@${START + 180}`]);
+    expect(timeline).toEqual([`cue@${START}`, `voice@${START + 280}`]);
     expect(overlaps).toEqual([]);
   });
 
@@ -197,8 +250,8 @@ describe("a cue and spoken Surayt never overlap", () => {
     playCue("correct-1");
     await pass(50);
     say();
-    await pass(130);
-    expect(timeline).toEqual([`cue@${START}`, `voice@${START + 180}`]);
+    await pass(230);
+    expect(timeline).toEqual([`cue@${START}`, `voice@${START + 280}`]);
   });
 
   test("the tail of a cue rings on by itself and is faded out for a word", async () => {
@@ -255,7 +308,7 @@ describe("a cue and spoken Surayt never overlap", () => {
     await pass(60);
     say("second");
     await pass(1_000);
-    expect(timeline).toEqual([`cue@${START}`, `voice@${START + 180}`]);
+    expect(timeline).toEqual([`cue@${START}`, `voice@${START + 280}`]);
     expect(createAudioPlayer).not.toHaveBeenCalledWith("file:///first.mp3");
   });
 
@@ -318,9 +371,15 @@ describe("a cue and spoken Surayt never overlap", () => {
     expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
   });
 
-  test.each(["correct-1", "level-up"] as const)(
-    "4,000 random actions stay free of overlap with cues as long as %s",
-    async (longest) => {
+  test.each([
+    ["correct-1", 0, 0],
+    ["level-up", 0, 0],
+    ["correct-1", 90, 120],
+  ] as const)(
+    "4,000 random actions stay free of overlap with cues as long as %s, rewind %i, start %i",
+    async (longest, rewindMs, startMs) => {
+      cueRewindMs = rewindMs;
+      cueStartMs = startMs;
       cueLengthMs = FEEDBACK_CUE_DURATION_MS[longest];
       let seed = 45;
       const random = () => {

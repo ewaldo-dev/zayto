@@ -2,7 +2,14 @@ import { type AudioPlayer, createAudioPlayer } from "expo-audio";
 import { useAppStore } from "../store/useAppStore";
 import { ensurePlaybackAudioMode } from "./audioMode";
 import { disposeManagedAudioPlayer, isFailedAudioStatus } from "./audioPlayerAdapter";
-import { beginCue, endCue, getRemainingCueMs, isVoiceActive, stopCue } from "./cueClock";
+import {
+  beginCue,
+  endCue,
+  getRemainingCueMs,
+  isVoiceActive,
+  markCueSounding,
+  stopCue,
+} from "./cueClock";
 import {
   canPlayCue,
   FEEDBACK_CUE_DURATION_MS,
@@ -27,6 +34,7 @@ const CUE_SOURCES: Record<FeedbackCue, number> = {
 interface CuePlayer {
   player: AudioPlayer;
   needsRewind: boolean;
+  onPlaying: (() => void) | null;
   onFinished: (() => void) | null;
 }
 
@@ -49,7 +57,7 @@ function getCuePlayer(cue: FeedbackCue): CuePlayer {
   const existing = cuePlayers.get(cue);
   if (existing) return existing;
   const player = createAudioPlayer(CUE_SOURCES[cue]);
-  const created: CuePlayer = { player, needsRewind: false, onFinished: null };
+  const created: CuePlayer = { player, needsRewind: false, onPlaying: null, onFinished: null };
   cuePlayers.set(cue, created);
   player.addListener("playbackStatusUpdate", (status) => {
     if (cuePlayers.get(cue) !== created) return;
@@ -57,6 +65,10 @@ function getCuePlayer(cue: FeedbackCue): CuePlayer {
       dropCuePlayer(cue);
     } else if (status.didJustFinish) {
       created.onFinished?.();
+    } else if (status.playing) {
+      // Repeated while the cue sounds, but only the first one marks the start.
+      created.onPlaying?.();
+      created.onPlaying = null;
     }
   });
   return created;
@@ -92,6 +104,7 @@ async function startCue(cue: FeedbackCue): Promise<void> {
     await ensurePlaybackAudioMode();
     if (isCancelled) return;
     const cuePlayer = getCuePlayer(cue);
+    cuePlayer.onPlaying = () => markCueSounding(stop);
     cuePlayer.onFinished = () => {
       // With time left, this event is a late one from the previous play of the same player.
       if (getRemainingCueMs() === 0) endCue(stop);

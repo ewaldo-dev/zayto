@@ -216,7 +216,10 @@ describe("feedbackSounds", () => {
     const { playCue, stopCue, getRemainingCueMs } = loadModules();
     playCue("correct-1");
     await flush();
-    await jest.advanceTimersByTimeAsync(430);
+    players[0].emit({ playing: true });
+    await jest.advanceTimersByTimeAsync(300);
+    players[0].emit({ playing: true });
+    await jest.advanceTimersByTimeAsync(130);
     players[0].emit({ didJustFinish: true });
     expect(getRemainingCueMs()).toBe(0);
     stopCue();
@@ -284,8 +287,9 @@ describe("feedbackSounds", () => {
         throw new Error("released");
       },
     });
+    players[0].emit({ playing: true });
     const faded = fadeCueForVoice();
-    await jest.advanceTimersByTimeAsync(100);
+    await jest.advanceTimersByTimeAsync(200);
     await expect(faded).resolves.toBeUndefined();
     expect(players[0].remove).toHaveBeenCalledTimes(1);
   });
