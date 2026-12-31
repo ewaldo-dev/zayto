@@ -21,19 +21,19 @@ class TextReplacementSpec(NamedTuple):
 # Targeted updates to sentences (spacing, trailing commas, and student-friendly standalone quotes)
 SENTENCE_FIELD_FIXES: dict[str, dict[str, str]] = {
     "s_u24_2abc31771a": {
-        "translation_nl": "bijvoorbeeld: SMS’en, e-mails versturen, videogesprekken voeren, films en foto’s bekijken, naar muziek luisteren en nog meer dingen. Het heeft ook een goede camera en heel veel apps: facebook, Instagram, twitter en ik weet niet wat!",
+        "translation_nl": "bijvoorbeeld: SMS’en, e-mails versturen, videogesprekken voeren, films en foto’s bekijken, naar muziek luisteren en nog meer dingen. Het heeft ook een goede camera en heel veel apps: Facebook, Instagram, Twitter en ik weet niet wat!",
     },
     "s_u04_2c127e3ea6": {
-        "translation_nl": "Het is een Aramese/ Assyrische familie en komt uit Turabdin.",
+        "translation_nl": "Het is een Aramese/Assyrische familie en komt uit Turabdin.",
     },
     "s_u19_dd20cda2cf": {
         "translation_nl": "Barsawmo de jongste broer van Saro leefde in Turabdin tot negentienhonderd vijfennegentig (1995).",
     },
     "s_u10_3ddcbddd62": {
-        "translation_nl": "Tweeënveertig euro en vijfennegentig cent (€ 42,95 cent), alstublieft.",
+        "translation_nl": "Tweeënveertig euro en vijfennegentig cent (€ 42,95), alstublieft.",
     },
     "s_u23_964c9281db": {
-        "translation_nl": "dan moeten wij naar een Aramese/ Assyrische winkel gaan om de boodschappen te doen.",
+        "translation_nl": "dan moeten wij naar een Aramese/Assyrische winkel gaan om de boodschappen te doen.",
     },
     "s_u11_2a1a9e9f88": {
         "translation_nl": "Zij scheidt de kledingstukken: broeken, jurken, jassen, hemden, rokken, truien, bloezen, stropdassen enzovoort.",
@@ -42,7 +42,7 @@ SENTENCE_FIELD_FIXES: dict[str, dict[str, str]] = {
         "translation_nl": "School",
     },
     "s_u24_183d5864a0": {
-        "translation_nl": "wacht, ik heb vergeten, het heeft ook Aramese/ Assyrische apps zoals Suryoyo Talk en Surayt voor taal leren.",
+        "translation_nl": "wacht, ik heb vergeten, het heeft ook Aramese/Assyrische apps zoals Suryoyo Talk en Surayt voor taal leren.",
     },
     "s_u03_9ef64a6a68": {
         "translation_nl": "Ja, zo, tot ziens!",

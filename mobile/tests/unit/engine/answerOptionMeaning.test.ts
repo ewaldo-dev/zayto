@@ -73,6 +73,19 @@ describe("word option builders never offer two readings of one answer", () => {
     );
     expect(options.map((o) => o.wordId).sort()).toEqual(["bocu", "brood"]);
   });
+
+  it("never refills exam options with a duplicate suraytLat in the fallback loop", () => {
+    const targetWord = word("w1", "brood");
+    const homonym = { ...word("w2", "melk"), suraytLat: "w1" };
+    const options = buildExamOptions(
+      targetWord,
+      [targetWord, homonym, word("w3", "water")],
+      false,
+      new Set(),
+      1
+    );
+    expect(options.map((o) => o.wordId).sort()).toEqual(["w1", "w3"]);
+  });
 });
 
 const target = sentence("target", "Alstublieft. Nog iets anders?");

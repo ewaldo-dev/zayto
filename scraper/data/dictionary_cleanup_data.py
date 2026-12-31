@@ -29,22 +29,22 @@ WORD_FIELD_FIXES: dict[str, dict[str, str | None]] = {
         "translation_nl": "stoep, voetpad",
     },
     "w_u21_qolac_905dfc": {
-        "translation_nl": "rijden (ww.)",
+        "translation_nl": "rijden",
     },
     "w_u21_qloco_39b4ae": {
-        "translation_nl": "rijden (zn.)",
+        "translation_nl": "het rijden",
     },
     "w_u23_mayallebulom_aae756": {
-        "translation_nl": "zij vroegen hoe het met elkaar ging",
-    },
-    "w_u21_mftaxarmftax_f4071f": {
-        "translation_nl": "trots zijn (leenwoord)",
+        "translation_nl": "zij vroegen naar elkaars welzijn",
     },
     "w_u22_huyobrxto_3aca9c": {
         "translation_nl": "gefeliciteerd (moge het gezegend zijn)",
     },
     "w_u22_caluxer_db05b3": {
         "translation_nl": "gefeliciteerd (op het goede)",
+    },
+    "w_u24_lema_f116b4": {
+        "translation_nl": "voor wanneer?",
     },
     "w_u10_bocu_c7500a": {
         "translation_nl": "alstublieft (verzoek)",
@@ -59,10 +59,11 @@ WORD_FIELD_FIXES: dict[str, dict[str, str | None]] = {
         "translation_nl": "jullie zijn gekomen",
     },
     "w_u19_osyovosio_b9136f": {
-        "translation_nl": "arts",
+        "translation_nl": "arts (Surayt)",
     },
     "w_u19_taxtorvtaxto_8ff474": {
-        "translation_nl": "dokter",
+        "surayt_serto": "ܬܰܟ݂ܬܳܪ܆ ܬܰܟ݂ܬܳܪܶܐ",
+        "translation_nl": "dokter (leenwoord)",
     },
     "w_u21_mqaydilecalm_4d1c21": {
         "translation_nl": "hij registreerde ze op zijn eigen naam",

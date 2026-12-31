@@ -159,7 +159,7 @@ export function buildScriptAnchorStatusNl(
     skippedChapters,
     resumedChapters: 0,
   });
-  return scorePct !== null ? `${countsNl}, toets ${scorePct}%` : `${countsNl}`;
+  return scorePct !== null ? `${countsNl}, toets ${scorePct}%` : (countsNl ?? "");
 }
 
 /**

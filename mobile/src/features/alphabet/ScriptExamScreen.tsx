@@ -58,7 +58,10 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
 
   // A running exam has its own back lock, which asks before it stops.
   useRootBackFallback(!ctrl.isRunning, handleBackToLearn);
-  const leaveResult = useScriptExamResultNavigation(ctrl.outcomePersisted);
+  const leaveResult = useScriptExamResultNavigation(
+    ctrl.outcomePersisted,
+    Boolean(ctrl.evaluation?.passed)
+  );
 
   const openRemediation = useCallback(() => {
     router.replace({

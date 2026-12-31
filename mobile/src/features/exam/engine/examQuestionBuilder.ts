@@ -96,10 +96,18 @@ export function buildExamOptions(
 
   if (distractors.length < 3) {
     const seenIds = new Set([target.id, ...distractors.map((d) => d.id)]);
+    const seenLat = new Set([
+      target.suraytLat.trim().toLowerCase(),
+      ...distractors.map((d) => d.suraytLat.trim().toLowerCase()),
+    ]);
     for (const c of shuffle(pool)) {
       if (seenIds.has(c.id)) continue;
-      if (!c.translationNl.trim() || sameAnswerAsChosen(c)) continue;
+      const latKey = c.suraytLat.trim().toLowerCase();
+      if (!c.translationNl.trim() || !latKey || seenLat.has(latKey) || sameAnswerAsChosen(c)) {
+        continue;
+      }
       seenIds.add(c.id);
+      seenLat.add(latKey);
       distractors.push(c);
       if (distractors.length === 3) break;
     }

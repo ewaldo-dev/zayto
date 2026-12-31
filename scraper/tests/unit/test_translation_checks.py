@@ -72,3 +72,11 @@ def test_same_meaning_within_one_lesson_is_reported(tmp_path: Path) -> None:
 def test_qualifier_keeps_meanings_apart(tmp_path: Path) -> None:
     words = [("w1", "oom (vaderskant)"), ("w2", "oom (broer van moeder)")]
     assert validate_database_content(_db(tmp_path, words, links=["w1", "w2"])) == []
+
+
+def test_surayt_cross_reference_is_reported(tmp_path: Path) -> None:
+    conn = _db(tmp_path, [("w1", "niet meer")])
+    conn.execute("UPDATE words SET surayt_lat = 'haw (zie: law)' WHERE id = 'w1'")
+    conn.commit()
+    issues = validate_database_content(conn)
+    assert any(issue.startswith("surayt_cross_ref: words[w1].surayt_lat") for issue in issues)

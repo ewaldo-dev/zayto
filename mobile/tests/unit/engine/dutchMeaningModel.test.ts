@@ -36,6 +36,8 @@ describe("isSameSentenceMeaning", () => {
     ["Dank u en een prettige dag verder!", "Dank u, prettige dag!"],
     ["Goed, tot vanavond.", "Tot vanavond."],
     ["Zeer goed.", "Zeer goed!"],
+    ["Het is een Aramese/Assyrische familie.", "Het is een Aramese/ Assyrische familie."],
+    ["Kom de foto's bekijken.", "Kom de foto’s bekijken."],
   ])("treats %j and %j as the same answer", (a, b) => {
     expect(isSameSentenceMeaning(a, b)).toBe(true);
     expect(isSameSentenceMeaning(b, a)).toBe(true);
@@ -45,6 +47,12 @@ describe("isSameSentenceMeaning", () => {
     ["Hij slaapt.", "Slaapt hij?"],
     ["Ik ga.", "Ik ga niet."],
     ["Ik ga weg.", "Ik ga niet weg."],
+    ["Ik eet.", "Ik eet brood."],
+    ["Ik ga naar school.", "Ik ga morgen naar school."],
+    ["Ik kom.", "Ik kom ook."],
+    ["Hij is er.", "Hij is er nog."],
+    ["Ik kom.", "Ik kom wel."],
+    ["Kom je?", "Kom je toch?"],
     ["Hoe heet jouw vader?", "Hoe heet jouw moeder?"],
     ["Hier slaapt hij.", "Hij slaapt hier."],
     ["Hij ziet de man.", "De man ziet hij nu."],

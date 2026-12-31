@@ -18,6 +18,10 @@ from typing import Any
 
 from processors.translation_checks import find_translation_duplicates, find_typo_words
 
+_SURAYT_CROSS_REF_RE = re.compile(
+    r"\(\s*(?:zie|siehe|vgl|cf|s)(?:\.|:|\s)[^)]*\)", re.IGNORECASE
+)
+
 SKIP_JSON_KEYS = frozenset(
     {
         "url",
@@ -318,10 +322,24 @@ def validate_database_content(conn: sqlite3.Connection) -> list[str]:
     ):
         issues.append(f"plural_comma_spacing: words[{wid}] -> {plural_lat!r}")
 
-    # Strict sentences checks for previously trailing commas and mismatched quotes
-    for sid, lat, nl in conn.execute(
-        "SELECT id, surayt_lat, translation_nl FROM sentences ORDER BY id"
+    for wid, lat, search, serto in conn.execute(
+        "SELECT id, surayt_lat, surayt_lat_search, surayt_serto FROM words ORDER BY id"
     ):
+        for col_name, val in (
+            ("surayt_lat", lat),
+            ("surayt_lat_search", search),
+            ("surayt_serto", serto),
+        ):
+            if val and _SURAYT_CROSS_REF_RE.search(val):
+                issues.append(f"surayt_cross_ref: words[{wid}].{col_name} -> {val!r}")
+
+    # Strict sentences checks for previously trailing commas and mismatched quotes
+    for sid, lat, serto, nl in conn.execute(
+        "SELECT id, surayt_lat, surayt_serto, translation_nl FROM sentences ORDER BY id"
+    ):
+        for col_name, val in (("surayt_lat", lat), ("surayt_serto", serto)):
+            if val and _SURAYT_CROSS_REF_RE.search(val):
+                issues.append(f"surayt_cross_ref: sentences[{sid}].{col_name} -> {val!r}")
         if sid in ("s_u11_fee5c9269c", "s_u19_b0ad07fbcb"):
             for col_name, val in (("surayt_lat", lat), ("translation_nl", nl)):
                 if val and val.rstrip().endswith(","):

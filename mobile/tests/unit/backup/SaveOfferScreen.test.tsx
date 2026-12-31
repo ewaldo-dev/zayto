@@ -7,7 +7,7 @@ import { usePostSessionOfferGate } from "../../../src/features/post-session/hook
 import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockRouter = { back: jest.fn(), canGoBack: () => true, replace: jest.fn(), push: jest.fn() };
-let mockParams: { nextScriptLessonId?: string } = {};
+let mockParams: { nextScriptLessonId?: string; nextLessonId?: string } = {};
 jest.mock("expo-router", () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
@@ -109,6 +109,16 @@ describe("save offer", () => {
     await fireEvent.press(view.getByTestId("save-offer-later"));
     expect(mockRouter.replace).toHaveBeenCalledTimes(1);
     expect(mockRouter.replace).toHaveBeenCalledWith(LESSON_2);
+  });
+
+  test("Later starts a Part 2 lesson when nextLessonId is set", async () => {
+    mockParams = { nextLessonId: "lesson_03_slomo" };
+    const view = await render(<SaveOfferScreen />);
+    await fireEvent.press(view.getByTestId("save-offer-later"));
+    expect(mockRouter.replace).toHaveBeenCalledWith({
+      pathname: "/lesson/[id]",
+      params: { id: "lesson_03_slomo" },
+    });
   });
 
   test("the back button starts the requested lesson instead of closing the app", async () => {

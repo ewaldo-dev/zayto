@@ -74,9 +74,10 @@ async function finishExam({ passed = true, levelUp = false, saveFails = false })
     return { session, olive };
   });
   await act(async () => result.current.session.submitAnswer(passed));
-  expect(result.current.session.evaluation).toEqual({ passed });
+  expect(result.current.session.evaluation).toBeNull();
   expect(result.current.olive.playback).toBe("parked");
   await act(async () => finishSave());
+  expect(result.current.session.evaluation).toEqual({ passed });
   return { result, renders };
 }
 

@@ -75,7 +75,9 @@ def _same_meaning_issues(conn: sqlite3.Connection) -> list[str]:
         f"same_meaning_in_lesson: {lesson_id} -> {a} / {b}"
         for lesson_id, entries in lessons.items()
         for (a, senses_a), (b, senses_b) in combinations(entries, 2)
-        if senses_a and senses_a == senses_b and (a, b) not in KNOWN_SAME_MEANING_IN_LESSON
+        if senses_a
+        and senses_a == senses_b
+        and tuple(sorted((a, b))) not in KNOWN_SAME_MEANING_IN_LESSON
     ]
 
 

@@ -4,23 +4,47 @@ import {
   readLearningProgress,
   readScriptPhaseSummary,
 } from "../../../engine/learningProgressReader";
+import { claimPostSessionOffer } from "../../post-session/engine/postSessionOfferEngine";
 
 export type ScriptExamResultTarget = "part_one" | "part_two" | "learn_path";
 
 const LEARN_PATH: Href = "/(tabs)/learn";
 
+function wrapWithOfferIfDue(
+  allowOffer: boolean,
+  paramKey: "nextLessonId" | "nextScriptLessonId",
+  lessonId: string,
+  directHref: Href
+): Href {
+  if (!allowOffer) return directHref;
+  const offer = claimPostSessionOffer();
+  if (!offer) return directHref;
+  return {
+    pathname: offer === "reminder" ? "/reminder-offer" : "/save-progress",
+    params: { [paramKey]: lessonId },
+  };
+}
+
 /** Reads the progress as it is now, so lessons that this exam ticked off are passed over. */
-function resolveHref(target: ScriptExamResultTarget): Href {
+function resolveHref(target: ScriptExamResultTarget, allowOffer: boolean): Href {
   try {
     if (target === "part_two") {
       const next = readLearningProgress().primaryAction;
       if (next?.kind === "lesson") {
-        return { pathname: "/lesson/[id]", params: { id: next.lesson.id } };
+        return wrapWithOfferIfDue(allowOffer, "nextLessonId", next.lesson.id, {
+          pathname: "/lesson/[id]",
+          params: { id: next.lesson.id },
+        });
       }
     }
     if (target === "part_one") {
       const lesson = readScriptPhaseSummary().activeLesson;
-      if (lesson) return { pathname: "/alphabet/lesson/[id]", params: { id: lesson.id } };
+      if (lesson) {
+        return wrapWithOfferIfDue(allowOffer, "nextScriptLessonId", lesson.id, {
+          pathname: "/alphabet/lesson/[id]",
+          params: { id: lesson.id },
+        });
+      }
     }
   } catch (err) {
     console.warn("Failed to read the next step after Fasetoets 1:", err);
@@ -33,7 +57,8 @@ function resolveHref(target: ScriptExamResultTarget): Href {
  * effect does the navigation, so a tap that still waits is dropped when the screen unmounts.
  */
 export function useScriptExamResultNavigation(
-  isSaved: boolean
+  isSaved: boolean,
+  allowOffer: boolean
 ): (target: ScriptExamResultTarget) => void {
   const router = useRouter();
   const [target, setTarget] = useState<ScriptExamResultTarget | null>(null);
@@ -42,8 +67,8 @@ export function useScriptExamResultNavigation(
   useEffect(() => {
     if (!target || !isSaved || hasLeftRef.current) return;
     hasLeftRef.current = true;
-    router.replace(resolveHref(target));
-  }, [target, isSaved, router]);
+    router.replace(resolveHref(target, allowOffer));
+  }, [target, isSaved, allowOffer, router]);
 
   return useCallback((next) => setTarget((current) => current ?? next), []);
 }
