@@ -31,6 +31,7 @@ describe("ExamReportView", () => {
           missedWordIds: [],
           missedQuestions: [],
         }}
+        isOutcomeSaved
         abortReason={null}
         noteNl={noteNl}
         onStartRemediation={jest.fn()}
@@ -54,6 +55,7 @@ describe("ExamReportView", () => {
           missedWordIds: [],
           missedQuestions: [],
         }}
+        isOutcomeSaved
         abortReason={null}
         onBack={jest.fn()}
       />
@@ -76,6 +78,7 @@ describe("ExamReportView", () => {
           missedWordIds: ["w"],
           missedQuestions: [{ id: "q", type: "audio_only", word }] as never,
         }}
+        isOutcomeSaved
         abortReason={null}
         onStartRemediation={jest.fn()}
         onBack={jest.fn()}

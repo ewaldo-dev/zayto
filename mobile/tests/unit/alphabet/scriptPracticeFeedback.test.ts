@@ -35,12 +35,17 @@ jest.mock("../../../src/features/alphabet/engine/scriptLessonDeckBuilder", () =>
   ...jest.requireActual<object>("../../../src/features/alphabet/engine/scriptLessonDeckBuilder"),
   buildScriptLessonDeck: () => mockDeck,
 }));
+jest.mock("../../../src/features/alphabet/engine/scriptPracticeDeckBuilder", () => ({
+  ...jest.requireActual<object>("../../../src/features/alphabet/engine/scriptPracticeDeckBuilder"),
+  buildScriptSpeakingCatchUpDeck: () => mockDeck,
+}));
 jest.mock("../../../src/core/db/repositories", () => ({
   alphabetRepository: { getAllLetters: () => [], getAllVowels: () => [] },
   wordRepository: { getByIds: () => [] },
   scriptSpeakingRepository: {
     getAllStates: () => ({}),
-    recordOutcome: jest.fn(),
+    getSpeakingSummary: () => ({ spokenCount: 1, totalCount: 38 }),
+    recordSpeakingOutcome: jest.fn(),
     markDeferred: jest.fn(),
   },
   analyticsRepository: {},
@@ -88,9 +93,9 @@ beforeEach(() => {
 });
 
 describe("script lesson feedback", () => {
-  async function renderLesson(steps: unknown[], totalQuizQuestions = steps.length) {
+  async function renderLesson(steps: unknown[], totalQuizQuestions = steps.length, mode?: string) {
     mockDeck = { lesson: SCRIPT_LESSONS[0], steps, totalQuizQuestions };
-    return renderHook(() => useScriptLessonController({ id: "script", skipBriefing: true }));
+    return renderHook(() => useScriptLessonController({ id: "script", mode, skipBriefing: true }));
   }
 
   test("one cue per answer, a correct retry starts a new run", async () => {
@@ -202,12 +207,26 @@ describe("script lesson feedback", () => {
     expect(cues()).toEqual(["completion-1", "completion-2"]);
   });
 
-  test("a step that is saved for later sounds like any other finished step", async () => {
+  test("a step that is saved for later is silent, like any skip", async () => {
     const { result } = await renderLesson([speakStep("s1"), speakStep("s2"), quizStep("q1")]);
     await act(async () => result.current.handleCompleteSpeakStep(spoken("deferred")));
-    expect(cues()).toEqual(["completion-1"]);
+    expect(cues()).toEqual([]);
     await act(async () => result.current.handleCompleteSpeakStep(spoken("needs_practice")));
-    expect(cues()).toEqual(["completion-1", "completion-2"]);
+    expect(cues()).toEqual(["completion-1"]);
+  });
+
+  test.each([
+    ["everything is saved for later", ["deferred", "deferred"], false],
+    ["only the last card is spoken", ["deferred", "confident"], true],
+    ["the last card needs practice", ["deferred", "needs_practice"], true],
+    ["only the first card is spoken", ["confident", "deferred"], true],
+  ] as const)("a catch-up round where %s", async (_name, outcomes, isEarned) => {
+    const { result } = await renderLesson([speakStep("s1"), speakStep("s2")], 0, "speaking");
+    for (const key of outcomes) {
+      await act(async () => result.current.handleCompleteSpeakStep(spoken(key)));
+    }
+    expect(jest.mocked(endSession).mock.calls).toEqual([[isEarned]]);
+    expect(result.current.summaryMeta?.isEarned).toBe(isEarned);
   });
 
   test.each([true, false])("a last drawing (passed: %s) only ends the lesson", async (passed) => {

@@ -32,7 +32,7 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
   const router = useRouter();
 
   const ctrl = useScriptExamController(mode);
-  const olive = useExamCelebration();
+  const olive = useExamCelebration(Boolean(ctrl.evaluation?.passed) && ctrl.outcomePersisted);
 
   useStoreReviewPrompt({
     eligible: mode === "phase" && Boolean(ctrl.evaluation?.passed),

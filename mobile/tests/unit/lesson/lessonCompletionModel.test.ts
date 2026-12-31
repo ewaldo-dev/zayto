@@ -276,6 +276,13 @@ describe("lessonCompletionModel", () => {
     const speaking = resolveLessonCompletionState({ mode: "speaking", snapshot: null });
     expect(speaking.primaryAction.labelNl).toBe("Klaar");
     expect(speaking.secondaryAction).toBeNull();
+    expect(speaking.titleNl).toBe("Uitspraak bijgewerkt!");
+    expect(
+      resolveLessonCompletionState({ mode: "speaking", snapshot: null, isNothingSpoken: true })
+    ).toMatchObject({
+      titleNl: "Bewaard voor later",
+      subtitleNl: "Je woorden staan klaar voor een volgende keer.",
+    });
 
     const remediation = resolveLessonCompletionState({
       mode: "remediation",

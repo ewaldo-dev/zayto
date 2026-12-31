@@ -1,7 +1,5 @@
 import type { LessonWithProgress } from "../core/db/repositories";
 
-const FIRST_ROUND_WORDS = 4;
-
 export type LessonStartInput = Pick<
   LessonWithProgress,
   "totalWords" | "learnedWords" | "knownFromEarlier" | "hasAttemptedExam" | "chapterState"
@@ -9,9 +7,8 @@ export type LessonStartInput = Pick<
 
 export interface LessonStart {
   isStarted: boolean;
-  /** Not started yet, but earlier lessons already taught some of its words. */
-  hasHeadStart: boolean;
-  lineNl: string;
+  /** Set when the lesson is not started, but earlier lessons already taught some of its words. */
+  headStartNl: string | undefined;
 }
 
 /** Words shared with earlier lessons count as learned here, but do not start this lesson. */
@@ -26,14 +23,20 @@ export function hasStartedLesson(lesson: LessonStartInput): boolean {
 export function describeLessonStart(lesson: LessonStartInput): LessonStart {
   const { learnedWords, totalWords } = lesson;
   const isStarted = hasStartedLesson(lesson);
-  if (learnedWords > 0) {
-    return {
-      isStarted,
-      hasHeadStart: !isStarted,
-      lineNl: `Je kent al ${learnedWords} van de ${totalWords} woorden`,
-    };
-  }
-  const firstRound = Math.min(FIRST_ROUND_WORDS, totalWords);
-  const wordsNl = firstRound === 1 ? "nieuw woord" : "nieuwe woorden";
-  return { isStarted, hasHeadStart: false, lineNl: `Eerste ronde: ${firstRound} ${wordsNl}` };
+  const hasHeadStart = !isStarted && learnedWords > 0;
+  return {
+    isStarted,
+    headStartNl: hasHeadStart
+      ? `Je kent al ${learnedWords} van de ${totalWords} woorden`
+      : undefined,
+  };
+}
+
+/** Only a new lesson without any known word shows the size of its first round. */
+export function showsFirstRound(lesson: LessonStartInput): boolean {
+  return !hasStartedLesson(lesson) && lesson.learnedWords === 0;
+}
+
+export function formatFirstRoundNl(newWords: number): string {
+  return `Eerste ronde: ${newWords} ${newWords === 1 ? "nieuw woord" : "nieuwe woorden"}`;
 }

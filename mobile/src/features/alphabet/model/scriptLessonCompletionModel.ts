@@ -3,6 +3,7 @@ import {
   scriptSpeakingRepository,
   studyContentRepository,
 } from "../../../core/db/repositories";
+import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { readScriptPhaseSummary } from "../../../engine/learningProgressReader";
 import { recordLessonCompletion } from "../../../engine/tracker";
 import {
@@ -18,6 +19,7 @@ export interface CompleteScriptLessonParams {
   deck: ScriptLessonDeck;
   finalCorrect: number;
   finalSpeakBonusXp: number;
+  finalSpokenCount: number;
   isSpeakingCatchUpMode: boolean;
   isRemediationMode: boolean;
   isWeakMode: boolean;
@@ -45,6 +47,7 @@ export async function completeScriptLessonSession({
   deck,
   finalCorrect,
   finalSpeakBonusXp,
+  finalSpokenCount,
   isSpeakingCatchUpMode,
   isRemediationMode,
   isWeakMode,
@@ -70,6 +73,7 @@ export async function completeScriptLessonSession({
     return {
       accuracyPct: 100,
       passed: true,
+      isEarned: finalSpokenCount > 0,
       earnedXp,
       spokenCoverage: readSpokenCoverage(allScriptItemIds),
     };
@@ -109,6 +113,7 @@ export async function completeScriptLessonSession({
   return {
     accuracyPct,
     passed,
+    isEarned: passed && isEarnedResult(accuracyPct, 100),
     earnedXp: lessonXp + finalSpeakBonusXp,
     scriptProgress,
   };
@@ -128,6 +133,6 @@ export function recordScriptSpeakOutcome({ itemId, outcome }: SpeakStepResult): 
     return { xpDelta: outcome === "confident" ? 5 : 3, spokenDelta: 1 };
   } catch (err) {
     console.warn("Failed to record speaking state:", err);
-    return { xpDelta: 0, spokenDelta: 0 };
+    return { xpDelta: 0, spokenDelta: outcome === "deferred" ? 0 : 1 };
   }
 }

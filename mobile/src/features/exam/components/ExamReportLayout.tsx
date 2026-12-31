@@ -1,9 +1,11 @@
-import React from "react";
+import React, { useContext } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { resolveOliveRoom } from "../../../theme/layout";
 import { ExamWarningBanner } from "./ExamWarningBanner";
+
+const FALLBACK_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 
 export interface ExamReportLayoutProps {
   hero: React.ReactNode;
@@ -18,6 +20,7 @@ export interface ExamReportLayoutProps {
  * the olive.
  * Keeps domain-specific hero copy, missed-word sections, and CTA buttons in
  * callers without mode or feature flags.
+ * Reads the insets from context for the same reason as `ResultSummaryLayout`.
  */
 export const ExamReportLayout: React.FC<ExamReportLayoutProps> = ({
   hero,
@@ -28,11 +31,19 @@ export const ExamReportLayout: React.FC<ExamReportLayoutProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const { height, fontScale } = useWindowDimensions();
+  const insets = useContext(SafeAreaInsetsContext) ?? FALLBACK_INSETS;
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: theme.background }]}
-      edges={["top", "bottom"]}
+    <View
+      testID="exam-report"
+      style={[
+        styles.safeArea,
+        {
+          backgroundColor: theme.background,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+        },
+      ]}
     >
       <ScrollView
         testID="exam-report-scroll"
@@ -54,7 +65,7 @@ export const ExamReportLayout: React.FC<ExamReportLayoutProps> = ({
 
         {children}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 

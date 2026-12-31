@@ -151,6 +151,9 @@ export interface LessonRoundMeta {
   currentRound: number;
 }
 
+/** New words in a normal lesson round. A dialogue sentence can raise one round to 5. */
+export const LESSON_ROUND_WORDS = 4;
+
 export function getDisplayPhaseNumber(phaseId: number): number {
   return phaseId + 1;
 }
@@ -158,7 +161,7 @@ export function getDisplayPhaseNumber(phaseId: number): number {
 export function estimateRoundMinutes(
   totalWords: number,
   learnedWords: number,
-  batchSize = 4
+  batchSize = LESSON_ROUND_WORDS
 ): number {
   const remaining = Math.max(1, totalWords - learnedWords);
   const roundSize = Math.min(batchSize, remaining);
@@ -168,7 +171,7 @@ export function estimateRoundMinutes(
 export function getLessonRoundMeta(
   learnedWords: number,
   totalWords: number,
-  batchSize = 4
+  batchSize = LESSON_ROUND_WORDS
 ): LessonRoundMeta {
   const totalRounds = Math.max(1, Math.ceil(totalWords / batchSize));
   const completedRounds =

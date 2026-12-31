@@ -117,6 +117,7 @@ export default function LessonScreen() {
         wordCount={ctrl.roundData?.batchWords.length ?? 0}
         correctCount={ctrl.firstTryCorrect}
         totalCount={ctrl.firstTryTotal}
+        isEarned={ctrl.isEarned}
         sessionXp={ctrl.sessionXp}
         isTransitioning={isNavigating}
         onPrimaryAction={handlePrimaryAction}

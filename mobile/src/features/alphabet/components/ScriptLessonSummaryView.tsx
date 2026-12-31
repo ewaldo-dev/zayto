@@ -15,7 +15,6 @@ import {
   formatDailyGoalProgressNl,
   formatMilestoneProximityNl,
 } from "../../../core/progress/goalGradientModel";
-import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";
@@ -55,7 +54,8 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   const activeToday = useAppStore(formatActiveTodayNl);
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const passedThisRun = summaryMeta.passed;
-  const isEarned = passedThisRun && isEarnedResult(summaryMeta.accuracyPct, 100);
+  const { isEarned } = summaryMeta;
+  const isNothingSpoken = isSpeakingCatchUpMode && !isEarned;
   const { olive, fromPct } = useSessionCelebration({ sessionXp: summaryMeta.earnedXp });
   const { scriptProgress, spokenCoverage } = summaryMeta;
   const showScriptProgress =
@@ -83,7 +83,9 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   });
 
   const title = isSpeakingCatchUpMode
-    ? "Uitspraak bijgewerkt"
+    ? isNothingSpoken
+      ? "Bewaard voor later"
+      : "Uitspraak bijgewerkt"
     : isRemediationMode
       ? "Fouten geoefend"
       : isWeakMode
@@ -93,9 +95,11 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           : "Bijna behaald";
 
   const subtitle = isSpeakingCatchUpMode
-    ? spokenCoverage
-      ? `Je hebt nu ${spokenCoverage.spoken} van de ${spokenCoverage.total} schriftklanken hardop geoefend.`
-      : "Je uitspraakronde is afgerond."
+    ? isNothingSpoken
+      ? "Je klanken staan klaar voor een volgende keer."
+      : spokenCoverage
+        ? `Je hebt nu ${spokenCoverage.spoken} van de ${spokenCoverage.total} schriftklanken hardop geoefend.`
+        : "Je uitspraakronde is afgerond."
     : isRemediationMode
       ? "Fasetoets 1: Het schrift staat weer open voor een nieuwe poging."
       : isWeakMode

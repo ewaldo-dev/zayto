@@ -39,11 +39,14 @@ export function useSessionCelebration({
   return { olive: { timeline, playback, size: resolveOliveSize(height, fontScale) }, fromPct };
 }
 
-/** A passed exam is a celebration of its own: the olive waits until a level-up is closed. */
-export function useExamCelebration() {
+/**
+ * A passed exam is a celebration of its own: the olive waits until a level-up is closed.
+ * `isReady` means passed and saved, because only after saving is it known if a level-up opens.
+ */
+export function useExamCelebration(isReady: boolean) {
   const { height, fontScale } = useWindowDimensions();
   const isLevelUpOpen = useAppStore((s) => s.showLevelUpModal);
-  const playback: OlivePlayback = isLevelUpOpen ? "parked" : "play";
+  const playback: OlivePlayback = isReady && !isLevelUpOpen ? "play" : "parked";
   const size = resolveOliveSize(height, fontScale);
   return { timeline: "stamp" as const, playback, size };
 }

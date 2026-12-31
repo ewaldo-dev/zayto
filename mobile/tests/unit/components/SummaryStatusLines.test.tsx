@@ -36,6 +36,7 @@ function lessonSummary(isEntryShortcut: boolean) {
       wordCount={4}
       correctCount={9}
       totalCount={10}
+      isEarned
       sessionXp={20}
       onPrimaryAction={noop}
       onSecondaryAction={noop}
@@ -69,6 +70,7 @@ const SUMMARIES: [string, React.ReactElement][] = [
       summaryMeta={{
         accuracyPct: 100,
         passed: true,
+        isEarned: true,
         earnedXp: 20,
         scriptProgress: { completedLessons: 1, totalLessons: 6, nextLesson: null },
       }}

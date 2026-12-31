@@ -15,7 +15,6 @@ import {
 
 import type { PathConnectorState } from "../components/PathRailNode";
 
-const CHAPTER_ROUND_BATCH_SIZE = 4;
 const MAX_CHAPTERS_PER_BLOCK = 4;
 
 export interface ChapterNodeModel {
@@ -90,7 +89,7 @@ export function buildChapterNodeModel(input: ChapterNodeModelInput): ChapterNode
   return {
     lesson,
     shortTitle: getShortLessonTitle(lesson.orderIndex, lesson.titleNl),
-    roundMeta: getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, CHAPTER_ROUND_BATCH_SIZE),
+    roundMeta: getLessonRoundMeta(lesson.learnedWords, lesson.totalWords),
     statusNoteNl: isSkipped ? "Overgeslagen" : isResumedInProgress ? "Bezig" : undefined,
     isSkipped,
     isLocked: lesson.displayStatus === "locked",

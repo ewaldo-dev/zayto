@@ -281,6 +281,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
     timeLimitSec: session.timeLimitSec,
     warningBanner: session.warningBanner,
     evaluation: session.evaluation,
+    outcomePersisted: session.outcomePersisted,
     abortReason: session.abortReason,
     isRunning,
     submitAnswer: session.submitAnswer,

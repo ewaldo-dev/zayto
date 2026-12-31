@@ -21,6 +21,7 @@ import { PillarScoreCard } from "./PillarScoreCard";
 interface ExamReportViewProps {
   examTitle: string;
   evaluation: ExamEvaluation;
+  isOutcomeSaved: boolean;
   abortReason: string | null;
   /** What this result changes for the learner, shown right under the score. */
   noteNl?: string;
@@ -34,6 +35,7 @@ interface ExamReportViewProps {
 export const ExamReportView: React.FC<ExamReportViewProps> = ({
   examTitle,
   evaluation,
+  isOutcomeSaved,
   abortReason,
   noteNl,
   onStartRemediation,
@@ -42,7 +44,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
   onBack,
 }) => {
   const theme = useSuryoyeTheme();
-  const olive = useExamCelebration();
+  const olive = useExamCelebration(evaluation.passed && isOutcomeSaved);
 
   useStoreReviewPrompt({
     eligible: evaluation.passed,

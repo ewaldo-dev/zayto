@@ -39,6 +39,7 @@ describe("LessonSummaryView", () => {
         wordCount={4}
         correctCount={92}
         totalCount={100}
+        isEarned
         sessionXp={55}
         onPrimaryAction={onPrimary}
         onSecondaryAction={onSecondary}
@@ -72,6 +73,7 @@ describe("LessonSummaryView", () => {
         wordCount={4}
         correctCount={100}
         totalCount={100}
+        isEarned
         sessionXp={30}
         onPrimaryAction={jest.fn()}
         onSecondaryAction={jest.fn()}
@@ -97,6 +99,7 @@ describe("LessonSummaryView", () => {
         wordCount={4}
         correctCount={100}
         totalCount={100}
+        isEarned
         sessionXp={0}
         onPrimaryAction={jest.fn()}
         onSecondaryAction={onSecondary}
@@ -124,6 +127,7 @@ describe("LessonSummaryView", () => {
         wordCount={4}
         correctCount={80}
         totalCount={100}
+        isEarned
         sessionXp={40}
         isTransitioning
         onPrimaryAction={onPrimary}
@@ -154,6 +158,7 @@ describe("LessonSummaryView", () => {
         wordCount={4}
         correctCount={100}
         totalCount={100}
+        isEarned
         sessionXp={45}
         onPrimaryAction={jest.fn()}
         onSecondaryAction={jest.fn()}

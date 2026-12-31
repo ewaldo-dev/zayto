@@ -31,23 +31,21 @@ import {
 import {
   activePathLessonCondition,
   hasLessonWordsMapping,
-  partitionAndSortRoundWords,
   queryExtraWordPool,
   queryLessonWordProgress,
   queryRefreshWordsWithSrs,
-  queryRoundWordsWithSrs,
   queryWordsOrderedByWeakness,
   wordSrsJoinCondition,
 } from "./lessonWordQueries";
+import { selectLessonRound } from "./lessonRoundSelection";
 import {
   isSentenceShortEnough,
   selectComprehensibleDialogueWithSource,
   SentencePracticeSummary,
   SentenceWordLink,
 } from "../../../engine/dialogueSelector";
-import { planAnchorGuidedBatch } from "../../../engine/anchorBatchPlanner";
 import { deriveChapterState, type ChapterState } from "../../../engine/chapterStateModel";
-import { findLearningPhaseForOrder } from "../../../engine/learningPathMeta";
+import { findLearningPhaseForOrder, LESSON_ROUND_WORDS } from "../../../engine/learningPathMeta";
 
 export type { ChapterState } from "../../../engine/chapterStateModel";
 
@@ -320,44 +318,29 @@ export class LessonRepository extends BaseRepository {
     return querySentencePracticeStates(this.db);
   }
 
-  getRoundData(lessonId: string, batchSize = 4): LessonRoundData | null {
+  /** New words in the next round of `getRoundData`, without building that round. */
+  countNextRoundNewWords(lesson: Pick<LessonRow, "id" | "orderIndex">): number {
+    const { batchWords, refresherWordIds } = selectLessonRound(this.db, lesson, LESSON_ROUND_WORDS);
+    return batchWords.length - refresherWordIds.length;
+  }
+
+  getRoundData(lessonId: string, batchSize = LESSON_ROUND_WORDS): LessonRoundData | null {
     const lesson = this.getById(lessonId);
     if (!lesson) return null;
 
-    const joined = queryRoundWordsWithSrs(this.db, lessonId, hasLessonWordsMapping(this.db));
-    const { unlearned, learned } = partitionAndSortRoundWords(joined);
-
-    const allLessonWords = [...unlearned, ...learned].map((r) => r.word);
-    const totalLessonWords = allLessonWords.length;
-    const learnedLessonWords = learned.length;
-
-    const dialogueSentences = this.getDialogueSentencesForLessons([lessonId]);
-    const sentencePracticeStates = this.getSentencePracticeStates();
-    const ownLinks = querySentenceWordLinks(
-      this.db,
-      dialogueSentences.map((s) => s.id)
-    );
-    const learnedCurrentWords = learned.map((r) => r.word);
-    const priorKnownWordIds = queryEligibleKnownWordIds(
-      this.db,
-      lesson.orderIndex,
-      lessonId,
-      learnedCurrentWords
-    );
-
-    const planned = planAnchorGuidedBatch({
-      unlearned,
-      learned,
+    const {
+      allLessonWords,
+      learnedWords,
+      batchWords,
+      refresherWordIds,
+      anchorSentenceId,
       priorKnownWordIds,
       dialogueSentences,
       sentenceWordLinks: ownLinks,
       sentencePracticeStates,
-      baseBatchSize: batchSize,
-      maxAnchorBatchSize: Math.max(batchSize, 5),
-    });
-    const batchWords = planned.batchWords;
-    const refresherWordIds = planned.refresherWordIds;
-    const anchorSentenceId = planned.anchorSentenceId;
+    } = selectLessonRound(this.db, lesson, batchSize);
+    const totalLessonWords = allLessonWords.length;
+    const learnedLessonWords = learnedWords.length;
 
     let distractorPool = [...allLessonWords];
 
@@ -400,7 +383,7 @@ export class LessonRepository extends BaseRepository {
       }
     } else {
       knownWordKeys = this.getCumulativeKnownWordKeys(
-        [...learnedCurrentWords, ...batchWords],
+        [...learnedWords, ...batchWords],
         lesson.orderIndex,
         lessonId
       );

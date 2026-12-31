@@ -16,7 +16,11 @@ import {
   getLessonRoundMeta,
   getShortLessonTitle,
 } from "../../../engine/learningPathMeta";
-import { describeLessonStart } from "../../../engine/lessonStartModel";
+import {
+  describeLessonStart,
+  formatFirstRoundNl,
+  showsFirstRound,
+} from "../../../engine/lessonStartModel";
 import { DashboardHeroActionHandlers, HeroSecondaryRow } from "./HeroCardParts";
 import { createHeroCardStyles } from "./heroCardStyles";
 
@@ -88,16 +92,24 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
 
 interface LessonHeroCardProps extends DashboardHeroActionHandlers {
   action: LessonAction;
+  /** New words in the first round; null when it does not apply or could not be read. */
+  firstRoundNewWords: number | null;
 }
 
-export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLesson }) => {
+export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
+  action,
+  firstRoundNewWords,
+  onOpenLesson,
+}) => {
   const theme = useSuryoyeTheme();
   const styles = createHeroCardStyles(theme);
   const { lesson } = action;
-  const { isStarted, hasHeadStart, lineNl } = describeLessonStart(lesson);
-  const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, 4);
+  const { isStarted, headStartNl } = describeLessonStart(lesson);
+  const firstRoundNl =
+    firstRoundNewWords && showsFirstRound(lesson) ? formatFirstRoundNl(firstRoundNewWords) : "";
+  const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords);
   const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
-  const estMinutes = estimateRoundMinutes(lesson.totalWords, lesson.learnedWords, 4);
+  const estMinutes = estimateRoundMinutes(lesson.totalWords, lesson.learnedWords);
 
   return (
     <Pressable
@@ -131,7 +143,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
       </Text>
 
       <View style={styles.heroProgressWrap}>
-        {(isStarted || hasHeadStart) && (
+        {(isStarted || headStartNl) && (
           <SmoothProgressBar
             fullWidth
             progressPct={computeVisibleProgressPct(lesson.learnedWords, lesson.totalWords)}
@@ -148,7 +160,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
                   roundMeta.totalRounds,
                   "before_round"
                 )
-              : lineNl}
+              : (headStartNl ?? firstRoundNl)}
           </Text>
           <View style={styles.heroProgressDuration}>
             <Clock size={11} color={theme.onPrimaryMuted} />
@@ -158,7 +170,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({ action, onOpenLe
       </View>
 
       <View style={styles.heroFooterRow}>
-        {!hasHeadStart && (
+        {!headStartNl && (
           <Text style={styles.heroHint}>
             {isStarted
               ? `${lesson.learnedWords} van ${lesson.totalWords} woorden`

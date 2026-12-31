@@ -158,6 +158,7 @@ export default function ExamScreen({ entryProgress }: ExamScreenProps) {
       <ExamReportView
         examTitle={ctrl.examTitle}
         evaluation={ctrl.evaluation}
+        isOutcomeSaved={ctrl.outcomePersisted}
         abortReason={ctrl.abortReason}
         noteNl={resultNoteNl}
         onStartRemediation={isFailedRepeat ? undefined : openRemediation}

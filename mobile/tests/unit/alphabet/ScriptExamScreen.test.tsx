@@ -28,6 +28,14 @@ jest.mock("../../../src/features/exam/hooks/useExamProctoring", () => ({
   useExamProctoring: (...args: unknown[]) => mockUseExamProctoring(...args),
 }));
 
+const mockUseExamCelebration = jest.fn();
+jest.mock("../../../src/features/post-session/hooks/useSessionCelebration", () => ({
+  useExamCelebration: (isReady: boolean) => {
+    mockUseExamCelebration(isReady);
+    return { timeline: "stamp", playback: isReady ? "play" : "parked", size: 96 };
+  },
+}));
+
 jest.mock("../../../src/engine/audio", () => ({
   suraytAudio: {
     stop: jest.fn(),
@@ -173,6 +181,22 @@ describe("ScriptExamScreen", () => {
     await rerender(<ScriptExamScreen mode="phase" />);
     expect(getByTestId("exam-shield-overlay")).toBeTruthy();
     expect(queryByTestId("exam-strike-pill")).toBeNull();
+  });
+
+  it.each([
+    [true, false, false],
+    [true, true, true],
+    [false, true, false],
+  ])("passed %s and saved %s: the olive may start is %s", async (passed, saved, isReady) => {
+    mockUseScriptExamController.mockReturnValue(
+      makeCtrl({
+        isRunning: false,
+        outcomePersisted: saved,
+        evaluation: { ...failedEvaluation, passed },
+      })
+    );
+    await render(<ScriptExamScreen mode="phase" />);
+    expect(mockUseExamCelebration).toHaveBeenLastCalledWith(isReady);
   });
 
   it("renders ExamReportLayout with PillarScoreCard for passed phase and failed placement", async () => {

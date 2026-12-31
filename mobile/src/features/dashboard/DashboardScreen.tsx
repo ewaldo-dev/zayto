@@ -51,6 +51,7 @@ export default function DashboardScreen() {
 
   const {
     progress,
+    firstRoundNewWords,
     breakdown,
     scriptDueCount,
     scriptLearnedCount,
@@ -223,6 +224,7 @@ export default function DashboardScreen() {
         {progress.primaryAction && (
           <DashboardHeroCard
             action={progress.primaryAction}
+            firstRoundNewWords={firstRoundNewWords}
             onOpenLesson={openLesson}
             onOpenExam={openExam}
             onOpenReview={openReview}

@@ -43,6 +43,8 @@ export interface LessonCompletionParams {
   examKey?: string;
   isPureRefresherRound?: boolean;
   isEntryShortcut?: boolean;
+  /** A catch-up round in which every word was saved for later. */
+  isNothingSpoken?: boolean;
 }
 
 export interface LessonRouteParams {
@@ -132,14 +134,17 @@ export function resolveLessonCompletionState(
     examKey,
     isPureRefresherRound = false,
     isEntryShortcut = false,
+    isNothingSpoken = false,
   } = params;
   const lessonTitleNl = snapshot?.lessonTitleNl || fallbackTitleNl;
   const showStats = !isEntryShortcut;
 
   if (mode === "speaking") {
     return {
-      titleNl: "Uitspraak bijgewerkt!",
-      subtitleNl: "Je hebt je bewaarde en gepinde woorden hardop geoefend.",
+      titleNl: isNothingSpoken ? "Bewaard voor later" : "Uitspraak bijgewerkt!",
+      subtitleNl: isNothingSpoken
+        ? "Je woorden staan klaar voor een volgende keer."
+        : "Je hebt je bewaarde en gepinde woorden hardop geoefend.",
       showStats,
       primaryAction: {
         kind: "go_back",

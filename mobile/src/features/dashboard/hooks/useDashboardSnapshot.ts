@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import {
   analyticsRepository,
+  lessonRepository,
   OnboardingPreferences,
   progressBackupRepository,
   studyContentRepository,
@@ -13,6 +14,7 @@ import {
   resolveLearningProgress,
 } from "../../../engine/learningProgress";
 import { readLearningProgress } from "../../../engine/learningProgressReader";
+import { showsFirstRound } from "../../../engine/lessonStartModel";
 import { syncUserStatsFromDb } from "../../../engine/tracker";
 import { useRefreshOnReturn } from "../../../hooks/useRefreshOnReturn";
 import { useAppStore } from "../../../store/useAppStore";
@@ -23,6 +25,8 @@ import {
 
 export interface DashboardSnapshot {
   progress: LearningProgressSnapshot;
+  /** New words in the first round, only when the next lesson card shows them. */
+  firstRoundNewWords: number | null;
   breakdown: VocabularyBreakdown;
   scriptDueCount: number;
   scriptLearnedCount: number;
@@ -35,6 +39,8 @@ export interface DashboardSnapshot {
 
 interface RawDashboardData {
   progress: LearningProgressSnapshot;
+  /** New words in the first round, only when the next lesson card shows them. */
+  firstRoundNewWords: number | null;
   breakdown: VocabularyBreakdown;
   scriptDueCount: number;
   scriptLearnedCount: number;
@@ -65,6 +71,7 @@ function createEmptyRawDashboardData(nowMs = Date.now()): RawDashboardData {
   const scriptPhase = resolveScriptPhaseSummary({}, false, null);
   return {
     progress: resolveLearningProgress([], {}, [], nowMs, scriptPhase),
+    firstRoundNewWords: null,
     breakdown: EMPTY_BREAKDOWN,
     scriptDueCount: 0,
     scriptLearnedCount: 0,
@@ -73,6 +80,16 @@ function createEmptyRawDashboardData(nowMs = Date.now()): RawDashboardData {
     scriptPhase,
     onboardingPrefs: EMPTY_ONBOARDING_PREFS,
   };
+}
+
+function readFirstRoundNewWords({ primaryAction }: LearningProgressSnapshot): number | null {
+  if (primaryAction?.kind !== "lesson" || !showsFirstRound(primaryAction.lesson)) return null;
+  try {
+    return lessonRepository.countNextRoundNewWords(primaryAction.lesson);
+  } catch (err) {
+    console.warn("Failed to read the size of the first round:", err);
+    return null;
+  }
 }
 
 function readRawDashboardData(nowMs = Date.now()): RawDashboardData {
@@ -84,6 +101,7 @@ function readRawDashboardData(nowMs = Date.now()): RawDashboardData {
 
   return {
     progress,
+    firstRoundNewWords: readFirstRoundNewWords(progress),
     breakdown,
     scriptDueCount: analyticsRepository.getDueScriptReviewCount(nowMs),
     scriptLearnedCount: analyticsRepository.getScriptLearnedCount(),
@@ -126,6 +144,7 @@ export function useDashboardSnapshot(options: UseDashboardSnapshotOptions = {}):
 
   return {
     progress: raw.progress,
+    firstRoundNewWords: raw.firstRoundNewWords,
     breakdown: raw.breakdown,
     scriptDueCount: raw.scriptDueCount,
     scriptLearnedCount: raw.scriptLearnedCount,

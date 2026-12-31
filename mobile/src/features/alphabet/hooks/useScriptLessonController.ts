@@ -3,7 +3,6 @@ import { ScriptSpeakingMode } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { suraytAudio } from "../../../engine/audio";
-import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { endSession } from "../../../engine/sessionFeedback";
 import { recordSpeakingPractice } from "../../../engine/tracker";
 import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
@@ -31,6 +30,8 @@ export type QueuedScriptStep = ScriptLessonStep & { isRetry?: boolean };
 export interface ScriptLessonSummaryMeta {
   accuracyPct: number;
   passed: boolean;
+  /** Decides both the sound and the figure on the summary (ADR-026). */
+  isEarned: boolean;
   earnedXp: number;
   scriptProgress?: {
     completedLessons: number;
@@ -185,7 +186,12 @@ export function useScriptLessonController({
 
   useEffect(resetRunRefs, [paramsKey, resetRunRefs]);
 
-  const finishLesson = async (finalCorrect: number, finalSpeakBonusXp = speakBonusXp) => {
+  /** The speaking totals include the step that ends here, which the state does not hold yet. */
+  const finishLesson = async (
+    finalCorrect: number,
+    finalSpeakBonusXp = speakBonusXp,
+    finalSpokenCount = spokenCountThisRun
+  ) => {
     if (!deck || finishingRef.current) return;
     finishingRef.current = true;
     try {
@@ -193,6 +199,7 @@ export function useScriptLessonController({
         deck,
         finalCorrect,
         finalSpeakBonusXp,
+        finalSpokenCount,
         isSpeakingCatchUpMode,
         isRemediationMode,
         isWeakMode,
@@ -201,7 +208,7 @@ export function useScriptLessonController({
         pendingSpeakPersist: pendingSpeakPersistRef.current,
       });
       setSummaryMeta({ ...summary, earnedXp: summary.earnedXp + getAnswerXp() });
-      endSession(summary.passed && isEarnedResult(summary.accuracyPct, 100));
+      endSession(summary.isEarned);
     } finally {
       finishingRef.current = false;
     }
@@ -300,7 +307,7 @@ export function useScriptLessonController({
     }
     completedSpeakStepRef.current.add(stepIndex);
     const isLastStep = stepIndex + 1 >= queue.length;
-    if (!isLastStep) completeStep();
+    if (!isLastStep && result.outcome !== "deferred") completeStep();
 
     const { xpDelta, spokenDelta } = recordScriptSpeakOutcome(result);
 
@@ -320,7 +327,7 @@ export function useScriptLessonController({
 
     stepProgress.markStepResolved(`speak_${stepIndex}`);
     if (isLastStep) {
-      void finishLesson(firstPassCorrect, nextBonus);
+      void finishLesson(firstPassCorrect, nextBonus, nextSpoken);
       return;
     }
     setStepIndex((prev) => prev + 1);

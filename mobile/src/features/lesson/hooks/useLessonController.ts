@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { LessonRoundData, speakingProgressRepository } from "../../../core/db/repositories";
@@ -80,6 +79,7 @@ export function useLessonController(
   const [spokenCountThisRun, setSpokenCountThisRun] = useState(0);
   const [sessionSpeakingMuted, setSessionSpeakingMuted] = useState(false);
   const [isCompleted, setIsCompleted] = useState(initialLoaded.isCompleted);
+  const [isEarned, setIsEarned] = useState(false);
   const [completionResolution, setCompletionResolution] =
     useState<LessonCompletionResolution | null>(initialLoaded.completionResolution);
   const [completionSnapshot, setCompletionSnapshot] = useState<LessonCompletionSnapshot | null>(
@@ -289,7 +289,8 @@ export function useLessonController(
     updateWritingMuted(false);
   };
 
-  const handleContinue = async (options?: { skipHaptic?: boolean }) => {
+  /** `spokenCount` includes the step that ends here, which the state does not hold yet. */
+  const handleContinue = async (options?: { skipHaptic?: boolean; spokenCount?: number }) => {
     if (completingRef.current) return;
     if (!options?.skipHaptic) {
       triggerSelectionHaptic();
@@ -315,19 +316,21 @@ export function useLessonController(
     try {
       await quizState.waitForInFlightAnswer();
 
-      const { snapshot, resolution } = await completeLessonRound({
+      const result = await completeLessonRound({
         id,
         sessionMode,
         examKey,
         roundData,
         firstTryCorrect,
         firstTryTotal,
+        spokenCount: options?.spokenCount ?? spokenCountThisRun,
         onXpEarned: quizState.addSessionXp,
       });
-      setCompletionSnapshot(snapshot);
-      setCompletionResolution(resolution);
+      setCompletionSnapshot(result.snapshot);
+      setCompletionResolution(result.resolution);
+      setIsEarned(result.isEarned);
       setIsCompleted(true);
-      endSession(isEarnedResult(firstTryCorrect, firstTryTotal));
+      endSession(result.isEarned);
     } finally {
       completingRef.current = false;
     }
@@ -336,12 +339,15 @@ export function useLessonController(
   const handleSpeakingComplete = async (outcome: SpeakingCompletionOutcome = "confident") => {
     if (speakingCompletingRef.current) return;
     speakingCompletingRef.current = true;
-    if (currentIdx + 1 < steps.length) quizState.completeStep();
+    const isSpoken = outcome !== "deferred";
+    const spokenCount = spokenCountThisRun + (isSpoken ? 1 : 0);
+    if (isSpoken && currentIdx + 1 < steps.length) quizState.completeStep();
 
     const wordId =
       currentStep && !isSentenceLessonStep(currentStep) ? currentStep.word.id : undefined;
     const xp = resolveSpeakingOutcomeXp(outcome);
-    if (outcome !== "deferred") markLessonStarted();
+    if (isSpoken) markLessonStarted();
+    setSpokenCountThisRun(spokenCount);
 
     if (wordId) {
       try {
@@ -349,7 +355,6 @@ export function useLessonController(
           speakingProgressRepository.markDeferred(wordId, "word");
         } else {
           speakingProgressRepository.recordOutcome(wordId, "word", outcome);
-          setSpokenCountThisRun((prev) => prev + 1);
         }
       } catch (err) {
         console.warn("Failed to persist word speaking progress:", err);
@@ -362,7 +367,7 @@ export function useLessonController(
         quizState.addSessionXp(earned);
       } catch {}
     }
-    await handleContinue({ skipHaptic: true });
+    await handleContinue({ skipHaptic: true, spokenCount });
   };
 
   const handleMuteSpeakingSession = () => {
@@ -424,6 +429,7 @@ export function useLessonController(
     writingMutedForSession,
     silentMode: reviewSilentMode,
     isCompleted,
+    isEarned,
     completionResolution,
     completionSnapshot,
     loadRound,

@@ -60,17 +60,23 @@ const OPEN_EXAM = { examKey: "exam_lesson_03_slomo", remainingSec: 600 };
 function lesson(
   overrides: Partial<LessonCompletionSnapshot> = {},
   options: { isEntryShortcut?: boolean; mode?: LessonSessionMode } = {},
-  tries = { correct: 9, total: 10 }
+  { isEarned = true, isNothingSpoken = false } = {}
 ) {
   const snapshot = { ...BASE_SNAPSHOT, ...overrides };
   const { isEntryShortcut, mode = "normal" } = options;
   return (
     <LessonSummaryView
-      resolution={resolveLessonCompletionState({ mode, snapshot, isEntryShortcut })}
+      resolution={resolveLessonCompletionState({
+        mode,
+        snapshot,
+        isEntryShortcut,
+        isNothingSpoken,
+      })}
       completionSnapshot={snapshot}
       wordCount={4}
-      correctCount={tries.correct}
-      totalCount={tries.total}
+      correctCount={isEarned ? 9 : 4}
+      totalCount={10}
+      isEarned={isEarned}
       sessionXp={20}
       onPrimaryAction={noop}
       onSecondaryAction={noop}
@@ -96,7 +102,7 @@ const review = (accuracy = 90) => (
 const script = (passed: boolean) => (
   <ScriptLessonSummaryView
     lessonTitleNl="Letters A"
-    summaryMeta={{ passed, accuracyPct: passed ? 90 : 50, earnedXp: 20 }}
+    summaryMeta={{ passed, isEarned: passed, accuracyPct: passed ? 90 : 50, earnedXp: 20 }}
     isRemediationMode={false}
     isWeakMode={false}
     nextScriptLesson={null}
@@ -141,6 +147,7 @@ const exam = (passed: boolean) => (
       missedWordIds: [],
       missedQuestions: [],
     }}
+    isOutcomeSaved
     abortReason={null}
     onStartRemediation={noop}
     onBack={noop}
@@ -236,11 +243,16 @@ describe("the olive on result screens", () => {
   });
 
   test.each([
-    ["lesson", lesson({ learnedWords: 8 }, {}, { correct: 4, total: 10 }), "Ronde voltooid!"],
+    ["lesson", lesson({ learnedWords: 8 }, {}, { isEarned: false }), "Ronde voltooid!"],
+    [
+      "catch-up round",
+      lesson({}, { mode: "speaking" }, { isEarned: false, isNothingSpoken: true }),
+      "Bewaard voor later",
+    ],
     ["review", review(49), "Je fouten komen terug in de herhaling."],
     ["alphabet", alphabet(0), "Met elke ronde worden de letters vertrouwder."],
     ["story", story(0), /Lees het gerust nog eens rustig na/],
-  ])("%s: mostly wrong gets a calm leaf and honest words", async (_name, element, copy) => {
+  ])("%s: not earned gets a calm leaf and honest words", async (_name, element, copy) => {
     useAppStore.setState({ todayXp: 65 });
     const view = await render(element);
     expect(hasOlive(view)).toBe(false);
@@ -250,11 +262,5 @@ describe("the olive on result screens", () => {
     );
     expect(view.getByText(copy)).toBeTruthy();
     expect(view.queryByText(/goed geoefend|goed begrepen|bijgewerkt/i)).toBeNull();
-  });
-
-  test("a round without graded questions is earned", async () => {
-    expect(hasOlive(await render(lesson({}, { mode: "speaking" }, { correct: 0, total: 0 })))).toBe(
-      true
-    );
   });
 });

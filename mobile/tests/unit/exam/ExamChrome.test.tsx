@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { ExamGateView } from "../../../src/features/exam/components/ExamGateView";
 import { ExamReportLayout } from "../../../src/features/exam/components/ExamReportLayout";
 import { ExamShieldOverlay } from "../../../src/features/exam/components/ExamShieldOverlay";
@@ -165,6 +166,31 @@ describe("ExamChrome components", () => {
   });
 
   describe("ExamReportLayout", () => {
+    it("has the insets as padding in its first render, so the content does not jump", async () => {
+      const view = await render(
+        <SafeAreaInsetsContext.Provider value={{ top: 48, right: 0, bottom: 24, left: 0 }}>
+          <ExamReportLayout hero={null} pillarScoreCard={null} actions={null} />
+        </SafeAreaInsetsContext.Provider>
+      );
+      const shell = StyleSheet.flatten(view.getByTestId("exam-report").props.style);
+      expect(shell).toMatchObject({
+        paddingTop: 48,
+        paddingBottom: 24,
+        backgroundColor: lightTheme.background,
+      });
+      expect(JSON.stringify(view.toJSON())).not.toContain("RNCSafeAreaView");
+    });
+
+    it("renders without a safe area provider", async () => {
+      const view = await render(
+        <ExamReportLayout hero={null} pillarScoreCard={null} actions={null} />
+      );
+      expect(StyleSheet.flatten(view.getByTestId("exam-report").props.style)).toMatchObject({
+        paddingTop: 0,
+        paddingBottom: 0,
+      });
+    });
+
     it("renders hero, optional abortReason, pillarScoreCard, children, and actions slots", async () => {
       const { getByText } = await render(
         <ExamReportLayout

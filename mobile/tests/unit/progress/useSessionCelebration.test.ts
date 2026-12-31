@@ -47,9 +47,14 @@ describe("useSessionCelebration", () => {
   });
 });
 
-test("the exam olive waits for the level-up and plays after it closes", async () => {
+test("the exam olive waits for the saved result and for the level-up", async () => {
   useAppStore.setState({ showLevelUpModal: false });
-  const { result } = await renderHook(() => useExamCelebration());
+  const { result, rerender } = await renderHook(
+    ({ isReady }: { isReady: boolean }) => useExamCelebration(isReady),
+    { initialProps: { isReady: false } }
+  );
+  expect(result.current.playback).toBe("parked");
+  await rerender({ isReady: true });
   expect(result.current.playback).toBe("play");
   await openLevelUp(true);
   expect(result.current.playback).toBe("parked");

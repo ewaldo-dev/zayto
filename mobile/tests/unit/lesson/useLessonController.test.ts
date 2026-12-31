@@ -345,14 +345,14 @@ describe("useLessonController step cues", () => {
     mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 0 });
   });
 
-  async function openLesson(types: string[]) {
+  async function openLesson(types: string[], mode = "normal") {
     mockLoadRound.mockReturnValue({
       roundData: { batchWords: [], lesson: { titleNl: "Les" } },
       steps: types.map((type, idx) => ({ stepKey: `${type}_${idx}`, type, options: [], word })),
       isCompleted: false,
       completionResolution: null,
     });
-    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+    const { result } = await renderHook(() => useLessonController("lesson_1", mode, undefined));
     return result;
   }
 
@@ -393,7 +393,7 @@ describe("useLessonController step cues", () => {
     await act(async () => lesson.current.handleSpeakingComplete("deferred"));
     await act(async () => lesson.current.handleCheckAnswered(false, { haptic: false }));
     await act(async () => lesson.current.handleWritingComplete({ passed: true }));
-    expect(cues().slice(3)).toEqual(["completion-1", "wrong", "correct-1"]);
+    expect(cues().slice(3)).toEqual(["wrong", "correct-1"]);
     expect(mockRecordExerciseAttempt).toHaveBeenCalledTimes(2);
   });
 
@@ -427,13 +427,29 @@ describe("useLessonController step cues", () => {
   });
 
   test.each([
+    ["confident", ["completion-1"]],
     ["needs_practice", ["completion-1"]],
-    ["deferred", ["completion-1"]],
+    ["deferred", []],
   ] as const)("speaking that ends as %s gives %j", async (outcome, expected) => {
     const lesson = await openLesson(["speak_shadow", "audio_only"]);
     await act(async () => lesson.current.handleSpeakingComplete(outcome));
     expect(cues()).toEqual(expected);
     expect(lesson.current.currentIdx).toBe(1);
+  });
+
+  test.each([
+    ["everything is saved for later", ["deferred", "deferred"], false, "Bewaard voor later"],
+    ["only the last card is spoken", ["deferred", "confident"], true, "Uitspraak bijgewerkt!"],
+    ["the last card needs practice", ["deferred", "needs_practice"], true, "Uitspraak bijgewerkt!"],
+    ["only the first card is spoken", ["confident", "deferred"], true, "Uitspraak bijgewerkt!"],
+  ] as const)("a catch-up round where %s", async (_name, outcomes, isEarned, title) => {
+    const lesson = await openLesson(["speak_shadow", "speak_shadow"], "speaking");
+    for (const outcome of outcomes) {
+      await act(async () => lesson.current.handleSpeakingComplete(outcome));
+    }
+    expect(jest.mocked(endSession).mock.calls).toEqual([[isEarned]]);
+    expect(lesson.current.isEarned).toBe(isEarned);
+    expect(lesson.current.completionResolution?.titleNl).toBe(title);
   });
 
   test("the cue does not wait until the speaking practice is saved", async () => {

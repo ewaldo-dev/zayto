@@ -53,7 +53,7 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
     anchoredStoryProgress,
   } = model;
 
-  const { isStarted, hasHeadStart, lineNl } = describeLessonStart(lesson);
+  const { isStarted, headStartNl } = describeLessonStart(lesson);
 
   const { topConnector, bottomConnector } = resolveRailConnectors({
     isFirst,
@@ -127,7 +127,7 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
               totalWords: lesson.totalWords,
               progressPercent: lesson.progressPercent,
               roundMeta,
-              headStartNl: hasHeadStart ? lineNl : undefined,
+              headStartNl,
               isReadyForExam,
               isNeedsRemediation,
             })}

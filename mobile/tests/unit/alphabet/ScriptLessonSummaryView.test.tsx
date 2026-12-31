@@ -31,6 +31,7 @@ describe("ScriptLessonSummaryView", () => {
         summaryMeta={{
           accuracyPct: 100,
           passed: true,
+          isEarned: true,
           earnedXp: 72,
           scriptProgress: { completedLessons: 1, totalLessons: 6, nextLesson: null },
         }}
@@ -73,6 +74,7 @@ describe("ScriptLessonSummaryView", () => {
         summaryMeta={{
           accuracyPct: 92,
           passed: true,
+          isEarned: true,
           earnedXp: 64,
           scriptProgress: { completedLessons: 6, totalLessons: 6, nextLesson: null },
         }}
@@ -95,13 +97,13 @@ describe("ScriptLessonSummaryView", () => {
   });
 
   test.each([
-    [20, 0],
-    [60, 1],
-  ])("weak-letter practice with %i%% right shows %i olives", async (accuracyPct, olives) => {
+    [20, false, 0],
+    [60, true, 1],
+  ])("%i%% right (earned: %s) shows %i olives", async (accuracyPct, isEarned, olives) => {
     const { queryAllByTestId } = await render(
       <ScriptLessonSummaryView
         lessonTitleNl="Zwakke tekens"
-        summaryMeta={{ accuracyPct, passed: true, earnedXp: 0 }}
+        summaryMeta={{ accuracyPct, passed: true, isEarned, earnedXp: 0 }}
         isRemediationMode={false}
         isWeakMode
         nextScriptLesson={null}
@@ -125,6 +127,7 @@ describe("ScriptLessonSummaryView", () => {
         summaryMeta={{
           accuracyPct: 60,
           passed: false,
+          isEarned: false,
           earnedXp: 25,
           scriptProgress: { completedLessons: 0, totalLessons: 6, nextLesson: null },
         }}
@@ -155,6 +158,7 @@ describe("ScriptLessonSummaryView", () => {
         summaryMeta={{
           accuracyPct: 100,
           passed: true,
+          isEarned: true,
           earnedXp: 20,
           spokenCoverage: { spoken: 14, total: 38 },
         }}
@@ -183,7 +187,7 @@ describe("ScriptLessonSummaryView", () => {
     const { getByText, queryByText } = await render(
       <ScriptLessonSummaryView
         lessonTitleNl={SCRIPT_LESSONS[0].dashboardTitleNl}
-        summaryMeta={{ accuracyPct: 100, passed: true, earnedXp: 0 }}
+        summaryMeta={{ accuracyPct: 100, passed: true, isEarned: true, earnedXp: 5 }}
         isRemediationMode={false}
         isWeakMode={false}
         isSpeakingCatchUpMode
@@ -197,5 +201,33 @@ describe("ScriptLessonSummaryView", () => {
 
     expect(getByText("Je uitspraakronde is afgerond.")).toBeTruthy();
     expect(queryByText(/0 van de 0/)).toBeNull();
+  });
+
+  test("a catch-up round without a spoken sound is honest and stays calm", async () => {
+    const view = await render(
+      <ScriptLessonSummaryView
+        lessonTitleNl={SCRIPT_LESSONS[0].dashboardTitleNl}
+        summaryMeta={{
+          accuracyPct: 100,
+          passed: true,
+          isEarned: false,
+          earnedXp: 0,
+          spokenCoverage: { spoken: 14, total: 38 },
+        }}
+        isRemediationMode={false}
+        isWeakMode={false}
+        isSpeakingCatchUpMode
+        nextScriptLesson={null}
+        onStartPhaseExam={jest.fn()}
+        onOpenNextLesson={jest.fn()}
+        onRestart={jest.fn()}
+        onBack={jest.fn()}
+      />
+    );
+
+    expect(view.getByText("Bewaard voor later")).toBeTruthy();
+    expect(view.getByText("Je klanken staan klaar voor een volgende keer.")).toBeTruthy();
+    expect(view.queryByText(/bijgewerkt/)).toBeNull();
+    expect(view.queryByTestId("olive-celebration", { includeHiddenElements: true })).toBeNull();
   });
 });

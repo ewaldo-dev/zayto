@@ -12,12 +12,12 @@ import {
   SuryoyeButtonVariant,
 } from "@suryoye-ui";
 import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
-import { isEarnedResult } from "../../../core/progress/earnedResult";
 import {
   computeVisibleProgressPct,
   formatChapterRoundMetaNl,
   formatDailyGoalProgressNl,
 } from "../../../core/progress/goalGradientModel";
+import { LESSON_ROUND_WORDS } from "../../../engine/learningPathMeta";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
@@ -35,6 +35,7 @@ interface LessonSummaryViewProps {
   /** First tries of the graded questions; both 0 in a round without them. */
   correctCount: number;
   totalCount: number;
+  isEarned: boolean;
   sessionXp: number;
   isTransitioning?: boolean;
   onPrimaryAction: () => void;
@@ -48,6 +49,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   wordCount,
   correctCount,
   totalCount,
+  isEarned,
   sessionXp,
   isTransitioning = false,
   onPrimaryAction,
@@ -90,7 +92,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   const unlearnedWords = showChapterProgress
     ? Math.max(0, completionSnapshot!.totalWords - completionSnapshot!.learnedWords)
     : 0;
-  const remainingRounds = Math.ceil(unlearnedWords / 4);
+  const remainingRounds = Math.ceil(unlearnedWords / LESSON_ROUND_WORDS);
   const chapterHint = showChapterProgress
     ? completionSnapshot!.needsRemediation || completionSnapshot!.isLocked
       ? undefined
@@ -115,7 +117,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   const renderBadgeIcon = () => {
     // Without stats no round was finished: the learner opened a lesson that was complete already.
     if (resolution.showStats) {
-      return isEarnedResult(correctCount, totalCount) ? (
+      return isEarned ? (
         <OliveCelebration {...olive} />
       ) : (
         <Leaf size={38} color={theme.oliveText} />
