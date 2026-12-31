@@ -32,7 +32,6 @@ export interface CachedDictionaryView {
 }
 
 export type DictionaryListItem =
-  | { type: "quick_links"; key: string }
   | {
       type: "header";
       key: string;
@@ -93,9 +92,7 @@ export function computeDictionaryItemLayouts(
   for (let i = 0; i < items.length; i += 1) {
     const item = items[i];
     let length: number;
-    if (item.type === "quick_links") {
-      length = DICT_LAYOUT_HEIGHTS.quickLinks;
-    } else if (item.type === "header") {
+    if (item.type === "header") {
       length = DICT_LAYOUT_HEIGHTS.header;
     } else {
       length =
@@ -117,7 +114,6 @@ export function buildDictionaryFlatItems(
   entries: PreparedDictionaryEntry[],
   sortMode: DictionarySortMode,
   activeLessonOrderIndex: number | null,
-  includeQuickLinks: boolean,
   isSearching = false
 ): DictionaryFlatResult {
   if (entries.length === 0) {
@@ -140,10 +136,6 @@ export function buildDictionaryFlatItems(
   const items: DictionaryListItem[] = [];
   const stickyHeaderIndices: number[] = [];
   const alphabetIndex: AlphabetIndexEntry[] = [];
-
-  if (includeQuickLinks) {
-    items.push({ type: "quick_links", key: "quick_links" });
-  }
 
   if (isAlphabeticalSortMode(sortMode)) {
     const isDutch = sortMode === "az_nl";
@@ -300,7 +292,6 @@ export function buildCachedDictionaryView(
   entries: PreparedDictionaryEntry[],
   sortMode: DictionarySortMode,
   activeLessonOrderIndex: number | null,
-  includeQuickLinks: boolean,
   isSearching = false,
   metrics: DictionaryRowMetrics = DEFAULT_ROW_METRICS
 ): CachedDictionaryView {
@@ -308,7 +299,6 @@ export function buildCachedDictionaryView(
     entries,
     sortMode,
     activeLessonOrderIndex,
-    includeQuickLinks,
     isSearching
   );
   const itemLayouts = computeDictionaryItemLayouts(
@@ -321,7 +311,6 @@ export function buildCachedDictionaryView(
 
 interface DictionaryViewCacheEntry {
   activeLessonOrderIndex: number | null;
-  includeQuickLinks: boolean;
   isSearching: boolean;
   metrics: DictionaryRowMetrics;
   views: Map<DictionarySortMode, CachedDictionaryView>;
@@ -337,7 +326,6 @@ export function getCachedDictionaryView(
   entries: PreparedDictionaryEntry[],
   sortMode: DictionarySortMode,
   activeLessonOrderIndex: number | null,
-  includeQuickLinks: boolean,
   isSearching = false,
   metrics: DictionaryRowMetrics = DEFAULT_ROW_METRICS
 ): CachedDictionaryView {
@@ -345,14 +333,12 @@ export function getCachedDictionaryView(
   if (
     !cache ||
     cache.activeLessonOrderIndex !== activeLessonOrderIndex ||
-    cache.includeQuickLinks !== includeQuickLinks ||
     cache.isSearching !== isSearching ||
     cache.metrics.listWidth !== metrics.listWidth ||
     cache.metrics.fontScale !== metrics.fontScale
   ) {
     cache = {
       activeLessonOrderIndex,
-      includeQuickLinks,
       isSearching,
       metrics,
       views: new Map(),
@@ -367,7 +353,6 @@ export function getCachedDictionaryView(
     entries,
     sortMode,
     activeLessonOrderIndex,
-    includeQuickLinks,
     isSearching,
     metrics
   );

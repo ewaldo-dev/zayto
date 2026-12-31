@@ -1,30 +1,34 @@
 import React from "react";
-import { BookOpen, BookText, Search } from "lucide-react-native";
 import { SegmentedControl, type SegmentedControlOption } from "@suryoye-ui";
 
-export type NaslagSection = "words" | "readings" | "surcofo";
+export type NaslagSection = "words" | "readings" | "surcofo" | "alphabet";
 
 const SECTION_OPTIONS: readonly SegmentedControlOption<NaslagSection>[] = [
   {
     value: "words",
-    label: "Woordenboek",
-    weight: 1.32,
+    label: "Woorden",
+    weight: 1.02,
     testID: "naslag-tab-words",
-    renderIcon: (color) => <Search size={13} color={color} />,
   },
   {
     value: "readings",
     label: "Verhalen",
-    weight: 0.94,
+    weight: 1.08,
     testID: "naslag-tab-readings",
-    renderIcon: (color) => <BookOpen size={13} color={color} />,
   },
   {
     value: "surcofo",
-    label: "Grammatica",
-    weight: 1.08,
+    label: "Gram.",
+    accessibilityLabel: "Grammatica",
+    weight: 0.86,
     testID: "naslag-tab-surcofo",
-    renderIcon: (color) => <BookText size={13} color={color} />,
+  },
+  {
+    value: "alphabet",
+    label: "Olafbeṯ",
+    accessibilityLabel: "Olafbeṯ, alfabet en schrijfgids",
+    weight: 1.04,
+    testID: "naslag-tab-alphabet",
   },
 ];
 
@@ -34,9 +38,9 @@ interface NaslagSectionTabsProps {
 }
 
 /**
- * Responsive 3-tab segmented control. On compact screens (or enlarged system font)
- * icons stack above labels so words never break mid-word; tabs keep their intrinsic
- * width so narrow devices fall back to horizontal scrolling instead of truncation.
+ * Responsive 4-tab text-only segmented control for Naslag. Text-only labels let all
+ * four tabs fit side-by-side on 360dp phones without scrolling, while intrinsic widths
+ * and horizontal scroll protect 320dp and enlarged system font scales from truncation.
  */
 export const NaslagSectionTabs: React.FC<NaslagSectionTabsProps> = ({
   activeSection,

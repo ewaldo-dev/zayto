@@ -1,42 +1,11 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import type { Href } from "expo-router";
 import { EmptyStateView, SurfaceCard } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
-import { ChevronDown, Languages, RotateCcw } from "lucide-react-native";
+import { ChevronDown, RotateCcw } from "lucide-react-native";
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { DICT_LAYOUT_HEIGHTS } from "../dictionaryFormatters";
-
-interface DictionaryQuickLinksBarProps {
-  theme: SuryoyeTheme;
-  onNavigate: (path: Href) => void;
-}
-
-export const DictionaryQuickLinksBar: React.FC<DictionaryQuickLinksBarProps> = ({
-  theme,
-  onNavigate,
-}) => (
-  <View style={[styles.quickLinksRow, { borderBottomColor: theme.border }]}>
-    <Pressable
-      onPress={() => {
-        triggerSelectionHaptic();
-        onNavigate("/alphabet");
-      }}
-      accessibilityRole="button"
-      accessibilityLabel="Open alfabet en schrijfgids"
-      style={({ pressed }) => [
-        styles.quickLink,
-        { backgroundColor: theme.surface, opacity: pressed ? 0.75 : 1 },
-      ]}
-    >
-      <Languages size={14} color={theme.primaryText} />
-      <Text style={[styles.quickLinkText, { color: theme.textPrimary }]}>
-        Alfabet en Serto-schrijfgids
-      </Text>
-    </Pressable>
-  </View>
-);
 
 interface DictionarySectionHeaderProps {
   title: string;
@@ -122,27 +91,6 @@ export const DictionaryEmptyState: React.FC<DictionaryEmptyStateProps> = ({
 );
 
 const styles = StyleSheet.create({
-  quickLinksRow: {
-    flexDirection: "row",
-    gap: 8,
-    height: DICT_LAYOUT_HEIGHTS.quickLinks,
-    paddingTop: 2,
-    paddingBottom: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  quickLink: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingVertical: 8,
-    borderRadius: 10,
-  },
-  quickLinkText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-  },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",

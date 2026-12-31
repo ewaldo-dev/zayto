@@ -132,7 +132,6 @@ export function useDictionaryController(
         filteredEntries,
         renderedSortMode,
         activeLessonOrder,
-        !isSearching,
         isSearching,
         rowMetrics
       ),

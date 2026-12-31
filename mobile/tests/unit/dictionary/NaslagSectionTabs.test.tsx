@@ -2,12 +2,6 @@ import { StyleSheet } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import { NaslagSectionTabs } from "../../../src/features/dictionary/components/NaslagSectionTabs";
 
-jest.mock("lucide-react-native", () => ({
-  BookOpen: () => null,
-  BookText: () => null,
-  Search: () => null,
-}));
-
 const mockUseWindowDimensions = jest.fn();
 
 jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
@@ -19,15 +13,15 @@ function mockWindow(width: number, fontScale = 1) {
   mockUseWindowDimensions.mockReturnValue({ width, height: 800, scale: 2, fontScale });
 }
 
-const TAB_KEYS = ["words", "readings", "surcofo"] as const;
-const TAB_LABELS = ["Woordenboek", "Verhalen", "Grammatica"] as const;
+const TAB_KEYS = ["words", "readings", "surcofo", "alphabet"] as const;
+const TAB_LABELS = ["Woorden", "Verhalen", "Gram.", "Olafbeṯ"] as const;
 
 describe("NaslagSectionTabs", () => {
   afterEach(() => {
     mockUseWindowDimensions.mockReset();
   });
 
-  test("stacks icon above label on compact screens (width 360)", async () => {
+  test("renders 4 text-only intrinsic-width tabs on compact screens (width 360)", async () => {
     mockWindow(360);
     const { getByTestId, getByText } = await render(
       <NaslagSectionTabs activeSection="words" onSelectSection={jest.fn()} />
@@ -48,9 +42,14 @@ describe("NaslagSectionTabs", () => {
       expect(labelNode.props.numberOfLines).toBeUndefined();
       expect(StyleSheet.flatten(labelNode.props.style).flexShrink).toBeUndefined();
     }
+
+    expect(getByTestId("naslag-tab-surcofo").props.accessibilityLabel).toBe("Grammatica");
+    expect(getByTestId("naslag-tab-alphabet").props.accessibilityLabel).toBe(
+      "Olafbeṯ, alfabet en schrijfgids"
+    );
   });
 
-  test("places icon beside label on wide screens (width 768)", async () => {
+  test("uses inline row layout on wide screens (width 768)", async () => {
     mockWindow(768);
     const { getByTestId } = await render(
       <NaslagSectionTabs activeSection="words" onSelectSection={jest.fn()} />
@@ -64,7 +63,7 @@ describe("NaslagSectionTabs", () => {
     }
   });
 
-  test("stacks icon above label when system font scale is enlarged on wide screens", async () => {
+  test("switches to stacked layout when system font scale is enlarged on wide screens", async () => {
     mockWindow(768, 1.3);
     const { getByTestId } = await render(
       <NaslagSectionTabs activeSection="words" onSelectSection={jest.fn()} />
@@ -85,9 +84,15 @@ describe("NaslagSectionTabs", () => {
     expect(getByTestId("naslag-tab-readings").props.accessibilityState).toEqual({
       selected: false,
     });
+    expect(getByTestId("naslag-tab-alphabet").props.accessibilityState).toEqual({
+      selected: false,
+    });
     expect(getByTestId("naslag-tab-words").props.accessibilityRole).toBe("tab");
 
     await fireEvent.press(getByTestId("naslag-tab-readings"));
     expect(onSelectSection).toHaveBeenCalledWith("readings");
+
+    await fireEvent.press(getByTestId("naslag-tab-alphabet"));
+    expect(onSelectSection).toHaveBeenCalledWith("alphabet");
   });
 });

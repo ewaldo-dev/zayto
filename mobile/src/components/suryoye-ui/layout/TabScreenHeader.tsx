@@ -27,7 +27,7 @@ export const TabScreenHeader: React.FC<TabScreenHeaderProps> = ({
   const theme = useSuryoyeTheme();
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, children ? styles.containerWithExtra : null]}>
       <View style={styles.titleRow}>
         <Text accessibilityRole="header" style={[styles.title, { color: theme.textPrimary }]}>
           {title}
@@ -47,6 +47,9 @@ const styles = StyleSheet.create({
     ...centeredContentStyle,
     paddingTop: 10,
     paddingBottom: SPACING.cardGap,
+  },
+  containerWithExtra: {
+    paddingBottom: 8,
   },
   titleRow: {
     flexDirection: "row",
@@ -68,6 +71,6 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   extra: {
-    marginTop: 10,
+    marginTop: 2,
   },
 });

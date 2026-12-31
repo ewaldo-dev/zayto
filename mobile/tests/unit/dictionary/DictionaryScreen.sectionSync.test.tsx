@@ -16,14 +16,27 @@ jest.mock("react-native-safe-area-context", () => ({
   SafeAreaView: ({ children }: { children?: mockReact.ReactNode }) => children,
 }));
 
-jest.mock("lucide-react-native", () => ({
-  BookOpen: () => null,
-  BookText: () => null,
-  Search: () => null,
-}));
-
 jest.mock("../../../src/components/suryoye-ui/layout/KeyboardScrollSpacer", () => ({
   KeyboardScrollSpacer: () => null,
+}));
+
+jest.mock("../../../src/features/alphabet/hooks/useAlphabetHubController", () => ({
+  useAlphabetHubController: () => ({}),
+}));
+
+jest.mock("../../../src/features/alphabet/components/AlphabetReferencePane", () => ({
+  AlphabetReferencePane: ({
+    showPracticeAction,
+    insideTabBar,
+  }: {
+    showPracticeAction?: boolean;
+    insideTabBar?: boolean;
+  }) =>
+    mockReact.createElement(
+      mockText,
+      { testID: "alphabet-pane" },
+      `${String(showPracticeAction)}:${String(insideTabBar)}`
+    ),
 }));
 
 jest.mock("../../../src/features/reading/components/ReferenceLibraryPane", () => ({
@@ -45,7 +58,6 @@ jest.mock("../../../src/features/dictionary/components/DictionaryHeader", () => 
 }));
 jest.mock("../../../src/features/dictionary/components/DictionaryListChrome", () => ({
   DictionaryEmptyState: () => null,
-  DictionaryQuickLinksBar: () => null,
   DictionarySectionHeader: () => null,
 }));
 jest.mock("../../../src/features/dictionary/components/DictionaryOptionsSheet", () => ({
@@ -190,5 +202,27 @@ describe("DictionaryScreen section param synchronization", () => {
     mockUseLocalSearchParams.mockReturnValue({ section: "surcofo" });
     await rerender(<DictionaryScreen />);
     expect(getByTestId("ref-pane").props.children).toBe("surcofo");
+  });
+
+  it("switches inline to Olafbeṯ pane via tab tap and accepts section=alphabet deep links", async () => {
+    mockUseLocalSearchParams.mockReturnValue({ section: "words" });
+    const { getByTestId, queryByTestId, rerender } = await render(<DictionaryScreen />);
+
+    expect(queryByTestId("alphabet-pane")).toBeNull();
+
+    await fireEvent.press(getByTestId("naslag-tab-alphabet"));
+    expect(mockSetParams).toHaveBeenCalledWith({ section: "alphabet" });
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(getByTestId("alphabet-pane").props.children).toBe("true:true");
+    expect(queryByTestId("dict-header")).toBeNull();
+
+    mockUseLocalSearchParams.mockReturnValue({ section: "alphabet" });
+    await rerender(<DictionaryScreen />);
+    expect(getByTestId("alphabet-pane")).toBeTruthy();
+
+    mockUseLocalSearchParams.mockReturnValue({ section: "readings" });
+    await rerender(<DictionaryScreen />);
+    expect(getByTestId("ref-pane").props.children).toBe("readings");
+    expect(queryByTestId("alphabet-pane")).toBeNull();
   });
 });

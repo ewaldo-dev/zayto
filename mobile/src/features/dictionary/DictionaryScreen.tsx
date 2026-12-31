@@ -2,20 +2,18 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { FlatList, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { type Href, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { CONTENT_MAX_WIDTH, centeredContentStyle } from "../../theme/layout";
 import { KeyboardScrollSpacer, TabScreenHeader } from "@suryoye-ui";
+import { AlphabetReferencePane } from "../alphabet/components/AlphabetReferencePane";
+import { useAlphabetHubController } from "../alphabet/hooks/useAlphabetHubController";
 import { ReferenceLibraryPane } from "../reading/components/ReferenceLibraryPane";
 import { AlphabetIndexRail } from "./components/AlphabetIndexRail";
 import { AlphabetModeBar } from "./components/AlphabetModeBar";
 import { AlphabetPickerModal } from "./components/AlphabetPickerModal";
 import { DictionaryHeader } from "./components/DictionaryHeader";
-import {
-  DictionaryEmptyState,
-  DictionaryQuickLinksBar,
-  DictionarySectionHeader,
-} from "./components/DictionaryListChrome";
+import { DictionaryEmptyState, DictionarySectionHeader } from "./components/DictionaryListChrome";
 import { DictionaryOptionsSheet } from "./components/DictionaryOptionsSheet";
 import { DictionaryWordRow } from "./components/DictionaryWordRow";
 import { NaslagSection, NaslagSectionTabs } from "./components/NaslagSectionTabs";
@@ -26,9 +24,14 @@ import { useDictionaryController } from "./useDictionaryController";
 
 const keyExtractor = (item: DictionaryListItem): string => item.key;
 
+function NaslagAlphabetPane() {
+  const alphabetCtrl = useAlphabetHubController();
+  return <AlphabetReferencePane ctrl={alphabetCtrl} showPracticeAction insideTabBar />;
+}
+
 /**
  * Unified offline Surayt-Dutch Reference (Naslag) hub with in-place switching
- * between Woordenboek, Verhalen (Qëryono), and Grammatica (Surcofo).
+ * between Woorden, Verhalen (Qëryono), Gram. (Surcofo), and Olafbeṯ (alphabet & script guide).
  */
 export default function DictionaryScreen() {
   const theme = useSuryoyeTheme();
@@ -44,7 +47,10 @@ export default function DictionaryScreen() {
 
   const rawSectionParam = Array.isArray(section) ? section[0] : section;
   const normalizedSectionParam: NaslagSection | null =
-    rawSectionParam === "readings" || rawSectionParam === "surcofo" || rawSectionParam === "words"
+    rawSectionParam === "readings" ||
+    rawSectionParam === "surcofo" ||
+    rawSectionParam === "alphabet" ||
+    rawSectionParam === "words"
       ? rawSectionParam
       : null;
   const [prevSectionParam, setPrevSectionParam] = useState<NaslagSection | null>(
@@ -91,13 +97,6 @@ export default function DictionaryScreen() {
     [activeSection, normalizedSectionParam, router]
   );
 
-  const handleNavigate = useCallback(
-    (path: Href) => {
-      router.push(path);
-    },
-    [router]
-  );
-
   const handleOpenAlphabetPicker = useCallback(() => {
     ctrl.setAlphabetPickerVisible(true);
   }, [ctrl]);
@@ -112,10 +111,6 @@ export default function DictionaryScreen() {
 
   const renderItem = useCallback(
     ({ item }: { item: DictionaryListItem }) => {
-      if (item.type === "quick_links") {
-        return <DictionaryQuickLinksBar theme={theme} onNavigate={handleNavigate} />;
-      }
-
       if (item.type === "header") {
         return (
           <DictionarySectionHeader
@@ -143,7 +138,6 @@ export default function DictionaryScreen() {
     [
       theme,
       rowMetrics,
-      handleNavigate,
       handleOpenAlphabetPicker,
       ctrl.primaryRowLanguage,
       ctrl.handleOpenDetail,
@@ -175,7 +169,9 @@ export default function DictionaryScreen() {
         </TabScreenHeader>
       </View>
 
-      {activeSection !== "words" ? (
+      {activeSection === "alphabet" ? (
+        <NaslagAlphabetPane />
+      ) : activeSection !== "words" ? (
         <ReferenceLibraryPane mode={activeSection} />
       ) : (
         <>

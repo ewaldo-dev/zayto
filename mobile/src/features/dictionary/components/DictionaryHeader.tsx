@@ -5,9 +5,11 @@ import { Pill, PILL_ROW_HIT_SLOP, SearchField } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
-import { TABULAR_NUMS } from "../../../theme/tokens";
+import { RADII, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { DICTIONARY_SEARCH_EXAMPLES, DictionaryFilter } from "../dictionaryModel";
+
+const OPTIONS_BTN_HIT_SLOP = { top: 2, bottom: 2, left: 2, right: 2 } as const;
 
 interface DictionaryHeaderProps {
   query: string;
@@ -24,8 +26,8 @@ interface DictionaryHeaderProps {
 }
 
 /**
- * Fixed header of the dictionary section: a word count/options bar and a clean
- * bilingual search input.
+ * Compact header of the dictionary section: a single bilingual search and options row,
+ * with a result count shown only while actively searching.
  */
 export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
   query,
@@ -45,52 +47,61 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
 
   const isSearching = query.trim().length > 0;
   const showSuggestions = isFocused && !isSearching;
+  const showSearchCount = isSearching && visibleCount > 0;
 
   const formattedCount = visibleCount.toLocaleString("nl-NL");
-  const countLabel = visibleCount === 1 ? "1 woord" : `${formattedCount} woorden`;
+  const resultLabel = visibleCount === 1 ? "1 resultaat" : `${formattedCount} resultaten`;
 
   return (
     <View style={styles.container}>
-      <View style={styles.titleRow}>
-        <Text style={[styles.countText, { color: theme.textMuted }]}>{countLabel}</Text>
-        <View style={styles.titleRight}>
-          <Pressable
-            onPress={() => {
-              triggerSelectionHaptic();
-              onOpenOptions();
-            }}
-            hitSlop={5}
-            accessibilityRole="button"
-            accessibilityLabel="Open lijstopties"
-            style={({ pressed }) => [
-              styles.optionsBtn,
-              {
-                backgroundColor: theme.surfaceElevated,
-                borderColor: hasActiveOptions ? theme.primaryIndicator : theme.border,
-                opacity: pressed ? 0.8 : 1,
-              },
-            ]}
-          >
-            <SlidersHorizontal
-              size={16}
-              color={hasActiveOptions ? theme.primaryText : theme.textSecondary}
-            />
-            {hasActiveOptions && (
-              <View style={[styles.activeDot, { backgroundColor: theme.primaryIndicator }]} />
-            )}
-          </Pressable>
-        </View>
+      <View style={styles.searchRow} testID="dictionary-search-row">
+        <SearchField
+          value={query}
+          onChangeText={onChangeQuery}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+          onSubmit={onSubmitSearch}
+          dismissOnSubmit
+          placeholder="Zoek Nederlands of Surayt"
+          style={styles.searchField}
+        />
+        <Pressable
+          testID="dictionary-options-btn"
+          onPress={() => {
+            triggerSelectionHaptic();
+            onOpenOptions();
+          }}
+          hitSlop={OPTIONS_BTN_HIT_SLOP}
+          accessibilityRole="button"
+          accessibilityLabel="Open lijstopties"
+          style={({ pressed }) => [
+            styles.optionsBtn,
+            {
+              backgroundColor: theme.surfaceElevated,
+              borderColor: hasActiveOptions ? theme.primaryIndicator : theme.inputBorder,
+              opacity: pressed ? 0.8 : 1,
+            },
+          ]}
+        >
+          <SlidersHorizontal
+            size={17}
+            color={hasActiveOptions ? theme.primaryText : theme.textSecondary}
+          />
+          {hasActiveOptions && (
+            <View style={[styles.activeDot, { backgroundColor: theme.primaryIndicator }]} />
+          )}
+        </Pressable>
       </View>
 
-      <SearchField
-        value={query}
-        onChangeText={onChangeQuery}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-        onSubmit={onSubmitSearch}
-        dismissOnSubmit
-        placeholder="Zoek Nederlands of Surayt"
-      />
+      {showSearchCount && (
+        <Text
+          testID="dictionary-search-count"
+          accessibilityLiveRegion="polite"
+          style={[styles.resultCountText, { color: theme.textMuted }]}
+        >
+          {resultLabel}
+        </Text>
+      )}
 
       {activeFilter === "learned" && (
         <View style={styles.activeFilterRow}>
@@ -155,42 +166,42 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 8,
+    paddingTop: 6,
+    paddingBottom: 6,
     ...centeredContentStyle,
   },
-  titleRow: {
+  searchRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 8,
+    gap: 8,
   },
-  titleRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  countText: {
-    fontSize: 12,
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontVariant: [...TABULAR_NUMS],
+  searchField: {
+    flex: 1,
+    minWidth: 0,
   },
   optionsBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    borderWidth: 1,
+    width: 44,
+    height: 44,
+    borderRadius: RADII.inner,
+    borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
+    flexShrink: 0,
   },
   activeDot: {
     position: "absolute",
-    top: 5,
-    right: 5,
+    top: 7,
+    right: 7,
     width: 6,
     height: 6,
     borderRadius: 3,
+  },
+  resultCountText: {
+    marginTop: 6,
+    fontSize: 12,
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontVariant: [...TABULAR_NUMS],
   },
   activeFilterRow: {
     flexDirection: "row",
