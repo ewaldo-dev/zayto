@@ -21,7 +21,6 @@ import {
 } from "../model/reviewBatchBuilder";
 import { loadReviewBatch } from "../model/reviewBatchLoader";
 
-
 const NO_WORDS: readonly string[] = [];
 
 /** `missedWordIds` are the words of the `missed` mode; correct answers there recover them. */

@@ -17,8 +17,7 @@ export function getLessonExitCopy(sessionMode: LessonSessionMode): {
   if (sessionMode === "speaking") {
     return {
       exitTitle,
-      exitMessage:
-        "Je ingesproken woorden blijven bewaard. Je kunt de rest later verder oefenen.",
+      exitMessage: "Je ingesproken woorden blijven bewaard. Je kunt de rest later verder oefenen.",
     };
   }
   return {
