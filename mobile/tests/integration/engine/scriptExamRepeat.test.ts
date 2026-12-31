@@ -6,7 +6,10 @@ import {
   examRepository,
   studyContentRepository,
 } from "../../../src/core/db/repositories";
-import { readLearningProgress, readScriptPhaseSummary } from "../../../src/engine/learningProgressReader";
+import {
+  readLearningProgress,
+  readScriptPhaseSummary,
+} from "../../../src/engine/learningProgressReader";
 import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import type { ScriptExamMode } from "../../../src/features/alphabet/engine/scriptExamEngine";
 import { useScriptExamController } from "../../../src/features/alphabet/hooks/useScriptExamController";

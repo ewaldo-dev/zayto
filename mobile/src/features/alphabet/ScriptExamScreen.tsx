@@ -23,10 +23,7 @@ import { ScriptExamRouteCard } from "./components/ScriptExamRouteCard";
 import { SCRIPT_PHASE_EXAM_KEY, ScriptExamMode } from "./engine/scriptExamEngine";
 import { useScriptExamController } from "./hooks/useScriptExamController";
 import { useScriptExamResultNavigation } from "./hooks/useScriptExamResultNavigation";
-import {
-  buildScriptExamResultCopyNl,
-  buildScriptScoreLabelNl,
-} from "./model/scriptExamEntryModel";
+import { buildScriptExamResultCopyNl, buildScriptScoreLabelNl } from "./model/scriptExamEntryModel";
 
 export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
   const theme = useSuryoyeTheme();
