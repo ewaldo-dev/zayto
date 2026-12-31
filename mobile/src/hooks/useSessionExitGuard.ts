@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { Alert, BackHandler, Platform } from "react-native";
 import { useFocusEffect, useNavigation } from "expo-router";
+import { useRootBackFallback } from "./useRootBackFallback";
 
 export interface UseSessionExitGuardOptions {
   enabled: boolean;
@@ -19,6 +20,7 @@ export interface SessionExitGuard {
  * Shared exit-confirmation guard for active study sessions:
  * - Prompts with a native Alert ("Doorgaan" / "Stoppen") when `enabled` is true.
  * - Intercepts Android hardware back / edge-swipe only while the screen is focused.
+ * - Without progress it only steps in when Android back would close the app.
  * - Disables iOS swipe-back gesture while `enabled` is true so canvas/writing gestures
  *   cannot accidentally dismiss an active session.
  * - Falls back to window.confirm on web preview.
@@ -92,6 +94,8 @@ export function useSessionExitGuard(options: UseSessionExitGuardOptions): Sessio
       return () => sub.remove();
     }, [enabled, requestExit])
   );
+
+  useRootBackFallback(!enabled, options.onConfirmExit);
 
   useEffect(() => {
     if (Platform.OS !== "ios" || !enabled || typeof navigation?.setOptions !== "function") return;

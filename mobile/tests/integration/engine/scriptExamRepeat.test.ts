@@ -6,7 +6,7 @@ import {
   examRepository,
   studyContentRepository,
 } from "../../../src/core/db/repositories";
-import { readScriptPhaseSummary } from "../../../src/engine/learningProgressReader";
+import { readLearningProgress, readScriptPhaseSummary } from "../../../src/engine/learningProgressReader";
 import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import type { ScriptExamMode } from "../../../src/features/alphabet/engine/scriptExamEngine";
 import { useScriptExamController } from "../../../src/features/alphabet/hooks/useScriptExamController";
@@ -102,6 +102,24 @@ describe("repeating Fasetoets 1", () => {
   });
 });
 
+describe("the starting point after Fasetoets 1", () => {
+  test("passing early is saved without a tap, and a script lesson keeps Part 2 open", async () => {
+    seedSampleAlphabet(await setupDb());
+    expect(readLearningProgress().isScriptGateActive).toBe(true);
+    await takeExam("placement", true);
+
+    // Only the database is read here, as after closing and reopening the app.
+    expect(readLearningProgress().isScriptGateActive).toBe(false);
+    expect(readScriptPhaseSummary().activeLesson?.id).toBe(SCRIPT_LESSONS[0].id);
+
+    studyContentRepository.recordScriptLessonCompletion(SCRIPT_LESSONS[0].id, 30, 80);
+    expect(readLearningProgress().isScriptGateActive).toBe(false);
+    studyContentRepository.recordScriptLessonCompletion(SCRIPT_LESSONS[0].id, 100, 80);
+    expect(readLearningProgress().isScriptGateActive).toBe(false);
+    expect(readScriptPhaseSummary().activeLesson?.id).toBe(SCRIPT_LESSONS[1].id);
+  });
+});
+
 describe("the next script lesson after a failed early exam", () => {
   async function finishLesson(idx: number) {
     const summary = await completeScriptLessonSession({
@@ -125,12 +143,19 @@ describe("the next script lesson after a failed early exam", () => {
       studyContentRepository.recordScriptLessonCompletion(SCRIPT_LESSONS[idx].id, 80, 80);
     }
     expect((await finishLesson(3))?.nextLesson?.id).toBe(SCRIPT_LESSONS[5].id);
-    expect(await finishLesson(5)).toMatchObject({ completedLessons: 6, nextLesson: null });
+    expect(await finishLesson(5)).toMatchObject({
+      completedLessons: 6,
+      nextLesson: null,
+      isPartTwoOpen: false,
+    });
   });
 
   test("repeating a lesson after passing goes on in order", async () => {
     await setupDb();
     studyContentRepository.setScriptPhaseSkipped(true);
-    expect((await finishLesson(2))?.nextLesson?.id).toBe(SCRIPT_LESSONS[3].id);
+    expect(await finishLesson(2)).toMatchObject({
+      nextLesson: { id: SCRIPT_LESSONS[3].id },
+      isPartTwoOpen: true,
+    });
   });
 });

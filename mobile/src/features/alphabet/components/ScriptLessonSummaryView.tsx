@@ -63,13 +63,12 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   const completedLessons = scriptProgress?.completedLessons ?? 0;
   const totalLessons = scriptProgress?.totalLessons ?? 0;
   const progressPct = computeVisibleProgressPct(completedLessons, totalLessons);
-  const scriptHint = formatMilestoneProximityNl(
-    completedLessons,
-    totalLessons,
-    "les",
-    "lessen",
-    "Fasetoets 1"
-  );
+  const isPartTwoOpen = scriptProgress?.isPartTwoOpen ?? false;
+  const scriptHint = isPartTwoOpen
+    ? undefined
+    : formatMilestoneProximityNl(completedLessons, totalLessons, "les", "lessen", "Fasetoets 1");
+  const isPracticeFinished =
+    showScriptProgress && isPartTwoOpen && passedThisRun && !nextScriptLesson;
   const allScriptLessonsDone = totalLessons > 0 && completedLessons >= totalLessons;
 
   useStoreReviewPrompt({
@@ -197,6 +196,14 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
               onPress={() => onOpenNextLesson(nextScriptLesson.id)}
               style={styles.actionBtn}
             />
+          ) : isPracticeFinished ? (
+            <SuryoyeButton
+              label="Terug naar leerpad"
+              variant="primary"
+              trailingIcon={ArrowRight}
+              onPress={onBack}
+              style={styles.actionBtn}
+            />
           ) : passedThisRun ? (
             <SuryoyeButton
               label="Start Fasetoets 1: Het schrift"
@@ -215,7 +222,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             />
           )}
 
-          {!isSpeakingCatchUpMode && !isWeakMode && (
+          {!isSpeakingCatchUpMode && !isWeakMode && !isPracticeFinished && (
             <SuryoyeButton
               label="Terug naar leerpad"
               variant="secondary"

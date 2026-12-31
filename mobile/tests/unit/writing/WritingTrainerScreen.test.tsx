@@ -16,6 +16,7 @@ jest.mock("react-native-safe-area-context", () => ({
 
 jest.mock("expo-router", () => ({
   useNavigation: () => ({ setOptions: jest.fn() }),
+  useRouter: () => ({ canGoBack: () => true }),
   useFocusEffect: () => {},
 }));
 

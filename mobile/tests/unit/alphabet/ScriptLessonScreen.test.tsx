@@ -191,6 +191,18 @@ describe("ScriptLessonScreen exit safety", () => {
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
+  test("without a previous screen, closing and Android back open the learning path", async () => {
+    mockCanGoBack.mockReturnValue(false);
+    mockUseScriptLessonController.mockReturnValue(makeControllerState());
+    const { getByLabelText } = await render(<ScriptLessonScreen />);
+
+    await fireEvent.press(getByLabelText("Sluiten"));
+    expect(backListener?.()).toBe(true);
+
+    expect(mockReplace.mock.calls).toEqual([["/(tabs)/learn"], ["/(tabs)/learn"]]);
+    expect(mockBack).not.toHaveBeenCalled();
+  });
+
   test("prompts with Doorgaan / Stoppen during active lesson and intercepts Android hardware back", async () => {
     mockUseScriptLessonController.mockReturnValue(
       makeControllerState({ stepIndex: 1, hasSessionProgress: true })

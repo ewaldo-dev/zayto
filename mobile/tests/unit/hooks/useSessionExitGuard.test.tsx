@@ -6,14 +6,18 @@ import {
 } from "../../../src/hooks/useSessionExitGuard";
 
 const mockSetOptions = jest.fn();
+const mockCanGoBack = jest.fn(() => true);
+let mockIsFocused = true;
 
 jest.mock("expo-router", () => ({
+  useRouter: () => ({ canGoBack: mockCanGoBack }),
   useNavigation: () => ({
     setOptions: mockSetOptions,
   }),
   useFocusEffect: (effect: () => void | (() => void)) => {
     const { useEffect } = jest.requireActual<typeof import("react")>("react");
     useEffect(() => {
+      if (!mockIsFocused) return undefined;
       const cleanup = effect();
       return () => {
         if (typeof cleanup === "function") cleanup();
@@ -40,6 +44,8 @@ describe("useSessionExitGuard", () => {
 
   beforeEach(() => {
     mockSetOptions.mockReset();
+    mockCanGoBack.mockReturnValue(true);
+    mockIsFocused = true;
     backListener = null;
     mockBackRemove = jest.fn();
     Object.defineProperty(Platform, "OS", { configurable: true, value: "android" });
@@ -73,6 +79,28 @@ describe("useSessionExitGuard", () => {
 
     expect(alertSpy).not.toHaveBeenCalled();
     expect(onConfirmExit).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    [true, false, 0],
+    [false, true, 1],
+  ])(
+    "without progress and a previous screen %s: Android back is handled %s",
+    async (canGoBack, isHandled, exits) => {
+      mockCanGoBack.mockReturnValue(canGoBack);
+      const onConfirmExit = jest.fn();
+      await render(
+        <GuardHarness enabled={false} title="T" message="M" onConfirmExit={onConfirmExit} />
+      );
+      expect(backListener?.()).toBe(isHandled);
+      expect(onConfirmExit).toHaveBeenCalledTimes(exits);
+      expect(alertSpy).not.toHaveBeenCalled();
+    }
+  );
+
+  test.each([true, false])("does not listen while unfocused (enabled: %s)", async (enabled) => {
+    mockIsFocused = false;
+    await render(<GuardHarness enabled={enabled} title="T" message="M" onConfirmExit={jest.fn()} />);
     expect(backAddSpy).not.toHaveBeenCalled();
   });
 

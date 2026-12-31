@@ -272,6 +272,8 @@ export function useScriptExamController(mode: ScriptExamMode) {
     needsRemediationGate: session.needsRemediationGate,
     isRepeat,
     areAllLessonsDone,
+    lessonsDoneBefore: phaseAtStart.completedCount,
+    lessonsTotal: phaseAtStart.totalCount,
     examTitle: session.examTitle,
     questions: session.questions,
     currentQuestion: session.currentQuestion,

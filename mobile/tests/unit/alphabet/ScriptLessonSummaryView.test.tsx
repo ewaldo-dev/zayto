@@ -33,7 +33,7 @@ describe("ScriptLessonSummaryView", () => {
           passed: true,
           isEarned: true,
           earnedXp: 72,
-          scriptProgress: { completedLessons: 1, totalLessons: 6, nextLesson: null },
+          scriptProgress: { completedLessons: 1, totalLessons: 6, nextLesson: null, isPartTwoOpen: false },
         }}
         isRemediationMode={false}
         isWeakMode={false}
@@ -76,7 +76,7 @@ describe("ScriptLessonSummaryView", () => {
           passed: true,
           isEarned: true,
           earnedXp: 64,
-          scriptProgress: { completedLessons: 6, totalLessons: 6, nextLesson: null },
+          scriptProgress: { completedLessons: 6, totalLessons: 6, nextLesson: null, isPartTwoOpen: false },
         }}
         isRemediationMode={false}
         isWeakMode={false}
@@ -94,6 +94,33 @@ describe("ScriptLessonSummaryView", () => {
 
     await fireEvent.press(getByText("Start Fasetoets 1: Het schrift"));
     expect(onStartPhaseExam).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([1, 3, 5, 6])("with Part 2 open, after lesson %i: no way back to the exam", async (n) => {
+    const nextLesson = SCRIPT_LESSONS[n] ?? null;
+    const view = await render(
+      <ScriptLessonSummaryView
+        lessonTitleNl={SCRIPT_LESSONS[n - 1].dashboardTitleNl}
+        summaryMeta={{
+          accuracyPct: 92,
+          passed: true,
+          isEarned: true,
+          earnedXp: 64,
+          scriptProgress: { completedLessons: n, totalLessons: 6, nextLesson, isPartTwoOpen: true },
+        }}
+        isRemediationMode={false}
+        isWeakMode={false}
+        nextScriptLesson={nextLesson}
+        onStartPhaseExam={jest.fn()}
+        onOpenNextLesson={jest.fn()}
+        onRestart={jest.fn()}
+        onBack={jest.fn()}
+      />
+    );
+    expect(view.getByText(`${n} van 6 lessen`)).toBeTruthy();
+    expect(view.queryByText(/Fasetoets 1/)).toBeNull();
+    expect(view.getAllByText("Terug naar leerpad")).toHaveLength(1);
+    expect(view.queryAllByText(/^Volgende: /)).toHaveLength(nextLesson ? 1 : 0);
   });
 
   test.each([
@@ -129,7 +156,7 @@ describe("ScriptLessonSummaryView", () => {
           passed: false,
           isEarned: false,
           earnedXp: 25,
-          scriptProgress: { completedLessons: 0, totalLessons: 6, nextLesson: null },
+          scriptProgress: { completedLessons: 0, totalLessons: 6, nextLesson: null, isPartTwoOpen: false },
         }}
         isRemediationMode={false}
         isWeakMode={false}

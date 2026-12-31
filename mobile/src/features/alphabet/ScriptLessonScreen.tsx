@@ -68,7 +68,7 @@ export default function ScriptLessonScreen() {
   const progressPct = computeUniqueStepProgressPct(ctrl.resolvedStepCount, ctrl.initialStepCount);
 
   const handleExit = () => {
-    navigateBackOrReplace(router, "/(tabs)");
+    navigateBackOrReplace(router, "/(tabs)/learn");
   };
 
   const exitTitle =

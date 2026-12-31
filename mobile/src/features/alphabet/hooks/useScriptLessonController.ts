@@ -36,8 +36,9 @@ export interface ScriptLessonSummaryMeta {
   scriptProgress?: {
     completedLessons: number;
     totalLessons: number;
-    /** Null when every lesson is done and Fasetoets 1 comes next. */
+    /** Null after the last lesson. Fasetoets 1 comes next, unless Part 2 is already open. */
     nextLesson: ScriptLessonDefinition | null;
+    isPartTwoOpen: boolean;
   };
   spokenCoverage?: {
     spoken: number;
