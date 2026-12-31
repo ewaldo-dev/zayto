@@ -79,7 +79,7 @@ interface DashboardHeaderProps {
   onOpenSettings: () => void;
 }
 
-/** Top utility bar (frameless streak, level, settings) above a full-width Surayt greeting. */
+/** Single-line top bar (Surayt greeting, frameless streak & level, settings) above its subtitle. */
 export function DashboardHeader({
   totalXp,
   currentStreak,
@@ -100,6 +100,31 @@ export function DashboardHeader({
   return (
     <View style={styles.heroHeader}>
       <View testID="dashboard-top-bar" style={styles.topBar}>
+        <View
+          style={styles.greetingPrimaryWrap}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={`${greeting.latin}, ${greeting.nl}`}
+        >
+          {activeMode === "latin_only" ? (
+            <DualScriptText
+              latin={greeting.latin}
+              variant="xl"
+              bold
+              forceMode="latin_only"
+              align="left"
+            />
+          ) : (
+            <DualScriptText
+              serto={greeting.serto}
+              variant="lg"
+              forceMode="serto_only"
+              align="left"
+              style={styles.sertoHeading}
+            />
+          )}
+        </View>
+
         <View testID="dashboard-status-row" style={styles.statusRow}>
           <Animated.View style={pulseStyle}>
             <View
@@ -125,61 +150,32 @@ export function DashboardHeader({
               {`Niv.\u00A0${levelProg.level}`}
             </Text>
           </View>
+
+          <PressableScale
+            onPress={onOpenSettings}
+            activeScale={0.94}
+            accessibilityRole="button"
+            accessibilityLabel="Instellingen"
+            style={styles.settingsBtn}
+          >
+            <Settings size={22} color={theme.textSecondary} />
+          </PressableScale>
         </View>
+      </View>
 
-        <PressableScale
-          onPress={onOpenSettings}
-          activeScale={0.94}
-          accessibilityRole="button"
-          accessibilityLabel="Instellingen"
-          style={styles.settingsBtn}
+      {activeMode === "dual" ? (
+        <Text
+          testID="dashboard-greeting-subtitle"
+          style={[styles.subtitleDual, { color: theme.textSecondary }]}
         >
-          <Settings size={22} color={theme.textSecondary} />
-        </PressableScale>
-      </View>
-
-      <View
-        style={styles.greetingBlock}
-        accessible
-        accessibilityRole="header"
-        accessibilityLabel={`${greeting.latin}, ${greeting.nl}`}
-      >
-        {activeMode === "latin_only" ? (
-          <>
-            <DualScriptText
-              latin={greeting.latin}
-              variant="xl"
-              bold
-              forceMode="latin_only"
-              align="left"
-            />
-            <Text style={[styles.nlStacked, { color: theme.textSecondary }]}>{greeting.nl}</Text>
-          </>
-        ) : (
-          <>
-            <DualScriptText
-              serto={greeting.serto}
-              variant="xl"
-              forceMode="serto_only"
-              align="left"
-              style={styles.sertoHeading}
-            />
-            {activeMode === "dual" ? (
-              <Text
-                testID="dashboard-greeting-subtitle"
-                style={[styles.subtitleDual, { color: theme.textSecondary }]}
-              >
-                {greeting.latin}{" "}
-                <Text style={[styles.nlInline, { color: theme.textMuted }]}>
-                  ({lowerFirst(greeting.nl)})
-                </Text>
-              </Text>
-            ) : (
-              <Text style={[styles.nlStacked, { color: theme.textSecondary }]}>{greeting.nl}</Text>
-            )}
-          </>
-        )}
-      </View>
+          {greeting.latin}{" "}
+          <Text style={[styles.nlInline, { color: theme.textMuted }]}>
+            ({lowerFirst(greeting.nl)})
+          </Text>
+        </Text>
+      ) : (
+        <Text style={[styles.nlStacked, { color: theme.textSecondary }]}>{greeting.nl}</Text>
+      )}
     </View>
   );
 }
@@ -190,25 +186,29 @@ const styles = StyleSheet.create({
   },
   topBar: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
+    minHeight: 44,
+  },
+  greetingPrimaryWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  sertoHeading: {
+    width: "100%",
+    textAlign: "left",
   },
   statusRow: {
     flexDirection: "row",
-    flexWrap: "wrap",
     alignItems: "center",
-    alignContent: "center",
-    minHeight: 44,
-    flex: 1,
-    minWidth: 0,
-    columnGap: 16,
-    rowGap: 6,
+    flexShrink: 0,
+    columnGap: 12,
   },
   statusItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 5,
     flexShrink: 0,
   },
   statusText: {
@@ -223,21 +223,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 22,
-    // Compensates the (44 - 22) / 2 inner hit padding so the gear aligns with the hero card edge.
+    // Trims left hit-box slack to match the 12px visual rhythm and aligns the gear with the card edge.
+    marginLeft: -9,
     marginRight: -11,
-  },
-  greetingBlock: {
-    marginTop: -4,
-  },
-  sertoHeading: {
-    width: "100%",
-    textAlign: "left",
   },
   subtitleDual: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
     lineHeight: 20,
-    marginTop: 4,
+    marginTop: 2,
   },
   nlInline: {
     fontFamily: SURAYT_FONTS.latinRegular,
@@ -248,6 +242,6 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 14,
     lineHeight: 20,
-    marginTop: 4,
+    marginTop: 2,
   },
 });

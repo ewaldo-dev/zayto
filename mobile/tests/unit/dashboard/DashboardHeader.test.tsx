@@ -109,9 +109,9 @@ describe("DashboardHeader topBar geometry and pulse safety", () => {
 
     expect(topBarStyle.overflow).not.toBe("hidden");
     expect(statusRowStyle.overflow).not.toBe("hidden");
-    expect(topBarStyle.alignItems).toBe("flex-start");
-    expect(statusRowStyle.alignContent).toBe("center");
-    expect(statusRowStyle.minHeight).toBeGreaterThanOrEqual(44);
+    expect(topBarStyle.alignItems).toBe("center");
+    expect(topBarStyle.minHeight).toBeGreaterThanOrEqual(44);
+    expect(statusRowStyle.alignItems).toBe("center");
     expect(settingsStyle.width).toBe(44);
     expect(settingsStyle.height).toBe(44);
     expect(settingsStyle.borderRadius).toBe(22);
