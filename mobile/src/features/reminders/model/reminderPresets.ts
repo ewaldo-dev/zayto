@@ -46,7 +46,7 @@ export const ACTIVE_REMINDER_PRESETS: readonly ActiveReminderPreset[] = [
 export const DEFAULT_REMINDER_CHOICE: ActiveReminderPreset = "evening";
 
 export const REMINDER_SETTING_TITLE_NL = "Herinneringen";
-export const REMINDER_QUIET_HINT_NL = "Heb je die dag al geoefend, dan blijft het stil.";
+export const REMINDER_QUIET_HINT_NL = "Heb je je dagdoel al gehaald, dan blijft het stil.";
 export const REMINDER_BLOCKED_STATUS_NL = "Uitgeschakeld in toestelinstellingen";
 export const REMINDER_SAVE_FAILED_NL = "Je keuze kon niet worden opgeslagen. Probeer het opnieuw.";
 

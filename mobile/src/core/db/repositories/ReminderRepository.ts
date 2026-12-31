@@ -1,14 +1,8 @@
-import { and, eq, gte } from "drizzle-orm";
-import {
-  appMeta,
-  dailyActivity,
-  speakingProgress,
-  srsReviewLogs,
-  studyMilestones,
-} from "../../../db/schema";
+import { eq } from "drizzle-orm";
+import { appMeta } from "../../../db/schema";
 import { toLocalIsoDate } from "../../utils/localDate";
 import { BaseRepository } from "./BaseRepository";
-import { ACTIVE_DAY_WHERE } from "./activityStatsQueries";
+import { readTodayXp } from "./activityStatsQueries";
 
 /** Practice reminder choice and offer history of this device. Never backed up. */
 export const REMINDER_META_KEY = "practice_reminder_state";
@@ -22,6 +16,23 @@ export interface ReminderState {
   lastOfferedAtMs: number | null;
   /** The learner chose in settings or on the offer, or the OS prompt was refused. */
   isOfferClosed: boolean;
+  /** When the current preset was chosen; missing for a choice from before this field existed. */
+  presetSinceMs?: number;
+  /** Local day without another reminder, because an earlier choice already had its time. */
+  quietDateIso?: string;
+}
+
+type ReminderChoiceTiming = Pick<ReminderState, "presetSinceMs" | "quietDateIso">;
+
+function coerceChoiceTiming(parsed: Partial<ReminderState> | null): ReminderChoiceTiming {
+  const since = parsed?.presetSinceMs;
+  const quiet = parsed?.quietDateIso;
+  return {
+    ...(typeof since === "number" && Number.isFinite(since) ? { presetSinceMs: since } : {}),
+    ...(typeof quiet === "string" && /^\d{4}-\d{2}-\d{2}$/.test(quiet)
+      ? { quietDateIso: quiet }
+      : {}),
+  };
 }
 
 const DEFAULT_REMINDER_STATE: ReminderState = {
@@ -43,6 +54,7 @@ function coerceReminderState(raw: string | undefined): ReminderState {
       lastOfferedAtMs:
         typeof offeredAt === "number" && Number.isFinite(offeredAt) ? offeredAt : null,
       isOfferClosed: parsed?.isOfferClosed === true,
+      ...coerceChoiceTiming(parsed),
     };
   } catch {
     return DEFAULT_REMINDER_STATE;
@@ -70,48 +82,17 @@ export class ReminderRepository extends BaseRepository {
   }
 
   /** Any explicit choice, including "off", makes a further offer pointless. */
-  public savePreset(preset: ReminderPreset): ReminderState {
-    return this.save({ ...this.getState(), preset, isOfferClosed: true });
+  public savePreset(preset: ReminderPreset, timing: ReminderChoiceTiming = {}): ReminderState {
+    return this.save({ ...this.getState(), ...timing, preset, isOfferClosed: true });
   }
 
   public closeOffer(): ReminderState {
     return this.save({ ...this.getState(), isOfferClosed: true });
   }
 
-  /**
-   * True once the learner practiced anything on the local day of `now`. Follows the streak rule
-   * and adds the practice that rule cannot see: repeated stories only move their milestone, exam
-   * dialogues only leave a review log, and speaking from the dictionary only updates its item.
-   */
-  public hasPracticedOn(now: Date): boolean {
-    const activeDay = this.db
-      .select({ dateIso: dailyActivity.dateIso })
-      .from(dailyActivity)
-      .where(and(eq(dailyActivity.dateIso, toLocalIsoDate(now)), ACTIVE_DAY_WHERE))
-      .get();
-    if (activeDay) return true;
-    const startMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-    const milestone = this.db
-      .select({ key: studyMilestones.key })
-      .from(studyMilestones)
-      .where(gte(studyMilestones.completedAt, startMs))
-      .limit(1)
-      .get();
-    if (milestone) return true;
-    const reviewLog = this.db
-      .select({ id: srsReviewLogs.id })
-      .from(srsReviewLogs)
-      .where(gte(srsReviewLogs.reviewedAt, startMs))
-      .limit(1)
-      .get();
-    if (reviewLog) return true;
-    const spokenItem = this.db
-      .select({ itemId: speakingProgress.itemId })
-      .from(speakingProgress)
-      .where(gte(speakingProgress.lastPracticedAt, startMs))
-      .limit(1)
-      .get();
-    return spokenItem !== undefined;
+  /** XP earned on the local day of `now`; decides whether the daily goal keeps today quiet. */
+  public getXpOn(now: Date): number {
+    return readTodayXp(this.db, toLocalIsoDate(now));
   }
 
   private save(state: ReminderState): ReminderState {

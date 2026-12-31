@@ -10,6 +10,7 @@ const TODAY = toEpochMs("2027-03-24 20:30");
 const TOMORROW = toEpochMs("2027-03-25 20:30");
 const FROM_TODAY = dailyEpochs("2027-03-24 20:30", 14);
 const FROM_TOMORROW = FROM_TODAY.slice(1);
+const IN_TWO_WEEKS = toEpochMs("2027-04-07 20:30");
 
 const NEW_YORK = "America/New_York";
 const IN_NEW_YORK = dailyEpochs("2027-03-24 20:30", 14, { timeZone: NEW_YORK });
@@ -24,24 +25,20 @@ const TEXT_TOMORROW = "Van klank naar letter.";
 const SAVE_OFFER = /^Bewaar je voortgang$/;
 const BLOCKED = /Uitgeschakeld in toestelinstellingen/;
 
-/** Presets count as practice on their own day, so they are seeded as if reached yesterday. */
+/** The day on which every scenario starts; the presets use the calm goal of 30 XP. */
+const START_DAY = "2027-03-24";
+const DAILY_GOAL_XP = 30;
+const TEXT_HALFWAY = "Nog 10 XP tot je dagdoel.";
+
+/** Presets earn XP on their own day, so they are seeded as if reached yesterday. */
 const YESTERDAY_MS = toEpochMs("2027-03-23 19:00");
-const seed = (preset, practice) => ({
-  name: practice ? `${preset}-${practice}` : `${preset}-yesterday`,
-  preset,
-  nowMs: YESTERDAY_MS,
-  ...(practice ? { practice: { kind: practice, atMs: toEpochMs("2027-03-24 10:00") } } : {}),
-});
+const seed = (preset) => ({ name: `${preset}-yesterday`, preset, nowMs: YESTERDAY_MS });
 
 const SCRIPT = seed("reminder_script");
 const SUNDAY = seed("reminder_sunday");
 const WORDS_DUE = seed("reminder_words_due");
 const EXAM_NEXT = seed("reminder_exam_next");
 const SECOND_OFFER = seed("reminder_second_offer");
-const HIDDEN_PRACTICE = ["exam_dialogue", "repeated_story", "spoken_word"].map((kind) =>
-  seed("reminder_script", kind)
-);
-const [PRACTICED_TODAY] = HIDDEN_PRACTICE;
 
 function assertEqual(actual, expected, label) {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) {
@@ -79,6 +76,10 @@ export const REMINDER_SCENARIOS = [
       await t.playRound();
       t.maestro("offer-answer", { ANSWER: "allow" });
       assertEqual(t.readReminderState()?.preset, "evening", "Stored choice");
+      await t.closeApp();
+      // The XP of the round depends on the answers; this scenario needs a reached goal.
+      t.setXp(START_DAY, DAILY_GOAL_XP);
+      await t.openApp();
       await t.expectScheduled(FROM_TOMORROW);
       await t.closeApp();
 
@@ -89,7 +90,7 @@ export const REMINDER_SCENARIOS = [
       const [reminder] = await t.expectPosted([TOMORROW]);
       assertEqual(reminder.title, TEXT_TOMORROW, "Reminder title");
       // The letter of yesterday is due, so the review session comes before the first lesson.
-      t.tapReminder(reminder.title, "Welke (klank hoort|Serto-letter).*");
+      t.tapReminder(reminder.title, "(Welke (klank hoort|Serto-letter)|Van welke losse letter).*");
 
       t.forceStop();
       await t.openApp();
@@ -133,22 +134,85 @@ export const REMINDER_SCENARIOS = [
       await t.prepare({ seed: SCRIPT.name, at: START });
       await t.openApp();
       await t.expectScheduled(FROM_TODAY);
+      // One answer is not the daily goal, so the reminder of today stays.
       t.maestro("half-round");
+      await t.expectScheduled(FROM_TODAY);
+      await t.closeApp();
+      await expectTodayDelivered(t);
+    },
+  },
+  {
+    name: "goal-reached",
+    seeds: [SCRIPT],
+    async run(t) {
+      await startPlanned(t);
+      t.setXp(START_DAY, DAILY_GOAL_XP);
+      await t.openApp();
       await t.expectScheduled(FROM_TOMORROW);
       await t.closeApp();
       await t.jumpToSilence(TODAY);
-      await t.jumpPast(TOMORROW);
-      await t.expectPosted([TOMORROW]);
     },
   },
-  ...HIDDEN_PRACTICE.map((spec) => ({
-    name: `practiced-${spec.practice.kind.replace("_", "-")}`,
-    seeds: [spec],
+  {
+    name: "goal-halfway",
+    seeds: [SCRIPT],
     async run(t) {
-      await startPlanned(t, spec, FROM_TOMORROW);
+      await t.prepare({ seed: SCRIPT.name, at: START });
+      t.setXp(START_DAY, 20);
+      await t.openApp();
+      await t.expectScheduled(FROM_TODAY);
+      await t.closeApp();
+      await t.jumpPast(TODAY);
+      const [reminder] = await t.expectPosted([TODAY]);
+      assertEqual(reminder.title, TEXT_HALFWAY, "Reminder title");
+    },
+  },
+  {
+    // Android may deliver up to an hour late; opening the app meanwhile must not lose today.
+    name: "open-in-delivery-window",
+    seeds: [SCRIPT],
+    async run(t) {
+      await startPlanned(t);
+      await t.leaveFirstStart();
+      t.clock.setEpoch(TODAY + 5 * 60 * 1000);
+      // More than half the goal: the plan now has another text for a time that has passed.
+      t.setXp(START_DAY, 20);
+      await t.expectScheduled(FROM_TODAY);
+      await t.openApp();
+      await t.closeApp();
+      // The 14th coming day proves that the plan was renewed at 20:35.
+      const renewed = [...FROM_TODAY, IN_TWO_WEEKS];
+      await t.expectScheduled(renewed);
+      await expectTodayDelivered(t);
+    },
+  },
+  {
+    name: "goal-reached-in-delivery-window",
+    seeds: [SCRIPT],
+    async run(t) {
+      await startPlanned(t);
+      await t.leaveFirstStart();
+      t.clock.setEpoch(TODAY + 5 * 60 * 1000);
+      t.setXp(START_DAY, DAILY_GOAL_XP);
+      await t.expectScheduled(FROM_TODAY);
+      await t.openApp();
+      await t.expectScheduled([...FROM_TOMORROW, IN_TWO_WEEKS]);
+      await t.closeApp();
       await t.jumpToSilence(TODAY);
     },
-  })),
+  },
+  {
+    name: "clears-old-reminders",
+    seeds: [SCRIPT],
+    async run(t) {
+      await startPlanned(t);
+      await t.jumpPast(TODAY);
+      await t.jumpPast(TOMORROW);
+      await t.expectPosted([TODAY, TOMORROW]);
+      await t.openApp();
+      await t.expectPosted([]);
+    },
+  },
   {
     name: "app-in-front",
     seeds: [SCRIPT],
@@ -226,11 +290,12 @@ export const REMINDER_SCENARIOS = [
     },
   },
   {
-    // Practice at 10:00 in Amsterdam belongs to 24 March, so the new day in Tokyo is still open.
+    // The goal was reached on 24 March in Amsterdam, so the new day in Tokyo is still open.
     name: "time-zone-new-day",
-    seeds: [PRACTICED_TODAY],
+    seeds: [SCRIPT],
     async run(t) {
-      await t.prepare({ seed: PRACTICED_TODAY.name, at: START });
+      await t.prepare({ seed: SCRIPT.name, at: START });
+      t.setXp(START_DAY, DAILY_GOAL_XP);
       await t.openApp();
       await t.expectScheduled(FROM_TOMORROW);
       await t.goHome();
@@ -292,6 +357,19 @@ export const REMINDER_SCENARIOS = [
       await t.jumpPast(TODAY);
       const [reminder] = await t.expectPosted([TODAY]);
       t.tapReminder(reminder.title, "Lees het Serto en kies de vertaling");
+    },
+  },
+  {
+    // Opening through a reminder also clears the older one, without losing the tap.
+    name: "tap-with-older-reminders",
+    seeds: [WORDS_DUE],
+    async run(t) {
+      await startPlanned(t, WORDS_DUE);
+      await t.jumpPast(TODAY);
+      await t.jumpPast(TOMORROW);
+      const [, newest] = await t.expectPosted([TODAY, TOMORROW]);
+      t.tapReminder(newest.title, "Lees het Serto en kies de vertaling");
+      await t.expectPosted([]);
     },
   },
   {

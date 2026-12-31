@@ -1,5 +1,4 @@
 import { setupTrackerDb as setupDb, todayIso } from "../../setup/trackerHarness";
-import { ReminderRepository } from "../../../src/core/db/repositories";
 import {
   dailyActivity,
   sentencePractice,
@@ -56,15 +55,13 @@ describe("recordPhaseExamActivity", () => {
 
     expect(db.select().from(dailyActivity).get()).toMatchObject({ studySeconds: 9, xpEarned: 0 });
     expect(useAppStore.getState().currentStreak).toBe(isActive ? 1 : 0);
-    expect(new ReminderRepository(db as any).hasPracticedOn(new Date())).toBe(isActive);
   });
 
-  test("an exam aborted before the first answer books nothing and keeps the reminder", async () => {
+  test("an exam aborted before the first answer books nothing", async () => {
     const db = await setupDb();
     await recordPhaseExamActivity({ correctCount: 0, correctWordCount: 0, responseTimeMs: 0 });
 
     expect(db.select().from(dailyActivity).all()).toEqual([]);
     expect(useAppStore.getState().currentStreak).toBe(0);
-    expect(new ReminderRepository(db as any).hasPracticedOn(new Date())).toBe(false);
   });
 });

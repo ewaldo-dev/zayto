@@ -5,8 +5,8 @@ import { toLocalIsoDate } from "../../utils/localDate";
 import type { SuraytDrizzleDb } from "./BaseRepository";
 
 /**
- * Any XP, correct answer, or finished round makes a day active for streaks, reminders, and the
- * heatmap. Before ADR-026 `reviews_completed` also counted wrong answers; those days stay active.
+ * Any XP, correct answer, or finished round makes a day active for streaks and the heatmap.
+ * Before ADR-026 `reviews_completed` also counted wrong answers; those days stay active.
  */
 const ACTIVE_DAY_COUNTERS = ["xpEarned", "reviewsCompleted", "lessonsCompleted"] as const;
 
@@ -31,7 +31,7 @@ function readTotalXp(db: SuraytDrizzleDb): number {
   return Number(row?.total ?? 0);
 }
 
-function readTodayXp(db: SuraytDrizzleDb, todayIso: string): number {
+export function readTodayXp(db: SuraytDrizzleDb, todayIso: string): number {
   const row = db
     .select({ xpEarned: dailyActivity.xpEarned })
     .from(dailyActivity)

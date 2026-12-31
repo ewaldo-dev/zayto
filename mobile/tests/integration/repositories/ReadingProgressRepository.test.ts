@@ -6,7 +6,6 @@ import {
 } from "../../../src/core/backup/progressBackupModel";
 import { ProgressBackupRepository } from "../../../src/core/db/repositories/ProgressBackupRepository";
 import { ReadingProgressRepository } from "../../../src/core/db/repositories/ReadingProgressRepository";
-import { ReminderRepository } from "../../../src/core/db/repositories/ReminderRepository";
 import { StudyContentRepository } from "../../../src/core/db/repositories/StudyContentRepository";
 import { TrackerRepository } from "../../../src/core/db/repositories/TrackerRepository";
 import { appMeta, dailyActivity, studyMilestones } from "../../../src/db/schema";
@@ -102,14 +101,13 @@ describe("ReadingProgressRepository", () => {
   });
 
   test("undoing and marking again on a later day does not make that day active", async () => {
-    const { db, repo, readMilestone, readDays } = await setup();
+    const { repo, readMilestone, readDays } = await setup();
     repo.setReadingCompleted(STORY, true, DAY_1);
     repo.setReadingCompleted(STORY, false, DAY_2);
     repo.setReadingCompleted(STORY, true, DAY_2);
 
     expect(readDays().map((day) => day.dateIso)).toEqual(["2026-10-03"]);
     expect(readMilestone()?.completedAt).toBe(DAY_1.getTime());
-    expect(new ReminderRepository(db as any).hasPracticedOn(DAY_2)).toBe(false);
   });
 
   test("a story completed before the update never pays afterwards", async () => {

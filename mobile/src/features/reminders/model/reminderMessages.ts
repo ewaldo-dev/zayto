@@ -16,7 +16,14 @@ export const SCRIPT_REMINDERS_NL: readonly ReminderMessage[] = [
     title: "Van klank naar letter.",
     body: "Veel klanken ken je misschien al. Nu de letters erbij.",
   },
-  { title: "Eén korte ronde is genoeg.", body: "Dan ben je klaar voor vandaag." },
+  { title: "Tijd voor een korte ronde?", body: "Fris een paar letters op." },
+];
+
+/** Follows "Nog 10 XP tot je dagdoel." once half of today's goal is reached; never pressure. */
+export const GOAL_REMINDER_BODIES_NL: readonly string[] = [
+  "Een korte ronde brengt je verder.",
+  "Kies een oefening die nu bij je past.",
+  "Een paar minuten, wanneer het jou uitkomt.",
 ];
 
 export const WORD_REMINDERS_NL: readonly ReminderMessage[] = [

@@ -89,9 +89,13 @@ separate SQL. Open a screen directly with
 - **Reminders:** `am force-stop` removes all alarms; `am kill` after HOME closes the app like a
   swipe and keeps them. Maestro's `launchApp` stops the app and grants every permission, so the
   reminder runner opens the app through adb.
+- **First start after a forced stop:** while that task stays in Recents, Android 15 sends
+  `BOOT_COMPLETED` at every cold start and Expo drops reminders whose time has passed. Call
+  `t.leaveFirstStart()` before testing the delivery window.
 - **Late delivery:** exact alarms are blocked, so Android may deliver up to an hour late. Read the
   window from `dumpsys alarm` and jump past it; never assert the exact minute.
-- **Presets count as practice today:** seed with an earlier `nowMs` to test an unpracticed day.
+- **Presets earn XP today:** seed with an earlier `nowMs` to test a day without XP. `t.setXp()`
+  sets the XP of a day while the app is closed.
 - **Time zones:** `time-zone-in-memory` and `time-zone-new-day` need the native module
   `zayto-time-zone`. If only `time-zone-restart` passes, that module is missing or not working.
 - **After `adb reboot`:** root, debug properties, and the marker are gone. `reboot()` in
@@ -101,8 +105,8 @@ separate SQL. Open a screen directly with
 ## Limits
 
 - Presets skip the lesson itself. Play one real lesson before a release when lesson flow changed.
-- Reminder scenarios play a short round for one letter instead of the real first lesson, and store
-  the row of an exam answer, story, or recording instead of playing it.
+- Reminder scenarios play a short round for one letter instead of the real first lesson, and set the
+  XP of a day in the database instead of earning it.
 - Google Drive, Play updates, real phones, and iPhone need a manual test by the user.
 - Full storage or a storage provider that hangs: follow
   [references/storage-failures.md](references/storage-failures.md).
