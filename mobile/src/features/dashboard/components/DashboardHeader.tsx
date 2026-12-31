@@ -201,6 +201,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
+    alignContent: "center",
     minHeight: 44,
     paddingHorizontal: 14,
     paddingVertical: 6,

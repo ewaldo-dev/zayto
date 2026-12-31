@@ -102,6 +102,8 @@ describe("DashboardHeader top bar", () => {
     expect(pillStyle.borderRadius).toBe(999);
     expect(pillStyle.minHeight).toBe(44);
     expect(pillStyle.flexWrap).toBe("wrap");
+    expect(pillStyle.alignItems).toBe("center");
+    expect(pillStyle.alignContent).toBe("center");
     expect(pillStyle.flexShrink).toBe(1);
     expect(settings.width).toBe(44);
     expect(settings.height).toBe(44);
