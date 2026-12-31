@@ -1,5 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { cleanLatinDisplay, cleanSertoDisplay } from "../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { ScriptDisplayMode, useAppStore } from "../../store/useAppStore";
@@ -13,6 +14,8 @@ interface ScriptSplitRowProps {
   color?: string;
   captionColor?: string;
   forceMode?: ScriptDisplayMode;
+  /** Optional prefix so multiple split rows on one screen keep unique testIDs. */
+  testID?: string;
 }
 
 /**
@@ -26,26 +29,30 @@ export const ScriptSplitRow: React.FC<ScriptSplitRowProps> = ({
   color,
   captionColor,
   forceMode,
+  testID,
 }) => {
   const theme = useSuryoyeTheme();
   const storeScriptMode = useAppStore((s) => s.scriptMode);
   const mode = forceMode ?? storeScriptMode;
-  const showSerto = mode !== "latin_only" && Boolean(serto);
-  // Without Serto the Latin stays, so the heading is never empty.
-  const showLatin = mode !== "serto_only" || !showSerto;
+  const cleanedSerto = cleanSertoDisplay(serto);
+  const cleanedLatin = cleanLatinDisplay(latin);
+  const showSerto = mode !== "latin_only" && Boolean(cleanedSerto);
+  // Without Serto the Latin stays, so the heading is never empty; skip empty Latin text too.
+  const showLatin = (mode !== "serto_only" || !showSerto) && Boolean(cleanedLatin);
 
   // A caption makes the left side two lines: centre Serto on the block, not on line one.
   return (
-    <View testID="script-split-row" style={[styles.row, caption ? styles.centred : null]}>
+    <View testID={testID} style={[styles.row, caption ? styles.centred : null]}>
       {showLatin || caption ? (
-        <View testID="script-split-left" style={styles.left}>
+        <View testID={testID ? `${testID}-left` : undefined} style={styles.left}>
           {showLatin ? (
             <DualScriptText
-              latin={latin}
+              latin={cleanedLatin}
               variant="lg"
               bold
               color={color}
               forceMode="latin_only"
+              cleanAnnotations={false}
             />
           ) : null}
           {caption ? (
@@ -56,8 +63,14 @@ export const ScriptSplitRow: React.FC<ScriptSplitRowProps> = ({
         </View>
       ) : null}
       {showSerto ? (
-        <View testID="script-split-serto" style={styles.serto}>
-          <DualScriptText serto={serto} variant="xl" color={color} forceMode="serto_only" />
+        <View testID={testID ? `${testID}-serto` : undefined} style={styles.serto}>
+          <DualScriptText
+            serto={cleanedSerto}
+            variant="xl"
+            color={color}
+            forceMode="serto_only"
+            cleanAnnotations={false}
+          />
         </View>
       ) : null}
     </View>

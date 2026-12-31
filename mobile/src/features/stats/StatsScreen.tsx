@@ -3,7 +3,6 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { SettingsGearButton, TabScreenHeader } from "@suryoye-ui";
-import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { LETTER_SPACING, SPACING } from "../../theme/tokens";
@@ -23,14 +22,7 @@ export default function StatsScreen() {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <TabScreenHeader
           title="Voortgang"
-          right={
-            <SettingsGearButton
-              onPress={() => {
-                triggerSelectionHaptic();
-                router.push("/settings");
-              }}
-            />
-          }
+          right={<SettingsGearButton onPress={() => router.push("/settings")} />}
         />
 
         <RankHeroCard

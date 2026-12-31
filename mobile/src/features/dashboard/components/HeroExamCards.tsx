@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { AlertTriangle, ArrowRight, Clock } from "lucide-react-native";
+import { Pill } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { formatClockDuration } from "../../../engine/timeFormat";
 import { LearningNextAction } from "../../../engine/learningProgress";
@@ -54,9 +55,11 @@ export const ResumeExamHeroCard: React.FC<ResumeExamHeroCardProps> = ({
             <Clock size={13} color={theme.onError} />
             <Text style={styles.heroKicker}>TOETS LOOPT</Text>
           </View>
-          <View style={styles.heroPill}>
-            <Text style={styles.heroPillText}>{formatClockDuration(remainingSec)} over</Text>
-          </View>
+          <Pill
+            tone="solidTranslucent"
+            size="xs"
+            label={`${formatClockDuration(remainingSec)} over`}
+          />
         </View>
 
         <Text style={styles.heroMainTitle}>{action.titleNl}</Text>

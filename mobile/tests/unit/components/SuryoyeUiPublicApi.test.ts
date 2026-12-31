@@ -20,6 +20,7 @@ import type {
   SectionHeaderVariant,
   SegmentedControlOption,
   SettingsActionRowProps,
+  SettingsGearButtonProps,
   SettingsTextRowProps,
   SettingsToggleRowProps,
   SurfaceCardProps,
@@ -134,6 +135,7 @@ describe("@suryoye-ui public API", () => {
       sectionHeaderProps?: SectionHeaderProps;
       sectionHeaderVariant?: SectionHeaderVariant;
       settingsActionRowProps?: SettingsActionRowProps;
+      settingsGearButtonProps?: SettingsGearButtonProps;
       settingsTextRowProps?: SettingsTextRowProps;
       settingsToggleRowProps?: SettingsToggleRowProps;
       surfaceCardProps?: SurfaceCardProps;

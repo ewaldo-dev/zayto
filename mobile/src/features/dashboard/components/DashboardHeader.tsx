@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "expo-router";
 import { Flame } from "lucide-react-native";
 import Animated, {
@@ -85,6 +85,24 @@ export function DashboardHeader({
   const levelProg = getLevelProgress(totalXp);
   const greeting = getTimeBasedSuraytGreeting();
   const pulseStyle = useStreakPulse(practicedToday);
+  const itemYRef = useRef<{ streak?: number; level?: number }>({});
+  const [isStatusWrapped, setIsStatusWrapped] = useState(false);
+
+  const updateStatusWrapped = (streak?: number, level?: number) => {
+    if (streak === undefined || level === undefined) return;
+    const wrapped = Math.abs(level - streak) > 4;
+    setIsStatusWrapped((prev) => (prev === wrapped ? prev : wrapped));
+  };
+
+  const handleStreakLayout = (e: LayoutChangeEvent) => {
+    itemYRef.current.streak = e.nativeEvent.layout.y;
+    updateStatusWrapped(itemYRef.current.streak, itemYRef.current.level);
+  };
+
+  const handleLevelLayout = (e: LayoutChangeEvent) => {
+    itemYRef.current.level = e.nativeEvent.layout.y;
+    updateStatusWrapped(itemYRef.current.streak, itemYRef.current.level);
+  };
 
   const streakColor = practicedToday ? theme.warningText : theme.textMuted;
   const flameFill = practicedToday ? theme.saffron : "none";
@@ -97,10 +115,18 @@ export function DashboardHeader({
           testID="dashboard-status-row"
           style={[
             styles.statusPill,
-            { backgroundColor: theme.surface, borderColor: theme.border },
+            {
+              backgroundColor: theme.surface,
+              borderColor: theme.border,
+              borderRadius: isStatusWrapped ? 22 : RADII.pill,
+            },
           ]}
         >
-          <Animated.View style={pulseStyle}>
+          <Animated.View
+            testID="dashboard-status-streak"
+            onLayout={handleStreakLayout}
+            style={pulseStyle}
+          >
             <View
               style={styles.statusItem}
               accessible
@@ -114,9 +140,20 @@ export function DashboardHeader({
             </View>
           </Animated.View>
 
-          <View style={[styles.statusDivider, { backgroundColor: theme.border }]} />
+          {/* Keep mounted so toggling visibility cannot shrink the row and cause a wrap loop. */}
+          <View
+            testID="dashboard-status-divider"
+            accessibilityElementsHidden={isStatusWrapped}
+            importantForAccessibility={isStatusWrapped ? "no-hide-descendants" : "auto"}
+            style={[
+              styles.statusDivider,
+              { backgroundColor: theme.border, opacity: isStatusWrapped ? 0 : 1 },
+            ]}
+          />
 
           <View
+            testID="dashboard-status-level"
+            onLayout={handleLevelLayout}
             style={styles.statusItem}
             accessible
             accessibilityLabel={`Niveau ${levelProg.level}`}
@@ -137,6 +174,7 @@ export function DashboardHeader({
         accessibilityLabel={`${greeting.latin}, ${greeting.nl}`}
       >
         <ScriptSplitRow
+          testID="dashboard-greeting"
           latin={greeting.latin}
           serto={greeting.serto}
           caption={greeting.nl}
@@ -154,18 +192,22 @@ const styles = StyleSheet.create({
   },
   topBar: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
   },
   statusPill: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     minHeight: 44,
     paddingHorizontal: 14,
+    paddingVertical: 6,
     borderWidth: 1,
     borderRadius: RADII.pill,
     columnGap: 12,
+    rowGap: 4,
     flexShrink: 1,
   },
   statusDivider: {

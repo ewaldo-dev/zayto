@@ -9,6 +9,8 @@ export interface IconButtonProps {
   icon: React.ReactNode;
   /** Short text beside the icon; the button then grows with it. */
   label?: string;
+  /** Square beside fields/chips (default) or round in tab utility bars. */
+  shape?: "square" | "round";
   onPress: () => void;
   accessibilityLabel: string;
   /** Only for a button that opens and closes something. */
@@ -21,10 +23,11 @@ export interface IconButtonProps {
 /** Makes the 44dp button a 48dp target. */
 const HIT_SLOP = { top: 2, bottom: 2, left: 2, right: 2 } as const;
 
-/** Shared square icon button beside a field or a row of chips, with the selection haptic. */
+/** Shared icon button (square beside fields/chips or round in tab headers), with the selection haptic. */
 export const IconButton: React.FC<IconButtonProps> = ({
   icon,
   label,
+  shape = "square",
   onPress,
   accessibilityLabel,
   expanded,
@@ -32,6 +35,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
   testID,
 }) => {
   const theme = useSuryoyeTheme();
+  const isRound = shape === "round" && !label;
 
   return (
     <Pressable
@@ -47,10 +51,19 @@ export const IconButton: React.FC<IconButtonProps> = ({
       accessibilityState={expanded !== undefined ? { expanded } : undefined}
       style={({ pressed }) => [
         styles.button,
-        label ? styles.withLabel : styles.square,
+        label ? styles.withLabel : isRound ? styles.round : styles.square,
         {
-          backgroundColor: expanded ? theme.primarySoft : theme.surfaceElevated,
-          borderColor: expanded || showDot ? theme.primaryIndicator : theme.inputBorder,
+          backgroundColor: expanded
+            ? theme.primarySoft
+            : isRound
+              ? theme.surface
+              : theme.surfaceElevated,
+          borderColor:
+            expanded || showDot
+              ? theme.primaryIndicator
+              : isRound
+                ? theme.border
+                : theme.inputBorder,
           opacity: pressed ? 0.8 : 1,
         },
       ]}
@@ -75,6 +88,12 @@ const styles = StyleSheet.create({
   square: {
     width: 44,
     height: 44,
+  },
+  round: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
   },
   withLabel: {
     minWidth: 52,

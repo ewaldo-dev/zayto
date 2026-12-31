@@ -45,6 +45,7 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
         </View>
 
         <ScriptSplitRow
+          testID="hero-script-split"
           latin={lesson.titleSuraytLat}
           serto={lesson.titleSuraytSerto}
           color={theme.onTerracotta}
@@ -114,6 +115,7 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
         </View>
 
         <ScriptSplitRow
+          testID="hero-script-split"
           latin={lesson.titleSuraytLat}
           serto={lesson.titleSuraytSerto}
           color={theme.onPrimary}

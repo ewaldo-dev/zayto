@@ -224,7 +224,7 @@
 - **Exceptions:**
   - The ADR-019 high-risk boundary still applies: do not opportunistically refactor exam/proctoring logic, Serto render primitives (`DualScriptText`, `MixedScriptText`, `padSertoText`), or learning-path phase sections.
     - Deliberate exception: the two shortcut cards above the rail in `LearnPathScriptPhase` (alphabet reference and Fasetoets 1) use `NavRowCard`. The rail and phase logic stay untouched.
-  - Deliberate exception: `DashboardHeader` shows the streak and level without the frame of `Pill`, so they share one calm line with the Surayt greeting. Only there; every other status badge uses `Pill`.
+  - Deliberate exception: `DashboardHeader` groups streak and level inside one shared `statusPill` capsule (matching the 44dp height and surface of `SettingsGearButton`) in the utility bar above the Surayt greeting, wrapping safely at 320dp and large font scales without a floating divider. Only there; every other status badge uses `Pill`.
   - Genuine functional or domain variations stay local: proctoring timers and strike UI in `ExamTopBar`, Serto typography and line-height invariants, reading/exam domain content inside sheets and detail modals, and transport controls whose icon semantics differ (`ReadingAudioBar` play/pause vs the speaker `AudioIconButton`).
 - **Consequences:**
   - Accessibility, contrast, and interaction bugs are fixed once in shared primitives instead of per screen.

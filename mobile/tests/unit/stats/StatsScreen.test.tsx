@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, Text } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import { ScriptMasteryBreakdown, VocabularyBreakdown } from "../../../src/core/db/repositories";
+import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import StatsScreen from "../../../src/features/stats/StatsScreen";
 import { PassportStageItem } from "../../../src/features/stats/model/statsModel";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
@@ -30,6 +31,10 @@ const mockPush = jest.fn();
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush }),
+}));
+
+jest.mock("../../../src/core/utils/hapticsUtils", () => ({
+  triggerSelectionHaptic: jest.fn(),
 }));
 
 jest.mock("../../../src/features/stats/components/RankHeroCard", () => ({
@@ -109,6 +114,7 @@ jest.mock("../../../src/features/stats/hooks/useStatsController", () => ({
 describe("StatsScreen shortcut script stage", () => {
   beforeEach(() => {
     mockPush.mockClear();
+    jest.mocked(triggerSelectionHaptic).mockClear();
   });
 
   test("shows the same round settings button as Start and opens settings", async () => {
@@ -129,6 +135,7 @@ describe("StatsScreen shortcut script stage", () => {
 
     await fireEvent.press(settingsBtn);
 
+    expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith("/settings");
   });
 

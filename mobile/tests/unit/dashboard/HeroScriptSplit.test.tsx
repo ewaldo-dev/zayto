@@ -70,6 +70,6 @@ test.each(ACTIONS)("%s hero puts Latin left and Serto right", async (_kind, acti
   const view = await render(
     <DashboardHeroCard firstRoundNewWords={null} action={action} {...HANDLERS} />
   );
-  expect(within(view.getByTestId("script-split-left")).getByText("Muklo")).toBeTruthy();
-  expect(within(view.getByTestId("script-split-serto")).getByText(/\u0721/)).toBeTruthy();
+  expect(within(view.getByTestId("hero-script-split-left")).getByText("Muklo")).toBeTruthy();
+  expect(within(view.getByTestId("hero-script-split-serto")).getByText(/\u0721/)).toBeTruthy();
 });

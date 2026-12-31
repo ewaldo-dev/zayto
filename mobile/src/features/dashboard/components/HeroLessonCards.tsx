@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { ArrowRight, Award, Clock, Layers, RotateCcw } from "lucide-react-native";
-import { SmoothProgressBar } from "@suryoye-ui";
+import { Pill, SmoothProgressBar } from "@suryoye-ui";
 import {
   computeVisibleProgressPct,
   formatChapterRoundMetaNl,
@@ -130,6 +130,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
       </View>
 
       <ScriptSplitRow
+        testID="hero-script-split"
         latin={lesson.titleSuraytLat}
         serto={lesson.titleSuraytSerto}
         color={theme.onPrimary}
@@ -227,11 +228,11 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
             <Text style={styles.heroKicker}>CURSUS VOLTOOID</Text>
           </View>
           {skippedCountsNl === null && (
-            <View style={styles.heroPill}>
-              <Text style={styles.heroPillText}>
-                {action.passedChapters}/{action.totalChapters}
-              </Text>
-            </View>
+            <Pill
+              tone="solidTranslucent"
+              size="xs"
+              label={`${action.passedChapters}/${action.totalChapters}`}
+            />
           )}
         </View>
 

@@ -4,7 +4,6 @@ import { SURAYT_FONTS } from "../../../theme/typography";
 
 function buildHeroCardStyles(theme: SuryoyeTheme) {
   const solidBorder = withAlpha(theme.onSolid, 0.2);
-  const solidPillBg = withAlpha(theme.onSolid, 0.2);
   const solidPreviewTileBg = withAlpha(theme.onSolid, 0.14);
   const solidPreviewMoreBg = withAlpha(theme.onSolid, 0.1);
   const solidStepLockedBg = withAlpha(theme.onSolid, 0.22);
@@ -43,18 +42,6 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       color: theme.onSolidMuted,
       flexShrink: 1,
     },
-    heroPill: {
-      paddingHorizontal: 10,
-      paddingVertical: 3,
-      borderRadius: 999,
-      backgroundColor: solidPillBg,
-      flexShrink: 0,
-    },
-    heroPillText: {
-      fontFamily: SURAYT_FONTS.latinBold,
-      fontSize: 12,
-      color: theme.onSolid,
-    },
     heroMainTitle: {
       fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 20,
@@ -71,6 +58,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
     },
     scriptTilesRow: {
       flexDirection: "row",
+      flexWrap: "wrap",
       alignItems: "center",
       gap: 8,
       marginTop: 4,
@@ -175,6 +163,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
     },
     recoveryStepsRow: {
       flexDirection: "row",
+      flexWrap: "wrap",
       alignItems: "center",
       gap: 6,
       marginTop: 12,
@@ -227,6 +216,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
     },
     heroFooterRowSpaced: {
       flexDirection: "row",
+      flexWrap: "wrap",
       justifyContent: "space-between",
       alignItems: "center",
       gap: 10,

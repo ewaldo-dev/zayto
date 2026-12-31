@@ -7,7 +7,7 @@ const SERTO = "ܡܽܘܟ݂ܠܳܐ";
 const SERTO_MATCH = /\u0721/;
 
 const renderRow = (props: Partial<Parameters<typeof ScriptSplitRow>[0]> = {}) =>
-  render(<ScriptSplitRow latin="Muklo" serto={SERTO} {...props} />);
+  render(<ScriptSplitRow testID="script-split" latin="Muklo" serto={SERTO} {...props} />);
 
 const styleOf = (view: Awaited<ReturnType<typeof renderRow>>, testID: string) =>
   StyleSheet.flatten(view.getByTestId(testID).props.style);
@@ -27,7 +27,7 @@ describe("ScriptSplitRow", () => {
 
   test("wraps with real gaps and keeps Serto pushed to the right", async () => {
     const view = await renderRow();
-    const row = styleOf(view, "script-split-row");
+    const row = styleOf(view, "script-split");
     expect(row.flexWrap).toBe("wrap");
     expect(row.columnGap).toBe(12);
     expect(row.rowGap).toBe(4);
@@ -36,10 +36,10 @@ describe("ScriptSplitRow", () => {
 
   test("centres Serto on a two-line left side and keeps one line on the baseline", async () => {
     const withCaption = await renderRow({ caption: "Eten" });
-    expect(styleOf(withCaption, "script-split-row").alignItems).toBe("center");
+    expect(styleOf(withCaption, "script-split").alignItems).toBe("center");
     await withCaption.unmount();
     const single = await renderRow();
-    expect(styleOf(single, "script-split-row").alignItems).toBe("baseline");
+    expect(styleOf(single, "script-split").alignItems).toBe("baseline");
   });
 
   test("Serto only without a caption renders no left wrapper at all", async () => {
@@ -65,14 +65,23 @@ describe("ScriptSplitRow", () => {
   });
 
   test.each<ScriptDisplayMode>(["dual", "serto_only"])(
-    "falls back to Latin when there is no Serto (%s)",
+    "falls back to Latin when Serto is empty, whitespace, or annotation-only (%s)",
     async (scriptMode) => {
       useAppStore.setState({ scriptMode });
-      const view = await renderRow({ serto: "" });
-      expect(view.getByText("Muklo")).toBeTruthy();
-      expect(view.queryByTestId("script-split-serto")).toBeNull();
+      for (const emptySerto of ["", "   ", "(ܐܬܹ)"]) {
+        const view = await renderRow({ serto: emptySerto });
+        expect(view.getByText("Muklo")).toBeTruthy();
+        expect(view.queryByTestId("script-split-serto")).toBeNull();
+        await view.unmount();
+      }
     }
   );
+
+  test("omits the left column when cleaned Latin is empty and there is no caption", async () => {
+    const view = await renderRow({ latin: "   " });
+    expect(view.queryByTestId("script-split-left")).toBeNull();
+    expect(view.getByTestId("script-split-serto")).toBeTruthy();
+  });
 
   test("forceMode wins over the stored setting", async () => {
     useAppStore.setState({ scriptMode: "serto_only" });
