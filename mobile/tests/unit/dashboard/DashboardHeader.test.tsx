@@ -109,9 +109,10 @@ describe("DashboardHeader topBar geometry and pulse safety", () => {
 
     expect(topBarStyle.overflow).not.toBe("hidden");
     expect(statusRowStyle.overflow).not.toBe("hidden");
-    expect(topBarStyle.alignItems).toBe("center");
+    expect(topBarStyle.alignItems).toBe("flex-start");
     expect(topBarStyle.minHeight).toBeGreaterThanOrEqual(44);
     expect(statusRowStyle.alignItems).toBe("center");
+    expect(statusRowStyle.minHeight).toBe(44);
     expect(settingsStyle.width).toBe(44);
     expect(settingsStyle.height).toBe(44);
     expect(settingsStyle.borderRadius).toBe(22);
@@ -138,7 +139,7 @@ describe("DashboardHeader greeting modes and accessibility", () => {
     useAppStore.setState({ scriptMode: "dual" });
   });
 
-  test("dual mode renders full-width left-aligned Serto and single nested Latin + Dutch text", async () => {
+  test("dual mode renders full-width right-aligned Serto and single nested Latin + Dutch text", async () => {
     const view = await renderHeader({ latinOnlyGreeting: false });
 
     const headerGroup = view.getByRole("header");
@@ -147,7 +148,7 @@ describe("DashboardHeader greeting modes and accessibility", () => {
     const sertoNode = view.getByText(/\u072B\u0720\u0733\u0721\u0710/);
     const sertoStyle = StyleSheet.flatten(sertoNode.props.style);
     expect(sertoStyle.width).toBe("100%");
-    expect(sertoStyle.textAlign).toBe("left");
+    expect(sertoStyle.textAlign).toBe("right");
 
     const subtitleNode = view.getByTestId("dashboard-greeting-subtitle");
     expect(subtitleNode.type).toBe("Text");

@@ -79,7 +79,7 @@ interface DashboardHeaderProps {
   onOpenSettings: () => void;
 }
 
-/** Single-line top bar (Surayt greeting, frameless streak & level, settings) above its subtitle. */
+/** Single-line top bar (frameless streak & level, Surayt greeting, settings) above its subtitle. */
 export function DashboardHeader({
   totalXp,
   currentStreak,
@@ -100,31 +100,6 @@ export function DashboardHeader({
   return (
     <View style={styles.heroHeader}>
       <View testID="dashboard-top-bar" style={styles.topBar}>
-        <View
-          style={styles.greetingPrimaryWrap}
-          accessible
-          accessibilityRole="header"
-          accessibilityLabel={`${greeting.latin}, ${greeting.nl}`}
-        >
-          {activeMode === "latin_only" ? (
-            <DualScriptText
-              latin={greeting.latin}
-              variant="xl"
-              bold
-              forceMode="latin_only"
-              align="left"
-            />
-          ) : (
-            <DualScriptText
-              serto={greeting.serto}
-              variant="lg"
-              forceMode="serto_only"
-              align="left"
-              style={styles.sertoHeading}
-            />
-          )}
-        </View>
-
         <View testID="dashboard-status-row" style={styles.statusRow}>
           <Animated.View style={pulseStyle}>
             <View
@@ -150,17 +125,42 @@ export function DashboardHeader({
               {`Niv.\u00A0${levelProg.level}`}
             </Text>
           </View>
-
-          <PressableScale
-            onPress={onOpenSettings}
-            activeScale={0.94}
-            accessibilityRole="button"
-            accessibilityLabel="Instellingen"
-            style={styles.settingsBtn}
-          >
-            <Settings size={22} color={theme.textSecondary} />
-          </PressableScale>
         </View>
+
+        <View
+          style={styles.greetingPrimaryWrap}
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel={`${greeting.latin}, ${greeting.nl}`}
+        >
+          {activeMode === "latin_only" ? (
+            <DualScriptText
+              latin={greeting.latin}
+              variant="xl"
+              bold
+              forceMode="latin_only"
+              align="right"
+            />
+          ) : (
+            <DualScriptText
+              serto={greeting.serto}
+              variant="lg"
+              forceMode="serto_only"
+              align="right"
+              style={styles.sertoHeading}
+            />
+          )}
+        </View>
+
+        <PressableScale
+          onPress={onOpenSettings}
+          activeScale={0.94}
+          accessibilityRole="button"
+          accessibilityLabel="Instellingen"
+          style={styles.settingsBtn}
+        >
+          <Settings size={22} color={theme.textSecondary} />
+        </PressableScale>
       </View>
 
       {activeMode === "dual" ? (
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   },
   topBar: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     gap: 8,
     minHeight: 44,
@@ -194,14 +194,18 @@ const styles = StyleSheet.create({
   greetingPrimaryWrap: {
     flex: 1,
     minWidth: 0,
+    minHeight: 44,
+    justifyContent: "center",
+    alignItems: "flex-end",
   },
   sertoHeading: {
     width: "100%",
-    textAlign: "left",
+    textAlign: "right",
   },
   statusRow: {
     flexDirection: "row",
     alignItems: "center",
+    minHeight: 44,
     flexShrink: 0,
     columnGap: 12,
   },
@@ -223,7 +227,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 22,
-    // Trims left hit-box slack to match the 12px visual rhythm and aligns the gear with the card edge.
+    // Trims left hit-box slack and aligns the gear with the right card edge (matches StatsScreen).
     marginLeft: -9,
     marginRight: -11,
   },
@@ -232,6 +236,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     marginTop: 2,
+    textAlign: "right",
   },
   nlInline: {
     fontFamily: SURAYT_FONTS.latinRegular,
@@ -243,5 +248,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
     marginTop: 2,
+    textAlign: "right",
   },
 });
