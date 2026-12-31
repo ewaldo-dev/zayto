@@ -4,7 +4,6 @@ import { Clock, SlidersHorizontal, X } from "lucide-react-native";
 import { Pill, PILL_ROW_HIT_SLOP, SearchField } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { centeredContentStyle } from "../../../theme/layout";
 import { RADII, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { DICTIONARY_SEARCH_EXAMPLES, DictionaryFilter } from "../dictionaryModel";
@@ -165,10 +164,8 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 16,
-    paddingTop: 6,
+    paddingTop: 8,
     paddingBottom: 6,
-    ...centeredContentStyle,
   },
   searchRow: {
     flexDirection: "row",

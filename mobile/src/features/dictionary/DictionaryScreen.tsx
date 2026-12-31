@@ -1,6 +1,12 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
-import Animated from "react-native-reanimated";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -36,6 +42,7 @@ function NaslagAlphabetPane() {
 export default function DictionaryScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
+  const reducedMotion = useReducedMotion();
   const { section } = useLocalSearchParams<{ section?: string | string[] }>();
   const flatListRef = useRef<FlatList<DictionaryListItem>>(null);
   const { width: windowWidth, fontScale } = useWindowDimensions();
@@ -60,6 +67,30 @@ export default function DictionaryScreen() {
     normalizedSectionParam ?? "words"
   );
   const [pendingSections, setPendingSections] = useState<NaslagSection[]>([]);
+  const prevAnimatedSectionRef = useRef<NaslagSection>(activeSection);
+  const sectionOpacity = useSharedValue(1);
+  const sectionTranslateY = useSharedValue(0);
+
+  useEffect(() => {
+    if (prevAnimatedSectionRef.current === activeSection) {
+      return;
+    }
+    prevAnimatedSectionRef.current = activeSection;
+    if (reducedMotion) {
+      sectionOpacity.set(1);
+      sectionTranslateY.set(0);
+      return;
+    }
+    sectionOpacity.set(0.35);
+    sectionTranslateY.set(5);
+    sectionOpacity.set(withTiming(1, { duration: 150, easing: Easing.out(Easing.cubic) }));
+    sectionTranslateY.set(withTiming(0, { duration: 150, easing: Easing.out(Easing.cubic) }));
+  }, [activeSection, reducedMotion, sectionOpacity, sectionTranslateY]);
+
+  const sectionAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: sectionOpacity.value,
+    transform: [{ translateY: sectionTranslateY.value }],
+  }));
 
   if (normalizedSectionParam !== prevSectionParam) {
     setPrevSectionParam(normalizedSectionParam);
@@ -159,7 +190,44 @@ export default function DictionaryScreen() {
   const showAlphaRail = ctrl.alphabetIndex.length > 1;
   const hasActiveOptions =
     ctrl.visualSortMode !== "curriculum" || ctrl.effectiveFilter === "learned";
-  const listRenderKey = ctrl.isSearching ? "search" : ctrl.sortMode;
+  // Keep FlatList mounted while typing so ListHeaderComponent's SearchField keeps focus.
+  const listRenderKey = ctrl.sortMode;
+  // ListHeaderComponent occupies child index 0 in FlatList's internal ScrollView.
+  const stickyHeaderIndices = useMemo(
+    () => ctrl.flatResult.stickyHeaderIndices.map((idx) => idx + 1),
+    [ctrl.flatResult.stickyHeaderIndices]
+  );
+
+  const listHeaderComponent = useMemo(
+    () => (
+      <DictionaryHeader
+        query={ctrl.query}
+        visibleCount={ctrl.filteredEntries.length}
+        learnedCount={ctrl.counts.learned}
+        activeFilter={ctrl.effectiveFilter}
+        hasActiveOptions={hasActiveOptions}
+        recentSearches={ctrl.recentSearches}
+        onChangeQuery={ctrl.handleChangeQuery}
+        onSubmitSearch={ctrl.recordRecentSearch}
+        onSelectSuggestion={ctrl.handleSelectSuggestion}
+        onOpenOptions={() => ctrl.setOptionsVisible(true)}
+        onClearLearnedFilter={() => ctrl.handleChangeFilter("all")}
+      />
+    ),
+    [
+      ctrl.query,
+      ctrl.filteredEntries.length,
+      ctrl.counts.learned,
+      ctrl.effectiveFilter,
+      hasActiveOptions,
+      ctrl.recentSearches,
+      ctrl.handleChangeQuery,
+      ctrl.recordRecentSearch,
+      ctrl.handleSelectSuggestion,
+      ctrl.setOptionsVisible,
+      ctrl.handleChangeFilter,
+    ]
+  );
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
@@ -169,79 +237,68 @@ export default function DictionaryScreen() {
         </TabScreenHeader>
       </View>
 
-      {activeSection === "alphabet" ? (
-        <NaslagAlphabetPane />
-      ) : activeSection !== "words" ? (
-        <ReferenceLibraryPane mode={activeSection} />
-      ) : (
-        <>
-          <DictionaryHeader
-            query={ctrl.query}
-            visibleCount={ctrl.filteredEntries.length}
-            learnedCount={ctrl.counts.learned}
-            activeFilter={ctrl.effectiveFilter}
-            hasActiveOptions={hasActiveOptions}
-            recentSearches={ctrl.recentSearches}
-            onChangeQuery={ctrl.handleChangeQuery}
-            onSubmitSearch={ctrl.recordRecentSearch}
-            onSelectSuggestion={ctrl.handleSelectSuggestion}
-            onOpenOptions={() => ctrl.setOptionsVisible(true)}
-            onClearLearnedFilter={() => ctrl.handleChangeFilter("all")}
-          />
-
-          {isAlphabeticalSortMode(ctrl.visualSortMode) && !ctrl.isSearching && (
-            <AlphabetModeBar
-              activeSortMode={ctrl.visualSortMode}
-              activeLetter={ctrl.effectiveActiveLetter}
-              showPickerButton={showAlphaRail}
-              onSelectSortMode={ctrl.handleChangeSortMode}
-              onOpenPicker={handleOpenAlphabetPicker}
-            />
-          )}
-
-          <View
-            style={styles.listWrap}
-            onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width)}
-          >
-            <Animated.View style={[styles.listAnimatedWrap, ctrl.listAnimatedStyle]}>
-              <FlatList
-                key={listRenderKey}
-                ref={flatListRef}
-                data={ctrl.flatResult.items}
-                keyExtractor={keyExtractor}
-                renderItem={renderItem}
-                getItemLayout={ctrl.getItemLayout}
-                stickyHeaderIndices={ctrl.flatResult.stickyHeaderIndices}
-                onViewableItemsChanged={ctrl.handleViewableItemsChanged.current}
-                viewabilityConfig={ctrl.viewabilityConfigRef.current}
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="on-drag"
-                showsVerticalScrollIndicator={false}
-                initialNumToRender={8}
-                maxToRenderPerBatch={8}
-                windowSize={5}
-                updateCellsBatchingPeriod={25}
-                removeClippedSubviews={Platform.OS === "android" && !ctrl.isAlphaMode}
-                contentContainerStyle={[
-                  styles.listContent,
-                  showAlphaRail && styles.listContentWithRail,
-                ]}
-                onScrollToIndexFailed={ctrl.handleScrollToIndexFailed}
-                ListEmptyComponent={emptyComponent}
-                ListFooterComponent={<KeyboardScrollSpacer insideTabBar />}
-              />
-            </Animated.View>
-
-            {showAlphaRail && (
-              <AlphabetIndexRail
-                items={ctrl.alphabetIndex}
+      <Animated.View style={[styles.sectionPane, sectionAnimatedStyle]}>
+        {activeSection === "alphabet" ? (
+          <NaslagAlphabetPane />
+        ) : activeSection !== "words" ? (
+          <ReferenceLibraryPane mode={activeSection} />
+        ) : (
+          <>
+            {isAlphabeticalSortMode(ctrl.visualSortMode) && !ctrl.isSearching && (
+              <AlphabetModeBar
+                activeSortMode={ctrl.visualSortMode}
                 activeLetter={ctrl.effectiveActiveLetter}
-                onSelectEntry={ctrl.handleJumpToEntry}
+                showPickerButton={showAlphaRail}
+                onSelectSortMode={ctrl.handleChangeSortMode}
+                onOpenPicker={handleOpenAlphabetPicker}
               />
             )}
-          </View>
-        </>
-      )}
+
+            <View
+              style={styles.listWrap}
+              onLayout={(event) => setMeasuredWidth(event.nativeEvent.layout.width)}
+            >
+              <Animated.View style={[styles.listAnimatedWrap, ctrl.listAnimatedStyle]}>
+                <FlatList
+                  key={listRenderKey}
+                  ref={flatListRef}
+                  data={ctrl.flatResult.items}
+                  keyExtractor={keyExtractor}
+                  renderItem={renderItem}
+                  getItemLayout={ctrl.getItemLayout}
+                  stickyHeaderIndices={stickyHeaderIndices}
+                  onViewableItemsChanged={ctrl.handleViewableItemsChanged.current}
+                  viewabilityConfig={ctrl.viewabilityConfigRef.current}
+                  keyboardShouldPersistTaps="handled"
+                  keyboardDismissMode="on-drag"
+                  showsVerticalScrollIndicator={false}
+                  initialNumToRender={8}
+                  maxToRenderPerBatch={8}
+                  windowSize={5}
+                  updateCellsBatchingPeriod={25}
+                  removeClippedSubviews={Platform.OS === "android" && !ctrl.isAlphaMode}
+                  contentContainerStyle={[
+                    styles.listContent,
+                    showAlphaRail && styles.listContentWithRail,
+                  ]}
+                  onScrollToIndexFailed={ctrl.handleScrollToIndexFailed}
+                  ListHeaderComponent={listHeaderComponent}
+                  ListEmptyComponent={emptyComponent}
+                  ListFooterComponent={<KeyboardScrollSpacer insideTabBar />}
+                />
+              </Animated.View>
+
+              {showAlphaRail && (
+                <AlphabetIndexRail
+                  items={ctrl.alphabetIndex}
+                  activeLetter={ctrl.effectiveActiveLetter}
+                  onSelectEntry={ctrl.handleJumpToEntry}
+                />
+              )}
+            </View>
+          </>
+        )}
+      </Animated.View>
 
       <DictionaryOptionsSheet
         visible={ctrl.optionsVisible}
@@ -290,6 +347,7 @@ export default function DictionaryScreen() {
 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
+  sectionPane: { flex: 1 },
   naslagBar: {
     paddingHorizontal: 16,
     borderBottomWidth: StyleSheet.hairlineWidth,
