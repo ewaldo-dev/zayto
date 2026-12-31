@@ -28,11 +28,7 @@ describe("IconButton and SettingsGearButton", () => {
   test("renders a square 44x44 icon button by default with 48dp hitSlop and selection haptic", async () => {
     const onPress = jest.fn();
     const { getByLabelText } = await render(
-      <IconButton
-        icon={<Text>X</Text>}
-        onPress={onPress}
-        accessibilityLabel="Filteren"
-      />
+      <IconButton icon={<Text>X</Text>} onPress={onPress} accessibilityLabel="Filteren" />
     );
 
     const btn = getByLabelText("Filteren");
@@ -80,9 +76,7 @@ describe("IconButton and SettingsGearButton", () => {
 
   test("SettingsGearButton delegates to round IconButton with single selection haptic", async () => {
     const onPress = jest.fn();
-    const { getByLabelText, getByTestId } = await render(
-      <SettingsGearButton onPress={onPress} />
-    );
+    const { getByLabelText, getByTestId } = await render(<SettingsGearButton onPress={onPress} />);
 
     const btn = getByLabelText("Instellingen");
     const style = StyleSheet.flatten(btn.props.style);
