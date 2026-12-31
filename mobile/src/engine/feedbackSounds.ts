@@ -1,6 +1,5 @@
 import { Asset } from "expo-asset";
 import { type AudioPlayer, createAudioPlayer } from "expo-audio";
-import { Platform } from "react-native";
 import { useAppStore } from "../store/useAppStore";
 import { ensurePlaybackAudioMode } from "./audioMode";
 import { disposeManagedAudioPlayer, isFailedAudioStatus } from "./audioPlayerAdapter";
@@ -124,13 +123,6 @@ async function startCue(cue: FeedbackCue): Promise<void> {
     started = cuePlayer.player;
     // A voice may have faded the previous play.
     if (cuePlayer.player.volume !== 1) cuePlayer.player.volume = 1;
-    if (Platform.OS === "android") {
-      // A short clip that loaded while paused stays silent on its first play, although the player
-      // reports that it plays (media3 1.9). A rewind during play gives it a new audio track.
-      cuePlayer.player.play();
-      await cuePlayer.player.seekTo(0);
-      return;
-    }
     if (cuePlayer.needsRewind) {
       await cuePlayer.player.seekTo(0);
       if (isCancelled) return;

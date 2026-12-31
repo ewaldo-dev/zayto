@@ -78,9 +78,9 @@ function buildTimedPlayer(source: unknown) {
   const player = {
     volume: 1,
     play: () => {
+      // On Android a finished player still wants to play, so the rewind already started it.
+      if (!shouldPlay) begin();
       shouldPlay = true;
-      // Android leaves a short preloaded clip silent until it is rewound while it plays.
-      if (kind === "voice") begin();
     },
     pause: () => {
       shouldPlay = false;

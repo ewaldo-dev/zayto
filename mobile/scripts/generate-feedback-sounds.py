@@ -2,7 +2,8 @@
 
 Everything is computed here, without recordings or third-party samples, so the files are our own
 work and need no license entry. The output is always the same. See assets/sounds/README.md.
-Keep the lengths equal to FEEDBACK_CUE_DURATION_MS in src/engine/feedbackCueModel.ts.
+Keep the lengths equal to FEEDBACK_CUE_DURATION_MS in src/engine/feedbackCueModel.ts. Short sounds
+get silence behind them, which does not count in that length.
 """
 
 import math
@@ -21,6 +22,8 @@ C5, D5, E5, G5, C6 = 523.25, 587.33, 659.25, 783.99, 1046.5
 MALLET_NOISE_LEVEL = 0.2
 MALLET_NOISE_DECAY_MS = 7
 FADE_OUT_MS = 90
+# Android buffers up to 750 ms. A clip that fits in there ends before it plays and can stay silent.
+MIN_FILE_MS = 850
 
 
 class Note(NamedTuple):
@@ -93,7 +96,8 @@ def render(
     last = len(mix) - 1
     mix = [v * smooth((last - i) * 1000 / SAMPLE_RATE / FADE_OUT_MS) for i, v in enumerate(mix)]
     scale = peak * 32_767 / max(abs(value) for value in mix)
-    return struct.pack(f"<{len(mix)}h", *(round(value * scale) for value in mix))
+    sound = struct.pack(f"<{len(mix)}h", *(round(value * scale) for value in mix))
+    return sound.ljust(samples_for(MIN_FILE_MS) * 2, b"\0")
 
 
 def build_correct(semitones: int) -> bytes:
