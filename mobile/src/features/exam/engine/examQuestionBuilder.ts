@@ -5,6 +5,7 @@ import {
   buildLengthMatchedDialogueOptions,
   MAX_DISTRACTOR_WORD_DELTA,
 } from "../../../engine/dialogueSelector";
+import { isSameWordMeaning } from "../../../engine/dutchMeaningModel";
 import type {
   ExamOption,
   WordExamQuestion,
@@ -65,12 +66,12 @@ export function buildExamOptions(
   const effectivePool = unusedPool.length >= 6 ? unusedPool : pool;
 
   let distractors: WordRow[] = [];
+  const sameAnswerAsChosen = (cand: WordRow) =>
+    [target, ...distractors].some((w) => isSameWordMeaning(w.translationNl, cand.translationNl));
   if (usePhonological) {
     distractors = pickPhonologicalDistractors(target, effectivePool, 3);
   } else {
-    const targetNl = target.translationNl.trim().toLowerCase();
     const targetLat = target.suraytLat.trim().toLowerCase();
-    const seenNl = new Set<string>([targetNl]);
     const seenLat = new Set<string>([targetLat]);
 
     const candidates = shuffle(effectivePool).sort((a, b) => {
@@ -84,10 +85,9 @@ export function buildExamOptions(
 
     for (const c of candidates) {
       if (c.id === target.id) continue;
-      const nlKey = c.translationNl.trim().toLowerCase();
       const latKey = c.suraytLat.trim().toLowerCase();
-      if (!nlKey || !latKey || seenNl.has(nlKey) || seenLat.has(latKey)) continue;
-      seenNl.add(nlKey);
+      if (!c.translationNl.trim() || !latKey || seenLat.has(latKey)) continue;
+      if (sameAnswerAsChosen(c)) continue;
       seenLat.add(latKey);
       distractors.push(c);
       if (distractors.length === 3) break;
@@ -96,16 +96,10 @@ export function buildExamOptions(
 
   if (distractors.length < 3) {
     const seenIds = new Set([target.id, ...distractors.map((d) => d.id)]);
-    const seenNl = new Set([
-      target.translationNl.trim().toLowerCase(),
-      ...distractors.map((d) => d.translationNl.trim().toLowerCase()),
-    ]);
     for (const c of shuffle(pool)) {
       if (seenIds.has(c.id)) continue;
-      const nlKey = c.translationNl.trim().toLowerCase();
-      if (!nlKey || seenNl.has(nlKey)) continue;
+      if (!c.translationNl.trim() || sameAnswerAsChosen(c)) continue;
       seenIds.add(c.id);
-      seenNl.add(nlKey);
       distractors.push(c);
       if (distractors.length === 3) break;
     }

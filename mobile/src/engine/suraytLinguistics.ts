@@ -1,5 +1,6 @@
 import { WordRow } from "../db/schema";
 import { cleanSertoDisplay } from "../theme/typography";
+import { isSameWordMeaning } from "./dutchMeaningModel";
 
 export { cleanSertoDisplay };
 
@@ -253,19 +254,17 @@ export function pickPhonologicalDistractors(
   count = 3
 ): WordRow[] {
   const targetSkel = consonantSkeleton(target.suraytLat);
-  const targetNl = target.translationNl.trim().toLowerCase();
   const targetLat = target.suraytLat.trim().toLowerCase();
 
-  const seenNl = new Set<string>([targetNl]);
   const seenLat = new Set<string>([targetLat]);
 
   const scored: { word: WordRow; score: number }[] = [];
 
   for (const cand of pool) {
     if (cand.id === target.id) continue;
-    const nlKey = cand.translationNl.trim().toLowerCase();
     const latKey = cand.suraytLat.trim().toLowerCase();
-    if (!nlKey || !latKey || seenNl.has(nlKey) || seenLat.has(latKey)) continue;
+    if (!cand.translationNl.trim() || !latKey || seenLat.has(latKey)) continue;
+    if (isSameWordMeaning(target.translationNl, cand.translationNl)) continue;
 
     const candSkel = consonantSkeleton(cand.suraytLat);
     let score = 0;
@@ -294,10 +293,9 @@ export function pickPhonologicalDistractors(
 
   const chosen: WordRow[] = [];
   for (const entry of scored) {
-    const nlKey = entry.word.translationNl.trim().toLowerCase();
     const latKey = entry.word.suraytLat.trim().toLowerCase();
-    if (seenNl.has(nlKey) || seenLat.has(latKey)) continue;
-    seenNl.add(nlKey);
+    if (seenLat.has(latKey)) continue;
+    if (chosen.some((w) => isSameWordMeaning(w.translationNl, entry.word.translationNl))) continue;
     seenLat.add(latKey);
     chosen.push(entry.word);
     if (chosen.length === count) break;

@@ -16,6 +16,8 @@ import sqlite3
 from collections.abc import Iterator
 from typing import Any
 
+from processors.translation_checks import find_translation_duplicates, find_typo_words
+
 SKIP_JSON_KEYS = frozenset(
     {
         "url",
@@ -289,6 +291,9 @@ def validate_database_content(conn: sqlite3.Connection) -> list[str]:
                 if bracket_err:
                     issues.append(f"unbalanced_bracket ({bracket_err}): {loc} -> {text[:120]!r}")
 
+                if col.endswith(("_nl", "_json")):
+                    issues.extend(find_typo_words(loc, text))
+
                 if "\\" in text:
                     issues.append(f"backslash: {loc} -> {text[:120]!r}")
 
@@ -330,4 +335,5 @@ def validate_database_content(conn: sqlite3.Connection) -> list[str]:
                 if any(ch in val for ch in ("„", "“", "”")):
                     issues.append(f"curly_quote_remaining: sentences[{sid}].{col_name} -> {val!r}")
 
+    issues.extend(find_translation_duplicates(conn))
     return issues

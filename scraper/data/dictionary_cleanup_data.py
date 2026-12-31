@@ -19,6 +19,45 @@ class WordMergeSpec(TypedDict):
 
 # Targeted clarity fixes for non-duplicate words (keep distinct entries, make Serto/NL unambiguous)
 WORD_FIELD_FIXES: dict[str, dict[str, str | None]] = {
+    "w_u10_bocu_c7500a": {
+        "translation_nl": "alstublieft (verzoek)",
+    },
+    "w_u10_fqu_2d94bb": {
+        "translation_nl": "alstublieft (aanreiken, ev.)",
+    },
+    "w_u23_fquu_cf990f": {
+        "translation_nl": "alstublieft (uitnodiging, mv.)",
+    },
+    "w_u12_aitu_2b8b02": {
+        "translation_nl": "jullie zijn gekomen",
+    },
+    "w_u19_osyovosio_b9136f": {
+        "translation_nl": "arts, dokter",
+    },
+    "w_u19_taxtorvtaxto_8ff474": {
+        "translation_nl": "arts, dokter",
+    },
+    "w_u21_mqaydilecalm_4d1c21": {
+        "translation_nl": "hij registreerde ze op zijn eigen naam",
+    },
+    "w_u19_loewallelooe_702703": {
+        "translation_nl": "zij verveelden zich",
+    },
+    "w_u10_trewarbci_86de61": {
+        "translation_nl": "tweeënveertig",
+    },
+    "w_u12_traktor_0143e0": {
+        "translation_nl": "tractor",
+    },
+    "w_u18_komtyaqnono_12847e": {
+        "translation_nl": "ik (vr.) geloof",
+    },
+    "w_u24_tablet_c4e0ba": {
+        "translation_nl": "tablet",
+    },
+    "w_u10_tux_44a088": {
+        "translation_nl": "kom (m.)!",
+    },
     "w_u23_mayealye_acf1eb": {
         "surayt_serto": "ܡܰܝܶܐ ܫܰܠܝܶܐ",
     },

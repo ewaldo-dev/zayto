@@ -7,6 +7,7 @@ import {
   SentencePracticeSummary,
   SentenceWordLink,
 } from "./dialogueSelector";
+import { isSameSentenceMeaning } from "./dutchMeaningModel";
 import { parsePrecomputedBuildChunks } from "./sentenceBuildBuilder";
 import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 
@@ -84,26 +85,21 @@ export function planAnchorGuidedBatch(input: AnchorBatchPlanInput): AnchorBatchP
     isSentenceShortEnough
   );
   const sentenceWordCounts = new Map<string, number>();
-  const sentenceNlKeys = new Map<string, string>();
   for (const s of eligibleShortSentences) {
     sentenceWordCounts.set(s.id, countRawSpokenWords(s));
-    sentenceNlKeys.set(s.id, s.translationNl.trim().toLowerCase());
   }
 
   const hasLengthMatchedD1Pool = (target: SentenceRow): boolean => {
     const targetWords = sentenceWordCounts.get(target.id) ?? 0;
-    const targetNl = sentenceNlKeys.get(target.id) ?? "";
-    const seenNl = new Set<string>(targetNl ? [targetNl] : []);
-    let distractorCount = 0;
+    const chosen = [target];
     for (const candidate of eligibleShortSentences) {
       if (candidate.id === target.id) continue;
       const candWords = sentenceWordCounts.get(candidate.id) ?? 0;
       if (Math.abs(candWords - targetWords) > MAX_DISTRACTOR_WORD_DELTA) continue;
-      const nlKey = sentenceNlKeys.get(candidate.id) ?? "";
-      if (!nlKey || seenNl.has(nlKey)) continue;
-      seenNl.add(nlKey);
-      distractorCount += 1;
-      if (distractorCount >= 3) return true;
+      const nl = candidate.translationNl.trim();
+      if (!nl || chosen.some((s) => isSameSentenceMeaning(s.translationNl, nl))) continue;
+      chosen.push(candidate);
+      if (chosen.length === 4) return true;
     }
     return false;
   };

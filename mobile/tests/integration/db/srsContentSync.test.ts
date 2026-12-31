@@ -1,5 +1,20 @@
-import type { Database as SqlJsDatabase } from "sql.js";
-import { SeedContentTables, upsertBundledContent } from "../../../src/db/clientContentSync";
+import fs from "fs";
+import path from "path";
+import initSqlJs, { Database as SqlJsDatabase } from "sql.js";
+import { drizzle } from "drizzle-orm/sql-js";
+import { WordRepository } from "../../../src/core/db/repositories/WordRepository";
+import {
+  readSeedContentTables,
+  SeedContentTables,
+  upsertBundledContent,
+} from "../../../src/db/clientContentSync";
+import * as schema from "../../../src/db/schema";
+import { ensureSchemaV2 } from "../../../src/db/clientSchemaBootstrap";
+import { ensureSrsSchema } from "../../../src/db/srsSchemaBootstrap";
+import {
+  filterPreparedEntries,
+  prepareDictionaryEntries,
+} from "../../../src/features/dictionary/dictionaryModel";
 import type { SeedWordRecord } from "../../../src/db/seedReconciliation";
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 import { createRawSqliteAdapter } from "../../setup/rawSqliteAdapter";
@@ -214,5 +229,50 @@ describe("content sync and the SRS registry", () => {
     expect(
       all("SELECT stability, difficulty, interval_days, next_review_at FROM srs_cards")
     ).toEqual([{ stability: 5, difficulty: 3, interval_days: 5, next_review_at: 1200 }]);
+  });
+});
+
+describe("content version 32 on an existing install", () => {
+  const BOCU = "w_u10_bocu_c7500a";
+
+  test("updates the translations, keeps progress and makes them searchable", async () => {
+    const SQL = await initSqlJs({
+      locateFile: (file: string) => require.resolve(`sql.js/dist/${file}`),
+    });
+    const bytes = fs.readFileSync(path.resolve(__dirname, "../../../assets/database/surayt.db"));
+    const seedDb = new SQL.Database(bytes);
+    const localDb = new SQL.Database(bytes);
+    const local = createRawSqliteAdapter(localDb);
+    ensureSchemaV2(local);
+    ensureSrsSchema(local);
+    localDb.run("UPDATE app_meta SET value = '31' WHERE key = 'content_version'");
+    localDb.run("UPDATE words SET translation_nl = 'alstubleft' WHERE id = ?", [BOCU]);
+    localDb.run(
+      "UPDATE srs_cards SET status = 'review', repetitions = 2, total_reviews = 3 WHERE item_id = ?",
+      [BOCU]
+    );
+    localDb.run(
+      `INSERT INTO srs_review_logs (item_id, skill_pillar, rating, is_correct, response_time_ms, reviewed_at)
+       VALUES (?, 'listening', 3, 1, 1000, 10)`,
+      [BOCU]
+    );
+    const progress = () => [
+      local.getAllSync("SELECT * FROM srs_cards WHERE item_id = ?", [BOCU]),
+      local.getAllSync("SELECT * FROM srs_review_logs WHERE item_id = ?", [BOCU]),
+    ];
+    const before = progress();
+
+    upsertBundledContent(local, readSeedContentTables(createRawSqliteAdapter(seedDb)), 32);
+
+    expect(progress()).toEqual(before);
+    const catalog = new WordRepository(
+      drizzle(localDb, { schema }) as never
+    ).getDictionaryCatalog();
+    const found = filterPreparedEntries(prepareDictionaryEntries(catalog), "alstublieft", "all");
+    expect(found.map((item) => item.entry.word.id)).toEqual(
+      expect.arrayContaining([BOCU, "w_u10_fqu_2d94bb", "w_u23_fquu_cf990f"])
+    );
+    seedDb.close();
+    localDb.close();
   });
 });

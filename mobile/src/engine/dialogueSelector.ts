@@ -6,6 +6,7 @@ import {
   normalizeAudioFilenameKey,
   normalizeLatinSentenceKey,
 } from "./sentenceEligibility";
+import { isSameSentenceMeaning } from "./dutchMeaningModel";
 
 export const MIN_DIALOGUE_WORDS = 2;
 export const MAX_DIALOGUE_WORDS = 10;
@@ -348,7 +349,6 @@ export function buildLengthMatchedDialogueOptions(
   maxDeltaWords = MAX_DISTRACTOR_WORD_DELTA
 ): DialogueOptionItem[] {
   const targetRawWc = countRawSpokenWords(target);
-  const seenNl = new Set<string>([cleanComparisonText(target.translationNl).toLowerCase()]);
   const seenLat = new Set<string>();
   const seenAudio = new Set<string>();
 
@@ -367,13 +367,12 @@ export function buildLengthMatchedDialogueOptions(
   const takeFromTier = (tier: { sentence: SentenceRow; rawWc: number }[], out: SentenceRow[]) => {
     for (const item of shuffle(tier)) {
       if (out.length >= 3) break;
-      const nlKey = cleanComparisonText(item.sentence.translationNl).toLowerCase();
       const latKey = normalizeLatinSentenceKey(item.sentence.suraytLat);
       const audioKey = normalizeAudioFilenameKey(item.sentence.audioUrl);
-      if (!nlKey || seenNl.has(nlKey)) continue;
+      const nl = cleanComparisonText(item.sentence.translationNl);
+      if (!nl || [target, ...out].some((s) => isSameSentenceMeaning(s.translationNl, nl))) continue;
       if (latKey && seenLat.has(latKey)) continue;
       if (audioKey && seenAudio.has(audioKey)) continue;
-      seenNl.add(nlKey);
       if (latKey) seenLat.add(latKey);
       if (audioKey) seenAudio.add(audioKey);
       out.push(item.sentence);
