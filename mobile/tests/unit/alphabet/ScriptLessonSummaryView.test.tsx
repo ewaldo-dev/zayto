@@ -31,7 +31,7 @@ describe("ScriptLessonSummaryView", () => {
           accuracyPct: 100,
           passed: true,
           earnedXp: 72,
-          scriptProgress: { completedLessons: 1, totalLessons: 6 },
+          scriptProgress: { completedLessons: 1, totalLessons: 6, nextLesson: null },
         }}
         isRemediationMode={false}
         isWeakMode={false}
@@ -73,7 +73,7 @@ describe("ScriptLessonSummaryView", () => {
           accuracyPct: 92,
           passed: true,
           earnedXp: 64,
-          scriptProgress: { completedLessons: 6, totalLessons: 6 },
+          scriptProgress: { completedLessons: 6, totalLessons: 6, nextLesson: null },
         }}
         isRemediationMode={false}
         isWeakMode={false}
@@ -103,7 +103,7 @@ describe("ScriptLessonSummaryView", () => {
           accuracyPct: 60,
           passed: false,
           earnedXp: 25,
-          scriptProgress: { completedLessons: 0, totalLessons: 6 },
+          scriptProgress: { completedLessons: 0, totalLessons: 6, nextLesson: null },
         }}
         isRemediationMode={false}
         isWeakMode={false}

@@ -61,7 +61,7 @@ jest.mock("../../../src/features/dashboard/hooks/useDashboardSnapshot", () => ({
       totalCount: 6,
       isSkipped: false,
       isPassed: true,
-      isPlacementRelevant: false,
+      isPhaseExamEarly: false,
     },
     onboardingPrefs: {
       completed: true,

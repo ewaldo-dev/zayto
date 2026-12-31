@@ -1,1 +1,1 @@
-export { default } from "../../features/exam/ExamScreen";
+export { default } from "../../features/exam/ExamEntryScreen";

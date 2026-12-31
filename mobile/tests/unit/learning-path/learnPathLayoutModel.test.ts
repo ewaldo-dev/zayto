@@ -41,6 +41,7 @@ function makeLesson(
     needsRemediation: false,
     hasAttemptedExam: false,
     chapterState: "upcoming",
+    isResumed: false,
     ...overrides,
   };
 }
@@ -340,7 +341,7 @@ describe("learnPathLayoutModel", () => {
     // Active chapter 17
     const snapChapter = resolveLearningProgress(
       makeAll24Lessons(16),
-      makePassedPhaseExams(4),
+      makePassedPhaseExams(3),
       [],
       Date.now(),
       scriptPassed

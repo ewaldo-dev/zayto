@@ -10,7 +10,7 @@ import { SURAYT_FONTS } from "../../../theme/typography";
 const PROFILE_SUBTITLES: Record<LearnerProfile, string> = {
   beginner: "Je begint bij de basis van het Serto-schrift.",
   heritage: "Je koppelt bekende klanken direct aan het Serto-schrift.",
-  reader: "We starten met een korte leestest om je startpunt te bepalen.",
+  reader: "We starten met Fasetoets 1 om je startpunt te bepalen.",
 };
 
 interface OnboardingReadyStepProps {
@@ -32,7 +32,7 @@ export function OnboardingReadyStep({
   dailyGoal,
   onDailyGoalChange,
 }: OnboardingReadyStepProps) {
-  const titleText = profile === "reader" ? "Klaar voor je leestest" : "Klaar voor je eerste les";
+  const titleText = profile === "reader" ? "Klaar voor Fasetoets 1" : "Klaar voor je eerste les";
   const subtitleText = PROFILE_SUBTITLES[profile];
   const AudioIcon = autoPlay ? Volume2 : VolumeX;
 

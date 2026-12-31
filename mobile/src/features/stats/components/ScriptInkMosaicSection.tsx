@@ -16,7 +16,8 @@ interface ScriptInkMosaicSectionProps {
   groups: readonly InkMosaicGroup[];
   lessonsDone?: number;
   lessonsTotal?: number;
-  shortcutMode?: boolean;
+  /** Replaces the lesson count when the script lessons were skipped. */
+  shortcutIntroNl?: string;
   onPracticeWeakAll: () => void;
   onPracticeSingleWeak: (itemId: string) => void;
   onOpenAlphabet: () => void;
@@ -93,7 +94,7 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
   groups,
   lessonsDone,
   lessonsTotal,
-  shortcutMode = false,
+  shortcutIntroNl,
   onPracticeWeakAll,
   onPracticeSingleWeak,
   onOpenAlphabet,
@@ -113,10 +114,10 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
 
   return (
     <View style={styles.container}>
-      {shortcutMode ? (
+      {shortcutIntroNl ? (
         <View style={styles.shortcutHeader}>
           <Text style={[styles.shortcutIntro, { color: theme.textSecondary }]}>
-            Je hebt het schrift aangetoond via de plaatsingstoets.
+            {shortcutIntroNl}
           </Text>
           <Pressable
             onPress={onOpenAlphabetPractice}
@@ -178,7 +179,7 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
         <View style={[styles.weakSection, { borderTopColor: theme.border }]}>
           <SectionHeader
             variant="title"
-            title={shortcutMode ? "Zwakke tekens" : "Even herhalen"}
+            title={shortcutIntroNl ? "Zwakke tekens" : "Even herhalen"}
             subtitle="Tik op een teken om direct te oefenen"
           />
 

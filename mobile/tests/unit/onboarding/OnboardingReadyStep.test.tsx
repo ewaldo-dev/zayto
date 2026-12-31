@@ -60,10 +60,8 @@ describe("OnboardingReadyStep", () => {
         onDailyGoalChange={jest.fn()}
       />
     );
-    expect(reader.getByText("Klaar voor je leestest")).toBeTruthy();
-    expect(
-      reader.getByText("We starten met een korte leestest om je startpunt te bepalen.")
-    ).toBeTruthy();
+    expect(reader.getByText("Klaar voor Fasetoets 1")).toBeTruthy();
+    expect(reader.getByText("We starten met Fasetoets 1 om je startpunt te bepalen.")).toBeTruthy();
   });
 
   test("renders a full-row switch with a fixed label and sublabel, and reports the new value", async () => {

@@ -87,6 +87,7 @@ describe("word SRS joins require item_type = 'word'", () => {
     expect(collisionEntry?.repetitions).toBe(0);
 
     const spiralIds = wordRepo.getSpiralReviewWords(3, 10).map((w) => w.id);
-    expect(spiralIds).toEqual(["w_normal", "w_collision"]);
+    // The sentence card does not make the word learned, so it is no spiral review word.
+    expect(spiralIds).toEqual(["w_normal"]);
   });
 });

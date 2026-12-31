@@ -1,12 +1,15 @@
+import { Alert } from "react-native";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { suraytAudio } from "../../../src/engine/audio";
 import { useExamController } from "../../../src/features/exam/hooks/useExamController";
 import { useAppStore } from "../../../src/store/useAppStore";
+import { makeCourse16 } from "../engine/learningProgressFixtures";
 
 const mockGetResult = jest.fn();
 const mockGetActiveSession = jest.fn();
 const mockSaveActiveSession = jest.fn();
 const mockRecordOutcome = jest.fn();
+const mockGetAllWithProgress = jest.fn((): unknown[] => []);
 const mockGetLatestLessonIdForPhase = jest.fn(() => "lesson_5");
 
 jest.mock("../../../src/core/db/repositories", () => ({
@@ -21,7 +24,11 @@ jest.mock("../../../src/core/db/repositories", () => ({
   },
   lessonRepository: {
     getLatestLessonIdForPhase: () => mockGetLatestLessonIdForPhase(),
-    getAllWithProgress: jest.fn(() => []),
+    getAllWithProgress: () => mockGetAllWithProgress(),
+  },
+  studyContentRepository: {
+    getScriptLessonProgress: () => ({}),
+    isScriptPhaseSkipped: () => false,
   },
 }));
 
@@ -33,11 +40,20 @@ jest.mock("../../../src/engine/audio", () => ({
   },
 }));
 
+const mockMarkChapterResumed = jest.fn();
+
+jest.mock("../../../src/engine/chapterResume", () => ({
+  markChapterResumedIfSkipped: (...args: unknown[]) => mockMarkChapterResumed(...args),
+}));
+
 const mockRecordExerciseAttempt = jest.fn();
 const mockRecordExerciseAttemptsBatch = jest.fn().mockResolvedValue(undefined);
 const mockRecordDialogueAttempt = jest.fn().mockResolvedValue(undefined);
 
+const mockRecordPhaseExamActivity = jest.fn().mockResolvedValue(undefined);
+
 jest.mock("../../../src/engine/tracker", () => ({
+  recordPhaseExamActivity: (...args: unknown[]) => mockRecordPhaseExamActivity(...args),
   recordDialogueAttempt: (...args: unknown[]) => mockRecordDialogueAttempt(...args),
   recordExerciseAttempt: (...args: unknown[]) => mockRecordExerciseAttempt(...args),
   recordExerciseAttemptsBatch: (...args: unknown[]) => mockRecordExerciseAttemptsBatch(...args),
@@ -146,6 +162,60 @@ describe("useExamController fallback phase exam titles", () => {
     expect(mockSaveActiveSession).not.toHaveBeenCalled();
   });
 
+  test("a direct route to a phase exam stays locked while Part 1 is not passed", async () => {
+    mockGetResult.mockReturnValue(null);
+    mockGetActiveSession.mockReturnValue(null);
+    mockGetAllWithProgress.mockReturnValueOnce(makeCourse16());
+
+    const { result } = await renderHook(() => useExamController("phase_1"));
+    expect(result.current.isActive).toBe(false);
+    expect(result.current.lockMessageNl).toContain("Fasetoets 1");
+    expect(mockSaveActiveSession).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [true, "blijft je eerdere resultaat staan"],
+    [false, "moet je eerst je fouten oefenen"],
+  ])("stopping an exam that was passed before (%s) names the real result", async (passed, text) => {
+    mockGetResult.mockReturnValue(passed ? { passed: true, needsRemediation: false } : null);
+    mockGetActiveSession.mockReturnValue(makeActiveSession("phase_1"));
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+
+    const { result } = await renderHook(() => useExamController("phase_1"));
+    expect(result.current.isRepeat).toBe(passed);
+    result.current.confirmAbort();
+    expect(alertSpy.mock.calls[0][1]).toContain(text);
+    alertSpy.mockRestore();
+  });
+
+  test("a phase exam books one activity entry and never a word or sentence attempt", async () => {
+    mockGetResult.mockReturnValue(null);
+    mockGetActiveSession.mockReturnValue({
+      ...makeActiveSession("phase_1"),
+      questionsJson: JSON.stringify([
+        { id: "q1", type: "audio_only", pillar: "listening", word: { id: "w1", audioUrl: null } },
+        {
+          id: "q2",
+          type: "dialogue_listen",
+          pillar: "listening",
+          sentence: { id: "s1", audioUrl: null },
+        },
+      ]),
+    });
+
+    const { result } = await renderHook(() => useExamController("phase_1"));
+    await act(async () => result.current.submitAnswer(true));
+    await act(async () => result.current.submitAnswer(true));
+
+    expect(mockRecordPhaseExamActivity).toHaveBeenCalledTimes(1);
+    expect(mockRecordPhaseExamActivity).toHaveBeenCalledWith(
+      expect.objectContaining({ answeredCount: 2, correctWordCount: 1 })
+    );
+    expect(mockRecordExerciseAttemptsBatch).not.toHaveBeenCalled();
+    expect(mockRecordDialogueAttempt).not.toHaveBeenCalled();
+    expect(mockRecordOutcome).toHaveBeenCalledTimes(1);
+  });
+
   test("persists non-dialogue word attempts in a single batch call on exam completion", async () => {
     mockGetResult.mockReturnValue(null);
     mockGetActiveSession.mockReturnValue({
@@ -220,5 +290,27 @@ describe("useExamController fallback phase exam titles", () => {
     await act(async () => result.current.handlePlayExamAudio());
     expect(suraytAudio.playPronunciation).toHaveBeenCalledTimes(2);
     expect(suraytAudio.playPronunciation).toHaveBeenLastCalledWith(...expectedArgs, undefined);
+  });
+
+  test.each([
+    ["chapter_lesson_1", true, [["lesson_1"]]],
+    ["chapter_lesson_1", false, []],
+    ["phase_1", true, []],
+  ])("%s with an answer: %s marks %j as started", async (examKey, hasAnswer, expected) => {
+    mockGetResult.mockReturnValue(null);
+    mockGetActiveSession.mockReturnValue({
+      ...makeActiveSession(examKey),
+      startedAt: hasAnswer ? Date.now() : Date.now() - 600_000,
+    });
+    const { result } = await renderHook(() => useExamController(examKey));
+    if (hasAnswer) await act(async () => result.current.submitAnswer(false));
+
+    expect(mockRecordOutcome).toHaveBeenCalledTimes(1);
+    expect(mockMarkChapterResumed.mock.calls).toEqual(expected);
+    if (expected.length > 0) {
+      expect(mockMarkChapterResumed.mock.invocationCallOrder[0]).toBeLessThan(
+        mockRecordOutcome.mock.invocationCallOrder[0]
+      );
+    }
   });
 });

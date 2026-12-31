@@ -19,6 +19,11 @@ jest.mock("../../../src/engine/tracker", () => ({
 
 jest.mock("../../../src/engine/feedbackSounds", () => ({ playCue: jest.fn() }));
 jest.mock("../../../src/engine/sessionFeedback", () => ({ signalSessionEnd: jest.fn() }));
+const mockMarkChapterResumed = jest.fn();
+
+jest.mock("../../../src/engine/chapterResume", () => ({
+  markChapterResumedIfSkipped: (...args: unknown[]) => mockMarkChapterResumed(...args),
+}));
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerImpactHaptic: jest.fn(),
@@ -279,6 +284,53 @@ describe("useLessonController writing session lifecycle", () => {
     expect(mockRecordExerciseAttempt).toHaveBeenLastCalledWith(
       expect.objectContaining({ wasAssisted: false })
     );
+  });
+
+  describe("marking a skipped chapter as started", () => {
+    const word = { id: "w", audioUrl: null, audioAltUrl: null };
+    const loadSteps = (types: string[]) =>
+      mockLoadRound.mockReturnValue({
+        roundData: { batchWords: [] },
+        steps: types.map((type, idx) => ({ stepKey: `s${idx}`, type, options: [], word })),
+        isCompleted: false,
+        completionResolution: null,
+      });
+
+    test("checks once per round, before the first answer is stored", async () => {
+      mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 5 });
+      loadSteps(["intro", "nl_to_surayt_type", "nl_to_surayt_type"]);
+      const { result } = await renderHook(() =>
+        useLessonController("lesson_1", "normal", undefined)
+      );
+
+      await act(async () => result.current.handleContinue());
+      expect(mockMarkChapterResumed).not.toHaveBeenCalled();
+
+      await act(async () => result.current.handleTileSubmit(true));
+      await act(async () => result.current.handleContinue());
+      await act(async () => result.current.handleTileSubmit(true));
+
+      expect(mockRecordExerciseAttempt).toHaveBeenCalledTimes(2);
+      expect(mockMarkChapterResumed.mock.calls).toEqual([["lesson_1"]]);
+      expect(mockMarkChapterResumed.mock.invocationCallOrder[0]).toBeLessThan(
+        mockRecordExerciseAttempt.mock.invocationCallOrder[0]
+      );
+
+      await act(async () => result.current.loadRound());
+      await act(async () => result.current.handleTileSubmit(true));
+      expect(mockMarkChapterResumed).toHaveBeenCalledTimes(2);
+    });
+
+    test.each([
+      ["normal", "confident", 1],
+      ["normal", "deferred", 0],
+      ["speaking", "confident", 0],
+    ] as const)("%s mode with a %s speaking step checks %i times", async (mode, outcome, calls) => {
+      loadSteps(["speak_shadow", "intro"]);
+      const { result } = await renderHook(() => useLessonController("lesson_1", mode, undefined));
+      await act(async () => result.current.handleSpeakingComplete(outcome));
+      expect(mockMarkChapterResumed).toHaveBeenCalledTimes(calls);
+    });
   });
 });
 

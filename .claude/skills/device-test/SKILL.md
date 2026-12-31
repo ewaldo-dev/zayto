@@ -52,6 +52,8 @@ npm run device -- run reminders --only <scenario>   # names: npm run device -- h
 | Script exam (Fasetoets 1) | `script_exam_ready` |
 | Dashboard, lessons, backup with progress | `mid_phase_1` |
 | Chapter exam | `chapter_3_exam_ready` |
+| Phase exam taken early, start screen | `phase_exam_early` |
+| Skipped chapters in the learning path | `phase_skipped` |
 | Due reviews and difficult words | `review_due` |
 | Large mixed review backlog, order of a round | `srs_backlog` |
 | Mastered, almost mastered, and expired words | `srs_mastery` |

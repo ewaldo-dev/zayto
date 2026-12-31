@@ -111,11 +111,7 @@ export default function ScriptLessonScreen() {
         isWeakMode={ctrl.isWeakMode}
         isSpeakingCatchUpMode={ctrl.isSpeakingCatchUpMode}
         nextScriptLesson={ctrl.nextScriptLesson}
-        onStartPhaseExam={() =>
-          leaveSummaryOnce(() =>
-            router.replace({ pathname: "/alphabet/exam", params: { mode: "phase" } })
-          )
-        }
+        onStartPhaseExam={() => leaveSummaryOnce(() => router.replace("/alphabet/exam"))}
         onOpenNextLesson={(nextId) =>
           leaveSummaryOnce(() => {
             const offer = claimPostSessionOffer();

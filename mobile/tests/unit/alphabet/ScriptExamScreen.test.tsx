@@ -5,7 +5,6 @@ import ScriptExamScreen from "../../../src/features/alphabet/ScriptExamScreen";
 const mockReplace = jest.fn();
 const mockBack = jest.fn();
 const mockCanGoBack = jest.fn(() => false);
-const mockUseLocalSearchParams = jest.fn(() => ({ mode: "phase" }));
 const mockUseScriptExamController = jest.fn();
 const mockUseExamProctoring = jest.fn((..._args: unknown[]) => ({
   isPrivacyShielded: false,
@@ -18,7 +17,6 @@ jest.mock("expo-router", () => ({
     back: (...args: unknown[]) => mockBack(...args),
     canGoBack: () => mockCanGoBack(),
   }),
-  useLocalSearchParams: () => mockUseLocalSearchParams(),
   useNavigation: () => ({ setOptions: jest.fn() }),
 }));
 
@@ -53,7 +51,8 @@ jest.mock("lucide-react-native", () => ({
 function makeCtrl(overrides: Record<string, unknown> = {}) {
   return {
     needsRemediationGate: false,
-    lockMessageNl: null,
+    isRepeat: false,
+    areAllLessonsDone: false,
     examTitle: "Fasetoets 1: Het schrift",
     questions: [
       {
@@ -106,33 +105,30 @@ function makeCtrl(overrides: Record<string, unknown> = {}) {
   };
 }
 
+const failedEvaluation = {
+  totalCorrect: 12,
+  totalQuestions: 24,
+  totalPct: 50,
+  passed: false,
+  pillarScores: [],
+  missedItemIds: ["l1"],
+  creditedLessonIds: ["script_01_letters_a"],
+};
+
 describe("ScriptExamScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockUseLocalSearchParams.mockReturnValue({ mode: "phase" });
     mockUseExamProctoring.mockReturnValue({
       isPrivacyShielded: false,
       isSplitScreenBlocked: false,
     });
   });
 
-  it("renders EmptyStateView when locked and when currentQuestion is null", async () => {
-    mockUseScriptExamController.mockReturnValue(
-      makeCtrl({
-        lockMessageNl: "Rond eerst alle 5 schriftlessen af.",
-        isRunning: false,
-        questions: [],
-        currentQuestion: null,
-      })
-    );
-    const { getByText, rerender } = await render(<ScriptExamScreen />);
-    expect(getByText("Fasetoets vergrendeld")).toBeTruthy();
-    expect(getByText("Rond eerst alle 5 schriftlessen af.")).toBeTruthy();
-
+  it("renders EmptyStateView when there is no question", async () => {
     mockUseScriptExamController.mockReturnValue(
       makeCtrl({ isRunning: false, questions: [], currentQuestion: null })
     );
-    await rerender(<ScriptExamScreen />);
+    const { getByText } = await render(<ScriptExamScreen mode="phase" />);
     expect(getByText("Kon deze toets niet laden.")).toBeTruthy();
   });
 
@@ -140,7 +136,7 @@ describe("ScriptExamScreen", () => {
     mockUseScriptExamController.mockReturnValue(
       makeCtrl({ needsRemediationGate: true, isRunning: false })
     );
-    const { getByText } = await render(<ScriptExamScreen />);
+    const { getByText } = await render(<ScriptExamScreen mode="phase" />);
     expect(getByText("Eerst je fouten oefenen")).toBeTruthy();
     await fireEvent.press(getByText("Fouten oefenen (5 vragen)"));
     expect(mockReplace).toHaveBeenCalledWith(
@@ -158,7 +154,9 @@ describe("ScriptExamScreen", () => {
       })
     );
 
-    const { getByText, getByTestId, queryByTestId, rerender } = await render(<ScriptExamScreen />);
+    const { getByText, getByTestId, queryByTestId, rerender } = await render(
+      <ScriptExamScreen mode="phase" />
+    );
     expect(getByTestId("exam-strike-pill")).toBeTruthy();
     expect(getByText("Je hebt de app verlaten.")).toBeTruthy();
     expect(getByText("Welke letter is dit?").props.selectable).toBe(false);
@@ -172,7 +170,7 @@ describe("ScriptExamScreen", () => {
       isPrivacyShielded: true,
       isSplitScreenBlocked: false,
     });
-    await rerender(<ScriptExamScreen />);
+    await rerender(<ScriptExamScreen mode="phase" />);
     expect(getByTestId("exam-shield-overlay")).toBeTruthy();
     expect(queryByTestId("exam-strike-pill")).toBeNull();
   });
@@ -203,30 +201,41 @@ describe("ScriptExamScreen", () => {
     );
 
     const hidden = { includeHiddenElements: true };
-    const { getByText, queryByTestId, rerender } = await render(<ScriptExamScreen />);
+    const { getByText, queryByText, queryByTestId, rerender } = await render(
+      <ScriptExamScreen mode="phase" />
+    );
     expect(queryByTestId("olive-seal", hidden)).toBeTruthy();
-    expect(getByText("Fasetoets 1 behaald")).toBeTruthy();
+    expect(getByText("Fasetoets 1 gehaald")).toBeTruthy();
     expect(getByText("90% (18/20)")).toBeTruthy();
     expect(getByText("Naar Deel 2: Basiscursus")).toBeTruthy();
 
-    mockUseLocalSearchParams.mockReturnValue({ mode: "placement" });
     mockUseScriptExamController.mockReturnValue(
       makeCtrl({
         isRunning: false,
-        evaluation: {
-          totalCorrect: 12,
-          totalQuestions: 24,
-          totalPct: 50,
-          passed: false,
-          pillarScores: [],
-          missedItemIds: ["l1"],
-          creditedLessonIds: ["script_01_letters_a"],
-        },
+        evaluation: failedEvaluation,
       })
     );
-    await rerender(<ScriptExamScreen />);
+    await rerender(<ScriptExamScreen mode="placement" />);
     expect(queryByTestId("olive-seal", hidden)).toBeNull();
-    expect(getByText("Schrift nog niet aangetoond")).toBeTruthy();
-    expect(getByText("Verder met Deel 1: Het schrift")).toBeTruthy();
+    expect(getByText("Fasetoets 1 nog niet gehaald")).toBeTruthy();
+    expect(getByText("Wat je al kunt, is afgevinkt. Doe de rest in Deel 1.")).toBeTruthy();
+    expect(getByText("Verder in het leerpad")).toBeTruthy();
+    expect(queryByText("Terug naar leerpad")).toBeNull();
+    expect(queryByText("Fouten oefenen voor herkansing")).toBeNull();
+
+    // A failed repeat keeps Part 2 open and stores no mistakes to practise.
+    mockUseScriptExamController.mockReturnValue(
+      makeCtrl({ isRunning: false, isRepeat: true, evaluation: failedEvaluation })
+    );
+    await rerender(<ScriptExamScreen mode="phase" />);
+    expect(getByText("Deze keer niet gehaald")).toBeTruthy();
+    expect(getByText("Terug naar leerpad")).toBeTruthy();
+    expect(queryByText("Fouten oefenen voor herkansing")).toBeNull();
+
+    mockUseScriptExamController.mockReturnValue(
+      makeCtrl({ isRunning: false, evaluation: failedEvaluation })
+    );
+    await rerender(<ScriptExamScreen mode="phase" />);
+    expect(getByText("Fouten oefenen voor herkansing")).toBeTruthy();
   });
 });

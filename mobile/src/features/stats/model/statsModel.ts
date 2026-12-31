@@ -6,6 +6,7 @@ import {
   ScriptMasteryItem,
   VocabularyBreakdown,
 } from "../../../core/db/repositories";
+import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { LearningProgressSnapshot, PhaseProgressSummary } from "../../../engine/learningProgress";
 import { LevelTier } from "../../../engine/levels";
@@ -64,7 +65,8 @@ export interface PassportStageItem {
   progressRatio: number;
   scriptLessonsDone?: number;
   scriptLessonsTotal?: number;
-  scriptShortcut?: boolean;
+  /** Set when Part 2 opened without every script lesson; says how. */
+  scriptShortcutIntroNl?: string;
   /** Chapter the learner is in, only set on the active phase. */
   activeLessonId?: string | null;
   phaseSummary?: PhaseProgressSummary;
@@ -235,7 +237,7 @@ export function buildPassportStages(
       ? scriptPhase.isSkipped
         ? scriptStampScore !== null
           ? `${scriptStampScore}%`
-          : "Aangetoond"
+          : "Overgeslagen"
         : scriptStampScore !== null
           ? `${scriptStampScore}%`
           : "Behaald"
@@ -257,17 +259,23 @@ export function buildPassportStages(
     showVocabOverview: false,
     stampLabelNl: scriptStampLabel,
     summaryMetaNl:
-      scriptStatus === "completed"
-        ? formatCompletionMetaNl(
-            scriptShortcut ? "Aangetoond" : "Behaald",
-            scriptExam,
-            scriptShortcut ? "Schrift aangetoond" : scriptCountMeta
-          )
-        : scriptCountMeta,
+      scriptStatus !== "completed"
+        ? scriptCountMeta
+        : scriptShortcut && !scriptPhase.phaseExamPassed
+          ? "Schrift overgeslagen"
+          : formatCompletionMetaNl(
+              scriptShortcut ? "Aangetoond" : "Behaald",
+              scriptExam,
+              scriptShortcut ? "Schrift aangetoond" : scriptCountMeta
+            ),
     progressRatio: scriptStatus === "completed" ? 1 : scriptProgressRatio,
     scriptLessonsDone: scriptPhase.completedCount,
     scriptLessonsTotal: scriptPhase.totalCount,
-    scriptShortcut,
+    scriptShortcutIntroNl: !scriptShortcut
+      ? undefined
+      : scriptPhase.phaseExamPassed
+        ? "Je hebt Fasetoets 1 gehaald zonder alle schriftlessen te doen."
+        : "Je hebt het schrift overgeslagen.",
   });
 
   const activePhaseId = !progress.isScriptGateActive
@@ -295,6 +303,7 @@ export function buildPassportStages(
         ? Math.max(0, Math.min(1, phaseSummary.passedChapters / phaseSummary.totalChapters))
         : 0;
 
+    const chapterCountsNl = formatChapterCountsNl(phaseSummary);
     const phaseCountMeta = `${phaseSummary.passedChapters}/${phaseSummary.totalChapters} hoofdstukken`;
 
     stages.push({
@@ -309,9 +318,15 @@ export function buildPassportStages(
           ? `${phaseSummary.phaseExamBestScore}%`
           : "Behaald"
         : null,
-      summaryMetaNl: isCompleted
-        ? formatCompletionMetaNl("Behaald", examResults[phaseSummary.phaseExamKey], phaseCountMeta)
-        : phaseCountMeta,
+      summaryMetaNl:
+        chapterCountsNl ??
+        (isCompleted
+          ? formatCompletionMetaNl(
+              "Behaald",
+              examResults[phaseSummary.phaseExamKey],
+              phaseCountMeta
+            )
+          : phaseCountMeta),
       activeLessonId: isActive ? progress.activeLessonId : null,
       progressRatio: isCompleted ? 1 : phaseRatio,
       phaseSummary,

@@ -3,9 +3,10 @@ import {
   scriptSpeakingRepository,
   studyContentRepository,
 } from "../../../core/db/repositories";
+import { readScriptPhaseSummary } from "../../../engine/learningProgressReader";
 import { recordLessonCompletion } from "../../../engine/tracker";
 import {
-  resolveScriptPhaseSummary,
+  getNextScriptLesson,
   SCRIPT_PASS_THRESHOLD_PCT,
   ScriptLessonDeck,
 } from "../engine/scriptCurriculum";
@@ -90,11 +91,14 @@ export async function completeScriptLessonSession({
         SCRIPT_PASS_THRESHOLD_PCT
       );
       passed = res.passed;
-      const progressMap = studyContentRepository.getScriptLessonProgress();
-      const phaseSummary = resolveScriptPhaseSummary(progressMap, false);
+      const phaseSummary = readScriptPhaseSummary();
       scriptProgress = {
         completedLessons: phaseSummary.completedCount,
         totalLessons: phaseSummary.totalCount,
+        // A failed early exam ticks off single lessons, so the next one in the list may be done.
+        nextLesson: phaseSummary.isPhaseFullyPassed
+          ? getNextScriptLesson(deck.lesson.id)
+          : phaseSummary.activeLesson,
       };
     }
   } catch (err) {

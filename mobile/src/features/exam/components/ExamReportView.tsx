@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet } from "react-native";
 import { ArrowRight, ShieldAlert } from "lucide-react-native";
 import {
+  NoticeBox,
   OliveCelebration,
   ResultHero,
   SectionHeader,
@@ -21,7 +22,10 @@ interface ExamReportViewProps {
   examTitle: string;
   evaluation: ExamEvaluation;
   abortReason: string | null;
-  onStartRemediation: () => void;
+  /** What this result changes for the learner, shown right under the score. */
+  noteNl?: string;
+  /** Absent when a repeat of a passed exam fails: the exam stays passed. */
+  onStartRemediation?: () => void;
   nextActionLabel?: string;
   onNextAction?: () => void;
   onBack: () => void;
@@ -31,6 +35,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
   examTitle,
   evaluation,
   abortReason,
+  noteNl,
   onStartRemediation,
   nextActionLabel,
   onNextAction,
@@ -47,19 +52,32 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
   return (
     <ExamReportLayout
       hero={
-        <ResultHero
-          icon={
-            evaluation.passed ? (
-              <OliveCelebration {...olive} />
-            ) : (
-              <ShieldAlert size={40} color={theme.primaryText} />
-            )
-          }
-          title={evaluation.passed ? "Toets gehaald!" : "Nog niet gehaald"}
-          subtitle={`${examTitle}: ${evaluation.totalCorrect}/${evaluation.totalQuestions} goed (${evaluation.totalPct}%)`}
-          tone={evaluation.passed ? "olive" : "primary"}
-          size="lg"
-        />
+        <>
+          <ResultHero
+            icon={
+              evaluation.passed ? (
+                <OliveCelebration {...olive} />
+              ) : (
+                <ShieldAlert size={40} color={theme.primaryText} />
+              )
+            }
+            title={
+              evaluation.passed
+                ? "Toets gehaald!"
+                : onStartRemediation
+                  ? "Nog niet gehaald"
+                  : "Deze keer niet gehaald"
+            }
+            subtitle={`${examTitle}: ${evaluation.totalCorrect}/${evaluation.totalQuestions} goed (${evaluation.totalPct}%)`}
+            tone={evaluation.passed ? "olive" : "primary"}
+            size="lg"
+          />
+          {noteNl ? (
+            <NoticeBox tone={evaluation.passed ? "success" : "neutral"} style={styles.note}>
+              {noteNl}
+            </NoticeBox>
+          ) : null}
+        </>
       }
       hasRoomAbove={evaluation.passed && hasRoomAbove}
       abortReason={abortReason}
@@ -81,7 +99,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
             />
           )}
 
-          {!evaluation.passed && (
+          {!evaluation.passed && onStartRemediation && (
             <SuryoyeButton
               label="Oefen mijn fouten (5 vragen)"
               variant="primary"
@@ -141,5 +159,6 @@ const styles = StyleSheet.create({
     width: "100%",
     marginBottom: 20,
   },
+  note: { marginTop: 16 },
   fullWidthBtn: { width: "100%" },
 });

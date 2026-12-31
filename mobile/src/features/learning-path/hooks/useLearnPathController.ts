@@ -1,3 +1,4 @@
+import { SCRIPT_LOCK_MESSAGE_NL } from "../../../engine/chapterLockModel";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, NativeScrollEvent, NativeSyntheticEvent, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
@@ -10,24 +11,14 @@ import {
   analyticsRepository,
   chapterStoryRepository,
   ChapterStoryProgress,
-  examRepository,
-  lessonRepository,
   LessonWithProgress,
-  studyContentRepository,
   wordRepository,
 } from "../../../core/db/repositories";
-import {
-  LearningProgressSnapshot,
-  resolveLearningProgress,
-} from "../../../engine/learningProgress";
+import { PhaseChapter } from "../../../engine/learningProgress";
+import { readLearningProgress } from "../../../engine/learningProgressReader";
 import { isWordWritable } from "../../../engine/lessonSession";
 import { useRefreshOnReturn } from "../../../hooks/useRefreshOnReturn";
-import {
-  resolveScriptPhaseSummary,
-  ScriptLessonId,
-  ScriptLessonStatusItem,
-  ScriptPhaseSummary,
-} from "../../alphabet/engine/scriptCurriculum";
+import { ScriptLessonId, ScriptLessonStatusItem } from "../../alphabet/engine/scriptCurriculum";
 import type { LessonRouteParams } from "../../lesson/model/lessonCompletionModel";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
@@ -38,13 +29,6 @@ import {
   getActiveJumpTarget,
 } from "../engine/learnPathLayoutModel";
 
-function readLearnPathSnapshot(scriptSummary: ScriptPhaseSummary): LearningProgressSnapshot {
-  const lessons = lessonRepository.getAllWithProgress();
-  const examResults = examRepository.getAllResults();
-  const activeSessions = examRepository.getActiveSessionSummaries();
-  return resolveLearningProgress(lessons, examResults, activeSessions, Date.now(), scriptSummary);
-}
-
 /**
  * State, focus hydration, scroll/jump tracking, and navigation controller for `LearnPathScreen`.
  */
@@ -53,22 +37,14 @@ export function useLearnPathController(
 ) {
   const router = useRouter();
 
-  const [scriptSummary, setScriptSummary] = useState<ScriptPhaseSummary>(() =>
-    resolveScriptPhaseSummary(
-      studyContentRepository.getScriptLessonProgress(),
-      studyContentRepository.isScriptPhaseSkipped(),
-      examRepository.getResult(SCRIPT_PHASE_EXAM_KEY)
-    )
-  );
+  const [progress, setProgress] = useState(() => readLearningProgress());
+  const scriptSummary = progress.scriptPhase;
   const [scriptMasteryCounts, setScriptMasteryCounts] = useState(() => {
     const m = analyticsRepository.getScriptMasteryBreakdown();
     return { learned: m.learnedTotal, total: m.totalItems };
   });
   const [selectedScriptLesson, setSelectedScriptLesson] = useState<ScriptLessonStatusItem | null>(
     null
-  );
-  const [progress, setProgress] = useState<LearningProgressSnapshot>(() =>
-    readLearnPathSnapshot(scriptSummary)
   );
 
   const [selectedChapter, setSelectedChapter] = useState<LessonWithProgress | null>(null);
@@ -201,19 +177,12 @@ export function useLearnPathController(
 
   useRefreshOnReturn(
     useCallback(() => {
-      const nextScriptSummary = resolveScriptPhaseSummary(
-        studyContentRepository.getScriptLessonProgress(),
-        studyContentRepository.isScriptPhaseSkipped(),
-        examRepository.getResult(SCRIPT_PHASE_EXAM_KEY)
-      );
-      const next = readLearnPathSnapshot(nextScriptSummary);
       const nextMastery = analyticsRepository.getScriptMasteryBreakdown();
-      setScriptSummary(nextScriptSummary);
       setScriptMasteryCounts({
         learned: nextMastery.learnedTotal,
         total: nextMastery.totalItems,
       });
-      setProgress(next);
+      setProgress(readLearningProgress());
       setCompletedStories(chapterStoryRepository.getCompletedStories());
     }, [])
   );
@@ -257,14 +226,9 @@ export function useLearnPathController(
     router.push({ pathname: "/alphabet/lesson/[id]", params: { id: lessonId } });
   };
 
-  const handleOpenPlacement = () => {
-    triggerImpactHaptic("light");
-    router.push({ pathname: "/alphabet/exam", params: { mode: "placement" } });
-  };
-
   const handleOpenScriptPhaseExam = () => {
     triggerImpactHaptic("medium");
-    router.push({ pathname: "/alphabet/exam", params: { mode: "phase" } });
+    router.push("/alphabet/exam");
   };
 
   const handleOpenScriptRemediation = () => {
@@ -283,7 +247,50 @@ export function useLearnPathController(
     router.push({ pathname: "/alphabet", params: { tab: "letters" } });
   };
 
-  const handleTapChapter = (lesson: LessonWithProgress) => {
+  /** A lock always leads somewhere: to the phase exam that is open now, or to its remediation. */
+  const showPositionLockAlert = (titleNl: string, messageNl: string) => {
+    const open = progress.openPhaseExam;
+    if (!open) {
+      Alert.alert(titleNl, messageNl);
+      return;
+    }
+    Alert.alert(titleNl, messageNl, [
+      { text: "Annuleren", style: "cancel" },
+      open.needsRemediation
+        ? {
+            text: `Oefen je fouten voor fasetoets ${open.displayPhaseNum}`,
+            onPress: () =>
+              openLesson(open.remediationLessonId, { mode: "remediation", examKey: open.examKey }),
+          }
+        : {
+            text: `Naar fasetoets ${open.displayPhaseNum}`,
+            onPress: () => openExam(open.examKey),
+          },
+    ]);
+  };
+
+  /** A skipped row never starts the clock by itself: with every word learned the learner chooses. */
+  const openSkippedChapter = (lesson: PhaseChapter) => {
+    if (lesson.chapterState === "needs_remediation") {
+      openLesson(lesson.id, { mode: "remediation", examKey: `chapter_${lesson.id}` });
+      return;
+    }
+    if (lesson.chapterState !== "ready_for_exam") {
+      openLesson(lesson.id);
+      return;
+    }
+    Alert.alert(
+      "Overgeslagen hoofdstuk",
+      "Je kent alle woorden van dit hoofdstuk al. Je kunt ze opfrissen of meteen de hoofdstuktoets doen.",
+      [
+        { text: "Annuleren", style: "cancel" },
+        { text: "Woorden opfrissen", onPress: () => openLesson(lesson.id, { mode: "refresh" }) },
+        { text: "Start hoofdstuktoets", onPress: () => openExam(`chapter_${lesson.id}`) },
+      ]
+    );
+  };
+
+  const handleTapChapter = (lesson: PhaseChapter) => {
     const lockInfo = progress.chapterLocks[lesson.id];
     if (lockInfo?.isLocked) {
       triggerNotificationHaptic("warning");
@@ -304,45 +311,36 @@ export function useLearnPathController(
                   handleOpenScriptLesson(scriptSummary.activeLesson?.id ?? "script_01_letters_a"),
               };
 
-        Alert.alert(
-          "Rond eerst Deel 1 af",
-          lockInfo.messageNl ??
-            (scriptSummary.isPlacementRelevant
-              ? "Rond eerst Deel 1 (Het schrift) en Fasetoets 1 af, of haal de plaatsingstoets."
-              : "Rond eerst Fasetoets 1 (Het schrift) af om Deel 2 vrij te spelen."),
-          [
-            { text: "Annuleren", style: "cancel" },
-            ...(scriptSummary.isPlacementRelevant
-              ? [
-                  {
-                    text: "Plaatsingstoets",
-                    onPress: () =>
-                      router.push({ pathname: "/alphabet/exam", params: { mode: "placement" } }),
-                  },
-                ]
-              : []),
-            primaryAction,
-          ]
-        );
+        Alert.alert("Rond eerst Deel 1 af", lockInfo.messageNl ?? SCRIPT_LOCK_MESSAGE_NL, [
+          { text: "Annuleren", style: "cancel" },
+          ...(scriptSummary.isPhaseExamEarly && !scriptSummary.phaseExamNeedsRemediation
+            ? [{ text: "Naar fasetoets 1", onPress: handleOpenScriptPhaseExam }]
+            : []),
+          primaryAction,
+        ]);
         return;
       }
-      Alert.alert(
+      showPositionLockAlert(
         "Hoofdstuk vergrendeld",
         lockInfo.messageNl ?? "Rond eerst je vorige stap af om dit hoofdstuk vrij te spelen."
       );
       return;
     }
-    if (lesson.chapterState === "passed") {
+    if (lesson.displayStatus === "skipped") {
+      openSkippedChapter(lesson);
+      return;
+    }
+    if (lesson.displayStatus === "passed") {
       triggerSelectionHaptic();
       setWordListMode(false);
       setSelectedChapter(lesson);
       return;
     }
-    if (lesson.chapterState === "needs_remediation") {
+    if (lesson.displayStatus === "needs_remediation") {
       openLesson(lesson.id, { mode: "remediation", examKey: `chapter_${lesson.id}` });
       return;
     }
-    if (lesson.chapterState === "ready_for_exam") {
+    if (lesson.displayStatus === "ready_for_exam") {
       openExam(`chapter_${lesson.id}`);
       return;
     }
@@ -358,9 +356,9 @@ export function useLearnPathController(
   ) => {
     if (!isPhaseExamUnlocked) {
       triggerNotificationHaptic("warning");
-      Alert.alert(
+      showPositionLockAlert(
         "Fasetoets vergrendeld",
-        lockMessageNl ?? "Haal eerst alle hoofdstukken van deze fase."
+        lockMessageNl ?? "Haal eerst de fasetoets van je huidige fase."
       );
       return;
     }
@@ -429,7 +427,6 @@ export function useLearnPathController(
     handleJumpToActive,
     handleTapChapterStory,
     handleOpenScriptLesson,
-    handleOpenPlacement,
     handleOpenScriptPhaseExam,
     handleOpenScriptRemediation,
     handleOpenAlphabetReference,

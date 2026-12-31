@@ -286,7 +286,7 @@ describe("OnboardingScreen", () => {
     });
   });
 
-  test("allows continuing without microphone when denied, persists silent speaking mode, and routes readers to placement", async () => {
+  test("allows continuing without microphone when denied, persists silent speaking mode, and routes readers to Fasetoets 1", async () => {
     mockRequestRecordingPermissionsAsync.mockResolvedValue({ granted: false, canAskAgain: false });
     const { getByLabelText, getByText } = await render(<OnboardingScreen />);
 
@@ -308,8 +308,8 @@ describe("OnboardingScreen", () => {
 
     await fireEvent.press(getByText("Ik kan Serto al lezen"));
     await fireEvent.press(getByText("Volgende"));
-    expect(getByText("Klaar voor je leestest")).toBeTruthy();
-    await fireEvent.press(getByText("Start leestest"));
+    expect(getByText("Klaar voor Fasetoets 1")).toBeTruthy();
+    await fireEvent.press(getByText("Naar fasetoets 1"));
 
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "reader",
@@ -319,10 +319,7 @@ describe("OnboardingScreen", () => {
     });
     expect(mockSaveOnboardingPreferences).toHaveBeenCalledTimes(1);
     expect(useAppStore.getState().scriptSpeakingMode).toBe("silent");
-    expect(mockReplace).toHaveBeenCalledWith({
-      pathname: "/alphabet/exam",
-      params: { mode: "placement" },
-    });
+    expect(mockReplace).toHaveBeenCalledWith("/alphabet/exam");
   });
 
   test("tracks silent speaking mode on Step 2 opt-out and commits it atomically at Step 4", async () => {

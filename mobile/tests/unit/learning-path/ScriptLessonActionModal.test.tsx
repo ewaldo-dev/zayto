@@ -81,7 +81,6 @@ describe("ScriptLessonActionModal", () => {
     const { getByText, getByLabelText, queryByText } = await render(
       <ScriptLessonActionModal
         item={makeScriptItem()}
-        isPhaseExamUnlocked
         onClose={onClose}
         onRepeatLesson={onRepeatLesson}
         onOpenPhaseExam={onOpenPhaseExam}
@@ -90,6 +89,8 @@ describe("ScriptLessonActionModal", () => {
 
     expect(getByText("Beste 95%")).toBeTruthy();
     expect(getByText("Fasetoets 1: Het schrift")).toBeTruthy();
+    // Two versions exist, so the row promises no number of questions.
+    expect(queryByText(/\d+ vragen/)).toBeNull();
 
     await fireEvent.press(getByText("Tekens & audio uit deze les"));
     expect(getByText("Tekens: Eerste letters")).toBeTruthy();

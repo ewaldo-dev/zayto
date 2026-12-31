@@ -2,8 +2,8 @@ import React, { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronUp } from "lucide-react-native";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
-import { ChapterStoryProgress, LessonWithProgress } from "../../../core/db/repositories";
-import { ChapterLockInfo } from "../../../engine/learningProgress";
+import { ChapterStoryProgress } from "../../../core/db/repositories";
+import type { PhaseChapter } from "../../../engine/learningProgress";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
@@ -17,12 +17,11 @@ import { LearnPathPhaseSection } from "./LearnPathPhaseSection";
 
 interface LearnPathPartSectionProps {
   part: CurriculumPartSummary;
-  chapterLocks: Record<string, ChapterLockInfo>;
   activeLessonId: string | null;
   activePhaseExamKey: string | null;
   isScriptGateActive: boolean;
   completedStories: Record<string, ChapterStoryProgress>;
-  onTapChapter: (lesson: LessonWithProgress) => void;
+  onTapChapter: (lesson: PhaseChapter) => void;
   onTapChapterStory: (
     story: ChapterStoryDefinition,
     isUnlocked: boolean,
@@ -46,7 +45,6 @@ interface LearnPathPartSectionProps {
  */
 export const LearnPathPartSection: React.FC<LearnPathPartSectionProps> = ({
   part,
-  chapterLocks,
   activeLessonId,
   activePhaseExamKey,
   isScriptGateActive,
@@ -128,7 +126,6 @@ export const LearnPathPartSection: React.FC<LearnPathPartSectionProps> = ({
         <LearnPathPhaseSection
           key={phaseSummary.phase.id}
           phaseSummary={phaseSummary}
-          chapterLocks={chapterLocks}
           activeLessonId={activeLessonId}
           activePhaseExamKey={activePhaseExamKey}
           isScriptGateActive={isScriptGateActive}

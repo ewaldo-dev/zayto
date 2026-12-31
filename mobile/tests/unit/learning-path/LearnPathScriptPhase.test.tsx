@@ -1,7 +1,8 @@
 import { fireEvent, render } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
-import { StyleProp, StyleSheet, ViewStyle } from "react-native";
+import { Alert, StyleProp, StyleSheet, ViewStyle } from "react-native";
 import {
+  resolveScriptPhaseSummary,
   SCRIPT_LESSONS,
   ScriptPhaseSummary,
 } from "../../../src/features/alphabet/engine/scriptCurriculum";
@@ -40,10 +41,9 @@ describe("LearnPathScriptPhase", () => {
       phaseExamPassed: false,
       phaseExamBestScore: null,
       phaseExamNeedsRemediation: false,
-      isPhaseExamUnlocked: false,
       isPhaseExamReady: false,
       isPhaseFullyPassed: false,
-      isPlacementRelevant: false,
+      isPhaseExamEarly: false,
     };
 
     const { getByText } = await render(
@@ -57,7 +57,6 @@ describe("LearnPathScriptPhase", () => {
         onOpenCompletedLesson={jest.fn()}
         onOpenPhaseExam={jest.fn()}
         onOpenRemediation={jest.fn()}
-        onOpenPlacement={jest.fn()}
         onOpenAlphabetReference={jest.fn()}
       />
     );
@@ -66,7 +65,7 @@ describe("LearnPathScriptPhase", () => {
     expect(getByText(longMeta).props.numberOfLines).toBeUndefined();
   });
 
-  test("shows Schrift aangetoond without a script counter for placement shortcuts", async () => {
+  test("names the exam score without a script counter after an early pass", async () => {
     const summary: ScriptPhaseSummary = {
       lessons: [],
       completedCount: 0,
@@ -78,10 +77,9 @@ describe("LearnPathScriptPhase", () => {
       phaseExamPassed: true,
       phaseExamBestScore: 92,
       phaseExamNeedsRemediation: false,
-      isPhaseExamUnlocked: true,
       isPhaseExamReady: false,
       isPhaseFullyPassed: true,
-      isPlacementRelevant: false,
+      isPhaseExamEarly: false,
     };
 
     const { getByText, queryByText } = await render(
@@ -95,12 +93,11 @@ describe("LearnPathScriptPhase", () => {
         onOpenCompletedLesson={jest.fn()}
         onOpenPhaseExam={jest.fn()}
         onOpenRemediation={jest.fn()}
-        onOpenPlacement={jest.fn()}
         onOpenAlphabetReference={jest.fn()}
       />
     );
 
-    expect(getByText("Schrift aangetoond (92%)")).toBeTruthy();
+    expect(getByText("Fasetoets 1: 92%")).toBeTruthy();
     expect(queryByText(/0\/38/)).toBeNull();
     expect(queryByText(/22\/38/)).toBeNull();
     expect(queryByText(/tekens beheerst/)).toBeNull();
@@ -118,10 +115,9 @@ describe("LearnPathScriptPhase", () => {
       phaseExamPassed: true,
       phaseExamBestScore: 95,
       phaseExamNeedsRemediation: false,
-      isPhaseExamUnlocked: true,
       isPhaseExamReady: false,
       isPhaseFullyPassed: true,
-      isPlacementRelevant: false,
+      isPhaseExamEarly: false,
     };
 
     const { getByText, queryByText } = await render(
@@ -135,7 +131,6 @@ describe("LearnPathScriptPhase", () => {
         onOpenCompletedLesson={jest.fn()}
         onOpenPhaseExam={jest.fn()}
         onOpenRemediation={jest.fn()}
-        onOpenPlacement={jest.fn()}
         onOpenAlphabetReference={jest.fn()}
       />
     );
@@ -161,10 +156,9 @@ describe("LearnPathScriptPhase", () => {
       phaseExamPassed: false,
       phaseExamBestScore: null,
       phaseExamNeedsRemediation: false,
-      isPhaseExamUnlocked: false,
       isPhaseExamReady: false,
       isPhaseFullyPassed: false,
-      isPlacementRelevant: false,
+      isPhaseExamEarly: false,
     };
 
     const { getByText, getAllByRole, toJSON, unmount } = await render(
@@ -178,7 +172,6 @@ describe("LearnPathScriptPhase", () => {
         onOpenCompletedLesson={jest.fn()}
         onOpenPhaseExam={jest.fn()}
         onOpenRemediation={jest.fn()}
-        onOpenPlacement={jest.fn()}
         onOpenAlphabetReference={jest.fn()}
       />
     );
@@ -215,10 +208,9 @@ describe("LearnPathScriptPhase", () => {
       phaseExamPassed: false,
       phaseExamBestScore: null,
       phaseExamNeedsRemediation: false,
-      isPhaseExamUnlocked: false,
       isPhaseExamReady: false,
       isPhaseFullyPassed: false,
-      isPlacementRelevant: false,
+      isPhaseExamEarly: false,
     };
 
     const { toJSON } = await render(
@@ -232,7 +224,6 @@ describe("LearnPathScriptPhase", () => {
         onOpenCompletedLesson={jest.fn()}
         onOpenPhaseExam={jest.fn()}
         onOpenRemediation={jest.fn()}
-        onOpenPlacement={jest.fn()}
         onOpenAlphabetReference={jest.fn()}
       />
     );
@@ -261,28 +252,82 @@ describe("LearnPathScriptPhase", () => {
     expect(activeTopStyle?.opacity).toBeUndefined();
   });
 
-  test("opens the reference and placement cards with one haptic each", async () => {
-    const summary: ScriptPhaseSummary = {
-      lessons: [{ lesson: SCRIPT_LESSONS[0], state: "completed", bestScore: 90, isLocked: false }],
-      completedCount: 1,
-      totalCount: 1,
-      isCompleted: true,
-      isSkipped: false,
-      activeLesson: null,
-      phaseExamKey: "phase_script",
-      phaseExamPassed: true,
-      phaseExamBestScore: 90,
-      phaseExamNeedsRemediation: false,
-      isPhaseExamUnlocked: true,
-      isPhaseExamReady: false,
-      isPhaseFullyPassed: true,
-      isPlacementRelevant: true,
-    };
-    const onOpenPlacement = jest.fn();
-    const onOpenAlphabetReference = jest.fn();
-    const screen = (value: ScriptPhaseSummary) => (
+  const OPEN_EXAM_LINK = "Doe fasetoets 1";
+
+  function makeEarlySummary(overrides: Partial<ScriptPhaseSummary> = {}): ScriptPhaseSummary {
+    return { ...resolveScriptPhaseSummary({}, false), ...overrides };
+  }
+
+  function renderScreen(summary: ScriptPhaseSummary, onOpenPhaseExam = jest.fn()) {
+    return render(
       <LearnPathScriptPhase
-        summary={value}
+        summary={summary}
+        showActiveHighlight
+        isPhaseExamActive={false}
+        scriptLearnedCount={0}
+        scriptTotalCount={38}
+        onOpenScriptLesson={jest.fn()}
+        onOpenCompletedLesson={jest.fn()}
+        onOpenPhaseExam={onOpenPhaseExam}
+        onOpenRemediation={jest.fn()}
+        onOpenAlphabetReference={jest.fn()}
+      />
+    );
+  }
+
+  test("Fasetoets 1 is open before the lessons are done, from the strip and from its row", async () => {
+    const onOpenPhaseExam = jest.fn();
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const selectionSpy = jest.mocked(Haptics.selectionAsync);
+    const { getByText } = await renderScreen(makeEarlySummary(), onOpenPhaseExam);
+
+    expect(getByText("Eerder doen")).toBeTruthy();
+    selectionSpy.mockClear();
+    await fireEvent.press(getByText(OPEN_EXAM_LINK));
+    expect(selectionSpy).not.toHaveBeenCalled();
+    await fireEvent.press(getByText("Fasetoets 1: Het schrift"));
+    expect(onOpenPhaseExam).toHaveBeenCalledTimes(2);
+    expect(alertSpy).not.toHaveBeenCalled();
+    alertSpy.mockRestore();
+  });
+
+  test("a locked lesson offers Fasetoets 1 as the way out", async () => {
+    const onOpenPhaseExam = jest.fn();
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+    const { getByText } = await renderScreen(makeEarlySummary(), onOpenPhaseExam);
+    await fireEvent.press(getByText(SCRIPT_LESSONS[2].dashboardTitleNl));
+
+    const buttons = alertSpy.mock.calls[0][2]!;
+    expect(buttons.map((button) => button.text)).toEqual(["Annuleren", "Naar fasetoets 1"]);
+    buttons[1].onPress?.();
+    expect(onOpenPhaseExam).toHaveBeenCalledTimes(1);
+    alertSpy.mockRestore();
+  });
+
+  test("the strip disappears once the exam is the next step or needs remediation", async () => {
+    const ready = await renderScreen(
+      makeEarlySummary({ isPhaseExamEarly: false, isPhaseExamReady: true, isCompleted: true })
+    );
+    expect(ready.queryByText(OPEN_EXAM_LINK)).toBeNull();
+    expect(ready.getByText("Start")).toBeTruthy();
+
+    const failed = await renderScreen(makeEarlySummary({ phaseExamNeedsRemediation: true }));
+    expect(failed.queryByText(OPEN_EXAM_LINK)).toBeNull();
+    expect(failed.queryByText("Eerder doen")).toBeNull();
+    expect(failed.getByText("Fouten")).toBeTruthy();
+  });
+
+  test("old skipped progress without a passed exam shows no score", async () => {
+    const summary = resolveScriptPhaseSummary({}, true);
+    const { getByText } = await renderScreen({ ...summary, phaseExamBestScore: 30 });
+    expect(getByText("Schrift aangetoond")).toBeTruthy();
+  });
+
+  test("opens the reference card with one haptic", async () => {
+    const onOpenAlphabetReference = jest.fn();
+    const { getByRole, getByText } = await render(
+      <LearnPathScriptPhase
+        summary={resolveScriptPhaseSummary({}, true)}
         showActiveHighlight={false}
         isPhaseExamActive={false}
         scriptLearnedCount={31}
@@ -291,26 +336,14 @@ describe("LearnPathScriptPhase", () => {
         onOpenCompletedLesson={jest.fn()}
         onOpenPhaseExam={jest.fn()}
         onOpenRemediation={jest.fn()}
-        onOpenPlacement={onOpenPlacement}
         onOpenAlphabetReference={onOpenAlphabetReference}
       />
     );
-    const selectionSpy = jest.mocked(Haptics.selectionAsync);
-
-    const { getByRole, getByText, queryByText, rerender } = await render(screen(summary));
     await fireEvent.press(getByRole("button", { name: /Tik om uit te klappen/ }));
-
+    const selectionSpy = jest.mocked(Haptics.selectionAsync);
     selectionSpy.mockClear();
     await fireEvent.press(getByText("Open alfabet en klinkers naslagwerk"));
     expect(onOpenAlphabetReference).toHaveBeenCalledTimes(1);
     expect(selectionSpy).toHaveBeenCalledTimes(1);
-
-    await fireEvent.press(getByText("Doe de plaatsingstoets (24 vragen)"));
-    expect(onOpenPlacement).toHaveBeenCalledTimes(1);
-    expect(selectionSpy).toHaveBeenCalledTimes(2);
-
-    await rerender(screen({ ...summary, isPlacementRelevant: false }));
-    expect(queryByText("Doe de plaatsingstoets (24 vragen)")).toBeNull();
-    expect(getByText("Open alfabet en klinkers naslagwerk")).toBeTruthy();
   });
 });

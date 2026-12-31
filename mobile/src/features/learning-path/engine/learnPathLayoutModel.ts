@@ -1,3 +1,4 @@
+import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { LearningProgressSnapshot, PhaseProgressSummary } from "../../../engine/learningProgress";
 import { ScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
@@ -34,6 +35,8 @@ export interface CurriculumPartSummary {
   headerNl: string;
   phases: PhaseProgressSummary[];
   passedChapters: number;
+  skippedChapters: number;
+  resumedChapters: number;
   totalChapters: number;
   passedPhaseExams: number;
   totalPhaseExams: number;
@@ -58,6 +61,8 @@ export function buildCurriculumParts(progress: LearningProgressSnapshot): Curric
     const phases = progress.phases.filter((p) => def.phaseIds.includes(p.phase.id));
     const totalChapters = phases.reduce((sum, p) => sum + p.totalChapters, 0);
     const passedChapters = phases.reduce((sum, p) => sum + p.passedChapters, 0);
+    const skippedChapters = phases.reduce((sum, p) => sum + p.skippedChapters, 0);
+    const resumedChapters = phases.reduce((sum, p) => sum + p.resumedChapters, 0);
     const totalPhaseExams = phases.length;
     const passedPhaseExams = phases.filter((p) => p.phaseExamPassed).length;
 
@@ -78,11 +83,9 @@ export function buildCurriculumParts(progress: LearningProgressSnapshot): Curric
         ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length)
         : null;
 
+    // The phase exams decide where the learner is; chapters may have been skipped (ADR-025).
     const isFullyPassed =
-      totalChapters > 0 &&
-      passedChapters === totalChapters &&
-      totalPhaseExams > 0 &&
-      passedPhaseExams === totalPhaseExams;
+      totalChapters > 0 && totalPhaseExams > 0 && passedPhaseExams === totalPhaseExams;
 
     const isUnlocked = !progress.isScriptGateActive && phases.some((p) => p.isPhaseUnlocked);
 
@@ -103,6 +106,8 @@ export function buildCurriculumParts(progress: LearningProgressSnapshot): Curric
       headerNl: def.headerNl,
       phases,
       passedChapters,
+      skippedChapters,
+      resumedChapters,
       totalChapters,
       passedPhaseExams,
       totalPhaseExams,
@@ -120,10 +125,11 @@ export function buildCurriculumParts(progress: LearningProgressSnapshot): Curric
  * short enough to fit cleanly on a single mobile line without truncation.
  */
 export function buildPartMilestoneSubtitle(part: CurriculumPartSummary): string {
-  if (part.averageScore !== null) {
-    return `${part.passedChapters}/${part.totalChapters} hoofdstukken, gem. ${part.averageScore}%`;
-  }
-  return `${part.passedChapters}/${part.totalChapters} hoofdstukken, ${part.passedPhaseExams} fasetoetsen`;
+  const countsNl =
+    formatChapterCountsNl(part) ?? `${part.passedChapters}/${part.totalChapters} hoofdstukken`;
+  return part.averageScore !== null
+    ? `${countsNl}, gem. ${part.averageScore}%`
+    : `${countsNl}, ${part.passedPhaseExams} fasetoetsen`;
 }
 
 /**
@@ -157,7 +163,7 @@ export function shouldCollapsePhaseByDefault(
   activeLessonId: string | null,
   activePhaseExamKey: string | null
 ): boolean {
-  if (!phase.allChaptersPassed || !phase.phaseExamPassed) {
+  if (!phase.phaseExamPassed) {
     return false;
   }
   if (activePhaseExamKey && phase.phaseExamKey === activePhaseExamKey) {

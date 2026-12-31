@@ -79,6 +79,19 @@ function buildQuizOnlySteps(
   });
 }
 
+function buildFirstEncounterSteps(word: WordRow, distractorPool: WordRow[]): WordLessonStep[] {
+  const shared = { word, skillPillar: "vocabulary" as const, repetitions: 0 };
+  return [
+    { ...shared, stepKey: `quiz_intro_${word.id}`, type: "intro", options: [] },
+    {
+      ...shared,
+      stepKey: `quiz_surayt_to_nl_${word.id}`,
+      type: "surayt_to_nl",
+      options: buildOptionsForWord(word, distractorPool, "nl", false),
+    },
+  ];
+}
+
 export class LessonQuizSession extends BaseQuizSession<LessonStep> {
   constructor(
     batchWords: WordRow[],
@@ -122,8 +135,19 @@ export class RefreshQuizSession extends BaseQuizSession<WordLessonStep> {
 }
 
 export class RemediationQuizSession extends BaseQuizSession<WordLessonStep> {
-  constructor(missedWords: WordRow[], distractorPool: WordRow[]) {
-    super(buildQuizOnlySteps(missedWords.slice(0, 5), distractorPool, 0));
+  /** Words in `unansweredWordIds` are explained first and then asked by recognition. */
+  constructor(
+    missedWords: WordRow[],
+    distractorPool: WordRow[],
+    unansweredWordIds: ReadonlySet<string>
+  ) {
+    super(
+      buildQuizOnlySteps(missedWords.slice(0, 5), distractorPool, 0).flatMap((step) =>
+        unansweredWordIds.has(step.word.id)
+          ? buildFirstEncounterSteps(step.word, distractorPool)
+          : [step]
+      )
+    );
   }
 }
 

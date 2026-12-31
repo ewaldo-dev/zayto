@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   alphabetRepository,
   analyticsRepository,
-  studyContentRepository,
   wordRepository,
 } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
@@ -62,15 +61,12 @@ function buildInitialBatch(
     return { steps: result.steps, wordCount: result.wordCount, scriptCount: result.scriptCount };
   }
 
-  const includeScript = !studyContentRepository.isScriptPhaseSkipped();
   const wordDue = analyticsRepository.countDueWords();
-  const scriptDue = includeScript ? analyticsRepository.getDueScriptReviewCount() : 0;
+  const scriptDue = analyticsRepository.getDueScriptReviewCount();
   const planned = resolvePlannedReviewCounts(wordDue, scriptDue);
   const wordCards = analyticsRepository.getDueReviewQueue(planned.wordCount);
   const scriptCards =
-    includeScript && planned.scriptCount > 0
-      ? analyticsRepository.getDueScriptReviewQueue(planned.scriptCount)
-      : [];
+    planned.scriptCount > 0 ? analyticsRepository.getDueScriptReviewQueue(planned.scriptCount) : [];
   const result = buildMixedReviewBatch({
     mode,
     silentMode,
@@ -347,11 +343,8 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
       signalSessionEnd(true);
       useAppStore.getState().triggerPendingLevelUp();
       try {
-        const includeScript = !studyContentRepository.isScriptPhaseSkipped();
         setRemainingWordDueCount(analyticsRepository.countDueWords());
-        setRemainingScriptDueCount(
-          includeScript ? analyticsRepository.getDueScriptReviewCount() : 0
-        );
+        setRemainingScriptDueCount(analyticsRepository.getDueScriptReviewCount());
       } catch {
         setRemainingWordDueCount(0);
         setRemainingScriptDueCount(0);

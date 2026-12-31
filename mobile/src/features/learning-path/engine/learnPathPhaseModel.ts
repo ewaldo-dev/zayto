@@ -1,10 +1,11 @@
-import type { ChapterStoryProgress, LessonWithProgress } from "../../../core/db/repositories";
+import type { ChapterStoryProgress } from "../../../core/db/repositories";
+import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
 import {
   getLessonRoundMeta,
   getShortLessonTitle,
   LessonRoundMeta,
 } from "../../../engine/learningPathMeta";
-import type { ChapterLockInfo } from "../../../engine/learningProgress";
+import type { PhaseChapter, PhaseProgressSummary } from "../../../engine/learningProgress";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
 import type { ChapterStoryRailState } from "../../chapter-story/model/chapterStoryModel";
 import {
@@ -18,9 +19,12 @@ const CHAPTER_ROUND_BATCH_SIZE = 4;
 const MAX_CHAPTERS_PER_BLOCK = 4;
 
 export interface ChapterNodeModel {
-  lesson: LessonWithProgress;
+  lesson: PhaseChapter;
   shortTitle: string;
   roundMeta: LessonRoundMeta;
+  /** Status under the title of a chapter in a phase the learner already passed. */
+  statusNoteNl: string | undefined;
+  isSkipped: boolean;
   isLocked: boolean;
   isPassed: boolean;
   isNeedsRemediation: boolean;
@@ -63,8 +67,7 @@ export function resolveRailConnectors({
 }
 
 export interface ChapterNodeModelInput {
-  lesson: LessonWithProgress;
-  lockInfo: ChapterLockInfo | undefined;
+  lesson: PhaseChapter;
   isFirst: boolean;
   activeLessonId: string | null;
   completedStories: Record<string, ChapterStoryProgress>;
@@ -75,18 +78,22 @@ export interface ChapterNodeModelInput {
  * chapter node so the component only renders precomputed state.
  */
 export function buildChapterNodeModel(input: ChapterNodeModelInput): ChapterNodeModel {
-  const { lesson, lockInfo, isFirst, activeLessonId, completedStories } = input;
+  const { lesson, isFirst, activeLessonId, completedStories } = input;
 
-  const isPassed = lesson.chapterState === "passed";
-  const isNeedsRemediation = lesson.chapterState === "needs_remediation";
-  const isReadyForExam = lesson.chapterState === "ready_for_exam" || isNeedsRemediation;
+  const isPassed = lesson.displayStatus === "passed";
+  const isSkipped = lesson.displayStatus === "skipped";
+  const isNeedsRemediation = lesson.displayStatus === "needs_remediation";
+  const isReadyForExam = lesson.displayStatus === "ready_for_exam" || isNeedsRemediation;
+  const isResumedInProgress = lesson.isResumed && lesson.displayStatus === "in_progress";
   const anchoredStory = getChapterStoryAfterLesson(lesson.id);
 
   return {
     lesson,
     shortTitle: getShortLessonTitle(lesson.orderIndex, lesson.titleNl),
     roundMeta: getLessonRoundMeta(lesson.learnedWords, lesson.totalWords, CHAPTER_ROUND_BATCH_SIZE),
-    isLocked: Boolean(lockInfo?.isLocked),
+    statusNoteNl: isSkipped ? "Overgeslagen" : isResumedInProgress ? "Bezig" : undefined,
+    isSkipped,
+    isLocked: lesson.displayStatus === "locked",
     isPassed,
     isNeedsRemediation,
     isReadyForExam,
@@ -140,14 +147,11 @@ export function formatBlockHeaderNl(
 }
 
 /**
- * Compact progress meta line for a collapsed (fully passed) phase row.
+ * Compact progress meta line for a collapsed phase row, whose exam is passed.
  */
-export function buildCollapsedPhaseScoreText(
-  passedChapters: number,
-  totalChapters: number,
-  phaseExamBestScore: number | null
-): string {
-  return `${passedChapters}/${totalChapters}, toets ${phaseExamBestScore ?? 100}%`;
+export function buildCollapsedPhaseScoreText(phase: PhaseProgressSummary): string {
+  const countsNl = formatChapterCountsNl(phase) ?? `${phase.passedChapters}/${phase.totalChapters}`;
+  return `${countsNl}, toets ${phase.phaseExamBestScore ?? 100}%`;
 }
 
 /**

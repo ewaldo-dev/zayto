@@ -9,11 +9,13 @@ import {
   buildSertoToLatinQuestion,
   buildVowelToSoundQuestion,
 } from "./alphabetQuiz";
+import type { ScriptLessonId } from "./scriptCurriculum";
 
 export type ScriptExamPillar = "base_letters" | "joining_forms" | "variants" | "vowels";
 export type ScriptExamMode = "phase" | "placement";
 
 export const SCRIPT_PHASE_EXAM_KEY = "phase_script";
+export const SCRIPT_PHASE_EXAM_TITLE_NL = "Fasetoets 1: Het schrift";
 export const SCRIPT_PHASE_EXAM_QUESTIONS = 20;
 export const SCRIPT_PLACEMENT_EXAM_QUESTIONS = 24;
 export const SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC = 300;
@@ -29,6 +31,14 @@ export const SCRIPT_PILLAR_LABELS_NL: Record<ScriptExamPillar, string> = {
   joining_forms: "Verbindingsvormen",
   variants: "Klankvarianten",
   vowels: "Klinkers & lezen",
+};
+
+/** The lessons each pillar proves, together covering every script lesson exactly once. */
+export const SCRIPT_PILLAR_LESSON_IDS: Record<ScriptExamPillar, ScriptLessonId[]> = {
+  base_letters: ["script_01_letters_a", "script_02_letters_b", "script_03_letters_c"],
+  joining_forms: ["script_04_joining_forms"],
+  variants: ["script_04_forms_begadkefat"],
+  vowels: ["script_05_vowels_zowe"],
 };
 
 export interface ScriptExamQuestion extends AlphabetQuizQuestion {
@@ -320,7 +330,7 @@ export function generateScriptPhaseExam(
   return {
     examKey: SCRIPT_PHASE_EXAM_KEY,
     mode: "phase",
-    titleNl: "Fasetoets 1: Het schrift",
+    titleNl: SCRIPT_PHASE_EXAM_TITLE_NL,
     timeLimitSec: SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC,
     questions: shuffleWithRng(combined, rng),
   };
@@ -349,7 +359,7 @@ export function generateScriptPlacementExam(
   return {
     examKey: "placement_script",
     mode: "placement",
-    titleNl: "Diagnostische plaatsingstoets",
+    titleNl: SCRIPT_PHASE_EXAM_TITLE_NL,
     timeLimitSec: SCRIPT_PLACEMENT_EXAM_TIME_LIMIT_SEC,
     questions: shuffleWithRng(combined, rng),
   };
@@ -374,9 +384,9 @@ export function buildScriptReplacementQuestion(
 }
 
 /**
- * Conjunctive evaluation for Fasetoets 1 (phase) and Diagnostische Plaatsingstoets (placement).
- * - Phase exam: total >= 80% AND every tested pillar >= 60%.
- * - Placement exam: total >= 80% AND every tested pillar >= 67% (4/6); also returns
+ * Conjunctive evaluation for both versions of Fasetoets 1.
+ * - "phase", after all lessons: total >= 80% AND every tested pillar >= 60%.
+ * - "placement", with lessons left: total >= 80% AND every tested pillar >= 67% (4/6); also returns
  *   individually credited script lesson IDs for passed blocks so partial mastery is respected.
  */
 export function evaluateScriptExam(
@@ -432,17 +442,9 @@ export function evaluateScriptExam(
 
   const passed = totalPct >= SCRIPT_EXAM_TOTAL_PASS_PCT && pillarScores.every((p) => p.passed);
 
-  const scoreByPillar = new Map(pillarScores.map((ps) => [ps.pillar, ps]));
-  const creditedLessonIds: string[] = [];
-  if (scoreByPillar.get("base_letters")?.passed) {
-    creditedLessonIds.push("script_01_letters_a", "script_02_letters_b", "script_03_letters_c");
-  }
-  if (scoreByPillar.get("joining_forms")?.passed && scoreByPillar.get("variants")?.passed) {
-    creditedLessonIds.push("script_04_forms_begadkefat");
-  }
-  if (scoreByPillar.get("vowels")?.passed) {
-    creditedLessonIds.push("script_05_vowels_zowe");
-  }
+  const creditedLessonIds = pillarScores
+    .filter((score) => score.passed)
+    .flatMap((score) => SCRIPT_PILLAR_LESSON_IDS[score.pillar]);
 
   return {
     totalCorrect,

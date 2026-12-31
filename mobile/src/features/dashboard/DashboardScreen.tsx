@@ -69,8 +69,8 @@ export default function DashboardScreen() {
     (totalLearned > 0 || scriptPhase.completedCount > 0 || scriptPhase.isSkipped);
   const isBrandNewScriptLearner =
     scriptPhase.completedCount === 0 && !scriptPhase.isSkipped && totalLearned === 0;
-  const showPlacementShortcut =
-    scriptPhase.isPlacementRelevant &&
+  const showEarlyExamShortcut =
+    scriptPhase.isPhaseExamEarly &&
     (!onboardingPrefs.completed || onboardingPrefs.learnerProfile === "reader");
   const didCheckOnboardingRef = useRef(false);
 
@@ -101,10 +101,13 @@ export default function DashboardScreen() {
   const hasAnyProgress =
     totalXp > 0 || totalLearned > 0 || scriptPhase.completedCount > 0 || scriptPhase.isSkipped;
   const showDailyGoalTile = todayXp > 0;
-  const hasCourseProgress = Boolean(
-    (progress.isScriptGateActive && progress.scriptPhase) ||
-    (progress.currentPhase && progress.totalChaptersCount > 0)
-  );
+  // After the last phase exam the strip would only repeat the last phase.
+  const hasCourseProgress =
+    progress.primaryAction?.kind !== "completed" &&
+    Boolean(
+      (progress.isScriptGateActive && progress.scriptPhase) ||
+      (progress.currentPhase && progress.totalChaptersCount > 0)
+    );
   const isBackupNoticeSeen = backupNoticeDismissed || cloudBackupNoticeSeen;
   const isLinkedFileVerified =
     linkedProgressFile?.error === null && linkedProgressFile.writtenAtMs !== null;
@@ -166,15 +169,15 @@ export default function DashboardScreen() {
     router.push({ pathname: "/alphabet/lesson/[id]", params: { id: lessonId } });
   };
 
-  const openScriptPlacement = () => {
+  const openScriptExam = () => {
     triggerImpactHaptic("light");
-    router.push({ pathname: "/alphabet/exam", params: { mode: "placement" } });
+    router.push("/alphabet/exam");
   };
 
   const openExam = (examKey: string) => {
     triggerImpactHaptic("medium");
     if (examKey === "phase_script") {
-      router.push({ pathname: "/alphabet/exam", params: { mode: "phase" } });
+      router.push("/alphabet/exam");
       return;
     }
     router.push({ pathname: "/exam/[key]", params: { key: examKey } });
@@ -225,6 +228,7 @@ export default function DashboardScreen() {
             onOpenExam={openExam}
             onOpenReview={openReview}
             onOpenScriptLesson={openScriptLesson}
+            onOpenLearnPath={openLearnPath}
             onExamExpired={refreshSnapshot}
           />
         )}
@@ -250,31 +254,33 @@ export default function DashboardScreen() {
             {showDailyGoalTile && (
               <DailyGoalStrip todayXp={todayXp} dailyGoalXp={dailyGoalXp} onPress={openStats} />
             )}
-            <CourseProgressStrip
-              progress={progress}
-              compact={showDailyGoalTile}
-              onPress={openLearnPath}
-            />
+            {hasCourseProgress && (
+              <CourseProgressStrip
+                progress={progress}
+                compact={showDailyGoalTile}
+                onPress={openLearnPath}
+              />
+            )}
           </View>
         )}
 
-        {/* 3b. Single Calm Alphabet Overview + Optional Placement Check */}
-        {scriptPhase.isPlacementRelevant && progress.primaryAction?.kind === "script_lesson" && (
+        {/* 3b. Single Calm Alphabet Overview + Optional Early Fasetoets 1 */}
+        {scriptPhase.isPhaseExamEarly && progress.primaryAction?.kind === "script_lesson" && (
           <View style={styles.scriptShortcuts}>
             <NavRowCard onPress={openAlphabetOverview}>
-              <Text style={[styles.placementPrompt, { color: theme.textSecondary }]}>
+              <Text style={[styles.shortcutPrompt, { color: theme.textSecondary }]}>
                 Alfabetoverzicht (22 letters)
               </Text>
-              <Text style={[styles.placementActionText, { color: theme.primaryText }]}>Bekijk</Text>
+              <Text style={[styles.shortcutActionText, { color: theme.primaryText }]}>Bekijk</Text>
             </NavRowCard>
 
-            {showPlacementShortcut && (
-              <NavRowCard onPress={openScriptPlacement}>
-                <Text style={[styles.placementPrompt, { color: theme.textSecondary }]}>
+            {showEarlyExamShortcut && (
+              <NavRowCard onPress={openScriptExam}>
+                <Text style={[styles.shortcutPrompt, { color: theme.textSecondary }]}>
                   Kun je het schrift al lezen?
                 </Text>
-                <Text style={[styles.placementActionText, { color: theme.primaryText }]}>
-                  Doe leestest
+                <Text style={[styles.shortcutActionText, { color: theme.primaryText }]}>
+                  Doe fasetoets 1
                 </Text>
               </NavRowCard>
             )}
@@ -319,12 +325,12 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 14,
   },
-  placementPrompt: {
+  shortcutPrompt: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
     lineHeight: 18,
   },
-  placementActionText: {
+  shortcutActionText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
     marginTop: 2,

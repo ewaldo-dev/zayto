@@ -3,12 +3,11 @@ import { StyleSheet, Text, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 import { SurfaceCard } from "@suryoye-ui";
 import { formatMilestoneProximityNl } from "../../../core/progress/goalGradientModel";
-import type { LessonWithProgress } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
-import { LearningProgressSnapshot } from "../../../engine/learningProgress";
+import type { LearningProgressSnapshot, PhaseChapter } from "../../../engine/learningProgress";
 import { hasStartedLesson } from "../../../engine/lessonStartModel";
 import { splitPhaseIntoBlocks } from "../../learning-path/engine/learnPathPhaseModel";
 
@@ -29,8 +28,8 @@ const EXAM_READY_SEGMENT_PCT = 80;
 const MIN_IN_PROGRESS_SEGMENT_PCT = 18;
 const MAX_IN_PROGRESS_SEGMENT_PCT = 68;
 
-function resolveChapterFillPct(lesson: LessonWithProgress, isActive: boolean): number {
-  switch (lesson.chapterState) {
+function resolveChapterFillPct(lesson: PhaseChapter, isActive: boolean): number {
+  switch (lesson.displayStatus) {
     case "passed":
       return 100;
     case "ready_for_exam":
@@ -109,7 +108,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
     const phaseExamReady = currentPhase.isPhaseExamReady;
     const phasePendingExamsCount = currentPhase.lessons.filter(
       (lesson) =>
-        lesson.chapterState === "ready_for_exam" || lesson.chapterState === "needs_remediation"
+        lesson.displayStatus === "ready_for_exam" || lesson.displayStatus === "needs_remediation"
     ).length;
     const pendingExamsCount =
       phasePendingExamsCount > 0 ? phasePendingExamsCount : progress.pendingExamsCount;
@@ -145,7 +144,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
 
     segments = splitPhaseIntoBlocks(currentPhase.lessons).flatMap((block, blockIdx) =>
       block.map((lesson, idx) => {
-        const isActive = lesson.id === progress.activeLessonId && lesson.chapterState !== "passed";
+        const isActive = lesson.id === progress.activeLessonId && lesson.displayStatus !== "passed";
         return {
           key: lesson.id,
           fillPct: resolveChapterFillPct(lesson, isActive),

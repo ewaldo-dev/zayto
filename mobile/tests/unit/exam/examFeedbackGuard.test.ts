@@ -41,8 +41,13 @@ jest.mock("../../../src/core/db/repositories", () => ({
     recordOutcome: jest.fn(),
   },
   lessonRepository: { getLatestLessonIdForPhase: () => "lesson_1" },
-  studyContentRepository: { recordAlphabetQuizScore: jest.fn() },
+  studyContentRepository: {
+    recordAlphabetQuizScore: jest.fn(),
+    getScriptLessonProgress: () => ({}),
+    isScriptPhaseSkipped: () => false,
+  },
 }));
+jest.mock("../../../src/engine/chapterResume", () => ({ markChapterResumedIfSkipped: jest.fn() }));
 
 const QUESTION_COUNT = 10;
 const RIGHT = "letter_1";

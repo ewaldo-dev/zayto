@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react-native";
+import { fireEvent, render } from "@testing-library/react-native";
 import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import type { ActiveExamSessionSummary } from "../../../src/core/db/repositories/ExamRepository";
 import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
@@ -52,6 +52,7 @@ function makeLesson(
     needsRemediation: false,
     hasAttemptedExam: false,
     chapterState: "in_progress",
+    isResumed: false,
     ...overrides,
   };
 }
@@ -72,6 +73,7 @@ const HANDLERS = {
   onOpenExam: jest.fn(),
   onOpenReview: jest.fn(),
   onOpenScriptLesson: jest.fn(),
+  onOpenLearnPath: jest.fn(),
 };
 
 async function expectFullTexts(action: LearningNextAction, expectedTexts: string[]) {
@@ -179,16 +181,59 @@ describe("DashboardHeroCard truncation elimination", () => {
     const completed: LearningNextAction = {
       kind: "completed",
       passedChapters: 45,
+      skippedChapters: 0,
+      resumedChapters: 0,
       totalChapters: 45,
       passedPhases: 9,
       totalPhases: 9,
       refreshLesson: makeLesson(20),
+      firstSkippedLesson: null,
     };
     await expectFullTexts(completed, [
       "Alle hoofdstukken gehaald",
       "9/9 fasetoetsen behaald. Houd je Surayt scherp met gespreide herhaling.",
       "Fris Het lichaam & bewegen op",
     ]);
+  });
+
+  test("a completed course with skipped chapters shows honest counts and a way back", async () => {
+    const completed: Extract<LearningNextAction, { kind: "completed" }> = {
+      kind: "completed",
+      passedChapters: 31,
+      skippedChapters: 13,
+      resumedChapters: 1,
+      totalChapters: 45,
+      passedPhases: 9,
+      totalPhases: 9,
+      refreshLesson: makeLesson(20),
+      firstSkippedLesson: makeLesson(21),
+    };
+    const view = await render(<DashboardHeroCard action={completed} {...HANDLERS} />);
+    expect(view.getByText(/^31 gehaald, 13 overgeslagen, 1 bezig\./)).toBeTruthy();
+    expect(view.queryByText("Alle hoofdstukken gehaald")).toBeNull();
+    expect(view.queryByText("31/45")).toBeNull();
+    expect(view.getByText("Fris Het lichaam & bewegen op")).toBeTruthy();
+
+    const nonePassed = {
+      ...completed,
+      passedChapters: 0,
+      skippedChapters: 45,
+      refreshLesson: null,
+    };
+    await view.rerender(
+      <DashboardHeroCard
+        action={{ ...nonePassed, firstSkippedLesson: makeLesson(20) }}
+        {...HANDLERS}
+      />
+    );
+    await fireEvent.press(view.getByText("Begin met Het lichaam & bewegen"));
+    expect(HANDLERS.onOpenLesson).toHaveBeenCalledWith("lesson_20");
+
+    await view.rerender(
+      <DashboardHeroCard action={{ ...nonePassed, firstSkippedLesson: null }} {...HANDLERS} />
+    );
+    await fireEvent.press(view.getByText("Naar leerpad"));
+    expect(HANDLERS.onOpenLearnPath).toHaveBeenCalledTimes(1);
   });
 
   test("omits redundant phase pills on script lesson, lesson, remediate, and chapter exam hero cards", async () => {

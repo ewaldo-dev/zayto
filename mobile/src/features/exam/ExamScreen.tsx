@@ -11,11 +11,11 @@ import { EmptyStateView } from "@suryoye-ui";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
-import { examRepository, lessonRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { getDisplayPhaseNumber, getShortLessonTitle } from "../../engine/learningPathMeta";
-import { resolveLearningProgress } from "../../engine/learningProgress";
+import type { LearningProgressSnapshot } from "../../engine/learningProgress";
+import { readLearningProgress } from "../../engine/learningProgressReader";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
 import { WordQuizStimulus } from "../quiz/components/WordQuizStimulus";
@@ -27,14 +27,19 @@ import { ExamTopBar } from "./components/ExamTopBar";
 import { ExamWarningBanner } from "./components/ExamWarningBanner";
 import { useExamController } from "./hooks/useExamController";
 import { useExamProctoring } from "./hooks/useExamProctoring";
+import { buildPhaseExamResultNoteNl } from "./model/examEntryModel";
 
-export default function ExamScreen() {
+interface ExamScreenProps {
+  entryProgress?: LearningProgressSnapshot;
+}
+
+export default function ExamScreen({ entryProgress }: ExamScreenProps) {
   const theme = useSuryoyeTheme();
   const router = useRouter();
   const { key } = useLocalSearchParams<{ key: string }>();
   const examKey = typeof key === "string" ? key : "";
 
-  const ctrl = useExamController(examKey);
+  const ctrl = useExamController(examKey, entryProgress);
 
   const handleShieldActivated = useCallback(() => {
     Keyboard.dismiss();
@@ -56,11 +61,7 @@ export default function ExamScreen() {
 
   const postPassProgress = useMemo(() => {
     if (!ctrl.evaluation?.passed || !ctrl.outcomePersisted) return null;
-    return resolveLearningProgress(
-      lessonRepository.getAllWithProgress(),
-      examRepository.getAllResults(),
-      examRepository.getActiveSessionSummaries()
-    );
+    return readLearningProgress();
   }, [ctrl.evaluation?.passed, ctrl.outcomePersisted]);
 
   const handleBack = useCallback(() => {
@@ -102,6 +103,18 @@ export default function ExamScreen() {
   }
 
   if (ctrl.evaluation) {
+    const phases = postPassProgress?.phases ?? [];
+    const examPhase = phases.find((p) => p.phaseExamKey === examKey) ?? null;
+    const isFailedRepeat = ctrl.isRepeat && !ctrl.evaluation.passed;
+    const resultNoteNl = isFailedRepeat
+      ? "Je eerdere resultaat blijft staan."
+      : ctrl.parsed?.examType === "phase"
+        ? buildPhaseExamResultNoteNl(
+            ctrl.evaluation.passed,
+            examPhase,
+            examPhase !== null && examPhase === phases[phases.length - 1]
+          )
+        : undefined;
     let nextActionLabel: string | undefined;
     let onNextAction: (() => void) | undefined;
 
@@ -146,7 +159,8 @@ export default function ExamScreen() {
         examTitle={ctrl.examTitle}
         evaluation={ctrl.evaluation}
         abortReason={ctrl.abortReason}
-        onStartRemediation={openRemediation}
+        noteNl={resultNoteNl}
+        onStartRemediation={isFailedRepeat ? undefined : openRemediation}
         nextActionLabel={nextActionLabel}
         onNextAction={onNextAction}
         onBack={handleBack}

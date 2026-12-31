@@ -1,8 +1,7 @@
 import { fireEvent, render } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
-import type { PhaseProgressSummary } from "../../../src/engine/learningProgress";
+import type { PhaseChapter, PhaseProgressSummary } from "../../../src/engine/learningProgress";
 import { CHAPTER_STORIES } from "../../../src/features/chapter-story/model/chapterStoryCurriculum";
 import { ChapterStoryPathRow } from "../../../src/features/learning-path/components/ChapterStoryPathRow";
 import { LearnPathPhaseSection } from "../../../src/features/learning-path/components/LearnPathPhaseSection";
@@ -19,7 +18,7 @@ jest.mock("lucide-react-native", () => ({
   Lock: () => null,
 }));
 
-function makePassedLesson(orderIndex: number): LessonWithProgress {
+function makePassedLesson(orderIndex: number): PhaseChapter {
   return {
     id: `lesson_${orderIndex}`,
     slug: `lesson-${orderIndex}`,
@@ -41,6 +40,8 @@ function makePassedLesson(orderIndex: number): LessonWithProgress {
     needsRemediation: false,
     hasAttemptedExam: true,
     chapterState: "passed",
+    isResumed: false,
+    displayStatus: "passed",
   };
 }
 
@@ -51,6 +52,8 @@ describe("LearnPathPhaseSection (collapsed)", () => {
       phase,
       lessons: [5, 6, 7, 8].map(makePassedLesson),
       passedChapters: 4,
+      skippedChapters: 0,
+      resumedChapters: 0,
       totalChapters: 4,
       allChaptersPassed: true,
       phaseExamKey: `phase_${phase.id}`,
@@ -58,8 +61,8 @@ describe("LearnPathPhaseSection (collapsed)", () => {
       phaseExamNeedsRemediation: false,
       phaseExamBestScore: 92,
       isPhaseExamReady: false,
+      isPhaseExamEarly: false,
       isPhaseUnlocked: true,
-      phaseLockMessageNl: null,
       isPhaseExamUnlocked: true,
       phaseExamLockMessageNl: null,
     };
@@ -67,7 +70,6 @@ describe("LearnPathPhaseSection (collapsed)", () => {
     const { getByText, getByRole } = await render(
       <LearnPathPhaseSection
         phaseSummary={phaseSummary}
-        chapterLocks={{}}
         activeLessonId="lesson_9"
         activePhaseExamKey={null}
         isScriptGateActive={false}
@@ -100,12 +102,15 @@ describe("LearnPathPhaseSection (collapsed)", () => {
       ...makePassedLesson(6),
       examPassed: false,
       chapterState: "in_progress" as const,
+      displayStatus: "in_progress" as const,
       progressPercent: 40,
     };
     const phaseSummary: PhaseProgressSummary = {
       phase,
       lessons: [longChapter, activeChapter],
       passedChapters: 1,
+      skippedChapters: 0,
+      resumedChapters: 0,
       totalChapters: 2,
       allChaptersPassed: false,
       phaseExamKey: `phase_${phase.id}`,
@@ -113,8 +118,8 @@ describe("LearnPathPhaseSection (collapsed)", () => {
       phaseExamNeedsRemediation: false,
       phaseExamBestScore: null,
       isPhaseExamReady: false,
+      isPhaseExamEarly: false,
       isPhaseUnlocked: true,
-      phaseLockMessageNl: null,
       isPhaseExamUnlocked: false,
       phaseExamLockMessageNl: null,
     };
@@ -122,7 +127,6 @@ describe("LearnPathPhaseSection (collapsed)", () => {
     const { getByText } = await render(
       <LearnPathPhaseSection
         phaseSummary={phaseSummary}
-        chapterLocks={{}}
         activeLessonId="lesson_6"
         activePhaseExamKey={null}
         isScriptGateActive={false}
@@ -174,6 +178,8 @@ describe("LearnPathPhaseSection (phase exam states)", () => {
       phase,
       lessons: [5, 6].map(makePassedLesson),
       passedChapters: 2,
+      skippedChapters: 0,
+      resumedChapters: 0,
       totalChapters: 2,
       allChaptersPassed: true,
       phaseExamKey: `phase_${phase.id}`,
@@ -181,8 +187,8 @@ describe("LearnPathPhaseSection (phase exam states)", () => {
       phaseExamNeedsRemediation: true,
       phaseExamBestScore: 70,
       isPhaseExamReady: true,
+      isPhaseExamEarly: false,
       isPhaseUnlocked: true,
-      phaseLockMessageNl: null,
       isPhaseExamUnlocked: true,
       phaseExamLockMessageNl: null,
     };
@@ -190,7 +196,6 @@ describe("LearnPathPhaseSection (phase exam states)", () => {
     const { getByText, getAllByRole } = await render(
       <LearnPathPhaseSection
         phaseSummary={phaseSummary}
-        chapterLocks={{}}
         activeLessonId="lesson_9"
         activePhaseExamKey={null}
         isScriptGateActive={false}
@@ -213,7 +218,7 @@ describe("LearnPathPhaseSection (phase exam states)", () => {
 });
 
 describe("LearnPathPhaseSection (blocks)", () => {
-  function makeOpenLesson(orderIndex: number, overrides: Partial<LessonWithProgress> = {}) {
+  function makeOpenLesson(orderIndex: number, overrides: Partial<PhaseChapter> = {}) {
     return {
       ...makePassedLesson(orderIndex),
       examPassed: false,
@@ -222,13 +227,14 @@ describe("LearnPathPhaseSection (blocks)", () => {
       learnedWords: 0,
       progressPercent: 0,
       chapterState: "upcoming" as const,
+      displayStatus: "available" as const,
       ...overrides,
     };
   }
 
   function renderPhase(options: {
     phaseIndex?: number;
-    lessons: LessonWithProgress[];
+    lessons: PhaseChapter[];
     activeLessonId?: string | null;
     activePhaseExamKey?: string | null;
     phaseExamPassed?: boolean;
@@ -236,7 +242,7 @@ describe("LearnPathPhaseSection (blocks)", () => {
   }) {
     const phase = LEARNING_PHASES[options.phaseIndex ?? 2];
     const { lessons, phaseExamPassed = false } = options;
-    const passedChapters = lessons.filter((l) => l.chapterState === "passed").length;
+    const passedChapters = lessons.filter((l) => l.displayStatus === "passed").length;
     const allChaptersPassed = passedChapters === lessons.length;
     return render(
       <LearnPathPhaseSection
@@ -244,6 +250,8 @@ describe("LearnPathPhaseSection (blocks)", () => {
           phase,
           lessons,
           passedChapters,
+          skippedChapters: lessons.filter((l) => l.displayStatus === "skipped").length,
+          resumedChapters: lessons.filter((l) => l.isResumed).length,
           totalChapters: lessons.length,
           allChaptersPassed,
           phaseExamKey: `phase_${phase.id}`,
@@ -252,12 +260,9 @@ describe("LearnPathPhaseSection (blocks)", () => {
           phaseExamBestScore: null,
           isPhaseExamReady: allChaptersPassed && !phaseExamPassed,
           isPhaseUnlocked: true,
-          phaseLockMessageNl: null,
+          isPhaseExamEarly: false,
           isPhaseExamUnlocked: allChaptersPassed,
           phaseExamLockMessageNl: null,
-        }}
-        chapterLocks={{
-          lesson_12: { isLocked: true, reason: "previous_chapter_incomplete", messageNl: "x" },
         }}
         activeLessonId={options.activeLessonId ?? null}
         activePhaseExamKey={options.activePhaseExamKey ?? null}
@@ -275,7 +280,7 @@ describe("LearnPathPhaseSection (blocks)", () => {
     makePassedLesson(9),
     makePassedLesson(10),
     makeOpenLesson(11),
-    ...[12, 13, 14].map((order) => makeOpenLesson(order)),
+    ...[12, 13, 14].map((order) => makeOpenLesson(order, { displayStatus: "locked" })),
   ];
 
   test("splits the learner's six chapters into two counted blocks before one phase exam", async () => {
@@ -290,6 +295,22 @@ describe("LearnPathPhaseSection (blocks)", () => {
     expect(position("Blok 2")).toBeGreaterThan(position("Bouwen & wonen"));
     expect(position("Blok 2")).toBeLessThan(position("Koken & ingrediënten"));
     expect(position("Fasetoets 4")).toBeGreaterThan(position("Hoe voel je je?"));
+  });
+
+  test("a passed phase with a resumed chapter counts no skipped chapters as still to do", async () => {
+    const view = await renderPhase({
+      lessons: SIX_LESSONS.map((lesson) =>
+        lesson.displayStatus === "passed"
+          ? lesson
+          : lesson.id === "lesson_11"
+            ? { ...lesson, displayStatus: "in_progress", isResumed: true }
+            : { ...lesson, displayStatus: "skipped" }
+      ),
+      activeLessonId: "lesson_11",
+      phaseExamPassed: true,
+    });
+    expect(view.getAllByText("Overgeslagen")).toHaveLength(3);
+    expect(view.queryByText(/^Blok/)).toBeNull();
   });
 
   test("headers are plain text at full strength, not tappable or dimmed", async () => {
