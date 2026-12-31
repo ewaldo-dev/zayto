@@ -82,7 +82,7 @@ describe("script exam copy", () => {
       outcomesNl: [
         "20 vragen in 5 minuten",
         "Je beste score is 92%",
-        "Niet gehaald: Deel 2 blijft open en je beste score blijft staan",
+        "Niet gehaald: Deel 2 blijft open en je fouten komen terug in de herhaling",
       ],
     });
   });
@@ -118,10 +118,10 @@ describe("script exam copy", () => {
     );
   });
 
-  test("a failed repeat says that nothing is lost", () => {
+  test("a failed repeat keeps Part 2 open and names the review", () => {
     expect(buildScriptExamResultCopyNl({ ...failed, mode: "phase", isRepeat: true })).toEqual({
       titleNl: "Deze keer niet gehaald",
-      subtitleNl: "Er verandert niets: Deel 2 blijft open.",
+      subtitleNl: "Deel 2 blijft open. Je fouten komen terug in de herhaling.",
     });
   });
 });

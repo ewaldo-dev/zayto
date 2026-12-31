@@ -16,7 +16,7 @@ import {
   getLessonRoundMeta,
   getShortLessonTitle,
 } from "../../../engine/learningPathMeta";
-import { DashboardHeroActionHandlers } from "./HeroCardParts";
+import { DashboardHeroActionHandlers, HeroSecondaryRow } from "./HeroCardParts";
 import { createHeroCardStyles } from "./heroCardStyles";
 
 type ScriptLessonAction = Extract<LearningNextAction, { kind: "script_lesson" }>;
@@ -239,22 +239,11 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
         </View>
       </Pressable>
 
-      <Pressable
+      <HeroSecondaryRow
+        label={secondary.label}
+        icon={refreshLesson ? RotateCcw : undefined}
         onPress={secondary.onPress}
-        accessibilityRole="button"
-        hitSlop={{ top: 8, bottom: 8 }}
-        style={({ pressed }) => [
-          styles.secondaryEscapeRow,
-          styles.secondaryEscapeSolidBorder,
-          { opacity: pressed ? 0.72 : 1 },
-        ]}
-      >
-        <View style={styles.kickerRow}>
-          {refreshLesson && <RotateCcw size={12} color={theme.onSolidMuted} />}
-          <Text style={styles.secondaryEscapeText}>{secondary.label}</Text>
-        </View>
-        <ArrowRight size={13} color={theme.onSolid} />
-      </Pressable>
+      />
     </View>
   );
 };

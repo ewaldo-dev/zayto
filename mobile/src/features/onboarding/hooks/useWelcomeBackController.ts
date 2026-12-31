@@ -9,18 +9,14 @@ import {
 } from "../../../core/backup/progressBackupTransfer";
 import {
   analyticsRepository,
-  examRepository,
   lessonRepository,
   progressBackupRepository,
-  studyContentRepository,
 } from "../../../core/db/repositories";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { getDisplayPhaseNumber, getShortLessonTitle } from "../../../engine/learningPathMeta";
-import { resolveLearningProgress } from "../../../engine/learningProgress";
+import { readLearningProgress } from "../../../engine/learningProgressReader";
 import { getLevelProgress, LevelProgress } from "../../../engine/levels";
 import { useAppStore } from "../../../store/useAppStore";
-import { resolveScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
-import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
 import { hydrateStoreFromReplacedProgress } from "../../backup/engine/hydrateStoreFlags";
 import { describeProgressSummary, RESTORE_ERROR_MESSAGES_NL } from "../../backup/model/backupCopy";
 import { countLearnedWords } from "../../../engine/srsMastery";
@@ -53,24 +49,12 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
   try {
     const nowMs = Date.now();
     const lessons = lessonRepository.getAllWithProgress();
-    const examResults = examRepository.getAllResults();
-    const activeSessions = examRepository.getActiveSessionSummaries();
-    const scriptPhase = resolveScriptPhaseSummary(
-      studyContentRepository.getScriptLessonProgress(),
-      studyContentRepository.isScriptPhaseSkipped(),
-      examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
-    );
+    const progress = readLearningProgress(lessons, nowMs);
+    const { scriptPhase } = progress;
     const breakdown = analyticsRepository.getVocabularyBreakdown(nowMs);
     const scriptLearnedCount = scriptPhase.isSkipped
       ? 0
       : analyticsRepository.getScriptLearnedCount();
-    const progress = resolveLearningProgress(
-      lessons,
-      examResults,
-      activeSessions,
-      nowMs,
-      scriptPhase
-    );
 
     const wordLearned = countLearnedWords(breakdown);
     const useWordMetric = wordLearned > 0 || scriptPhase.isSkipped;

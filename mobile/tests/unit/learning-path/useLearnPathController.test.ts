@@ -98,6 +98,37 @@ describe("useLearnPathController lock messages", () => {
     expect(getButtons().map((b) => b.text)).toEqual(["Annuleren", "Naar fasetoets 2"]);
   });
 
+  test("a skipped chapter with every word learned never starts its exam by itself", async () => {
+    await setupController();
+    examRepository.recordOutcome({
+      examKey: "phase_1",
+      examType: "phase",
+      passed: true,
+      scorePct: 90,
+      missedWordIds: [],
+    });
+    const ctrl = await renderController();
+    const skipped = findLesson(ctrl, "lesson_2");
+    expect(skipped.displayStatus).toBe("skipped");
+    ctrl.handleTapChapter({ ...skipped, chapterState: "ready_for_exam" });
+
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(getButtons().map((b) => b.text)).toEqual([
+      "Annuleren",
+      "Woorden opfrissen",
+      "Start hoofdstuktoets",
+    ]);
+    getButtons()[1].onPress?.();
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/lesson/[id]",
+      params: { id: "lesson_2", mode: "refresh" },
+    });
+
+    mockPush.mockClear();
+    ctrl.handleTapChapter(skipped);
+    expect(mockPush).toHaveBeenCalledWith({ pathname: "/lesson/[id]", params: { id: "lesson_2" } });
+  });
+
   test("Part 1 still open: Fasetoets 1 and the script lessons are both offered", async () => {
     await setupController();
     studyContentRepository.setScriptPhaseSkipped(false);

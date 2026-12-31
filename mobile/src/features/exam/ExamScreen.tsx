@@ -14,6 +14,7 @@ import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { getDisplayPhaseNumber, getShortLessonTitle } from "../../engine/learningPathMeta";
+import type { LearningProgressSnapshot } from "../../engine/learningProgress";
 import { readLearningProgress } from "../../engine/learningProgressReader";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
@@ -28,13 +29,17 @@ import { useExamController } from "./hooks/useExamController";
 import { useExamProctoring } from "./hooks/useExamProctoring";
 import { buildPhaseExamResultNoteNl } from "./model/examEntryModel";
 
-export default function ExamScreen() {
+interface ExamScreenProps {
+  entryProgress?: LearningProgressSnapshot;
+}
+
+export default function ExamScreen({ entryProgress }: ExamScreenProps) {
   const theme = useSuryoyeTheme();
   const router = useRouter();
   const { key } = useLocalSearchParams<{ key: string }>();
   const examKey = typeof key === "string" ? key : "";
 
-  const ctrl = useExamController(examKey);
+  const ctrl = useExamController(examKey, entryProgress);
 
   const handleShieldActivated = useCallback(() => {
     Keyboard.dismiss();
@@ -100,8 +105,10 @@ export default function ExamScreen() {
   if (ctrl.evaluation) {
     const phases = postPassProgress?.phases ?? [];
     const examPhase = phases.find((p) => p.phaseExamKey === examKey) ?? null;
-    const resultNoteNl =
-      ctrl.parsed?.examType === "phase"
+    const isFailedRepeat = ctrl.isRepeat && !ctrl.evaluation.passed;
+    const resultNoteNl = isFailedRepeat
+      ? "Je eerdere resultaat blijft staan."
+      : ctrl.parsed?.examType === "phase"
         ? buildPhaseExamResultNoteNl(
             ctrl.evaluation.passed,
             examPhase,
@@ -153,7 +160,7 @@ export default function ExamScreen() {
         evaluation={ctrl.evaluation}
         abortReason={ctrl.abortReason}
         noteNl={resultNoteNl}
-        onStartRemediation={openRemediation}
+        onStartRemediation={isFailedRepeat ? undefined : openRemediation}
         nextActionLabel={nextActionLabel}
         onNextAction={onNextAction}
         onBack={handleBack}

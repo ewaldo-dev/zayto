@@ -114,7 +114,6 @@ function makeProgress(isScriptGateActive: boolean): LearningProgressSnapshot {
     isPhaseExamReady: false,
     isPhaseExamEarly: false,
     isPhaseUnlocked: !isScriptGateActive,
-    phaseLockMessageNl: null,
     isPhaseExamUnlocked: false,
     phaseExamLockMessageNl: null,
   };
@@ -122,8 +121,6 @@ function makeProgress(isScriptGateActive: boolean): LearningProgressSnapshot {
     phases: [phase1Summary],
     currentPhase: phase1Summary,
     passedChaptersCount: 0,
-    skippedChaptersCount: 0,
-    resumedChaptersCount: 0,
     totalChaptersCount: 4,
     passedPhasesCount: 0,
     totalPhasesCount: 1,
@@ -205,7 +202,19 @@ describe("statsModel", () => {
     );
     expect(skippedStages[0].summaryMetaNl).toBe("Schrift aangetoond");
     expect(skippedStages[0].stampLabelNl).toBe("92%");
-    expect(skippedStages[0].scriptShortcut).toBe(true);
+    expect(skippedStages[0].scriptShortcutIntroNl).toBe(
+      "Je hebt Fasetoets 1 gehaald zonder alle schriftlessen te doen."
+    );
+
+    const [withoutResult] = buildPassportStages(
+      makeProgress(false),
+      { ...makeScriptPhase(false), isPhaseFullyPassed: true, isSkipped: true },
+      makeScriptMastery(),
+      {}
+    );
+    expect(withoutResult.scriptShortcutIntroNl).toBe("Je hebt het schrift overgeslagen.");
+    expect(withoutResult.summaryMetaNl).toBe("Schrift overgeslagen");
+    expect(withoutResult.stampLabelNl).toBe("Overgeslagen");
 
     const learnedMastery = {
       ...makeScriptMastery(),
@@ -223,7 +232,7 @@ describe("statsModel", () => {
     );
     expect(regularStages[0].summaryMetaNl).toBe("38/38 tekens geleerd");
     expect(regularStages[0].stampLabelNl).toBe("95%");
-    expect(regularStages[0].scriptShortcut).toBe(false);
+    expect(regularStages[0].scriptShortcutIntroNl).toBeUndefined();
   });
 
   test("a phase passed with skipped chapters names them instead of a bare fraction", () => {

@@ -22,7 +22,8 @@ interface ExamReportViewProps {
   abortReason: string | null;
   /** What this result changes for the learner, shown right under the score. */
   noteNl?: string;
-  onStartRemediation: () => void;
+  /** Absent when a repeat of a passed exam fails: the exam stays passed. */
+  onStartRemediation?: () => void;
   nextActionLabel?: string;
   onNextAction?: () => void;
   onBack: () => void;
@@ -57,7 +58,13 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
                 <ShieldAlert size={40} color={theme.primaryText} />
               )
             }
-            title={evaluation.passed ? "Toets gehaald!" : "Nog niet gehaald"}
+            title={
+              evaluation.passed
+                ? "Toets gehaald!"
+                : onStartRemediation
+                  ? "Nog niet gehaald"
+                  : "Deze keer niet gehaald"
+            }
             subtitle={`${examTitle}: ${evaluation.totalCorrect}/${evaluation.totalQuestions} goed (${evaluation.totalPct}%)`}
             tone={evaluation.passed ? "olive" : "primary"}
             size="lg"
@@ -88,7 +95,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
             />
           )}
 
-          {!evaluation.passed && (
+          {!evaluation.passed && onStartRemediation && (
             <SuryoyeButton
               label="Oefen mijn fouten (5 vragen)"
               variant="primary"

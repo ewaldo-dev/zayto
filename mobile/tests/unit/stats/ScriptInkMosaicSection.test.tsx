@@ -76,7 +76,7 @@ async function renderSection(options: { shortcutMode: boolean; mastery?: ScriptM
       groups={GROUPS}
       lessonsDone={0}
       lessonsTotal={6}
-      shortcutMode={options.shortcutMode}
+      shortcutIntroNl={options.shortcutMode ? SHORTCUT_INTRO : undefined}
       {...handlers}
     />
   );

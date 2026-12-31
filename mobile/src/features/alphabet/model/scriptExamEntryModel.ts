@@ -55,7 +55,11 @@ export function buildScriptRepeatCopyNl(summary: ScriptPhaseSummary): {
   if (!summary.phaseExamPassed || summary.phaseExamBestScore === null) {
     return {
       introNl: "Je hebt het schrift al overgeslagen. Je kunt Fasetoets 1 doen om te oefenen.",
-      outcomesNl: [durationNl, "Deel 2 is al open", "Niet gehaald: Deel 2 blijft open"],
+      outcomesNl: [
+        durationNl,
+        "Deel 2 is al open",
+        "Niet gehaald: Deel 2 blijft open en je fouten komen terug in de herhaling",
+      ],
     };
   }
   return {
@@ -63,7 +67,7 @@ export function buildScriptRepeatCopyNl(summary: ScriptPhaseSummary): {
     outcomesNl: [
       durationNl,
       `Je beste score is ${summary.phaseExamBestScore}%`,
-      "Niet gehaald: Deel 2 blijft open en je beste score blijft staan",
+      "Niet gehaald: Deel 2 blijft open en je fouten komen terug in de herhaling",
     ],
   };
 }
@@ -87,7 +91,7 @@ export function buildScriptExamResultCopyNl(result: {
   if (result.isRepeat) {
     return {
       titleNl: "Deze keer niet gehaald",
-      subtitleNl: "Er verandert niets: Deel 2 blijft open.",
+      subtitleNl: "Deel 2 blijft open. Je fouten komen terug in de herhaling.",
     };
   }
   const titleNl = "Fasetoets 1 nog niet gehaald";

@@ -3,7 +3,11 @@ import { BackHandler } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import { seedCourseLessons } from "../../setup/courseSeed";
 import { setupTrackerDb as setupDb } from "../../setup/trackerHarness";
-import { examRepository, studyContentRepository } from "../../../src/core/db/repositories";
+import {
+  examRepository,
+  lessonRepository,
+  studyContentRepository,
+} from "../../../src/core/db/repositories";
 import { examSessions } from "../../../src/db/schema";
 import ExamEntryScreen from "../../../src/features/exam/ExamEntryScreen";
 
@@ -137,6 +141,36 @@ describe("ExamEntryScreen", () => {
     saveSession({ questionsJson: "{broken" });
     const view = await render(<ExamEntryScreen />);
     expect(view.getByText(START)).toBeTruthy();
+  });
+
+  test.each([
+    ["phase_1", START],
+    ["chapter_lesson_1", "Start hoofdstuktoets"],
+  ])("a repeat of %s waits for a confirmation without reading all progress", async (key, start) => {
+    await setupCourse();
+    recordPhaseExam(key, true);
+    mockParams.mockReturnValue({ key });
+    const readAll = jest.spyOn(lessonRepository, "getAllWithProgress");
+    const view = await render(<ExamEntryScreen />);
+
+    expect(view.getByText("Je beste score is 90%")).toBeTruthy();
+    expect(view.queryByText("EXAM SCREEN")).toBeNull();
+    await fireEvent.press(view.getByText(start));
+    expect(view.getByText("EXAM SCREEN")).toBeTruthy();
+    expect(readAll).not.toHaveBeenCalled();
+    readAll.mockRestore();
+  });
+
+  test("a first chapter exam and an open session never read all progress", async () => {
+    await setupCourse();
+    const readAll = jest.spyOn(lessonRepository, "getAllWithProgress");
+    mockParams.mockReturnValue({ key: "chapter_lesson_1" });
+    await (await render(<ExamEntryScreen />)).unmount();
+    saveSession();
+    mockParams.mockReturnValue({ key: "phase_1" });
+    await render(<ExamEntryScreen />);
+    expect(readAll).not.toHaveBeenCalled();
+    readAll.mockRestore();
   });
 
   test.each(["phase_script", "chapter_lesson_1", "phase_2"])(

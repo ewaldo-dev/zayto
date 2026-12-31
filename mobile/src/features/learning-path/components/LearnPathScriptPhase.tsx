@@ -157,7 +157,9 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                 setManualExpanded(false);
               }}
               accessibilityRole="button"
-              hitSlop={8}
+              accessibilityState={{ expanded: true }}
+              accessibilityLabel="Fase 1: Het schrift inklappen"
+              hitSlop={15}
               style={styles.collapseBtn}
             >
               <Text style={[styles.collapseBtnText, { color: theme.textSecondary }]}>

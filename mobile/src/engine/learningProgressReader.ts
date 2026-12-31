@@ -1,6 +1,7 @@
 import {
   examRepository,
   lessonRepository,
+  type ExamResultRow,
   type LessonWithProgress,
   studyContentRepository,
 } from "../core/db/repositories";
@@ -21,18 +22,19 @@ export function readScriptPhaseSummary(
   );
 }
 
+/** Live progress always knows Part 1, unlike a snapshot that is resolved from loose input. */
+export type LiveLearningProgress = LearningProgressSnapshot & { scriptPhase: ScriptPhaseSummary };
+
 /** Reads the live learning progress including the Part 1 gate, so every caller sees one lock. */
 export function readLearningProgress(
   lessons: LessonWithProgress[] = lessonRepository.getAllWithProgress(),
-  nowMs = Date.now()
-): LearningProgressSnapshot {
-  const examResults = examRepository.getAllResults();
+  nowMs = Date.now(),
+  examResults: Record<string, ExamResultRow> = examRepository.getAllResults()
+): LiveLearningProgress {
   const scriptPhase = readScriptPhaseSummary(examResults[SCRIPT_PHASE_EXAM_KEY] ?? null);
-  return resolveLearningProgress(
-    lessons,
-    examResults,
-    examRepository.getActiveSessionSummaries(),
-    nowMs,
-    scriptPhase
-  );
+  const activeSessions = examRepository.getActiveSessionSummaries();
+  return {
+    ...resolveLearningProgress(lessons, examResults, activeSessions, nowMs, scriptPhase),
+    scriptPhase,
+  };
 }

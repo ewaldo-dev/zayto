@@ -1,5 +1,14 @@
-import { studyContentRepository } from "../core/db/repositories";
-import { readLearningProgress } from "./learningProgressReader";
+import { examRepository, lessonRepository, studyContentRepository } from "../core/db/repositories";
+import { findLearningPhaseForOrder, isActivePathLesson } from "./learningPathMeta";
+
+/** Key lookups only: this runs while the learner waits for the feedback on an answer. */
+function isInPassedPhaseAndUnpassed(lessonId: string): boolean {
+  const lesson = lessonRepository.getById(lessonId);
+  if (!lesson || !isActivePathLesson(lesson)) return false;
+  const phase = findLearningPhaseForOrder(lesson.orderIndex);
+  if (!phase || !examRepository.getResult(`phase_${phase.id}`)?.passed) return false;
+  return !examRepository.getResult(`chapter_${lessonId}`)?.passed;
+}
 
 /**
  * Remembers that the learner started a skipped chapter after all. Call it right before storing an
@@ -7,10 +16,8 @@ import { readLearningProgress } from "./learningProgressReader";
  */
 export function markChapterResumedIfSkipped(lessonId: string): void {
   try {
-    const isSkipped = readLearningProgress().phases.some((phase) =>
-      phase.lessons.some((l) => l.id === lessonId && l.displayStatus === "skipped")
-    );
-    if (isSkipped) studyContentRepository.markChapterResumed(lessonId);
+    // Marking a chapter that was already started again changes nothing.
+    if (isInPassedPhaseAndUnpassed(lessonId)) studyContentRepository.markChapterResumed(lessonId);
   } catch (err) {
     console.warn("Failed to mark the skipped chapter as started:", err);
   }

@@ -1,6 +1,6 @@
 import React from "react";
 import { ClipboardCheck, Lock } from "lucide-react-native";
-import type { LessonWithProgress } from "../../../core/db/repositories";
+import type { PhaseChapter } from "../../../engine/learningProgress";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
 import { ChapterNodeModel, resolveRailConnectors } from "../engine/learnPathPhaseModel";
@@ -13,7 +13,7 @@ import { PathRow, PathRowTag } from "./PathRow";
 interface LearnPathChapterNodeProps {
   model: ChapterNodeModel;
   phaseId: number;
-  onTapChapter: (lesson: LessonWithProgress) => void;
+  onTapChapter: (lesson: PhaseChapter) => void;
   onTapChapterStory: (
     story: ChapterStoryDefinition,
     isUnlocked: boolean,

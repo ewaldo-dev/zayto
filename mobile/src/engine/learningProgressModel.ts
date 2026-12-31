@@ -65,7 +65,6 @@ export interface PhaseProgressSummary {
   /** Open while some chapters of the phase are not passed yet. */
   isPhaseExamEarly: boolean;
   isPhaseUnlocked: boolean;
-  phaseLockMessageNl: string | null;
   isPhaseExamUnlocked: boolean;
   phaseExamLockMessageNl: string | null;
 }
@@ -142,8 +141,6 @@ export interface LearningProgressSnapshot {
   phases: PhaseProgressSummary[];
   currentPhase: PhaseProgressSummary | null;
   passedChaptersCount: number;
-  skippedChaptersCount: number;
-  resumedChaptersCount: number;
   totalChaptersCount: number;
   passedPhasesCount: number;
   totalPhasesCount: number;

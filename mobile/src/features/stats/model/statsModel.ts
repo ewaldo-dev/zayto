@@ -64,7 +64,8 @@ export interface PassportStageItem {
   progressRatio: number;
   scriptLessonsDone?: number;
   scriptLessonsTotal?: number;
-  scriptShortcut?: boolean;
+  /** Set when Part 2 opened without every script lesson; says how. */
+  scriptShortcutIntroNl?: string;
   phaseSummary?: PhaseProgressSummary;
 }
 
@@ -223,7 +224,7 @@ export function buildPassportStages(
       ? scriptPhase.isSkipped
         ? scriptStampScore !== null
           ? `${scriptStampScore}%`
-          : "Aangetoond"
+          : "Overgeslagen"
         : scriptStampScore !== null
           ? `${scriptStampScore}%`
           : "Behaald"
@@ -243,12 +244,18 @@ export function buildPassportStages(
     showVocabOverview: false,
     stampLabelNl: scriptStampLabel,
     summaryMetaNl: scriptShortcut
-      ? "Schrift aangetoond"
+      ? scriptPhase.phaseExamPassed
+        ? "Schrift aangetoond"
+        : "Schrift overgeslagen"
       : `${scriptMastery.learnedTotal}/${scriptMastery.totalItems} tekens geleerd`,
     progressRatio: scriptStatus === "completed" ? 1 : scriptProgressRatio,
     scriptLessonsDone: scriptPhase.completedCount,
     scriptLessonsTotal: scriptPhase.totalCount,
-    scriptShortcut,
+    scriptShortcutIntroNl: !scriptShortcut
+      ? undefined
+      : scriptPhase.phaseExamPassed
+        ? "Je hebt Fasetoets 1 gehaald zonder alle schriftlessen te doen."
+        : "Je hebt het schrift overgeslagen.",
   });
 
   const activePhaseId = !progress.isScriptGateActive

@@ -1,3 +1,4 @@
+import { Alert } from "react-native";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import { suraytAudio } from "../../../src/engine/audio";
 import { useExamController } from "../../../src/features/exam/hooks/useExamController";
@@ -170,6 +171,21 @@ describe("useExamController fallback phase exam titles", () => {
     expect(result.current.isActive).toBe(false);
     expect(result.current.lockMessageNl).toContain("Fasetoets 1");
     expect(mockSaveActiveSession).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [true, "blijft je eerdere resultaat staan"],
+    [false, "moet je eerst je fouten oefenen"],
+  ])("stopping an exam that was passed before (%s) names the real result", async (passed, text) => {
+    mockGetResult.mockReturnValue(passed ? { passed: true, needsRemediation: false } : null);
+    mockGetActiveSession.mockReturnValue(makeActiveSession("phase_1"));
+    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+
+    const { result } = await renderHook(() => useExamController("phase_1"));
+    expect(result.current.isRepeat).toBe(passed);
+    result.current.confirmAbort();
+    expect(alertSpy.mock.calls[0][1]).toContain(text);
+    alertSpy.mockRestore();
   });
 
   test("a phase exam books one activity entry and never a word or sentence attempt", async () => {

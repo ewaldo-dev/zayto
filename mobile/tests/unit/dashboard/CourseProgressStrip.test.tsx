@@ -84,7 +84,6 @@ function makeSnapshot(overrides: {
     isPhaseExamReady: overrides.isPhaseExamReady ?? false,
     isPhaseExamEarly: false,
     isPhaseUnlocked: true,
-    phaseLockMessageNl: null,
     isPhaseExamUnlocked: false,
     phaseExamLockMessageNl: null,
   };
@@ -99,8 +98,6 @@ function makeSnapshot(overrides: {
     pendingExamsCount: overrides.pendingExamsCount ?? 0,
     pendingChapterExamsCount: overrides.pendingExamsCount ?? 0,
     passedChaptersCount: overrides.passedChapters,
-    skippedChaptersCount: 0,
-    resumedChaptersCount: 0,
     totalChaptersCount: overrides.totalChapters,
     passedPhasesCount: 0,
     totalPhasesCount: LEARNING_PHASES.length,

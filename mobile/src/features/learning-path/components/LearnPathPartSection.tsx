@@ -2,7 +2,8 @@ import React, { useCallback, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronUp } from "lucide-react-native";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
-import { ChapterStoryProgress, LessonWithProgress } from "../../../core/db/repositories";
+import { ChapterStoryProgress } from "../../../core/db/repositories";
+import type { PhaseChapter } from "../../../engine/learningProgress";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
@@ -20,7 +21,7 @@ interface LearnPathPartSectionProps {
   activePhaseExamKey: string | null;
   isScriptGateActive: boolean;
   completedStories: Record<string, ChapterStoryProgress>;
-  onTapChapter: (lesson: LessonWithProgress) => void;
+  onTapChapter: (lesson: PhaseChapter) => void;
   onTapChapterStory: (
     story: ChapterStoryDefinition,
     isUnlocked: boolean,

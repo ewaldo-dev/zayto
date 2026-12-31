@@ -38,5 +38,27 @@ describe("ExamReportView", () => {
       />
     );
     expect(view.queryAllByText(NOTE)).toHaveLength(noteNl ? 1 : 0);
+    expect(view.getByText("Oefen mijn fouten (5 vragen)")).toBeTruthy();
+  });
+
+  test("a failed repeat asks for no remediation", async () => {
+    const view = await render(
+      <ExamReportView
+        examTitle="Fasetoets 2"
+        evaluation={{
+          totalCorrect: 5,
+          totalQuestions: 20,
+          totalPct: 25,
+          passed: false,
+          pillarScores: [],
+          missedWordIds: [],
+          missedQuestions: [],
+        }}
+        abortReason={null}
+        onBack={jest.fn()}
+      />
+    );
+    expect(view.getByText("Deze keer niet gehaald")).toBeTruthy();
+    expect(view.queryByText("Oefen mijn fouten (5 vragen)")).toBeNull();
   });
 });

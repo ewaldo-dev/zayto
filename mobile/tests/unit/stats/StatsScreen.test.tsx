@@ -67,7 +67,7 @@ const SCRIPT_STAGE: PassportStageItem = {
   progressRatio: 1,
   scriptLessonsDone: 0,
   scriptLessonsTotal: 6,
-  scriptShortcut: true,
+  scriptShortcutIntroNl: "Je hebt Fasetoets 1 gehaald zonder alle schriftlessen te doen.",
 };
 
 const mockController = {

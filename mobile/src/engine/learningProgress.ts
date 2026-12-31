@@ -140,7 +140,6 @@ export function resolveLearningProgress(
       isPhaseExamReady: isPhaseUnlocked && allChaptersPassed && !phaseExamPassed,
       isPhaseExamEarly: isPhaseExamUnlocked && !allChaptersPassed && !phaseExamPassed,
       isPhaseUnlocked,
-      phaseLockMessageNl,
       isPhaseExamUnlocked,
       phaseExamLockMessageNl: isPhaseExamUnlocked
         ? null
@@ -151,8 +150,6 @@ export function resolveLearningProgress(
   const sumPhases = (count: (phase: PhaseProgressSummary) => number) =>
     phases.reduce((sum, phase) => sum + count(phase), 0);
   const passedChaptersCount = playableLessons.filter((l) => l.chapterState === "passed").length;
-  const skippedChaptersCount = sumPhases((p) => p.skippedChapters);
-  const resumedChaptersCount = sumPhases((p) => p.resumedChapters);
   const totalChaptersCount = playableLessons.length;
   const passedPhasesCount = phases.filter((p) => p.phaseExamPassed).length;
   const totalPhasesCount = phases.length;
@@ -302,8 +299,8 @@ export function resolveLearningProgress(
     primaryAction = {
       kind: "completed",
       passedChapters: passedChaptersCount,
-      skippedChapters: skippedChaptersCount,
-      resumedChapters: resumedChaptersCount,
+      skippedChapters: sumPhases((p) => p.skippedChapters),
+      resumedChapters: sumPhases((p) => p.resumedChapters),
       totalChapters: totalChaptersCount,
       passedPhases: passedPhasesCount,
       totalPhases: totalPhasesCount,
@@ -365,8 +362,6 @@ export function resolveLearningProgress(
     phases,
     currentPhase,
     passedChaptersCount,
-    skippedChaptersCount,
-    resumedChaptersCount,
     totalChaptersCount,
     passedPhasesCount,
     totalPhasesCount,

@@ -3,6 +3,7 @@ import { resolveLearningProgress } from "../../../src/engine/learningProgress";
 import {
   buildEarlyStartOutcomesNl,
   buildPhaseExamResultNoteNl,
+  buildRepeatStartOutcomesNl,
   resolveExamEntryState,
 } from "../../../src/features/exam/model/examEntryModel";
 import { makeCourse16, makeExamResult } from "../engine/learningProgressFixtures";
@@ -22,13 +23,24 @@ function makeProgress(overrides: Record<number, Partial<LessonWithProgress>>, pa
 
 describe("resolveExamEntryState", () => {
   const early = makeProgress({ 1: PASSED }).phases[0];
-  const base = { phase: early, hasRestorableSession: false, needsRemediation: false };
+  const base = {
+    phase: early,
+    hasRestorableSession: false,
+    needsRemediation: false,
+    isPassed: false,
+  };
 
   test("only an early phase exam without open business shows the start screen", () => {
     expect(resolveExamEntryState(base)).toBe("early_start");
     expect(resolveExamEntryState({ ...base, hasRestorableSession: true })).toBe("exam");
     expect(resolveExamEntryState({ ...base, needsRemediation: true })).toBe("exam");
     expect(resolveExamEntryState({ ...base, phase: null })).toBe("exam");
+  });
+
+  test("a repeat starts on its own screen, also for a chapter exam", () => {
+    const repeat = { ...base, phase: null, isPassed: true };
+    expect(resolveExamEntryState(repeat)).toBe("repeat_start");
+    expect(resolveExamEntryState({ ...repeat, hasRestorableSession: true })).toBe("exam");
   });
 
   test("a locked, ready, or passed phase exam goes straight to the exam screen", () => {
@@ -54,7 +66,7 @@ describe("phase exam copy", () => {
       "Gehaald: Fase 3 gaat open en 1 hoofdstuk wordt overgeslagen"
     );
     expect(buildEarlyStartOutcomesNl(progress.phases[3], true)[1]).toBe(
-      "Gehaald: je rondt de cursus af"
+      "Gehaald: je rondt de cursus af en 2 hoofdstukken worden overgeslagen"
     );
   });
 
@@ -69,6 +81,22 @@ describe("phase exam copy", () => {
     const note = buildPhaseExamResultNoteNl(true, makeProgress(overrides, 1).phases[0], false);
     expect(note).toBe(expected);
     expect(note).not.toMatch(FORBIDDEN_UI_CHARS);
+  });
+
+  test("a repeat never threatens the earlier result", () => {
+    expect(buildRepeatStartOutcomesNl("phase", 90)).toEqual([
+      "20 vragen in 7 minuten",
+      "Je beste score is 90%",
+      "Niet gehaald: je eerdere resultaat blijft staan",
+    ]);
+    const chapter = buildRepeatStartOutcomesNl("chapter", 85);
+    expect(chapter[0]).toBe("12 vragen in 4 minuten");
+    expect(chapter[2]).toContain("je fouten komen terug in de herhaling");
+  });
+
+  test("never claims an open phase when the result was not stored", () => {
+    const notStored = makeProgress({ 1: PASSED }).phases[0];
+    expect(buildPhaseExamResultNoteNl(true, notStored, false)).toBeUndefined();
   });
 
   test("the result of the last phase and of a failed exam", () => {

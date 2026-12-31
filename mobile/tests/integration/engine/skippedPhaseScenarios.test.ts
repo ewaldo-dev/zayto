@@ -89,7 +89,7 @@ describe("skipping a phase, end to end on a seeded profile", () => {
 
     const progress = readLearningProgress();
     expect(progress.primaryAction?.kind).toBe("resume_exam");
-    expect(progress.skippedChaptersCount).toBe(0);
+    expect(progress.phases.every((phase) => phase.skippedChapters === 0)).toBe(true);
     expect(readStatuses().slice(0, 4)).toEqual(["passed", "passed", "passed", "passed"]);
   });
 

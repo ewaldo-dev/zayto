@@ -190,7 +190,7 @@ describe("skipped chapters", () => {
     );
     expect(statusOf(snap, "lesson_02")).toBe("available");
     expect(statusOf(snap, "lesson_03")).toBe("locked");
-    expect(snap.resumedChaptersCount).toBe(0);
+    expect(snap.phases[0].resumedChapters).toBe(0);
   });
 });
 
@@ -228,8 +228,8 @@ describe("completing the course with skipped chapters", () => {
     );
     expect([
       snap.passedChaptersCount,
-      snap.skippedChaptersCount,
-      snap.resumedChaptersCount,
+      snap.phases.reduce((sum, phase) => sum + phase.skippedChapters, 0),
+      snap.phases.reduce((sum, phase) => sum + phase.resumedChapters, 0),
     ]).toEqual([31, 13, 1]);
     for (const phase of snap.phases) {
       expect(phase.passedChapters + phase.skippedChapters + phase.resumedChapters).toBe(

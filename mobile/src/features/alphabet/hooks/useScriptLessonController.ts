@@ -15,7 +15,7 @@ import { SpeakStepResult } from "../components/ScriptSpeakStage";
 import {
   convertAudioStepsForSilentMode,
   convertWriteStepsForSkipMode,
-  getNextScriptLesson,
+  ScriptLessonDefinition,
   ScriptLessonStep,
 } from "../engine/scriptCurriculum";
 import { buildSilentSoundCheck } from "../engine/scriptSpeakingSelector";
@@ -36,6 +36,8 @@ export interface ScriptLessonSummaryMeta {
   scriptProgress?: {
     completedLessons: number;
     totalLessons: number;
+    /** Null when every lesson is done and Fasetoets 1 comes next. */
+    nextLesson: ScriptLessonDefinition | null;
   };
   spokenCoverage?: {
     spoken: number;
@@ -149,7 +151,7 @@ export function useScriptLessonController({
   const activeStep = queue[stepIndex] ?? null;
   const prevStep = stepIndex > 0 ? (queue[stepIndex - 1] ?? null) : null;
   const nextStep = queue[stepIndex + 1] ?? null;
-  const nextScriptLesson = !isTargetedMode && deck ? getNextScriptLesson(deck.lesson.id) : null;
+  const nextScriptLesson = summaryMeta?.scriptProgress?.nextLesson ?? null;
   const { stepBackAction, joiningCta } = resolveIntroNavigation({
     activeStep,
     prevStep,

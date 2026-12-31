@@ -2,6 +2,7 @@ import { seedCourseLessons } from "../../setup/courseSeed";
 import { setupTrackerDb as setupDb } from "../../setup/trackerHarness";
 import {
   examRepository,
+  lessonRepository,
   ProgressBackupRepository,
   studyContentRepository,
 } from "../../../src/core/db/repositories";
@@ -68,6 +69,14 @@ describe("starting a skipped chapter", () => {
     expect(statusOf("lesson_2")).toBe("needs_remediation");
     recordExam("chapter_lesson_2", true);
     expect(statusOf("lesson_2")).toBe("passed");
+  });
+
+  test("the check never reads the progress of the whole course", async () => {
+    await setupCourse();
+    const readAll = jest.spyOn(lessonRepository, "getAllWithProgress");
+    markChapterResumedIfSkipped("lesson_2");
+    expect(readAll).not.toHaveBeenCalled();
+    readAll.mockRestore();
   });
 
   test("a storage failure never reaches the answer", async () => {

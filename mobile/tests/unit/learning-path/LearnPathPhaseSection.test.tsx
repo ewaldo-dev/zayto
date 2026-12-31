@@ -61,7 +61,6 @@ describe("LearnPathPhaseSection (collapsed)", () => {
       isPhaseExamReady: false,
       isPhaseExamEarly: false,
       isPhaseUnlocked: true,
-      phaseLockMessageNl: null,
       isPhaseExamUnlocked: true,
       phaseExamLockMessageNl: null,
     };
@@ -119,7 +118,6 @@ describe("LearnPathPhaseSection (collapsed)", () => {
       isPhaseExamReady: false,
       isPhaseExamEarly: false,
       isPhaseUnlocked: true,
-      phaseLockMessageNl: null,
       isPhaseExamUnlocked: false,
       phaseExamLockMessageNl: null,
     };
@@ -189,7 +187,6 @@ describe("LearnPathPhaseSection (phase exam states)", () => {
       isPhaseExamReady: true,
       isPhaseExamEarly: false,
       isPhaseUnlocked: true,
-      phaseLockMessageNl: null,
       isPhaseExamUnlocked: true,
       phaseExamLockMessageNl: null,
     };

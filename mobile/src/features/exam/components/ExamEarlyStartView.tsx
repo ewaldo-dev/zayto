@@ -12,6 +12,7 @@ interface ExamEarlyStartViewProps {
   intro: string;
   /** The effort, what passing changes, and what failing does not. */
   outcomes: [string, string, string];
+  startLabel?: string;
   onStart: () => void;
   onBack: () => void;
 }
@@ -22,6 +23,7 @@ export const ExamEarlyStartView: React.FC<ExamEarlyStartViewProps> = ({
   title,
   intro,
   outcomes,
+  startLabel = "Start fasetoets",
   onStart,
   onBack,
 }) => {
@@ -67,7 +69,7 @@ export const ExamEarlyStartView: React.FC<ExamEarlyStartViewProps> = ({
       </ScrollView>
       <BottomDock>
         <SuryoyeButton
-          label="Start fasetoets"
+          label={startLabel}
           variant="primary"
           trailingIcon={ArrowRight}
           onPress={onStart}

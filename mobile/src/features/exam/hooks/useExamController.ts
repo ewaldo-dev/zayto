@@ -20,6 +20,7 @@ import {
   isDialogueExamQuestion,
 } from "../../../engine/examEngine";
 import { getDisplayPhaseNumber, LEARNING_PHASES } from "../../../engine/learningPathMeta";
+import type { LearningProgressSnapshot } from "../../../engine/learningProgress";
 import { readLearningProgress } from "../../../engine/learningProgressReader";
 import { recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
@@ -44,7 +45,8 @@ interface InitialPart2ExamState extends InitialExamSessionState<
 
 function initPart2ExamState(
   examKey: string,
-  parsed: ReturnType<typeof parseStrictExamKey>
+  parsed: ReturnType<typeof parseStrictExamKey>,
+  entryProgress: LearningProgressSnapshot | undefined
 ): InitialPart2ExamState {
   const now = Date.now();
   const empty: InitialPart2ExamState = {
@@ -108,7 +110,7 @@ function initPart2ExamState(
     hadCorruptSession = true;
   }
 
-  const access = checkExamAccess(parsed, readLearningProgress());
+  const access = checkExamAccess(parsed, entryProgress ?? readLearningProgress());
   if (!access.allowed) {
     return {
       ...empty,
@@ -141,8 +143,11 @@ function initPart2ExamState(
   };
 }
 
-export function useExamController(examKey: string) {
+/** `entryProgress` is what the entry screen just read, so the access check need not read it again. */
+export function useExamController(examKey: string, entryProgress?: LearningProgressSnapshot) {
   const parsed = useMemo(() => parseStrictExamKey(examKey), [examKey]);
+  // The result before this attempt: `recordOutcome` never takes a passed exam away.
+  const isRepeat = useMemo(() => Boolean(examRepository.getResult(examKey)?.passed), [examKey]);
 
   const persistOutcome = useCallback(
     async (
@@ -197,7 +202,7 @@ export function useExamController(examKey: string) {
     examKey,
     examType: parsed?.examType ?? null,
     isPersisted: Boolean(parsed),
-    initSession: () => initPart2ExamState(examKey, parsed),
+    initSession: () => initPart2ExamState(examKey, parsed, entryProgress),
     evaluate: evaluateExam,
     buildAnswer: (curQ, isCorrect, responseTimeMs, timedOut) => ({
       questionId: curQ.id,
@@ -213,8 +218,9 @@ export function useExamController(examKey: string) {
       return buildReplacementQuestion(curQ, allQuestions, parsed.examType, parsed.targetId);
     },
     persistOutcome,
-    abortDialogMessageNl:
-      "Als je nu stopt, telt deze poging als niet gehaald en moet je eerst je fouten oefenen voordat je opnieuw kunt starten.",
+    abortDialogMessageNl: isRepeat
+      ? "Als je nu stopt, blijft je eerdere resultaat staan."
+      : "Als je nu stopt, telt deze poging als niet gehaald en moet je eerst je fouten oefenen voordat je opnieuw kunt starten.",
     abortReasonNl: "Toets voortijdig afgebroken.",
   });
 
@@ -242,6 +248,7 @@ export function useExamController(examKey: string) {
 
   return {
     parsed,
+    isRepeat,
     isActive: session.isActive,
     needsRemediationGate: session.needsRemediationGate,
     lockMessageNl: session.lockMessageNl,

@@ -95,6 +95,8 @@ export interface GeneratedExam {
   questions: ExamQuestion[];
 }
 
+export const CHAPTER_EXAM_QUESTION_COUNT = 12;
+export const CHAPTER_EXAM_TIME_LIMIT_SEC = 240;
 export const PHASE_EXAM_QUESTION_COUNT = 20;
 export const PHASE_EXAM_TIME_LIMIT_SEC = 420;
 
@@ -125,15 +127,15 @@ export function generateChapterExam(lessonId: string, attemptNumber = 0): Genera
   const weakCount = Math.min(6, Math.ceil(chapterWords.length * 0.5));
   for (const w of chapterWords.slice(0, weakCount)) addUnique(w);
   for (const sw of spiralWords.slice(0, 2)) {
-    if (selected.length < 12) addUnique(sw);
+    if (selected.length < CHAPTER_EXAM_QUESTION_COUNT) addUnique(sw);
   }
   for (const w of shuffle(chapterWords.slice(weakCount))) {
-    if (selected.length >= 12) break;
+    if (selected.length >= CHAPTER_EXAM_QUESTION_COUNT) break;
     addUnique(w);
   }
-  if (selected.length < 12) {
+  if (selected.length < CHAPTER_EXAM_QUESTION_COUNT) {
     for (const w of shuffle(distractorPool)) {
-      if (selected.length >= 12) break;
+      if (selected.length >= CHAPTER_EXAM_QUESTION_COUNT) break;
       addUnique(w);
     }
   }
@@ -145,7 +147,7 @@ export function generateChapterExam(lessonId: string, attemptNumber = 0): Genera
   ];
 
   const usedOptionWordIds = new Set<string>();
-  const questions = shuffle(selected.slice(0, 12)).map((word, idx) =>
+  const questions = shuffle(selected.slice(0, CHAPTER_EXAM_QUESTION_COUNT)).map((word, idx) =>
     buildQuestionForWord(
       word,
       rotatedModalities[idx % rotatedModalities.length],
@@ -160,7 +162,7 @@ export function generateChapterExam(lessonId: string, attemptNumber = 0): Genera
     examType: "chapter",
     title: `Hoofdstuktoets: les ${lesson.orderIndex}`,
     subtitle: lesson.titleNl,
-    timeLimitSec: 240,
+    timeLimitSec: CHAPTER_EXAM_TIME_LIMIT_SEC,
     targetLessonId: lessonId,
     questions,
   };
