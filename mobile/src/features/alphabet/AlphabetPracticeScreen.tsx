@@ -2,11 +2,9 @@ import { useCallback } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { CheckCircle2, XCircle } from "lucide-react-native";
-import { EmptyStateView, NoticeBox, SessionTopBar, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
+import { EmptyStateView, SessionTopBar, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientModel";
 import { BoundAudioPlaybackControls } from "../../components/audio/AudioPlaybackControls";
-import { MixedScriptText } from "../../components/typography/MixedScriptText";
 import { suraytAudio } from "../../engine/audio";
 import type { AudioPlaybackRate } from "../../engine/useAudioPlaybackState";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
@@ -14,6 +12,7 @@ import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
+import { AnswerVerdict } from "../quiz/components/AnswerVerdict";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { ScriptOptionGrid } from "../quiz/components/ScriptOptionGrid";
 import { SessionMutedPill, SessionSoundPill } from "../quiz/components/SessionTopBarPills";
@@ -176,38 +175,26 @@ export default function AlphabetPracticeScreen() {
               />
 
               {isAnswered && (
-                <NoticeBox
-                  tone={isCorrect ? "success" : "error"}
-                  live
-                  title={isCorrect ? "Goed!" : "Nog even oefenen"}
-                  icon={
-                    isCorrect ? (
-                      <CheckCircle2 size={18} color={theme.oliveText} />
-                    ) : (
-                      <XCircle size={18} color={theme.errorText} />
-                    )
-                  }
-                  style={styles.feedbackCard}
-                  action={
-                    <SuryoyeButton
-                      label={
-                        ctrl.currentIndex + 1 >= ctrl.questions.length
-                          ? "Bekijk resultaat"
-                          : "Volgende"
-                      }
-                      variant={isCorrect ? "growth" : "primary"}
-                      onPress={() => ctrl.handleNext()}
-                      style={styles.nextBtn}
-                    />
-                  }
-                >
-                  <MixedScriptText
-                    text={current.explanationNl}
-                    fontSize={14}
-                    lineHeight={20}
-                    color={theme.textPrimary}
+                <View style={styles.feedback}>
+                  <AnswerVerdict
+                    isCorrect={isCorrect}
+                    detail={
+                      !isCorrect && current.explanationNl
+                        ? { latin: current.explanationNl, mode: "latin_only" }
+                        : null
+                    }
                   />
-                </NoticeBox>
+                  <SuryoyeButton
+                    label={
+                      ctrl.currentIndex + 1 >= ctrl.questions.length
+                        ? "Bekijk resultaat"
+                        : "Volgende"
+                    }
+                    variant={isCorrect ? "growth" : "primary"}
+                    onPress={() => ctrl.handleNext()}
+                    style={styles.nextBtn}
+                  />
+                </View>
               )}
             </>
           )}
@@ -262,11 +249,11 @@ const styles = StyleSheet.create({
     includeFontPadding: true,
     writingDirection: "rtl",
   },
-  feedbackCard: {
+  feedback: {
     marginTop: 18,
+    gap: 10,
   },
   nextBtn: {
     width: "100%",
-    marginTop: 4,
   },
 });

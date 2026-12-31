@@ -1,8 +1,4 @@
-import {
-  resolveQuizFeedbackContext,
-  resolveQuizFeedbackScriptMode,
-  resolveWordStimulusScript,
-} from "../../../src/features/quiz/model/quizScriptDisplay";
+import { resolveWordStimulusScript } from "../../../src/features/quiz/model/quizScriptDisplay";
 
 describe("quizScriptDisplay", () => {
   test("translation prompts follow every script preference", () => {
@@ -77,16 +73,5 @@ describe("quizScriptDisplay", () => {
         examMode: true,
       }).displayMode
     ).toBe("serto_only");
-  });
-
-  test("feedback follows the preference except for Serto reading and production steps", () => {
-    expect(resolveQuizFeedbackContext("surayt_to_nl")).toBe("follow_preference");
-    expect(resolveQuizFeedbackContext("dialogue_listen")).toBe("follow_preference");
-    expect(resolveQuizFeedbackContext("serto_only_to_nl")).toBe("force_serto");
-    expect(resolveQuizFeedbackContext("serto_tile_build")).toBe("force_serto");
-    expect(resolveQuizFeedbackContext("word_write")).toBe("force_serto");
-    expect(resolveQuizFeedbackContext("surayt_to_nl", true)).toBe("force_serto");
-    expect(resolveQuizFeedbackScriptMode("follow_preference", "latin_only")).toBe("latin_only");
-    expect(resolveQuizFeedbackScriptMode("force_serto", "latin_only")).toBe("serto_only");
   });
 });

@@ -99,7 +99,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
       onComplete({
         passed: true,
         score: result.totalScore,
-        feedbackNl: `${result.feedbackNl} (${result.totalScore}%)`,
+        feedbackNl: result.feedbackNl,
         wasAssisted: usedHint || attempts > 0,
       });
     } else if (!ctrl.evaluation) {

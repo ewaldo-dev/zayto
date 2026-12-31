@@ -98,6 +98,18 @@ describe("scriptExamEngine", () => {
     expect(counts.vowels).toBe(5);
   });
 
+  test("syllables explain only how they are built up", () => {
+    const syllables = generateScriptPhaseExam(letters, vowels, {
+      rng: deterministicRng,
+    }).questions.filter((q) =>
+      q.id.startsWith("se_syl_")
+    );
+    expect(syllables.length).toBeGreaterThan(0);
+    for (const q of syllables) {
+      expect(q.explanationNl).toMatch(/^\S+ \+ \S+ \([aeo]\) \+ \S+$/);
+    }
+  });
+
   test("enforces conjunctive scoring: fails if one pillar is below half even with a sufficient total", () => {
     const exam = generateScriptPhaseExam(letters, vowels, { rng: deterministicRng });
     // Miss 3 of 5 vowel questions (40% on vowels), get all 15 other questions right -> 17/20 = 85% total

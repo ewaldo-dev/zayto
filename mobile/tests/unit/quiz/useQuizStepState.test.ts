@@ -201,22 +201,30 @@ describe("useQuizStepState", () => {
       } as never);
     });
 
-    expect(result.current.feedbackNote).toBe("Bijna exact! Officiële spelling: shlomo");
+    expect(result.current.feedbackNote).toEqual({
+      verdictNl: "Bijna exact!",
+      detailNl: "Officiële spelling: shlomo",
+    });
 
     await act(async () => {
       result.current.resetStepAnswerState();
       await result.current.handleWritingComplete({
         passed: true,
         wasAssisted: true,
-        feedbackNl: "Netjes geschreven",
+        score: 85,
+        feedbackNl: "Goed gedaan!",
       });
+    });
+
+    expect(result.current.feedbackNote).toEqual({
+      verdictNl: "Goed gedaan!",
+      detailNl: "Score: 85%",
     });
 
     expect(persistAnswer).toHaveBeenLastCalledWith(
       expect.objectContaining({
         isCorrect: true,
         wasAssisted: true,
-        note: "Netjes geschreven",
       })
     );
   });

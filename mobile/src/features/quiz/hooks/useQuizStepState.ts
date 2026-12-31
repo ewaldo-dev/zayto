@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
 import { AnsweredOptions, useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
 import { QuizOptionItem } from "../components/QuizOptionList";
+import type { AnswerNote } from "../model/quizFeedbackSolution";
 import { useAnswerAssistance } from "./useAnswerAssistance";
 
 /**
@@ -10,6 +11,7 @@ import { useAnswerAssistance } from "./useAnswerAssistance";
  */
 export interface QuizWritingOutcome {
   passed: boolean;
+  score?: number;
   wasAssisted?: boolean;
   feedbackNl?: string;
 }
@@ -18,7 +20,6 @@ export interface FinalizeAnswerContext {
   isCorrect: boolean;
   responseTimeMs: number;
   wasAssisted: boolean;
-  note: string | null;
 }
 
 export interface UseQuizStepStateOptions {
@@ -50,7 +51,7 @@ export function useQuizStepState({
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
   const [isLastCorrect, setIsLastCorrect] = useState<boolean | null>(null);
-  const [feedbackNote, setFeedbackNote] = useState<string | null>(null);
+  const [feedbackNote, setFeedbackNote] = useState<AnswerNote | null>(null);
   const [lastEarnedXp, setLastEarnedXp] = useState(0);
   const [sessionXp, setSessionXp] = useState(0);
   const [latinHintRevealed, setLatinHintRevealed] = useState(false);
@@ -131,26 +132,24 @@ export function useQuizStepState({
   }, []);
 
   const finalizeAnswer = useCallback(
-    async (isCorrect: boolean, note?: string | null, feedback?: AnsweredOptions) => {
+    async (isCorrect: boolean, note?: AnswerNote | null, feedback?: AnsweredOptions) => {
       if (!hasActiveStep || isAnsweredRef.current) return;
       isAnsweredRef.current = true;
 
       const elapsed = stepStartRef.current > 0 ? Date.now() - stepStartRef.current : 0;
       const responseTimeMs = Math.max(minResponseTimeMs, elapsed);
-      const normalizedNote = note ?? null;
       const stepToken = stepTokenRef.current;
       const sessionToken = sessionTokenRef.current;
 
       setIsAnswered(true);
       setIsLastCorrect(isCorrect);
-      setFeedbackNote(normalizedNote);
+      setFeedbackNote(note ?? null);
       giveAnswerFeedback(isCorrect, feedback);
 
       const ctx: FinalizeAnswerContext = {
         isCorrect,
         responseTimeMs,
         wasAssisted: getWasAssisted(),
-        note: normalizedNote,
       };
 
       onAnswerFinalizedRef.current?.(ctx);
@@ -196,7 +195,12 @@ export function useQuizStepState({
     async (res: PhoneticTypingResult) => {
       if (!hasActiveStep || isAnsweredRef.current) return;
       const note =
-        res.verdict === "almost" ? `Bijna exact! Officiële spelling: ${res.expectedDisplay}` : null;
+        res.verdict === "almost"
+          ? {
+              verdictNl: "Bijna exact!",
+              detailNl: `Officiële spelling: ${res.expectedDisplay}`,
+            }
+          : null;
       await finalizeAnswer(res.isCorrect, note);
     },
     [hasActiveStep, finalizeAnswer]
@@ -214,8 +218,15 @@ export function useQuizStepState({
     async (outcome: QuizWritingOutcome) => {
       if (!hasActiveStep || isAnsweredRef.current) return;
       if (outcome.wasAssisted) markHintUsed();
+      const note =
+        outcome.passed && outcome.feedbackNl
+          ? {
+              verdictNl: outcome.feedbackNl,
+              detailNl: outcome.score === undefined ? undefined : `Score: ${outcome.score}%`,
+            }
+          : null;
       // The writing check already gave the haptic, and the sound of each failed drawing.
-      await finalizeAnswer(outcome.passed, outcome.feedbackNl, {
+      await finalizeAnswer(outcome.passed, note, {
         haptic: false,
         sound: outcome.passed,
       });

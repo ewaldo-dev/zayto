@@ -12,8 +12,6 @@ import {
   buildLatinToSertoQuestion,
   buildSertoToLatinQuestion,
   buildVowelToSoundQuestion,
-  formatVowelCarrierSerto,
-  formatVowelQuizLabel,
 } from "../../alphabet/engine/alphabetQuiz";
 import { getDutchLetterName } from "../../alphabet/engine/scriptLetterMeta";
 import { QuizOptionItem } from "../../quiz/components/QuizOptionList";
@@ -35,8 +33,6 @@ export interface ScriptReviewStep {
   audioAltUrl?: string | null;
   options: QuizOptionItem[];
   correctOptionId: string;
-  correctSerto: string;
-  correctSound: string;
   correctNameLat: string;
   skillPillar: SkillPillar;
   repetitions: number;
@@ -145,18 +141,6 @@ export function buildScriptReviewStep(
 
   const { question, skillPillar } = built;
   const correctOption = question.options.find((option) => option.id === question.correctOptionId);
-  const correctSerto =
-    card.itemType === "vowel"
-      ? formatVowelCarrierSerto(
-          vowel?.symbolSerto ?? question.promptSerto ?? correctOption?.label ?? ""
-        )
-      : (letter?.sertoIsolated ?? question.promptSerto ?? correctOption?.label ?? "");
-  const correctSound =
-    card.itemType === "vowel"
-      ? vowel
-        ? formatVowelQuizLabel(vowel)
-        : (correctOption?.label ?? "")
-      : (letter?.latinChar ?? correctOption?.label ?? "");
   const correctNameLat =
     card.itemType === "vowel"
       ? (vowel?.nameLat ?? correctOption?.sublabel ?? "")
@@ -178,8 +162,6 @@ export function buildScriptReviewStep(
     audioAltUrl: built.question.type === "audio_to_serto" ? question.audioAltUrl : null,
     options: toQuizOptions(question),
     correctOptionId: question.correctOptionId,
-    correctSerto,
-    correctSound,
     correctNameLat,
     skillPillar,
     repetitions: card.repetitions,

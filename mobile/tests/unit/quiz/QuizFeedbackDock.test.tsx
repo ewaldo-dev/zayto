@@ -1,128 +1,55 @@
 import React from "react";
 import { render } from "@testing-library/react-native";
 import { QuizFeedbackDock } from "../../../src/features/quiz/components/QuizFeedbackDock";
-import { useAppStore } from "../../../src/store/useAppStore";
 
-jest.mock("lucide-react-native", () => ({
-  ArrowRight: () => null,
-  CheckCircle2: () => null,
-  RotateCcw: () => null,
-  Volume2: () => null,
-}));
+const SOLUTION = { latin: "aṯën", mode: "latin_only" as const };
+const NOTE = { verdictNl: "Bijna exact!", detailNl: "Officiële spelling: šlomo" };
 
-jest.mock("../../../src/core/utils/hapticsUtils", () => ({
-  triggerNotificationHaptic: jest.fn(),
-  triggerImpactHaptic: jest.fn(),
-  triggerSelectionHaptic: jest.fn(),
-}));
+type DockProps = React.ComponentProps<typeof QuizFeedbackDock>;
 
-const WORD = {
-  id: "w_slomo",
-  suraytSerto: "ܫܠܳܡܳܐ",
-  suraytLat: "shlomo",
-  translationNl: "hallo",
-};
+const dock = (props: Partial<DockProps>) => (
+  <QuizFeedbackDock isCorrect earnedXp={0} solution={null} onNext={jest.fn()} {...props} />
+);
+const spoken = (view: Awaited<ReturnType<typeof render>>) =>
+  view.getByTestId("answer-verdict").props.accessibilityLabel;
 
-const DIALOGUE = {
-  suraytSerto: "ܫܠܳܡܳܐ",
-  suraytLat: "shlomo",
-  translationNl: "hallo",
-} as never;
-
-describe("QuizFeedbackDock script preference", () => {
-  beforeEach(() => {
-    useAppStore.setState({ scriptMode: "dual" });
+describe("QuizFeedbackDock", () => {
+  test("a wrong answer shows the solution under the verdict", async () => {
+    const view = await render(dock({ isCorrect: false, solution: SOLUTION }));
+    expect(view.getByText("Niet goed")).toBeTruthy();
+    expect(view.getByText("aṯën")).toBeTruthy();
+    expect(spoken(view)).toBe("Niet goed. aṯën");
   });
 
-  test("latin_only word feedback omits Serto and keeps Latin with Dutch", async () => {
-    useAppStore.setState({ scriptMode: "latin_only" });
-    const { queryByText, getByText } = await render(
-      <QuizFeedbackDock
-        isCorrect={false}
-        earnedXp={0}
-        word={WORD as never}
-        scriptContext="follow_preference"
-        onNext={jest.fn()}
-      />
-    );
-
-    expect(queryByText("\u2009ܫܠܳܡܳܐ\u2009")).toBeNull();
-    expect(getByText(/shlomo/)).toBeTruthy();
-    expect(getByText(/hallo/)).toBeTruthy();
+  test("a wrong answer without anything new shows only the verdict", async () => {
+    const view = await render(dock({ isCorrect: false }));
+    expect(spoken(view)).toBe("Niet goed");
+    expect(view.queryByTestId("answer-verdict-detail")).toBeNull();
   });
 
-  test("serto_only word feedback keeps Serto and omits Latin", async () => {
-    useAppStore.setState({ scriptMode: "serto_only" });
-    const { queryByText, getByText } = await render(
-      <QuizFeedbackDock
-        isCorrect={false}
-        earnedXp={0}
-        word={WORD as never}
-        scriptContext="follow_preference"
-        onNext={jest.fn()}
-      />
-    );
-
-    expect(getByText("\u2009ܫܠܳܡܳܐ\u2009")).toBeTruthy();
-    expect(queryByText(/shlomo/)).toBeNull();
-    expect(getByText(/hallo/)).toBeTruthy();
+  test("a correct answer never shows the solution or an audio button", async () => {
+    const view = await render(dock({ solution: SOLUTION }));
+    expect(spoken(view)).toBe("Goed!");
+    expect(view.queryByText("aṯën")).toBeNull();
+    expect(view.queryByLabelText("Opnieuw luisteren")).toBeNull();
   });
 
-  test("forced Serto word feedback keeps Serto even under latin_only", async () => {
-    useAppStore.setState({ scriptMode: "latin_only" });
-    const { getByText } = await render(
-      <QuizFeedbackDock
-        isCorrect={false}
-        earnedXp={0}
-        word={WORD as never}
-        scriptContext="force_serto"
-        onNext={jest.fn()}
-      />
-    );
-    expect(getByText("\u2009ܫܠܳܡܳܐ\u2009")).toBeTruthy();
+  test("a note splits into a short verdict and a detail line", async () => {
+    const view = await render(dock({ feedbackNote: NOTE, solution: SOLUTION }));
+    expect(view.getByText("Bijna exact!")).toBeTruthy();
+    expect(view.getByText("Officiële spelling: šlomo")).toBeTruthy();
+    expect(view.queryByText("Goed!")).toBeNull();
+    expect(view.queryByText("aṯën")).toBeNull();
+    expect(spoken(view)).toBe("Bijna exact! Officiële spelling: šlomo");
   });
 
-  test("script answer feedback always stays Serto", async () => {
-    useAppStore.setState({ scriptMode: "latin_only" });
-    const { getByText } = await render(
-      <QuizFeedbackDock
-        isCorrect={false}
-        earnedXp={0}
-        scriptCorrectAnswer={{ serto: "ܒ", sound: "b", nameLat: "Beth" }}
-        scriptContext="force_serto"
-        onNext={jest.fn()}
-      />
-    );
-    expect(getByText(/Beth/)).toBeTruthy();
-  });
+  test("late XP changes only the hint of the button, not the live region", async () => {
+    const view = await render(dock({ feedbackNote: NOTE }));
+    const before = spoken(view);
+    expect(view.getByLabelText("Volgende").props.accessibilityHint).toBeUndefined();
 
-  test("dialogue recap follows latin_only", async () => {
-    useAppStore.setState({ scriptMode: "latin_only" });
-    const { getByText, queryByText } = await render(
-      <QuizFeedbackDock
-        isCorrect
-        earnedXp={0}
-        dialogueSentence={DIALOGUE}
-        scriptContext="follow_preference"
-        onNext={jest.fn()}
-      />
-    );
-    expect(getByText("shlomo")).toBeTruthy();
-    expect(queryByText("\u2009ܫܠܳܡܳܐ\u2009")).toBeNull();
-  });
-
-  test("dialogue recap follows serto_only", async () => {
-    useAppStore.setState({ scriptMode: "serto_only" });
-    const { getByText, queryByText } = await render(
-      <QuizFeedbackDock
-        isCorrect
-        earnedXp={0}
-        dialogueSentence={DIALOGUE}
-        scriptContext="follow_preference"
-        onNext={jest.fn()}
-      />
-    );
-    expect(getByText("\u2009ܫܠܳܡܳܐ\u2009")).toBeTruthy();
-    expect(queryByText("shlomo")).toBeNull();
+    await view.rerender(dock({ feedbackNote: NOTE, earnedXp: 8 }));
+    expect(spoken(view)).toBe(before);
+    expect(view.getByLabelText("Volgende").props.accessibilityHint).toBe("8 XP verdiend");
   });
 });

@@ -202,7 +202,7 @@ describe("script review step builder", () => {
     );
     expect(vowelStep?.questionType).toBe("vowel_to_sound");
     expect(vowelStep?.skillPillar).toBe("serto_reading");
-    expect(vowelStep?.correctSound).toBe("oe");
+    expect(vowelStep?.correctNameLat).toBe("Vowel5");
 
     const noScrapedJoiningLetters = letters.map((l) => ({
       ...l,

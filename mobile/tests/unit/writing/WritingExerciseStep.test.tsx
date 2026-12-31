@@ -249,7 +249,9 @@ describe("WritingExerciseStep help", () => {
       await fireEvent.press(view.getByText("Controleer"));
     }
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete).toHaveBeenCalledWith(expect.objectContaining({ passed: true, wasAssisted }));
+    expect(onComplete).toHaveBeenCalledWith(
+      expect.objectContaining({ passed: true, score: 90, feedbackNl: "Goed", wasAssisted })
+    );
   });
 
   test("giving up is reported as not passed", async () => {

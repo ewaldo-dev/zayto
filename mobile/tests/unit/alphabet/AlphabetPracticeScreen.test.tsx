@@ -25,12 +25,24 @@ jest.mock("../../../src/features/alphabet/components/AlphabetPracticeSummary", (
 jest.mock("../../../src/features/alphabet/hooks/useAlphabetPracticeController", () => ({
   useAlphabetPracticeController: () => ({
     questions: [{}, {}],
-    current: undefined,
     currentIndex: 0,
-    selectedId: null,
     isFinished: false,
+    ...mockPractice,
   }),
 }));
+
+let mockPractice: Record<string, unknown> = { current: undefined, selectedId: null };
+const answeredWith = (selectedId: string, explanationNl?: string) => ({
+  selectedId,
+  current: {
+    id: "q",
+    type: "audio_to_serto",
+    promptTitleNl: "Welke Serto-letter hoor je?",
+    options: [],
+    correctOptionId: "b",
+    explanationNl,
+  },
+});
 
 describe("AlphabetPracticeScreen", () => {
   test("keeps the last answer clear of the system navigation bar", async () => {
@@ -38,5 +50,16 @@ describe("AlphabetPracticeScreen", () => {
     const root = toJSON() as unknown as { type: string; props: { edges: unknown } };
     expect(root.type).toBe("RNCSafeAreaView");
     expect(root.props.edges).toMatchObject({ top: "additive", bottom: "additive" });
+  });
+
+  test.each([
+    ["b", "Bet", "Goed!"],
+    ["v", "Bet", "Niet goed. Bet"],
+    ["v", undefined, "Niet goed"],
+  ])("answer %s with extra %s reads %s", async (selectedId, explanationNl, spoken) => {
+    mockPractice = answeredWith(selectedId, explanationNl);
+    const view = await render(<AlphabetPracticeScreen />);
+    expect(view.getByTestId("answer-verdict").props.accessibilityLabel).toBe(spoken);
+    expect(view.getByLabelText("Volgende")).toBeTruthy();
   });
 });

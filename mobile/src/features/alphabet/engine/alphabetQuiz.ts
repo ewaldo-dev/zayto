@@ -74,7 +74,8 @@ export interface AlphabetQuizQuestion {
   audioAltUrl?: string | null;
   options: AlphabetQuizOption[];
   correctOptionId: string;
-  explanationNl: string;
+  /** Set only when the answer adds something that is not on screen yet. */
+  explanationNl?: string;
   writeGlyph?: string;
   writeForm?: SertoContextualForm;
   writeStage?: WritingStage;
@@ -157,7 +158,7 @@ export function buildAudioToSertoQuestion(
     audioAltUrl: target.audioAltUrl,
     options,
     correctOptionId: target.id,
-    explanationNl: `${displayName} (${target.latinChar}) klinkt als "${target.phoneticValue}".`,
+    explanationNl: displayName,
   };
 }
 
@@ -178,7 +179,6 @@ export function buildSertoToLatinQuestion(
   );
   if (distractors.length < targetCount) return null;
 
-  const displayName = getDutchLetterName(target.orderSyriac, target.nameLat);
   const options = shuffleWithRng(
     [target, ...distractors].map((l) => ({
       id: l.id,
@@ -198,10 +198,6 @@ export function buildSertoToLatinQuestion(
     audioAltUrl: null,
     options,
     correctOptionId: target.id,
-    explanationNl:
-      target.phoneticValue.trim() === "-"
-        ? `${displayName} is een klinkerdrager (neemt de klank van de klinker aan).`
-        : `${displayName} wordt geschreven als "${target.latinChar}" (${target.phoneticValue}).`,
   };
 }
 
@@ -245,7 +241,6 @@ export function buildLatinToSertoQuestion(
     audioAltUrl: target.audioAltUrl,
     options,
     correctOptionId: target.id,
-    explanationNl: `${displayName} (${target.latinChar}) schrijf je als ${target.sertoIsolated}.`,
   };
 }
 
@@ -278,7 +273,6 @@ export function buildJoiningToLetterQuestion(
   );
   if (distractors.length < 3) return null;
 
-  const displayName = getDutchLetterName(target.orderSyriac, target.nameLat);
   const options = shuffleWithRng(
     [target, ...distractors].map((l) => ({
       id: l.id,
@@ -298,7 +292,6 @@ export function buildJoiningToLetterQuestion(
     audioAltUrl: null,
     options,
     correctOptionId: target.id,
-    explanationNl: `Dit is de ${formLabel} van ${displayName} (${target.latinChar}).`,
   };
 }
 
@@ -339,7 +332,6 @@ export function buildVowelToSoundQuestion(
     audioAltUrl: null,
     options,
     correctOptionId: target.id,
-    explanationNl: `${target.nameLat} klinkt als "${cleanTargetLabel}". ${target.explanationNl}`,
   };
 }
 
@@ -389,9 +381,6 @@ export function buildWriteLetterQuestion(
     audioAltUrl: target.audioAltUrl ?? null,
     options: [],
     correctOptionId: target.id,
-    explanationNl: isContextual
-      ? `${displayName} (${formLabel}, ${target.latinChar}) geschreven in Serto.`
-      : `${displayName} (${target.latinChar}) geschreven in Serto.`,
     writeGlyph: glyph,
     writeForm: safeForm,
     writeStage: stage,
@@ -415,7 +404,6 @@ export function buildWriteVowelQuestion(
     audioAltUrl: target.audioAltUrl ?? null,
     options: [],
     correctOptionId: target.id,
-    explanationNl: `${target.nameLat} klinkt als "${formatVowelQuizLabel(target)}".`,
     writeGlyph: carrier,
     writeForm: "isolated",
     writeStage: stage,

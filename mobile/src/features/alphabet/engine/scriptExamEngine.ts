@@ -156,7 +156,7 @@ export function buildSyllableReadingQuestion(
     promptSubtitleNl: "Lees van rechts naar links met klinkertekens",
     options,
     correctOptionId: target.id,
-    explanationNl: `${target.serto} lees je als "${target.latin}" (${target.hintNl}).`,
+    explanationNl: target.hintNl,
     pillar: "vowels",
     itemId: remediationVowelId,
     itemType: "vowel",

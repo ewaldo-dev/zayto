@@ -1,10 +1,10 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { ArrowLeft, ArrowRight, CheckCircle2, XCircle } from "lucide-react-native";
-import { BottomDock, NoticeBox, SuryoyeButton } from "@suryoye-ui";
-import { MixedScriptText } from "../../../components/typography/MixedScriptText";
+import { ArrowLeft, ArrowRight } from "lucide-react-native";
+import { BottomDock, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
+import { AnswerVerdict } from "../../quiz/components/AnswerVerdict";
 
 export interface ScriptLessonBottomDockProps {
   kind: "intro" | "quiz";
@@ -13,6 +13,7 @@ export interface ScriptLessonBottomDockProps {
   introCtaIsJoiningStep: boolean;
   selectedId: string | null;
   correctOptionId?: string;
+  /** Only what the prompt and the options do not show; appears after a wrong answer. */
   explanationNl?: string;
   isLastStep: boolean;
   onStepBack: () => void;
@@ -37,6 +38,7 @@ export const ScriptLessonBottomDock: React.FC<ScriptLessonBottomDockProps> = ({
   onAdvance,
 }) => {
   const theme = useSuryoyeTheme();
+  const isCorrectAnswer = selectedId === correctOptionId;
 
   return (
     <BottomDock>
@@ -61,40 +63,24 @@ export const ScriptLessonBottomDock: React.FC<ScriptLessonBottomDockProps> = ({
             style={styles.dockPrimaryFlex}
           />
         </View>
-      ) : selectedId !== null && explanationNl !== undefined ? (
-        (() => {
-          const isCorrectAnswer = selectedId === correctOptionId;
-          return (
-            <View style={styles.feedbackDock}>
-              <NoticeBox
-                tone={isCorrectAnswer ? "success" : "error"}
-                title={isCorrectAnswer ? "Goed!" : "Nog even oefenen"}
-                live
-                icon={
-                  isCorrectAnswer ? (
-                    <CheckCircle2 size={18} color={theme.oliveText} />
-                  ) : (
-                    <XCircle size={18} color={theme.errorText} />
-                  )
-                }
-              >
-                <MixedScriptText
-                  text={explanationNl}
-                  fontSize={13}
-                  lineHeight={18}
-                  color={theme.textPrimary}
-                />
-              </NoticeBox>
-              <SuryoyeButton
-                label={isLastStep ? "Bekijk resultaat" : "Volgende"}
-                onPress={onAdvance}
-                variant={isCorrectAnswer ? "growth" : "primary"}
-                trailingIcon={ArrowRight}
-                style={styles.dockPrimaryBtn}
-              />
-            </View>
-          );
-        })()
+      ) : selectedId !== null ? (
+        <View style={styles.feedbackDock}>
+          <AnswerVerdict
+            isCorrect={isCorrectAnswer}
+            detail={
+              !isCorrectAnswer && explanationNl
+                ? { latin: explanationNl, mode: "latin_only" }
+                : null
+            }
+          />
+          <SuryoyeButton
+            label={isLastStep ? "Bekijk resultaat" : "Volgende"}
+            onPress={onAdvance}
+            variant={isCorrectAnswer ? "growth" : "primary"}
+            trailingIcon={ArrowRight}
+            style={styles.dockPrimaryBtn}
+          />
+        </View>
       ) : (
         <View style={styles.dockHintWrap}>
           <Text style={[styles.dockHintText, { color: theme.textMuted }]}>
