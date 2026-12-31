@@ -1,5 +1,5 @@
 import { ComponentRef, useEffect, useRef } from "react";
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AlertCircle, ArrowLeft, ArrowRight, FileUp, Mic } from "lucide-react-native";
 import {
