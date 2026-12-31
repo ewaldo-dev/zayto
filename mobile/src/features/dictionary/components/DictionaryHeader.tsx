@@ -1,14 +1,11 @@
 import React, { useState } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
+import { Keyboard, StyleSheet, Text, View } from "react-native";
 import { Clock, SlidersHorizontal, X } from "lucide-react-native";
-import { Pill, PILL_ROW_HIT_SLOP, SearchField } from "@suryoye-ui";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { Pill, PILL_ROW_HIT_SLOP, SearchField, IconButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { RADII, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { DICTIONARY_SEARCH_EXAMPLES, DictionaryFilter } from "../dictionaryModel";
-
-const OPTIONS_BTN_HIT_SLOP = { top: 2, bottom: 2, left: 2, right: 2 } as const;
 
 interface DictionaryHeaderProps {
   query: string;
@@ -64,32 +61,18 @@ export const DictionaryHeader: React.FC<DictionaryHeaderProps> = ({
           placeholder="Zoek Nederlands of Surayt"
           style={styles.searchField}
         />
-        <Pressable
+        <IconButton
           testID="dictionary-options-btn"
-          onPress={() => {
-            triggerSelectionHaptic();
-            onOpenOptions();
-          }}
-          hitSlop={OPTIONS_BTN_HIT_SLOP}
-          accessibilityRole="button"
           accessibilityLabel="Open lijstopties"
-          style={({ pressed }) => [
-            styles.optionsBtn,
-            {
-              backgroundColor: theme.surfaceElevated,
-              borderColor: hasActiveOptions ? theme.primaryIndicator : theme.inputBorder,
-              opacity: pressed ? 0.8 : 1,
-            },
-          ]}
-        >
-          <SlidersHorizontal
-            size={17}
-            color={hasActiveOptions ? theme.primaryText : theme.textSecondary}
-          />
-          {hasActiveOptions && (
-            <View style={[styles.activeDot, { backgroundColor: theme.primaryIndicator }]} />
-          )}
-        </Pressable>
+          showDot={hasActiveOptions}
+          onPress={onOpenOptions}
+          icon={
+            <SlidersHorizontal
+              size={17}
+              color={hasActiveOptions ? theme.primaryText : theme.textSecondary}
+            />
+          }
+        />
       </View>
 
       {showSearchCount && (
@@ -175,24 +158,6 @@ const styles = StyleSheet.create({
   searchField: {
     flex: 1,
     minWidth: 0,
-  },
-  optionsBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: RADII.inner,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
-    flexShrink: 0,
-  },
-  activeDot: {
-    position: "absolute",
-    top: 7,
-    right: 7,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
   },
   resultCountText: {
     marginTop: 6,

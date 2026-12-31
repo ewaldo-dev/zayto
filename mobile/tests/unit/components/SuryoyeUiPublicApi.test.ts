@@ -10,6 +10,7 @@ import type {
   NoticeBoxTone,
   BottomDockProps,
   GlossaryWordDetailProps,
+  IconButtonProps,
   NavRowCardAccent,
   NavRowCardProps,
   TabScreenHeaderProps,
@@ -44,6 +45,7 @@ describe("@suryoye-ui public API", () => {
     expect(ui.EmptyStateView).toBeDefined();
     expect(ui.FlowProgressHeader).toBeDefined();
     expect(ui.GoalProgressCard).toBeDefined();
+    expect(ui.IconButton).toBeDefined();
     expect(ui.KeyboardScrollSpacer).toBeDefined();
     expect(ui.LevelBadge).toBeDefined();
     expect(ui.LevelUpEmblem).toBeDefined();
@@ -122,6 +124,7 @@ describe("@suryoye-ui public API", () => {
       buttonVariant?: SuryoyeButtonVariant;
       option?: SegmentedControlOption<string>;
       audioProps?: AudioIconButtonProps;
+      iconButtonProps?: IconButtonProps;
       sheetProps?: BottomSheetProps;
       ringProps?: CircularProgressRingProps;
       noticeBoxColors?: NoticeBoxColors;

@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo, useState } from "react";
 import {
   type LayoutChangeEvent,
-  Pressable,
   ScrollView,
   StyleSheet,
   useWindowDimensions,
@@ -17,6 +16,7 @@ import {
   SearchField,
   SegmentedControl,
   SurfaceCard,
+  IconButton,
 } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
@@ -157,31 +157,17 @@ export const AlphabetReferencePane: React.FC<AlphabetReferencePaneProps> = ({
                   onPress={ctrl.toggleSortOrder}
                 />
 
-                <Pressable
-                  onPress={() => {
-                    triggerSelectionHaptic();
-                    ctrl.setShowJoiningInfo((prev) => !prev);
-                  }}
-                  hitSlop={3}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: ctrl.showJoiningInfo }}
+                <IconButton
+                  onPress={() => ctrl.setShowJoiningInfo((prev) => !prev)}
+                  expanded={ctrl.showJoiningInfo}
                   accessibilityLabel="Uitleg over 2 en 4 vormen in Serto"
-                  style={({ pressed }) => [
-                    styles.infoIconBtn,
-                    {
-                      backgroundColor: ctrl.showJoiningInfo
-                        ? theme.primarySoft
-                        : theme.surfaceElevated,
-                      borderColor: ctrl.showJoiningInfo ? theme.primary : theme.border,
-                      opacity: pressed ? 0.8 : 1,
-                    },
-                  ]}
-                >
-                  <Info
-                    size={16}
-                    color={ctrl.showJoiningInfo ? theme.primaryText : theme.textSecondary}
-                  />
-                </Pressable>
+                  icon={
+                    <Info
+                      size={16}
+                      color={ctrl.showJoiningInfo ? theme.primaryText : theme.textSecondary}
+                    />
+                  }
+                />
               </View>
             </View>
 
@@ -341,14 +327,6 @@ const styles = StyleSheet.create({
   },
   searchActionsRowCompact: {
     justifyContent: "flex-start",
-  },
-  infoIconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
   },
   filterScroll: {
     marginBottom: 6,
