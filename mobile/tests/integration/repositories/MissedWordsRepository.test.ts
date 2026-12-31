@@ -152,7 +152,14 @@ describe("recovered in a mistakes round", () => {
     repo.markRecovered("w_1", at(10, 23, 59));
     repo.markRecovered("w_2", at(11, 0, 1));
     expect(repo.filterUnrecovered(["w_1", "w_2"], at(10, 23, 58))).toEqual([]);
-    expect(db.select().from(appMeta).all().map((row) => row.value).join()).not.toContain("w_3");
+    expect(
+      db
+        .select()
+        .from(appMeta)
+        .all()
+        .map((row) => row.value)
+        .join()
+    ).not.toContain("w_3");
   });
 
   test("an unreadable value counts as nothing recovered", async () => {

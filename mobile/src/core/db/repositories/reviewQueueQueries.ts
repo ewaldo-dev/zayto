@@ -14,7 +14,11 @@ import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptIte
 import { getElapsedDays } from "../../../engine/srs";
 import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import { deriveMasteryStatus, MasteryStatus } from "../../../engine/srsMastery";
-import { selectDueItems, selectEarlyPracticeItems, sumForgettingLoad } from "../../../engine/srsQueue";
+import {
+  selectDueItems,
+  selectEarlyPracticeItems,
+  sumForgettingLoad,
+} from "../../../engine/srsQueue";
 import { STRUGGLE_EXIT_STREAK } from "../../../engine/srsStruggle";
 import { mapLetterRow, mapVowelRow } from "./AlphabetRepository";
 import type { AlphabetLetterItem, AlphabetVowelItem } from "./AlphabetRepository";
