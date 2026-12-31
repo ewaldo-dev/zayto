@@ -6,6 +6,7 @@ import {
   AlphabetRepository,
   AnalyticsRepository,
   DueReviewCard,
+  MissedWordsRepository,
   TrackerRepository,
   WordRepository,
 } from "../../../src/core/db/repositories";
@@ -24,6 +25,7 @@ import {
   buildMixedReviewBatch,
   getReviewStepItemId,
 } from "../../../src/features/review/model/reviewBatchBuilder";
+import { resolvePracticeSuggestion } from "../../../src/features/dashboard/model/practiceSuggestionModel";
 import { resolvePlannedReviewCounts } from "../../../src/features/review/model/reviewDueModel";
 
 const NOON = new Date(2026, 11, 29, 12, 0, 0);
@@ -135,6 +137,35 @@ describe("dev presets for SRS planning on the bundled content", () => {
     const [firstStep] = buildRound(addLocalDays(NOON.getTime(), 1));
     expect(firstStep.type).toBe("serto_only_to_nl");
     expect(readCard(getReviewStepItemId(firstStep)).lapses).toBe(2);
+  });
+
+  test.each([
+    ["at noon", NOON],
+    ["just after midnight", new Date(2026, 11, 29, 0, 1, 0)],
+  ])("missed_today offers today's mistakes first, then the reviews (%s)", (_label, now) => {
+    seed({ preset: "missed_today" }, now);
+    const nowMs = now.getTime();
+    const missed = new MissedWordsRepository(db as never);
+    const suggest = () => {
+      const planned = resolvePlannedReviewCounts(
+        analytics.countDueWords(nowMs),
+        analytics.getDueScriptReviewCount(nowMs)
+      );
+      return resolvePracticeSuggestion({ kind: "lesson" } as never, {
+        missedWordIds: missed.getMissedTodayIds(nowMs),
+        reviewCount: planned.totalCount,
+        reviewLoad: analytics.getForgettingLoad(planned.wordCount, planned.scriptCount, nowMs),
+      });
+    };
+
+    const ids = missed.getMissedTodayIds(nowMs);
+    expect(ids).toHaveLength(3);
+    expect(analytics.getReviewCardsByIds(ids)).toHaveLength(3);
+    expect(analytics.countDueWords(nowMs)).toBe(8);
+    expect(suggest()?.kind).toBe("missed");
+
+    ids.forEach((id) => missed.markRecovered(id, nowMs + 1));
+    expect(suggest()?.kind).toBe("review");
   });
 
   test("srs_backlog fills a round by tier and forgetting rate, plus the most forgotten", () => {

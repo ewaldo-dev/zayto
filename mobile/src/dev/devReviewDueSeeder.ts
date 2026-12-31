@@ -1,4 +1,4 @@
-import { addLocalDays } from "../core/utils/localDate";
+import { addLocalDays, getLocalMidnight } from "../core/utils/localDate";
 import { ResolvedReviewDueConfig } from "./devProfileTypes";
 import {
   moveLastAnswer,
@@ -10,6 +10,7 @@ const LAPSE_AGE_MS = 30 * 86_400_000;
 const DUE_OFFSET_MS = 2 * 60 * 60 * 1000;
 const FAILED_RESPONSE_MS = 3200;
 const LISTENING_RESPONSE_MS = 1800;
+const MISSED_AGE_MS = 5 * 60 * 1000;
 
 export interface ApplyReviewDueSeedingInput extends WordReviewSeedingInput {
   reviewDue: ResolvedReviewDueConfig;
@@ -18,6 +19,31 @@ export interface ApplyReviewDueSeedingInput extends WordReviewSeedingInput {
 export interface ReviewDueSeedingSummary {
   dueWordCount: number;
   struggleWordCount: number;
+}
+
+/** The first ranked words go wrong today, for the practice row on Start. */
+function applyMissedTodaySeeding(input: ApplyReviewDueSeedingInput): void {
+  const { logRows, reviewDue, nowMs } = input;
+  // Never before midnight, or "today" would be yesterday just after the day starts.
+  const missedAtMs = Math.max(getLocalMidnight(nowMs), nowMs - MISSED_AGE_MS);
+  for (const { card } of rankLearnedWordCards(input).slice(0, reviewDue.missedTodayCount)) {
+    card.status = "learning";
+    card.lapses = (card.lapses ?? 0) + 1;
+    card.correctStreak = 0;
+    card.stability = 1;
+    card.intervalDays = 1;
+    card.lastReviewedAt = missedAtMs;
+    card.nextReviewAt = addLocalDays(missedAtMs, 1);
+    card.totalReviews = (card.totalReviews ?? 0) + 1;
+    logRows.push({
+      itemId: card.itemId,
+      skillPillar: "vocabulary",
+      rating: 1,
+      isCorrect: 0,
+      responseTimeMs: FAILED_RESPONSE_MS,
+      reviewedAt: missedAtMs,
+    });
+  }
 }
 
 /**
@@ -31,6 +57,7 @@ export interface ReviewDueSeedingSummary {
  */
 export function applyReviewDueSeeding(input: ApplyReviewDueSeedingInput): ReviewDueSeedingSummary {
   const { logRows, reviewDue, nowMs } = input;
+  applyMissedTodaySeeding(input);
   if (reviewDue.dueWordCount <= 0) {
     return { dueWordCount: 0, struggleWordCount: 0 };
   }
@@ -42,7 +69,10 @@ export function applyReviewDueSeeding(input: ApplyReviewDueSeedingInput): Review
     }
   }
 
-  const selected = rankLearnedWordCards(input).slice(0, reviewDue.dueWordCount);
+  const selected = rankLearnedWordCards(input).slice(
+    reviewDue.missedTodayCount,
+    reviewDue.missedTodayCount + reviewDue.dueWordCount
+  );
   const dueAtMs = nowMs - DUE_OFFSET_MS;
 
   selected.forEach(({ card }, idx) => {

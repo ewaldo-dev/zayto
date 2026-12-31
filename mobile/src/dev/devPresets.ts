@@ -114,6 +114,12 @@ export const DEV_PRESETS = {
     todayXp: 55,
     reviewDue: { dueWordCount: 8, struggleWordCount: 2, listeningPassed: true },
   }),
+  // Start offers 3 words missed today; after practising them it offers the 8 reviews (ZAY-105).
+  missed_today: atChapter(3, "in_progress", {
+    level: 3,
+    todayXp: 55,
+    reviewDue: { dueWordCount: 8, missedTodayCount: 3, listeningPassed: true },
+  }),
   // Large mixed backlog (ADR-024). The first round takes 8 words of the first group (tier first,
   // then fastest forgetting) and the 2 words of the last group (lowest recall chance).
   srs_backlog: chapterPreset(4, {
