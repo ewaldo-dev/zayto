@@ -29,8 +29,7 @@ function createHarness() {
   const flatListRef = {
     current: { scrollToOffset },
   } as never;
-  const onResetListNavigation = jest.fn();
-  return { flatListRef, scrollToOffset, onResetListNavigation };
+  return { flatListRef, scrollToOffset };
 }
 
 describe("useDictionaryViewPreferences", () => {
@@ -66,10 +65,8 @@ describe("useDictionaryViewPreferences", () => {
 
   test("a failed sort write fully recovers to the canonical store mode with visible list", async () => {
     mockUpdateUserPreferences.mockReturnValue(false);
-    const { flatListRef, onResetListNavigation } = createHarness();
-    const { result } = await renderHook(() =>
-      useDictionaryViewPreferences({ flatListRef, onResetListNavigation })
-    );
+    const { flatListRef } = createHarness();
+    const { result } = await renderHook(() => useDictionaryViewPreferences({ flatListRef }));
 
     await act(async () => {
       result.current.handleChangeSortMode("az_nl");
@@ -85,10 +82,8 @@ describe("useDictionaryViewPreferences", () => {
   });
 
   test("recovery after an interrupted transition syncs to the canonical store mode", async () => {
-    const { flatListRef, onResetListNavigation } = createHarness();
-    const { result } = await renderHook(() =>
-      useDictionaryViewPreferences({ flatListRef, onResetListNavigation })
-    );
+    const { flatListRef } = createHarness();
+    const { result } = await renderHook(() => useDictionaryViewPreferences({ flatListRef }));
 
     await act(async () => {
       result.current.handleChangeSortMode("az_nl");
@@ -111,9 +106,9 @@ describe("useDictionaryViewPreferences", () => {
   });
 
   test("commits the rendered sort mode on the RAF callback with a transition", async () => {
-    const { flatListRef, onResetListNavigation } = createHarness();
+    const { flatListRef } = createHarness();
     const { result, rerender } = await renderHook(() =>
-      useDictionaryViewPreferences({ flatListRef, onResetListNavigation })
+      useDictionaryViewPreferences({ flatListRef })
     );
 
     await act(async () => {
@@ -134,10 +129,8 @@ describe("useDictionaryViewPreferences", () => {
   });
 
   test("filter writes persist before scrolling and leave everything unchanged on failure", async () => {
-    const { flatListRef, scrollToOffset, onResetListNavigation } = createHarness();
-    const { result } = await renderHook(() =>
-      useDictionaryViewPreferences({ flatListRef, onResetListNavigation })
-    );
+    const { flatListRef, scrollToOffset } = createHarness();
+    const { result } = await renderHook(() => useDictionaryViewPreferences({ flatListRef }));
 
     mockUpdateUserPreferences.mockReturnValueOnce(false);
     let changed = true;
@@ -160,9 +153,9 @@ describe("useDictionaryViewPreferences", () => {
 
   test("keeps the selected filter separate from the deferred view filter", async () => {
     mockDeferredFilterImpl = () => "all";
-    const { flatListRef, onResetListNavigation } = createHarness();
+    const { flatListRef } = createHarness();
     const { result, rerender } = await renderHook(() =>
-      useDictionaryViewPreferences({ flatListRef, onResetListNavigation })
+      useDictionaryViewPreferences({ flatListRef })
     );
 
     await act(async () => {
@@ -179,10 +172,8 @@ describe("useDictionaryViewPreferences", () => {
   test("resetFilter reports write failure so callers do not clear the query", async () => {
     useAppStore.setState({ dictionaryFilter: "learned" });
     mockUpdateUserPreferences.mockReturnValueOnce(false);
-    const { flatListRef, onResetListNavigation } = createHarness();
-    const { result } = await renderHook(() =>
-      useDictionaryViewPreferences({ flatListRef, onResetListNavigation })
-    );
+    const { flatListRef } = createHarness();
+    const { result } = await renderHook(() => useDictionaryViewPreferences({ flatListRef }));
 
     let reset = true;
     await act(async () => {

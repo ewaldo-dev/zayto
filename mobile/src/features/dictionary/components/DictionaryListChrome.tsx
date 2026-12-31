@@ -39,9 +39,7 @@ export const DictionarySectionHeader: React.FC<DictionarySectionHeaderProps> = (
         ]}
       >
         <View style={styles.sectionTitleGroup}>
-          <Text style={[styles.sectionTitle, { color: theme.primaryText }]} numberOfLines={1}>
-            {title}
-          </Text>
+          <Text style={[styles.sectionTitle, { color: theme.primaryText }]}>{title}</Text>
           <ChevronDown size={14} color={theme.primaryText} />
         </View>
         <Text style={[styles.sectionSubtitle, { color: theme.textMuted }]}>{subtitle}</Text>
@@ -56,7 +54,6 @@ export const DictionarySectionHeader: React.FC<DictionarySectionHeaderProps> = (
           styles.sectionTitle,
           { color: isActiveChapter ? theme.primaryText : theme.textPrimary },
         ]}
-        numberOfLines={1}
       >
         {title}
       </Text>
@@ -95,7 +92,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    height: DICT_LAYOUT_HEIGHTS.header,
+    minHeight: DICT_LAYOUT_HEIGHTS.header,
     paddingTop: 10,
     paddingBottom: 6,
     gap: 8,
@@ -108,6 +105,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     flexShrink: 1,
+    lineHeight: 18,
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
   },

@@ -51,11 +51,7 @@ export function useDictionaryController(
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [optionsVisible, setOptionsVisible] = useState(false);
   const [alphabetPickerVisible, setAlphabetPickerVisible] = useState(false);
-  const retryJumpIndexRef = useRef<number | null>(null);
-
-  const resetListNavigation = useCallback(() => {
-    retryJumpIndexRef.current = null;
-  }, []);
+  const listHeaderHeightRef = useRef(0);
 
   const {
     activeFilter,
@@ -72,7 +68,6 @@ export function useDictionaryController(
     resetFilter,
   } = useDictionaryViewPreferences({
     flatListRef,
-    onResetListNavigation: resetListNavigation,
   });
 
   const [selectedEntry, setSelectedEntry] = useState<DictionaryWordEntry | null>(null);
@@ -140,7 +135,6 @@ export function useDictionaryController(
 
   const { flatResult, itemLayouts } = cachedView;
   const isAlphaMode = isAlphabeticalSortMode(renderedSortMode);
-  const isVisualAlphaMode = isAlphabeticalSortMode(visualSortMode);
   const primaryRowLanguage = getPrimaryRowLanguage(renderedSortMode);
 
   const alphabetIndex = useMemo(
@@ -148,10 +142,6 @@ export function useDictionaryController(
     [flatResult.alphabetIndex, isAlphaMode, isSearching]
   );
 
-  const itemLayoutsRef = useRef(itemLayouts);
-  useEffect(() => {
-    itemLayoutsRef.current = itemLayouts;
-  }, [itemLayouts]);
   const effectiveActiveLetter = activeLetter ?? alphabetIndex[0]?.letter ?? null;
 
   const handleChangeQuery = useCallback(
@@ -229,49 +219,34 @@ export function useDictionaryController(
     setSelectedVerb(word);
   }, []);
 
+  // A ref: a new height must not render the list again, or measuring could loop.
+  const handleListHeaderLayout = useCallback((height: number) => {
+    listHeaderHeightRef.current = height;
+  }, []);
+
+  // FlatList leaves its header out of these offsets, so a jump to an unrendered row needs it.
   const getItemLayout = useCallback(
     (_data: ArrayLike<DictionaryListItem> | null | undefined, index: number) => {
       const layout = itemLayouts[index];
       if (!layout) {
         return { length: DICT_LAYOUT_HEIGHTS.wordCompact, offset: 0, index };
       }
-      return { length: layout.length, offset: layout.offset, index };
+      return { length: layout.length, offset: layout.offset + listHeaderHeightRef.current, index };
     },
     [itemLayouts]
   );
 
   const handleJumpToEntry = useCallback(
     (entry: AlphabetIndexEntry) => {
+      if (entry.listIndex < 0 || entry.listIndex >= flatResult.items.length) return;
       setActiveLetter(entry.letter);
-      retryJumpIndexRef.current = null;
       flatListRef.current?.scrollToIndex({
         index: entry.listIndex,
         animated: false,
         viewPosition: 0,
       });
     },
-    [flatListRef]
-  );
-
-  const handleScrollToIndexFailed = useCallback(
-    (info: { index: number; averageItemLength: number }) => {
-      const targetOffset =
-        itemLayoutsRef.current[info.index]?.offset ??
-        Math.max(0, info.averageItemLength * info.index);
-      flatListRef.current?.scrollToOffset({ offset: targetOffset, animated: false });
-
-      if (retryJumpIndexRef.current !== info.index) {
-        retryJumpIndexRef.current = info.index;
-        requestAnimationFrame(() => {
-          flatListRef.current?.scrollToIndex({
-            index: info.index,
-            animated: false,
-            viewPosition: 0,
-          });
-        });
-      }
-    },
-    [flatListRef]
+    [flatListRef, flatResult.items.length, setActiveLetter]
   );
 
   const viewabilityConfigRef = useRef({ itemVisiblePercentThreshold: 10 });
@@ -327,7 +302,6 @@ export function useDictionaryController(
     isSearching,
     flatResult,
     isAlphaMode,
-    isVisualAlphaMode,
     primaryRowLanguage,
     alphabetIndex,
     effectiveActiveLetter,
@@ -344,7 +318,7 @@ export function useDictionaryController(
     handleOpenConjugations,
     getItemLayout,
     handleJumpToEntry,
-    handleScrollToIndexFailed,
+    handleListHeaderLayout,
     viewabilityConfigRef,
     handleViewableItemsChanged,
     handleResetFilters,

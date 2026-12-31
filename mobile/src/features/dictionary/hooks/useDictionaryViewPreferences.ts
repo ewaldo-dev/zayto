@@ -13,17 +13,13 @@ import type { DictionaryListItem, DictionaryFilter, DictionarySortMode } from ".
 
 interface UseDictionaryViewPreferencesOptions {
   flatListRef: React.RefObject<FlatList<DictionaryListItem> | null>;
-  onResetListNavigation: () => void;
 }
 
 /**
  * Owns dictionary sort/filter view state, persistence ordering, Reanimated sort
  * transitions, and recovery to the canonical persisted sort mode.
  */
-export function useDictionaryViewPreferences({
-  flatListRef,
-  onResetListNavigation,
-}: UseDictionaryViewPreferencesOptions) {
+export function useDictionaryViewPreferences({ flatListRef }: UseDictionaryViewPreferencesOptions) {
   const storeSortMode = useAppStore((s) => s.dictionarySortMode);
   const activeFilter = useAppStore((s) => s.dictionaryFilter);
   const deferredFilter = useDeferredValue(activeFilter);
@@ -70,8 +66,7 @@ export function useDictionaryViewPreferences({
     listOpacity.set(1);
     listTranslateY.set(0);
     setActiveLetter(null);
-    onResetListNavigation();
-  }, [cancelPendingModeRaf, listOpacity, listTranslateY, onResetListNavigation]);
+  }, [cancelPendingModeRaf, listOpacity, listTranslateY]);
 
   useEffect(() => {
     isModeTransitioningRef.current = false;
@@ -88,12 +83,11 @@ export function useDictionaryViewPreferences({
     setActiveLetter(null);
     setVisualSortMode(storeSortMode);
     setRenderedSortMode(storeSortMode);
-    onResetListNavigation();
     cancelAnimation(listOpacity);
     cancelAnimation(listTranslateY);
     listOpacity.set(1);
     listTranslateY.set(0);
-  }, [storeSortMode, cancelPendingModeRaf, onResetListNavigation, listOpacity, listTranslateY]);
+  }, [storeSortMode, cancelPendingModeRaf, listOpacity, listTranslateY]);
 
   useEffect(() => {
     return () => {
@@ -125,7 +119,6 @@ export function useDictionaryViewPreferences({
         sortModeRef.current = nextMode;
         setVisualSortMode(nextMode);
         setActiveLetter(null);
-        onResetListNavigation();
         cancelAnimation(listOpacity);
         cancelAnimation(listTranslateY);
         listOpacity.set(1);
@@ -146,7 +139,6 @@ export function useDictionaryViewPreferences({
       }
 
       setActiveLetter(null);
-      onResetListNavigation();
 
       pendingModeRafRef.current = requestAnimationFrame(() => {
         pendingModeRafRef.current = null;
@@ -161,7 +153,6 @@ export function useDictionaryViewPreferences({
       renderedSortMode,
       cancelPendingModeRaf,
       recoverSortTransition,
-      onResetListNavigation,
       listOpacity,
       listTranslateY,
     ]

@@ -10,6 +10,7 @@ import {
   DICT_ROW_MARGIN_BOTTOM,
   DictionaryRowLanguage,
   DictionaryRowMetrics,
+  resolveDictionaryHeaderHeight,
   resolveDictionaryRowLayout,
 } from "./dictionaryRowLayout";
 
@@ -93,7 +94,7 @@ export function computeDictionaryItemLayouts(
     const item = items[i];
     let length: number;
     if (item.type === "header") {
-      length = DICT_LAYOUT_HEIGHTS.header;
+      length = resolveDictionaryHeaderHeight(item, metrics);
     } else {
       length =
         resolveDictionaryRowLayout(item.item, metrics, primaryLanguage).height +

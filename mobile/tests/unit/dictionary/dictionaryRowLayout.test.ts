@@ -1,6 +1,7 @@
 import { prepareDictionaryEntries } from "../../../src/features/dictionary/dictionaryModel";
 import {
   countWrappedLines,
+  resolveDictionaryHeaderHeight,
   resolveDictionaryRowLayout,
 } from "../../../src/features/dictionary/dictionaryRowLayout";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
@@ -76,5 +77,21 @@ describe("dictionary row layout", () => {
     expect(resolveDictionaryRowLayout(item, { listWidth: 640, fontScale: 1 }, "nl").isStacked).toBe(
       false
     );
+  });
+});
+
+describe("dictionary header height", () => {
+  const header = { title: "Les 12: Op bezoek bij familie in het dorp", subtitle: "24 woorden" };
+
+  test("keeps 44 for a title on one line", () => {
+    expect(resolveDictionaryHeaderHeight({ title: "A", subtitle: "9 woorden" }, PHONE)).toBe(44);
+  });
+
+  test("grows with a wrapping title, a narrow list, and a large font", () => {
+    const large = resolveDictionaryHeaderHeight(header, { listWidth: 360, fontScale: 1.5 });
+    expect(large).toBeGreaterThan(44);
+    expect(
+      resolveDictionaryHeaderHeight(header, { listWidth: 320, fontScale: 1.5 })
+    ).toBeGreaterThanOrEqual(large);
   });
 });

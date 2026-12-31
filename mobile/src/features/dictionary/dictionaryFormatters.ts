@@ -1,7 +1,7 @@
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 
 export const DICT_LAYOUT_HEIGHTS = {
-  header: 40,
+  header: 44,
   wordCompact: 69,
 } as const;
 
