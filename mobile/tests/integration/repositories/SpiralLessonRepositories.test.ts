@@ -16,6 +16,17 @@ import {
   words,
 } from "../../../src/db/schema";
 
+function makeLearnedCard(itemId: string) {
+  return {
+    itemId,
+    itemType: "word" as const,
+    status: "learning" as const,
+    repetitions: 1,
+    meaningQualified: 1,
+    nextReviewAt: 0,
+  };
+}
+
 describe("Spiral lesson repository integrity", () => {
   test("getSpiralReviewWords uses lesson_words so future spiral lessons never leak into earlier exams", async () => {
     const { db } = await createTestDrizzleDb();
@@ -101,6 +112,8 @@ describe("Spiral lesson repository integrity", () => {
       ])
       .run();
 
+    db.insert(srsCards).values(["w_early", "w_future"].map(makeLearnedCard)).run();
+
     const wordRepo = new WordRepository(db as any);
     const spiralForChapter2 = wordRepo.getSpiralReviewWords(2, 10);
     expect(spiralForChapter2.map((w) => w.id)).toEqual(["w_early"]);
@@ -167,6 +180,12 @@ describe("Spiral lesson repository integrity", () => {
       ])
       .run();
 
+    db.insert(srsCards)
+      .values(
+        ["w_prev", "w_shared_current", "w_recur_future", "w_recur_parked"].map(makeLearnedCard)
+      )
+      .run();
+
     const wordRepo = new WordRepository(db as any);
     const ids = wordRepo
       .getSpiralReviewWords(3, 10)
@@ -223,8 +242,17 @@ describe("Spiral lesson repository integrity", () => {
       ])
       .run();
 
+    db.insert(srsCards).values(["w_alpha", "w_beta", "w_zulu_core"].map(makeLearnedCard)).run();
+
+    db.insert(words)
+      .values(makeWordRow("w_never_learned", "lesson_recent", 1))
+      .run();
+    db.insert(lessonWords)
+      .values({ lessonId: "lesson_recent", wordId: "w_never_learned", orderIndex: 2 })
+      .run();
+
     const wordRepo = new WordRepository(db as any);
-    expect(wordRepo.getSpiralReviewWords(4, 3).map((w) => w.id)).toEqual([
+    expect(wordRepo.getSpiralReviewWords(4, 5).map((w) => w.id)).toEqual([
       "w_zulu_core",
       "w_beta",
       "w_alpha",

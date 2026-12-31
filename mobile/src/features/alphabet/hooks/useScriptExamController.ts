@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   markProgressBackupDirty,
   scheduleDeferredProgressBackupSync,
@@ -14,9 +14,9 @@ import { triggerNotificationHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
 import { recordExerciseAttemptsBatch, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
+import { readScriptPhaseSummary } from "../../../engine/learningProgressReader";
 import { tryRestoreExamSession } from "../../exam/model/examSessionRestore";
 import { InitialExamSessionState, useExamSession } from "../../exam/hooks/useExamSession";
-import { SCRIPT_LESSONS } from "../engine/scriptCurriculum";
 import {
   buildScriptReplacementQuestion,
   evaluateScriptExam,
@@ -24,6 +24,7 @@ import {
   generateScriptPlacementExam,
   isSyllableId,
   SCRIPT_PHASE_EXAM_KEY,
+  SCRIPT_PHASE_EXAM_TITLE_NL,
   ScriptExamAnswer,
   ScriptExamEvaluation,
   ScriptExamMode,
@@ -40,7 +41,8 @@ function initScriptExamState(
   mode: ScriptExamMode,
   letters: AlphabetLetterItem[],
   vowels: AlphabetVowelItem[],
-  silentMode: boolean
+  silentMode: boolean,
+  isRepeat: boolean
 ): InitialScriptExamState {
   const isPhaseMode = mode === "phase";
   const examKey = isPhaseMode ? SCRIPT_PHASE_EXAM_KEY : "placement_script";
@@ -49,7 +51,7 @@ function initScriptExamState(
     sessionId: `${examKey}::${now}`,
     needsRemediationGate: false,
     lockMessageNl: null,
-    examTitle: isPhaseMode ? "Fasetoets 1: Het schrift" : "Diagnostische plaatsingstoets",
+    examTitle: SCRIPT_PHASE_EXAM_TITLE_NL,
     questions: [],
     answers: [],
     currentIndex: 0,
@@ -69,7 +71,7 @@ function initScriptExamState(
     const existingResult = examRepository.getResult(SCRIPT_PHASE_EXAM_KEY);
     const activeSession = examRepository.getActiveSession(SCRIPT_PHASE_EXAM_KEY);
 
-    if (existingResult?.needsRemediation && !activeSession) {
+    if (existingResult?.needsRemediation && !activeSession && !isRepeat) {
       return {
         ...base,
         needsRemediationGate: true,
@@ -88,24 +90,11 @@ function initScriptExamState(
           ...base,
           ...restored,
           sessionId: `${examKey}::resumed::${activeSession.startedAt}`,
-          examTitle: "Fasetoets 1: Het schrift (hervat)",
+          examTitle: `${SCRIPT_PHASE_EXAM_TITLE_NL} (hervat)`,
           shouldPersistInitial: false,
         };
       }
       hadCorruptSession = true;
-    }
-
-    const progressMap = studyContentRepository.getScriptLessonProgress();
-    const completedCount = SCRIPT_LESSONS.filter(
-      (l) => progressMap[l.id]?.status === "completed"
-    ).length;
-    const alreadyPassed = Boolean(existingResult?.passed);
-    if (!alreadyPassed && completedCount < SCRIPT_LESSONS.length) {
-      return {
-        ...base,
-        lockMessageNl: `Rond eerst alle ${SCRIPT_LESSONS.length} schriftlessen af om Fasetoets 1 vrij te spelen.`,
-        shouldClearCorruptSession: hadCorruptSession,
-      };
     }
   }
 
@@ -134,6 +123,10 @@ export function useScriptExamController(mode: ScriptExamMode) {
   const letters = useMemo(() => alphabetRepository.getAllLetters("syriac"), []);
   const vowels = useMemo(() => alphabetRepository.getAllVowels(), []);
 
+  /** The progress before this attempt: the outcome may tick lessons off or open Part 2. */
+  const [phaseAtStart] = useState(() => readScriptPhaseSummary());
+  const isRepeat = phaseAtStart.isPhaseFullyPassed;
+
   const persistOutcome = useCallback(
     async (
       finalQuestions: ScriptExamQuestion[],
@@ -146,13 +139,18 @@ export function useScriptExamController(mode: ScriptExamMode) {
             ? finalEval.missedItemIds
             : finalQuestions.slice(0, 5).map((q) => q.itemId);
 
-        examRepository.recordOutcome({
-          examKey: SCRIPT_PHASE_EXAM_KEY,
-          examType: "script_phase",
-          passed: finalEval.passed,
-          scorePct: finalEval.totalPct,
-          missedWordIds: missedIds,
-        });
+        if (isRepeat && !phaseAtStart.phaseExamPassed && !finalEval.passed) {
+          // Skipped progress without a passed result: storing a failure would demand remediation.
+          examRepository.clearActiveSession(SCRIPT_PHASE_EXAM_KEY);
+        } else {
+          examRepository.recordOutcome({
+            examKey: SCRIPT_PHASE_EXAM_KEY,
+            examType: "script_phase",
+            passed: finalEval.passed,
+            scorePct: finalEval.totalPct,
+            missedWordIds: missedIds,
+          });
+        }
       } else {
         studyContentRepository.recordAlphabetQuizScore(finalEval.totalPct);
         if (finalEval.passed) {
@@ -201,7 +199,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
         scheduleDeferredProgressBackupSync();
       }
     },
-    [isPhaseMode]
+    [isPhaseMode, isRepeat, phaseAtStart.phaseExamPassed]
   );
 
   const session = useExamSession<
@@ -215,7 +213,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
     examKey,
     examType: isPhaseMode ? "script_phase" : null,
     isPersisted: isPhaseMode,
-    initSession: () => initScriptExamState(mode, letters, vowels, silentMode),
+    initSession: () => initScriptExamState(mode, letters, vowels, silentMode, isRepeat),
     evaluate: (qs, ans) => evaluateScriptExam(qs, ans, mode),
     onForceFail: (ev) => ({ ...ev, passed: false, creditedLessonIds: [] }),
     buildAnswer: (curQ, selectedOptionId, responseTimeMs, timedOut) => ({
@@ -232,9 +230,11 @@ export function useScriptExamController(mode: ScriptExamMode) {
     buildReplacement: (curQ, allQuestions) =>
       buildScriptReplacementQuestion(curQ, allQuestions, letters, vowels, { silentMode }),
     persistOutcome,
-    abortDialogMessageNl: isPhaseMode
-      ? "Als je nu stopt, telt deze poging als niet gehaald en moet je eerst je fouten oefenen voordat je opnieuw kunt starten."
-      : "Als je nu stopt, wordt de plaatsingstoets afgebroken zonder vrijstelling.",
+    abortDialogMessageNl: isRepeat
+      ? "Als je nu stopt, blijft Deel 2 open. Je antwoorden tot nu toe tellen mee voor de herhaling."
+      : isPhaseMode
+        ? "Als je nu stopt, telt deze poging als niet gehaald en moet je eerst je fouten oefenen voordat je opnieuw kunt starten."
+        : "Als je nu stopt, worden er geen schriftlessen afgevinkt.",
     abortReasonNl: "Je hebt de toets voortijdig afgebroken.",
   });
 
@@ -266,9 +266,15 @@ export function useScriptExamController(mode: ScriptExamMode) {
     );
   }, [currentQuestion]);
 
+  const creditedLessonIds = session.evaluation?.creditedLessonIds ?? [];
+  const areAllLessonsDone = phaseAtStart.lessons.every(
+    ({ lesson, state }) => state === "completed" || creditedLessonIds.includes(lesson.id)
+  );
+
   return {
     needsRemediationGate: session.needsRemediationGate,
-    lockMessageNl: session.lockMessageNl,
+    isRepeat,
+    areAllLessonsDone,
     examTitle: session.examTitle,
     questions: session.questions,
     currentQuestion: session.currentQuestion,

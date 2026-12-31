@@ -11,7 +11,7 @@ const PROFILE_SUBTITLES: Record<LearnerProfile, string> = {
   heritage:
     "Je koppelt bekende klanken direct aan het Serto-schrift. Je voorkeur hieronder pas je later altijd aan in instellingen.",
   reader:
-    "We starten met een korte leestest om je startpunt te bepalen. Je voorkeur hieronder pas je later altijd aan in instellingen.",
+    "We starten met Fasetoets 1 om je startpunt te bepalen. Je voorkeur hieronder pas je later altijd aan in instellingen.",
 };
 
 interface OnboardingReadyStepProps {
@@ -29,7 +29,7 @@ export function OnboardingReadyStep({
   autoPlay,
   onAutoPlayChange,
 }: OnboardingReadyStepProps) {
-  const titleText = profile === "reader" ? "Klaar voor je leestest" : "Klaar voor je eerste les";
+  const titleText = profile === "reader" ? "Klaar voor Fasetoets 1" : "Klaar voor je eerste les";
   const subtitleText = PROFILE_SUBTITLES[profile];
   const AudioIcon = autoPlay ? Volume2 : VolumeX;
 

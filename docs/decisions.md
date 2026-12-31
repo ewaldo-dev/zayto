@@ -27,6 +27,7 @@
 | ADR-022 | Verified Progress File Export as Primary Backup, OS Backup as Best Effort | Accepted |
 | ADR-023 | Local Practice Reminders as Dated Notifications | Accepted |
 | ADR-024 | FSRS-5 Scheduling, Derived Mastery & One Active SRS Registry | Accepted |
+| ADR-025 | Early Phase Exams & Derived Skipped Chapters | Accepted |
 
 ---
 
@@ -96,7 +97,7 @@
 - **Context:** Even after ADR-009, Part 1 (*Het Schrift*) lacked a formal proctored phase exam, framed script lessons as quick `± 2-3 min` tasks with a collapsible onboarding header, allowed a light 10-question placement bypass, omitted individual SRS tracking for the 31 letters and 7 Zow'e vowels, and rendered two competing red active cards on `LearnPathScreen` whenever a learner already had progress in Part 2.
 - **Decision:**
   1. Introduced **Fasetoets 1: Het Schrift** (`examKey: "phase_script"`, `examType: "script_phase"`) in `scriptExamEngine.ts` + `ScriptExamScreen.tsx` using the same proctoring (`useExamProctoring`), `exam_sessions` persistence, conjunctive scoring (`>= 80%` total and `>= 60%` across 4 pillars: `base_letters`, `joining_forms`, `variants`, `vowels`), and mandatory 5-mistake remediation as Part 2+ phase exams.
-  2. Upgraded the placement check to a 24-question diagnostic exam (`/alphabet/exam?mode=placement`, 6 questions per pillar, `>= 80%` total and `>= 67%` per pillar) with partial per-block lesson credit.
+  2. Upgraded the placement check to a 24-question diagnostic exam (`/alphabet/exam?mode=placement`, 6 questions per pillar, `>= 80%` total and `>= 67%` per pillar) with partial per-block lesson credit. Learners now see both as one Fasetoets 1 (ADR-025).
   3. Extended `SrsItemType` non-destructively with `"letter" | "vowel"`, recording per-character attempts via `recordExerciseAttempt()`, isolating `getVocabularyBreakdown()` to `"word"`, and surfacing script mastery on the Progress screen (originally `ScriptMasteryCard`, later integrated into `ScriptInkMosaicSection` inside `PassportStageCard`).
   4. Unified `LearnPathScriptPhase` with `S1..S5` badges, round/item metadata (no minute labels), joining forms from Lesson 1, vocalized syllable decoding in Lesson 5, a closing `Fasetoets 1` medal row, `ScriptLessonActionModal`, a permanent post-pass anchor card, and a strict single-active-card invariant across Part 1 and Part 2.
 - **Consequences:** Part 1 is now a true mastery-gated foundation with zero destructive SQLite migrations, honest character-level SRS retention, and visual/structural parity with all subsequent phases.
@@ -217,7 +218,7 @@
      - **Quality gates are non-negotiable:** WCAG AA contrast in light and dark mode, `>= 44x44pt` effective touch targets (with vertical-only `hitSlop` in tight rows to prevent overlapping tap zones), 320dp wrap safety without truncation, and single-owner haptics.
 - **Exceptions:**
   - The ADR-019 high-risk boundary still applies: do not opportunistically refactor exam/proctoring logic, Serto render primitives (`DualScriptText`, `MixedScriptText`, `padSertoText`), or learning-path phase sections.
-    - Deliberate exception: the two shortcut cards above the rail in `LearnPathScriptPhase` (alphabet reference and placement test) use `NavRowCard`. The rail and phase logic stay untouched.
+    - Deliberate exception: the two shortcut cards above the rail in `LearnPathScriptPhase` (alphabet reference and Fasetoets 1) use `NavRowCard`. The rail and phase logic stay untouched.
   - Genuine functional or domain variations stay local: proctoring timers and strike UI in `ExamTopBar`, Serto typography and line-height invariants, reading/exam domain content inside sheets and detail modals, and transport controls whose icon semantics differ (`ReadingAudioBar` play/pause vs the speaker `AudioIconButton`).
 - **Consequences:**
   - Accessibility, contrast, and interaction bugs are fixed once in shared primitives instead of per screen.
@@ -297,3 +298,16 @@
      bundled database takes its place, and the progress file is restored.
   9. **Backups stay version 1 (ADR-022):** New fields are optional and `srsModel: "fsrs5"` marks converted files; files without it are converted on restore. A backup keeps the latest log per item, pillar, result, and attempt type, without retries or memory states. The full audit trail stays on the device.
 - **Consequences:** Words return after about 3, 11, 35, and 101 days when answered well; letters after 1, 3, 6, and 12. After the update learners can see fewer mastered words, because old mistakes now count, and more mastered letters and vowels: 21 days of stability is a 10-day interval at 95% retention, where the old rule asked for 21 days and four correct answers in a row. FSRS-6 with per-user weights may fit better, but needs review logs that only exist from now on. SRS changes need a test on a build with real progress before release.
+
+---
+
+## ADR-025: Early Phase Exams & Derived Skipped Chapters
+- **Context:** Advanced learners had to repeat chapters they already knew, because a phase exam opened only after every chapter of the phase was passed. Opening it early must not fake knowledge or hide what was skipped.
+- **Decision:**
+  1. **An exam changes where you are, never what you know.** A phase exam books XP and an active day (`recordPhaseExamActivity`) and stores its result. It touches no SRS card, pillar, review log, or `sentence_practice`, passed or not. Chapter exams stay practice and still do. Remediation is normal practice too.
+  2. **Skipped is derived, never stored:** a chapter is skipped when it is not passed and its phase exam is. A passed chapter always wins. The one stored fact is `chapter_resumed_<lessonId>` in `study_milestones`, written right before the first answer in a skipped chapter. Deriving it from words is impossible, because chapters share words.
+  3. **One status per chapter:** `displayStatus` in `learningProgressModel.ts`. Passed, skipped, and resumed exclude each other and add up to the total of a passed phase. Skipped and resumed chapters never lock, never count as pending exams, and never become the next action. Tapping a skipped chapter never starts its exam directly: with every word learned the learner chooses between refreshing and the exam.
+  4. **Consequences before the clock:** an early exam opens a start screen first (`ExamEntryScreen.tsx`), and so does a repeat of any passed exam. A failed repeat keeps the earlier result and asks for no remediation. Locks point to the phase exam that is open now, or to its open remediation.
+  5. **Other questions each attempt:** without earlier practice the "weakest words" were the same every time. Each chapter now has an equal share and walks through its own words in a fixed mixed order.
+  6. **Fasetoets 1 is one always-open exam** (replaces the separate placement exam of ADR-010). `ScriptExamEntryScreen.tsx` picks the version: with lessons left the 24-question one, after a start screen; with all lessons done the 20-question one. Failing early asks for no remediation and ticks off the lessons of every passed pillar (`SCRIPT_PILLAR_LESSON_IDS`). A repeat after passing also starts on that screen, and failing it keeps Part 2 open, also for older skipped progress without a result. Unlike the other phase exams it always books its answers on letter and vowel cards, and those cards come back in the review, also after passing early.
+- **Consequences:** No schema or backup version change, and older progress skips nothing on update. A chapter added later to a phase that was already passed shows as skipped. "Course completed" means every phase exam is passed, so screens show the counts instead of claiming that all chapters are done. If a phase exam is passed while a lesson round of that phase is still open, the restart is recorded in the next round.

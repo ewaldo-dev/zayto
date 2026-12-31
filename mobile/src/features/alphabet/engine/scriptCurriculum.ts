@@ -62,7 +62,6 @@ export interface ScriptLessonDefinition {
 }
 
 export const SCRIPT_PASS_THRESHOLD_PCT = 80;
-export const SCRIPT_PLACEMENT_PASS_PCT = 80;
 
 /**
  * Six progressive, bite-sized script lessons placed before Part 1 vocabulary chapters:
@@ -292,10 +291,10 @@ export interface ScriptPhaseSummary {
   phaseExamPassed: boolean;
   phaseExamBestScore: number | null;
   phaseExamNeedsRemediation: boolean;
-  isPhaseExamUnlocked: boolean;
   isPhaseExamReady: boolean;
   isPhaseFullyPassed: boolean;
-  isPlacementRelevant: boolean;
+  /** The exam is always open; early means that script lessons are still left. */
+  isPhaseExamEarly: boolean;
 }
 
 export function getNextScriptLesson(currentId: string): ScriptLessonDefinition | null {
@@ -349,11 +348,11 @@ export function resolveScriptPhaseSummary(
 
   const isCompleted = completedCount === SCRIPT_LESSONS.length;
   const phaseExamPassed = Boolean(phaseExamResult?.passed);
-  const phaseExamNeedsRemediation = !phaseExamPassed && Boolean(phaseExamResult?.needsRemediation);
-  const isPhaseExamUnlocked = isCompleted || phaseExamPassed || isSkipped;
+  const phaseExamNeedsRemediation =
+    !phaseExamPassed && !isSkipped && Boolean(phaseExamResult?.needsRemediation);
   const isPhaseExamReady = isCompleted && !phaseExamPassed && !isSkipped;
   const isPhaseFullyPassed = phaseExamPassed || isSkipped;
-  const isPlacementRelevant = !isPhaseFullyPassed && !isCompleted;
+  const isPhaseExamEarly = !isPhaseFullyPassed && !isCompleted;
 
   return {
     lessons: items,
@@ -366,9 +365,8 @@ export function resolveScriptPhaseSummary(
     phaseExamPassed,
     phaseExamBestScore: phaseExamResult ? phaseExamResult.bestScore : null,
     phaseExamNeedsRemediation,
-    isPhaseExamUnlocked,
     isPhaseExamReady,
     isPhaseFullyPassed,
-    isPlacementRelevant,
+    isPhaseExamEarly,
   };
 }

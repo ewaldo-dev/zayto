@@ -1,8 +1,7 @@
 import { render } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
-import type { PhaseProgressSummary } from "../../../src/engine/learningProgress";
+import type { PhaseChapter, PhaseProgressSummary } from "../../../src/engine/learningProgress";
 import { CHAPTER_STORIES } from "../../../src/features/chapter-story/model/chapterStoryCurriculum";
 import { ChapterStoryPathRow } from "../../../src/features/learning-path/components/ChapterStoryPathRow";
 import { LearnPathPhaseSection } from "../../../src/features/learning-path/components/LearnPathPhaseSection";
@@ -18,7 +17,7 @@ jest.mock("lucide-react-native", () => ({
   Lock: () => null,
 }));
 
-function makePassedLesson(orderIndex: number): LessonWithProgress {
+function makePassedLesson(orderIndex: number): PhaseChapter {
   return {
     id: `lesson_${orderIndex}`,
     slug: `lesson-${orderIndex}`,
@@ -39,6 +38,8 @@ function makePassedLesson(orderIndex: number): LessonWithProgress {
     needsRemediation: false,
     hasAttemptedExam: true,
     chapterState: "passed",
+    isResumed: false,
+    displayStatus: "passed",
   };
 }
 
@@ -49,6 +50,8 @@ describe("LearnPathPhaseSection (collapsed)", () => {
       phase,
       lessons: [5, 6, 7, 8].map(makePassedLesson),
       passedChapters: 4,
+      skippedChapters: 0,
+      resumedChapters: 0,
       totalChapters: 4,
       allChaptersPassed: true,
       phaseExamKey: `phase_${phase.id}`,
@@ -56,8 +59,8 @@ describe("LearnPathPhaseSection (collapsed)", () => {
       phaseExamNeedsRemediation: false,
       phaseExamBestScore: 92,
       isPhaseExamReady: false,
+      isPhaseExamEarly: false,
       isPhaseUnlocked: true,
-      phaseLockMessageNl: null,
       isPhaseExamUnlocked: true,
       phaseExamLockMessageNl: null,
     };
@@ -65,7 +68,6 @@ describe("LearnPathPhaseSection (collapsed)", () => {
     const { getByText, getByRole } = await render(
       <LearnPathPhaseSection
         phaseSummary={phaseSummary}
-        chapterLocks={{}}
         activeLessonId="lesson_9"
         activePhaseExamKey={null}
         isScriptGateActive={false}
@@ -98,12 +100,15 @@ describe("LearnPathPhaseSection (collapsed)", () => {
       ...makePassedLesson(6),
       examPassed: false,
       chapterState: "in_progress" as const,
+      displayStatus: "in_progress" as const,
       progressPercent: 40,
     };
     const phaseSummary: PhaseProgressSummary = {
       phase,
       lessons: [longChapter, activeChapter],
       passedChapters: 1,
+      skippedChapters: 0,
+      resumedChapters: 0,
       totalChapters: 2,
       allChaptersPassed: false,
       phaseExamKey: `phase_${phase.id}`,
@@ -111,8 +116,8 @@ describe("LearnPathPhaseSection (collapsed)", () => {
       phaseExamNeedsRemediation: false,
       phaseExamBestScore: null,
       isPhaseExamReady: false,
+      isPhaseExamEarly: false,
       isPhaseUnlocked: true,
-      phaseLockMessageNl: null,
       isPhaseExamUnlocked: false,
       phaseExamLockMessageNl: null,
     };
@@ -120,7 +125,6 @@ describe("LearnPathPhaseSection (collapsed)", () => {
     const { getByText } = await render(
       <LearnPathPhaseSection
         phaseSummary={phaseSummary}
-        chapterLocks={{}}
         activeLessonId="lesson_6"
         activePhaseExamKey={null}
         isScriptGateActive={false}
@@ -172,6 +176,8 @@ describe("LearnPathPhaseSection (phase exam states)", () => {
       phase,
       lessons: [5, 6].map(makePassedLesson),
       passedChapters: 2,
+      skippedChapters: 0,
+      resumedChapters: 0,
       totalChapters: 2,
       allChaptersPassed: true,
       phaseExamKey: `phase_${phase.id}`,
@@ -179,8 +185,8 @@ describe("LearnPathPhaseSection (phase exam states)", () => {
       phaseExamNeedsRemediation: true,
       phaseExamBestScore: 70,
       isPhaseExamReady: true,
+      isPhaseExamEarly: false,
       isPhaseUnlocked: true,
-      phaseLockMessageNl: null,
       isPhaseExamUnlocked: true,
       phaseExamLockMessageNl: null,
     };
@@ -188,7 +194,6 @@ describe("LearnPathPhaseSection (phase exam states)", () => {
     const { getByText, getAllByRole } = await render(
       <LearnPathPhaseSection
         phaseSummary={phaseSummary}
-        chapterLocks={{}}
         activeLessonId="lesson_9"
         activePhaseExamKey={null}
         isScriptGateActive={false}

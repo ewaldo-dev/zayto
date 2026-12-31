@@ -1,3 +1,3 @@
-import ScriptExamScreen from "../../features/alphabet/ScriptExamScreen";
+import ScriptExamEntryScreen from "../../features/alphabet/ScriptExamEntryScreen";
 
-export default ScriptExamScreen;
+export default ScriptExamEntryScreen;

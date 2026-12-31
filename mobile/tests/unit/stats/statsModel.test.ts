@@ -91,10 +91,9 @@ function makeScriptPhase(passed: boolean): ScriptPhaseSummary {
     phaseExamPassed: passed,
     phaseExamNeedsRemediation: false,
     phaseExamBestScore: passed ? 92 : null,
-    isPhaseExamUnlocked: passed,
     isPhaseExamReady: false,
     isPhaseFullyPassed: passed,
-    isPlacementRelevant: !passed,
+    isPhaseExamEarly: !passed,
     activeLesson: null,
   };
 }
@@ -104,6 +103,8 @@ function makeProgress(isScriptGateActive: boolean): LearningProgressSnapshot {
     phase: LEARNING_PHASES[0],
     lessons: [],
     passedChapters: 0,
+    skippedChapters: 0,
+    resumedChapters: 0,
     totalChapters: 4,
     allChaptersPassed: false,
     phaseExamKey: "phase_1",
@@ -111,8 +112,8 @@ function makeProgress(isScriptGateActive: boolean): LearningProgressSnapshot {
     phaseExamNeedsRemediation: false,
     phaseExamBestScore: null,
     isPhaseExamReady: false,
+    isPhaseExamEarly: false,
     isPhaseUnlocked: !isScriptGateActive,
-    phaseLockMessageNl: null,
     isPhaseExamUnlocked: false,
     phaseExamLockMessageNl: null,
   };
@@ -128,6 +129,7 @@ function makeProgress(isScriptGateActive: boolean): LearningProgressSnapshot {
     chapterLocks: {},
     activeLessonId: null,
     activePhaseExamKey: null,
+    openPhaseExam: null,
     primaryAction: null,
     scriptPhase: makeScriptPhase(!isScriptGateActive),
     isScriptGateActive,
@@ -200,7 +202,19 @@ describe("statsModel", () => {
     );
     expect(skippedStages[0].summaryMetaNl).toBe("Schrift aangetoond");
     expect(skippedStages[0].stampLabelNl).toBe("92%");
-    expect(skippedStages[0].scriptShortcut).toBe(true);
+    expect(skippedStages[0].scriptShortcutIntroNl).toBe(
+      "Je hebt Fasetoets 1 gehaald zonder alle schriftlessen te doen."
+    );
+
+    const [withoutResult] = buildPassportStages(
+      makeProgress(false),
+      { ...makeScriptPhase(false), isPhaseFullyPassed: true, isSkipped: true },
+      makeScriptMastery(),
+      {}
+    );
+    expect(withoutResult.scriptShortcutIntroNl).toBe("Je hebt het schrift overgeslagen.");
+    expect(withoutResult.summaryMetaNl).toBe("Schrift overgeslagen");
+    expect(withoutResult.stampLabelNl).toBe("Overgeslagen");
 
     const learnedMastery = {
       ...makeScriptMastery(),
@@ -218,7 +232,26 @@ describe("statsModel", () => {
     );
     expect(regularStages[0].summaryMetaNl).toBe("38/38 tekens geleerd");
     expect(regularStages[0].stampLabelNl).toBe("95%");
-    expect(regularStages[0].scriptShortcut).toBe(false);
+    expect(regularStages[0].scriptShortcutIntroNl).toBeUndefined();
+  });
+
+  test("a phase passed with skipped chapters names them instead of a bare fraction", () => {
+    const progress = makeProgress(false);
+    const skippedPhase = {
+      ...progress.phases[0],
+      passedChapters: 1,
+      skippedChapters: 3,
+      phaseExamPassed: true,
+      phaseExamBestScore: 85,
+    };
+    const stages = buildPassportStages(
+      { ...progress, phases: [skippedPhase] },
+      makeScriptPhase(true),
+      makeScriptMastery(),
+      {}
+    );
+    expect(stages[1].summaryMetaNl).toBe("1 gehaald, 3 overgeslagen");
+    expect(stages[1].stampLabelNl).toBe("85%");
   });
 
   test("builds passport stages with only active phase expanded and completed Part 1 stamped", () => {

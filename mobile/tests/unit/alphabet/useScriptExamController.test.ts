@@ -40,6 +40,7 @@ jest.mock("../../../src/core/db/repositories", () => ({
   },
   studyContentRepository: {
     getScriptLessonProgress: (...args: unknown[]) => mockGetScriptLessonProgress(...args),
+    isScriptPhaseSkipped: () => false,
     recordAlphabetQuizScore: (...args: unknown[]) => mockRecordAlphabetQuizScore(...args),
     setScriptPhaseSkipped: (...args: unknown[]) => mockSetScriptPhaseSkipped(...args),
     recordScriptLessonCompletion: (...args: unknown[]) => mockRecordScriptLessonCompletion(...args),
@@ -118,7 +119,7 @@ describe("useScriptExamController", () => {
     mockGeneratePlacement.mockReturnValue({
       examKey: "placement_script",
       mode: "placement",
-      titleNl: "Diagnostische plaatsingstoets",
+      titleNl: "Fasetoets 1: Het schrift",
       timeLimitSec: 360,
       questions: sampleQuestions,
     });
@@ -137,13 +138,32 @@ describe("useScriptExamController", () => {
     }));
   });
 
-  it("locks phase exam when fewer than all script lessons are completed", async () => {
-    mockGetScriptLessonProgress.mockReturnValue({});
-    const { result } = await renderHook(() => useScriptExamController("phase"));
+  it.each(["phase", "placement"] as const)("names the %s version Fasetoets 1", async (mode) => {
+    const { result } = await renderHook(() => useScriptExamController(mode));
+    expect(result.current.examTitle).toBe("Fasetoets 1: Het schrift");
+  });
 
-    expect(result.current.isRunning).toBe(false);
-    expect(result.current.lockMessageNl).toContain("schriftlessen");
-    expect(mockSaveActiveSession).not.toHaveBeenCalled();
+  it("knows when a failed early exam leaves no lesson open", async () => {
+    const lessonIds = SCRIPT_LESSONS.map((lesson) => lesson.id);
+    mockGetScriptLessonProgress.mockReturnValue({ [lessonIds[0]]: { status: "completed" } });
+    const fail = async (creditedLessonIds: string[]) => {
+      mockEvaluateScript.mockReturnValue({
+        totalCorrect: 0,
+        totalQuestions: 1,
+        totalPct: 70,
+        passed: false,
+        pillarScores: [],
+        missedItemIds: [],
+        creditedLessonIds,
+      });
+      const { result } = await renderHook(() => useScriptExamController("placement"));
+      await act(async () => {
+        result.current.submitAnswer("o2");
+      });
+      return result.current.areAllLessonsDone;
+    };
+    expect(await fail(lessonIds.slice(1))).toBe(true);
+    expect(await fail(lessonIds.slice(2))).toBe(false);
   });
 
   it("shows remediation gate in phase mode when needsRemediation is true and no active session", async () => {
@@ -215,7 +235,7 @@ describe("useScriptExamController", () => {
     mockGeneratePlacement.mockReturnValue({
       examKey: "placement_script",
       mode: "placement",
-      titleNl: "Diagnostische plaatsingstoets",
+      titleNl: "Fasetoets 1: Het schrift",
       timeLimitSec: 360,
       questions: [syllable, sampleQuestions[0]],
     });
@@ -278,7 +298,7 @@ describe("useScriptExamController", () => {
       mockGeneratePlacement.mockReturnValue({
         examKey: "placement_script",
         mode: "placement",
-        titleNl: "Diagnostische plaatsingstoets",
+        titleNl: "Fasetoets 1: Het schrift",
         timeLimitSec: 15,
         questions: [...sampleQuestions, { ...sampleQuestions[0], id: "sq2", itemId: "letter_2" }],
       });

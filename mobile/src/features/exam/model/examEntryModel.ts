@@ -1,0 +1,91 @@
+import {
+  CHAPTER_EXAM_QUESTION_COUNT,
+  CHAPTER_EXAM_TIME_LIMIT_SEC,
+  PHASE_EXAM_QUESTION_COUNT,
+  PHASE_EXAM_TIME_LIMIT_SEC,
+} from "../../../engine/examEngine";
+import type { ExamType } from "../../../db/schema";
+import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
+import type { PhaseProgressSummary } from "../../../engine/learningProgress";
+
+export type ExamEntryState = "early_start" | "repeat_start" | "exam";
+
+export const EARLY_START_INTRO_NL =
+  "Je hebt nog niet alle lessen van deze fase gedaan. Ken je de stof al, dan kun je de toets nu doen.";
+
+export const REPEAT_START_INTRO_NL =
+  "Je hebt deze toets al gehaald. Je kunt hem opnieuw doen om te oefenen.";
+
+export interface ExamEntryInput {
+  /** The phase of the requested exam, or null for a chapter exam or an unknown key. */
+  phase: PhaseProgressSummary | null;
+  /** Also true for an expired session: the exam screen then books it as a timed-out attempt. */
+  hasRestorableSession: boolean;
+  needsRemediation: boolean;
+  isPassed: boolean;
+}
+
+/** A start screen comes first only when nothing is open and the exam is early or a repeat. */
+export function resolveExamEntryState(input: ExamEntryInput): ExamEntryState {
+  if (input.hasRestorableSession || input.needsRemediation) return "exam";
+  if (input.isPassed) return "repeat_start";
+  return input.phase?.isPhaseExamEarly ? "early_start" : "exam";
+}
+
+function getNextDisplayPhaseNum(phase: PhaseProgressSummary): number {
+  return getDisplayPhaseNumber(phase.phase.id) + 1;
+}
+
+/** Exactly three short lines: the effort, what passing changes, and what failing does not. */
+export function buildEarlyStartOutcomesNl(
+  phase: PhaseProgressSummary,
+  isLastPhase: boolean
+): [string, string, string] {
+  const skipCount = phase.totalChapters - phase.passedChapters;
+  const skipNl =
+    skipCount === 1
+      ? "1 hoofdstuk wordt overgeslagen"
+      : `${skipCount} hoofdstukken worden overgeslagen`;
+  return [
+    `${PHASE_EXAM_QUESTION_COUNT} vragen in ${PHASE_EXAM_TIME_LIMIT_SEC / 60} minuten`,
+    isLastPhase
+      ? `Gehaald: je rondt de cursus af en ${skipNl}`
+      : `Gehaald: Fase ${getNextDisplayPhaseNum(phase)} gaat open en ${skipNl}`,
+    "Niet gehaald: je lessen en woorden blijven zoals ze zijn",
+  ];
+}
+
+export function buildRepeatStartOutcomesNl(
+  examType: ExamType,
+  bestScore: number
+): [string, string, string] {
+  const isChapter = examType === "chapter";
+  const questionCount = isChapter ? CHAPTER_EXAM_QUESTION_COUNT : PHASE_EXAM_QUESTION_COUNT;
+  const timeLimitSec = isChapter ? CHAPTER_EXAM_TIME_LIMIT_SEC : PHASE_EXAM_TIME_LIMIT_SEC;
+  return [
+    `${questionCount} vragen in ${timeLimitSec / 60} minuten`,
+    `Je beste score is ${bestScore}%`,
+    isChapter
+      ? "Niet gehaald: je eerdere resultaat blijft staan en je fouten komen terug in de herhaling"
+      : "Niet gehaald: je eerdere resultaat blijft staan",
+  ];
+}
+
+export function buildPhaseExamResultNoteNl(
+  passed: boolean,
+  phase: PhaseProgressSummary | null,
+  isLastPhase: boolean
+): string | undefined {
+  if (!passed) return "Je lessen en woorden zijn niet veranderd.";
+  // Without the stored result the next phase is not open, so never claim it.
+  if (!phase?.phaseExamPassed) return undefined;
+  const openedNl = isLastPhase
+    ? "De cursus is afgerond."
+    : `Fase ${getNextDisplayPhaseNum(phase)} is open.`;
+  if (phase.skippedChapters === 0) return openedNl;
+  const skippedNl =
+    phase.skippedChapters === 1
+      ? "1 hoofdstuk overgeslagen, je vindt het terug in het leerpad."
+      : `${phase.skippedChapters} hoofdstukken overgeslagen, je vindt ze terug in het leerpad.`;
+  return `${openedNl} ${skippedNl}`;
+}

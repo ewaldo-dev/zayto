@@ -14,6 +14,7 @@ import {
   resolveSpeakingOutcomeXp,
   SpeakingCompletionOutcome,
 } from "../../../engine/speakingEngine";
+import { markChapterResumedIfSkipped } from "../../../engine/chapterResume";
 import { suraytAudio } from "../../../engine/audio";
 import { recordSpeakingPractice } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
@@ -80,6 +81,7 @@ export function useLessonController(
 
   const mountedRouteKeyRef = useRef<string>(routeKey);
   const completingRef = useRef<boolean>(false);
+  const startCheckedRef = useRef<boolean>(false);
   const speakingCompletingRef = useRef<boolean>(false);
   const lastAdvancedStepRef = useRef<string | null>(null);
   const d1OutcomeBySentenceRef = useRef<Record<string, boolean>>({});
@@ -130,9 +132,17 @@ export function useLessonController(
     [currentStep, roundData?.distractorPool, handlePlayAudio]
   );
 
+  // One check per round, whatever its outcome, so ordinary lessons read the progress only once.
+  const markLessonStarted = useCallback(() => {
+    if (!id || isSpeakingCatchUpMode || startCheckedRef.current) return;
+    startCheckedRef.current = true;
+    markChapterResumedIfSkipped(id);
+  }, [id, isSpeakingCatchUpMode]);
+
   const persistAnswer = useCallback(
     async (ctx: FinalizeAnswerContext) => {
       if (!currentStep) return 0;
+      markLessonStarted();
       return persistLessonStepAttempt({
         step: currentStep,
         isCorrect: ctx.isCorrect,
@@ -141,7 +151,7 @@ export function useLessonController(
         d1OutcomesBySentence: d1OutcomeBySentenceRef.current,
       });
     },
-    [currentStep]
+    [currentStep, markLessonStarted]
   );
 
   const quizState = useQuizStepState({
@@ -161,6 +171,7 @@ export function useLessonController(
   const applyLoadedRound = useCallback(
     (loaded: ReturnType<typeof loadLessonRoundForMode>) => {
       completingRef.current = false;
+      startCheckedRef.current = false;
       speakingCompletingRef.current = false;
       d1OutcomeBySentenceRef.current = {};
       setRoundData(loaded.roundData);
@@ -319,6 +330,7 @@ export function useLessonController(
     const wordId =
       currentStep && !isSentenceLessonStep(currentStep) ? currentStep.word.id : undefined;
     const xp = resolveSpeakingOutcomeXp(outcome);
+    if (outcome !== "deferred") markLessonStarted();
 
     if (wordId) {
       try {

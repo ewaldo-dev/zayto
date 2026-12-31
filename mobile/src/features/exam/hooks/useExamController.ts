@@ -7,6 +7,7 @@ import { examRepository, lessonRepository } from "../../../core/db/repositories"
 import { triggerNotificationHaptic } from "../../../core/utils/hapticsUtils";
 import { ExamType } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
+import { markChapterResumedIfSkipped } from "../../../engine/chapterResume";
 import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import {
   buildReplacementQuestion,
@@ -19,15 +20,12 @@ import {
   isDialogueExamQuestion,
 } from "../../../engine/examEngine";
 import { getDisplayPhaseNumber, LEARNING_PHASES } from "../../../engine/learningPathMeta";
-import { resolveLearningProgress } from "../../../engine/learningProgress";
-import {
-  recordDialogueAttempt,
-  recordExerciseAttemptsBatch,
-  recordLessonCompletion,
-  RecordExerciseParams,
-} from "../../../engine/tracker";
+import type { LearningProgressSnapshot } from "../../../engine/learningProgress";
+import { readLearningProgress } from "../../../engine/learningProgressReader";
+import { recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { checkExamAccess, parseStrictExamKey } from "../examAccessGuard";
+import { persistExamAnswers } from "../model/examAnswerPersister";
 import { tryRestoreExamSession } from "../model/examSessionRestore";
 import { InitialExamSessionState, useExamSession } from "./useExamSession";
 
@@ -47,7 +45,8 @@ interface InitialPart2ExamState extends InitialExamSessionState<
 
 function initPart2ExamState(
   examKey: string,
-  parsed: ReturnType<typeof parseStrictExamKey>
+  parsed: ReturnType<typeof parseStrictExamKey>,
+  entryProgress: LearningProgressSnapshot | undefined
 ): InitialPart2ExamState {
   const now = Date.now();
   const empty: InitialPart2ExamState = {
@@ -111,12 +110,7 @@ function initPart2ExamState(
     hadCorruptSession = true;
   }
 
-  const progress = resolveLearningProgress(
-    lessonRepository.getAllWithProgress(),
-    examRepository.getAllResults(),
-    examRepository.getActiveSessionSummaries()
-  );
-  const access = checkExamAccess(parsed, progress);
+  const access = checkExamAccess(parsed, entryProgress ?? readLearningProgress());
   if (!access.allowed) {
     return {
       ...empty,
@@ -149,8 +143,11 @@ function initPart2ExamState(
   };
 }
 
-export function useExamController(examKey: string) {
+/** `entryProgress` is what the entry screen just read, so the access check need not read it again. */
+export function useExamController(examKey: string, entryProgress?: LearningProgressSnapshot) {
   const parsed = useMemo(() => parseStrictExamKey(examKey), [examKey]);
+  // The result before this attempt: `recordOutcome` never takes a passed exam away.
+  const isRepeat = useMemo(() => Boolean(examRepository.getResult(examKey)?.passed), [examKey]);
 
   const persistOutcome = useCallback(
     async (
@@ -159,6 +156,9 @@ export function useExamController(examKey: string) {
       finalEval: ExamEvaluation
     ) => {
       if (!parsed) return;
+      if (parsed.examType === "chapter" && finalAnswers.length > 0) {
+        markChapterResumedIfSkipped(parsed.targetId);
+      }
       examRepository.recordOutcome({
         examKey,
         examType: parsed.examType,
@@ -173,44 +173,7 @@ export function useExamController(examKey: string) {
                 .map((q) => q.word.id),
       });
 
-      const questionById = new Map(finalQuestions.map((q) => [q.id, q]));
-      const wordAttempts: RecordExerciseParams[] = [];
-
-      for (const ans of finalAnswers) {
-        const q = questionById.get(ans.questionId);
-        if (!q) continue;
-        if (q.type === "dialogue_listen") {
-          if (q.sentence) {
-            try {
-              await recordDialogueAttempt(ans.isCorrect, {
-                sentenceId: q.sentence.id,
-                responseTimeMs: Math.max(400, ans.responseTimeMs),
-                xpReward: 0,
-              });
-            } catch {}
-          }
-          continue;
-        }
-        const skillPillar =
-          q.pillar === "serto_reading"
-            ? "serto_reading"
-            : q.pillar === "listening"
-              ? "listening"
-              : "grammar_roots";
-        wordAttempts.push({
-          itemId: q.word.id,
-          skillPillar,
-          isCorrect: ans.isCorrect,
-          responseTimeMs: Math.max(400, ans.responseTimeMs),
-          isRetry: false,
-        });
-      }
-
-      if (wordAttempts.length > 0) {
-        try {
-          await recordExerciseAttemptsBatch(wordAttempts);
-        } catch {}
-      }
+      await persistExamAnswers(parsed.examType, finalQuestions, finalAnswers);
 
       if (finalEval.passed) {
         triggerNotificationHaptic("success");
@@ -239,7 +202,7 @@ export function useExamController(examKey: string) {
     examKey,
     examType: parsed?.examType ?? null,
     isPersisted: Boolean(parsed),
-    initSession: () => initPart2ExamState(examKey, parsed),
+    initSession: () => initPart2ExamState(examKey, parsed, entryProgress),
     evaluate: evaluateExam,
     buildAnswer: (curQ, isCorrect, responseTimeMs, timedOut) => ({
       questionId: curQ.id,
@@ -255,8 +218,9 @@ export function useExamController(examKey: string) {
       return buildReplacementQuestion(curQ, allQuestions, parsed.examType, parsed.targetId);
     },
     persistOutcome,
-    abortDialogMessageNl:
-      "Als je nu stopt, telt deze poging als niet gehaald en moet je eerst je fouten oefenen voordat je opnieuw kunt starten.",
+    abortDialogMessageNl: isRepeat
+      ? "Als je nu stopt, blijft je eerdere resultaat staan."
+      : "Als je nu stopt, telt deze poging als niet gehaald en moet je eerst je fouten oefenen voordat je opnieuw kunt starten.",
     abortReasonNl: "Toets voortijdig afgebroken.",
   });
 
@@ -284,6 +248,7 @@ export function useExamController(examKey: string) {
 
   return {
     parsed,
+    isRepeat,
     isActive: session.isActive,
     needsRemediationGate: session.needsRemediationGate,
     lockMessageNl: session.lockMessageNl,

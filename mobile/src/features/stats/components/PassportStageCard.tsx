@@ -149,7 +149,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
               groups={inkGroups}
               lessonsDone={stage.scriptLessonsDone}
               lessonsTotal={stage.scriptLessonsTotal}
-              shortcutMode={stage.scriptShortcut === true}
+              shortcutIntroNl={stage.scriptShortcutIntroNl}
               onPracticeWeakAll={onPracticeWeakAll}
               onPracticeSingleWeak={onPracticeSingleWeak}
               onOpenAlphabet={onOpenAlphabet}
@@ -182,11 +182,11 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
 
               <View style={styles.chapterSegments}>
                 {stage.phaseSummary.lessons.map((lesson) => {
-                  const passed = lesson.chapterState === "passed";
+                  const passed = lesson.displayStatus === "passed";
                   const inProg =
-                    lesson.chapterState === "in_progress" ||
-                    lesson.chapterState === "ready_for_exam" ||
-                    lesson.chapterState === "needs_remediation";
+                    lesson.displayStatus === "in_progress" ||
+                    lesson.displayStatus === "ready_for_exam" ||
+                    lesson.displayStatus === "needs_remediation";
                   return (
                     <View
                       key={lesson.id}

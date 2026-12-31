@@ -4,26 +4,18 @@ import {
   ExamResultRow,
   examRepository,
   HeatmapDayCell,
-  lessonRepository,
   ScriptMasteryBreakdown,
   StruggleWordItem,
-  studyContentRepository,
   VocabularyBreakdown,
   wordRepository,
 } from "../../../core/db/repositories";
-import {
-  LearningProgressSnapshot,
-  resolveLearningProgress,
-} from "../../../engine/learningProgress";
+import type { LearningProgressSnapshot } from "../../../engine/learningProgress";
+import { readLearningProgress } from "../../../engine/learningProgressReader";
 import { getLevelProgress } from "../../../engine/levels";
 import { syncUserStatsFromDb } from "../../../engine/tracker";
 import { useRefreshOnReturn } from "../../../hooks/useRefreshOnReturn";
 import { useAppStore } from "../../../store/useAppStore";
-import {
-  resolveScriptPhaseSummary,
-  ScriptPhaseSummary,
-} from "../../alphabet/engine/scriptCurriculum";
-import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
+import type { ScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
 import {
   buildInkMosaicGroups,
   buildPassportStages,
@@ -44,21 +36,8 @@ interface StatsSnapshot {
 
 function readStatsSnapshot(): StatsSnapshot {
   const nowMs = Date.now();
-  const lessons = lessonRepository.getAllWithProgress();
   const examResults = examRepository.getAllResults();
-  const activeSessions = examRepository.getActiveSessionSummaries();
-  const scriptPhase = resolveScriptPhaseSummary(
-    studyContentRepository.getScriptLessonProgress(),
-    studyContentRepository.isScriptPhaseSkipped(),
-    examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
-  );
-  const progress = resolveLearningProgress(
-    lessons,
-    examResults,
-    activeSessions,
-    nowMs,
-    scriptPhase
-  );
+  const progress = readLearningProgress(undefined, nowMs, examResults);
 
   return {
     weekCells: analyticsRepository.getYearlyActivityHeatmap(7),
@@ -66,7 +45,7 @@ function readStatsSnapshot(): StatsSnapshot {
     dictionaryWordCount: wordRepository.getTotalWordCount(),
     scriptMastery: analyticsRepository.getScriptMasteryBreakdown(),
     struggleWords: analyticsRepository.getStruggleWords(5),
-    scriptPhase,
+    scriptPhase: progress.scriptPhase,
     progress,
     examResults,
   };

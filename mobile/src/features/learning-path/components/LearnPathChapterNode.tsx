@@ -1,6 +1,6 @@
 import React from "react";
 import { ClipboardCheck, Lock } from "lucide-react-native";
-import type { LessonWithProgress } from "../../../core/db/repositories";
+import type { PhaseChapter } from "../../../engine/learningProgress";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
 import { ChapterNodeModel, resolveRailConnectors } from "../engine/learnPathPhaseModel";
@@ -13,7 +13,7 @@ import { PathRow, PathRowTag } from "./PathRow";
 interface LearnPathChapterNodeProps {
   model: ChapterNodeModel;
   phaseId: number;
-  onTapChapter: (lesson: LessonWithProgress) => void;
+  onTapChapter: (lesson: PhaseChapter) => void;
   onTapChapterStory: (
     story: ChapterStoryDefinition,
     isUnlocked: boolean,
@@ -39,6 +39,8 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
     lesson,
     shortTitle,
     roundMeta,
+    statusNoteNl,
+    isSkipped,
     isLocked,
     isPassed,
     isNeedsRemediation,
@@ -95,7 +97,7 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
       <PathRowTag label="Fouten" tone="terracotta" />
     ) : !isLocked && isReadyForExam ? (
       <PathRowTag label="Toets" tone="primary" />
-    ) : !isLocked && !isPassed && lesson.learnedWords > 0 ? (
+    ) : !isLocked && !isPassed && !isSkipped && lesson.learnedWords > 0 ? (
       <PathRowTag label={`${lesson.progressPercent}%`} tone="primary" />
     ) : undefined;
 
@@ -130,7 +132,8 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
         ) : (
           <PathRow
             title={shortTitle}
-            titleTone={isLocked || isPassed ? "muted" : "primary"}
+            subtitle={statusNoteNl}
+            titleTone={isLocked || isPassed ? "muted" : isSkipped ? "secondary" : "primary"}
             titleSize={isPassed ? "md" : "lg"}
             density={isPassed ? "compact" : "default"}
             dimmed={isLocked}

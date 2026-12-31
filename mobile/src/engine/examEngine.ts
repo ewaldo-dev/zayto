@@ -14,6 +14,10 @@ import {
   CHAPTER_EXAM_MODALITIES,
   PHASE_EXAM_MODALITIES,
 } from "../features/exam/engine/examQuestionBuilder";
+import {
+  pickRotatingItems,
+  selectRotatingByChapter,
+} from "../features/exam/engine/phaseExamSelection";
 
 export type ExamPillar = "serto_reading" | "listening" | "production";
 
@@ -91,6 +95,11 @@ export interface GeneratedExam {
   questions: ExamQuestion[];
 }
 
+export const CHAPTER_EXAM_QUESTION_COUNT = 12;
+export const CHAPTER_EXAM_TIME_LIMIT_SEC = 240;
+export const PHASE_EXAM_QUESTION_COUNT = 20;
+export const PHASE_EXAM_TIME_LIMIT_SEC = 420;
+
 export function generateChapterExam(lessonId: string, attemptNumber = 0): GeneratedExam | null {
   const lesson = lessonRepository.getById(lessonId);
   if (!lesson) return null;
@@ -118,15 +127,15 @@ export function generateChapterExam(lessonId: string, attemptNumber = 0): Genera
   const weakCount = Math.min(6, Math.ceil(chapterWords.length * 0.5));
   for (const w of chapterWords.slice(0, weakCount)) addUnique(w);
   for (const sw of spiralWords.slice(0, 2)) {
-    if (selected.length < 12) addUnique(sw);
+    if (selected.length < CHAPTER_EXAM_QUESTION_COUNT) addUnique(sw);
   }
   for (const w of shuffle(chapterWords.slice(weakCount))) {
-    if (selected.length >= 12) break;
+    if (selected.length >= CHAPTER_EXAM_QUESTION_COUNT) break;
     addUnique(w);
   }
-  if (selected.length < 12) {
+  if (selected.length < CHAPTER_EXAM_QUESTION_COUNT) {
     for (const w of shuffle(distractorPool)) {
-      if (selected.length >= 12) break;
+      if (selected.length >= CHAPTER_EXAM_QUESTION_COUNT) break;
       addUnique(w);
     }
   }
@@ -138,7 +147,7 @@ export function generateChapterExam(lessonId: string, attemptNumber = 0): Genera
   ];
 
   const usedOptionWordIds = new Set<string>();
-  const questions = shuffle(selected.slice(0, 12)).map((word, idx) =>
+  const questions = shuffle(selected.slice(0, CHAPTER_EXAM_QUESTION_COUNT)).map((word, idx) =>
     buildQuestionForWord(
       word,
       rotatedModalities[idx % rotatedModalities.length],
@@ -153,7 +162,7 @@ export function generateChapterExam(lessonId: string, attemptNumber = 0): Genera
     examType: "chapter",
     title: `Hoofdstuktoets: les ${lesson.orderIndex}`,
     subtitle: lesson.titleNl,
-    timeLimitSec: 240,
+    timeLimitSec: CHAPTER_EXAM_TIME_LIMIT_SEC,
     targetLessonId: lessonId,
     questions,
   };
@@ -167,29 +176,19 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
   if (!phaseLessons.length) return null;
 
   const lessonIds = phaseLessons.map((l) => l.id);
-  const phaseWords = lessonRepository.getWordsOrderedByWeakness(lessonIds);
+  // A word that recurs in the phase belongs to the first chapter that teaches it.
+  const seenWordIds = new Set<string>();
+  const wordsByChapter = phaseLessons
+    .map((lesson) =>
+      wordRepository.getForLesson(lesson.id).filter((word) => {
+        if (seenWordIds.has(word.id)) return false;
+        seenWordIds.add(word.id);
+        return true;
+      })
+    )
+    .filter((chapterWords) => chapterWords.length > 0);
+  const phaseWords = wordsByChapter.flat();
   if (!phaseWords.length) return null;
-
-  const selected: WordRow[] = [];
-  const selectedIds = new Set<string>();
-  const addUnique = (w: WordRow) => {
-    if (!selectedIds.has(w.id)) {
-      selectedIds.add(w.id);
-      selected.push(w);
-    }
-  };
-
-  for (const w of phaseWords.slice(0, 8)) addUnique(w);
-  for (const lid of lessonIds) {
-    const perLesson = shuffle(phaseWords.filter((w) => w.lessonId === lid));
-    for (const w of perLesson.slice(0, 3)) {
-      if (selected.length < 20) addUnique(w);
-    }
-  }
-  for (const w of shuffle(phaseWords)) {
-    if (selected.length >= 20) break;
-    addUnique(w);
-  }
 
   const rawPhaseSentences = filterEligibleDialogueSentences(
     lessonRepository.getDialogueSentencesForLessons(lessonIds)
@@ -208,7 +207,7 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
 
   const dialogueQuestions: DialogueExamQuestion[] = [];
   if (phaseSentences.length >= 4) {
-    const pickedSents = shuffle(phaseSentences).slice(0, 2);
+    const pickedSents = pickRotatingItems(phaseSentences, 2, attemptNumber * 2);
     pickedSents.forEach((sent, idx) => {
       const options = buildDialogueExamOptions(sent, phaseSentences, 19 + idx);
       if (options.length === 4) {
@@ -224,15 +223,16 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
   }
 
   // Always fill to 20 questions by replacing any skipped dialogue slot with a word question
-  const wordCount = Math.max(0, 20 - dialogueQuestions.length);
-  const shift = wordCount > 0 ? (attemptNumber * 5) % wordCount : 0;
+  const wordCount = PHASE_EXAM_QUESTION_COUNT - dialogueQuestions.length;
+  const shift = (attemptNumber * 5) % wordCount;
   const rotatedModalities = [
     ...PHASE_EXAM_MODALITIES.slice(shift, wordCount),
     ...PHASE_EXAM_MODALITIES.slice(0, shift),
   ];
 
+  const selected = selectRotatingByChapter(wordsByChapter, wordCount, attemptNumber);
   const usedOptionWordIds = new Set<string>();
-  const questions: ExamQuestion[] = shuffle(selected.slice(0, wordCount)).map((word, idx) =>
+  const questions: ExamQuestion[] = shuffle(selected).map((word, idx) =>
     buildQuestionForWord(
       word,
       rotatedModalities[idx % rotatedModalities.length],
@@ -259,7 +259,7 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
     examType: "phase",
     title: `Fasetoets ${getDisplayPhaseNumber(phase.id)}: ${phase.title}`,
     subtitle: `Hoofdstuk ${phase.minOrder} t/m ${phase.maxOrder}`,
-    timeLimitSec: 420,
+    timeLimitSec: PHASE_EXAM_TIME_LIMIT_SEC,
     targetLessonId: phaseLessons[phaseLessons.length - 1].id,
     questions,
   };

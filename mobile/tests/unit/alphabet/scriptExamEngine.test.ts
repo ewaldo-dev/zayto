@@ -6,8 +6,10 @@ import {
   generateScriptPlacementExam,
   SCRIPT_PHASE_EXAM_KEY,
   SCRIPT_PHASE_EXAM_QUESTIONS,
+  SCRIPT_PILLAR_LESSON_IDS,
   SCRIPT_PLACEMENT_EXAM_QUESTIONS,
   ScriptExamAnswer,
+  ScriptExamPillar,
 } from "../../../src/features/alphabet/engine/scriptExamEngine";
 import {
   buildScriptRemediationDeck,
@@ -177,6 +179,56 @@ describe("scriptExamEngine", () => {
     expect(evalRes.creditedLessonIds).toContain("script_01_letters_a");
     expect(evalRes.creditedLessonIds).toContain("script_04_forms_begadkefat");
     expect(evalRes.creditedLessonIds).not.toContain("script_05_vowels_zowe");
+  });
+
+  test("every script lesson belongs to exactly one exam pillar", () => {
+    expect(Object.values(SCRIPT_PILLAR_LESSON_IDS).flat()).toEqual(
+      SCRIPT_LESSONS.map((lesson) => lesson.id)
+    );
+  });
+
+  test.each<[ScriptExamPillar, string[]]>([
+    ["base_letters", ["script_01_letters_a", "script_02_letters_b", "script_03_letters_c"]],
+    ["joining_forms", ["script_04_joining_forms"]],
+    ["variants", ["script_04_forms_begadkefat"]],
+    ["vowels", ["script_05_vowels_zowe"]],
+  ])(
+    "a failed early exam credits only the lessons of the passed pillar %s",
+    (pillar, lessonIds) => {
+      const exam = generateScriptPlacementExam(letters, vowels, { rng: deterministicRng });
+      const answers: ScriptExamAnswer[] = exam.questions.map((q) => ({
+        questionId: q.id,
+        itemId: q.itemId,
+        itemType: q.itemType,
+        pillar: q.pillar,
+        skillPillar: q.skillPillar,
+        isCorrect: q.pillar === pillar,
+        responseTimeMs: 1000,
+      }));
+      const evalRes = evaluateScriptExam(exam.questions, answers, "placement");
+      expect(evalRes.passed).toBe(false);
+      expect(evalRes.creditedLessonIds).toEqual(lessonIds);
+    }
+  );
+
+  test("passing every pillar below the total still fails but credits all lessons", () => {
+    const exam = generateScriptPlacementExam(letters, vowels, { rng: deterministicRng });
+    const seen: Partial<Record<ScriptExamPillar, number>> = {};
+    const answers: ScriptExamAnswer[] = exam.questions.map((q) => {
+      seen[q.pillar] = (seen[q.pillar] ?? 0) + 1;
+      return {
+        questionId: q.id,
+        itemId: q.itemId,
+        itemType: q.itemType,
+        pillar: q.pillar,
+        skillPillar: q.skillPillar,
+        isCorrect: seen[q.pillar]! <= 4,
+        responseTimeMs: 1000,
+      };
+    });
+    const evalRes = evaluateScriptExam(exam.questions, answers, "placement");
+    expect(evalRes).toMatchObject({ totalPct: 67, passed: false });
+    expect(evalRes.creditedLessonIds).toHaveLength(SCRIPT_LESSONS.length);
   });
 
   test("replaces current question cleanly for proctoring strike and builds 5-question remediation deck", () => {

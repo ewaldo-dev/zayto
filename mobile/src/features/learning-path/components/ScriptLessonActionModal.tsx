@@ -11,7 +11,6 @@ import { type LearningPathActionItem, LearningPathActionSheet } from "./Learning
 
 interface ScriptLessonActionModalProps {
   item: ScriptLessonStatusItem | null;
-  isPhaseExamUnlocked: boolean;
   onClose: () => void;
   onRepeatLesson: (lessonId: ScriptLessonStatusItem["lesson"]["id"]) => void;
   onOpenPhaseExam: () => void;
@@ -19,7 +18,6 @@ interface ScriptLessonActionModalProps {
 
 export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = ({
   item,
-  isPhaseExamUnlocked,
   onClose,
   onRepeatLesson,
   onOpenPhaseExam,
@@ -56,20 +54,17 @@ export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = (
       haptic: true,
       onPress: () => setListMode(true),
     },
-  ];
-
-  if (isPhaseExamUnlocked) {
-    actions.push({
+    {
       key: "phase-exam",
       icon: <Award size={20} color={theme.saffronText} />,
       title: "Fasetoets 1: Het schrift",
-      subtitle: "20 vragen, test je volledige schriftbeheersing",
+      subtitle: "Test je volledige schriftbeheersing",
       onPress: () => {
         handleClose();
         onOpenPhaseExam();
       },
-    });
-  }
+    },
+  ];
 
   return (
     <LearningPathActionSheet

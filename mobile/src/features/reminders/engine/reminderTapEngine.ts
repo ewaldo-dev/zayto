@@ -1,15 +1,11 @@
 import type { Href } from "expo-router";
 import {
   analyticsRepository,
-  examRepository,
-  lessonRepository,
   progressBackupRepository,
   studyContentRepository,
 } from "../../../core/db/repositories";
-import { resolveLearningProgress } from "../../../engine/learningProgress";
+import { readLearningProgress } from "../../../engine/learningProgressReader";
 import { useAppStore } from "../../../store/useAppStore";
-import { resolveScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
-import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
 import { isBusyRoute, resolveReminderDestination } from "../model/reminderDestinationModel";
 
 /**
@@ -27,20 +23,8 @@ export function readReminderDestination(segments: readonly string[]): Href | nul
     return null;
   }
   const nowMs = Date.now();
-  const examResults = examRepository.getAllResults();
-  const scriptPhase = resolveScriptPhaseSummary(
-    studyContentRepository.getScriptLessonProgress(),
-    studyContentRepository.isScriptPhaseSkipped(),
-    examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
-  );
-  const scriptDue = scriptPhase.isSkipped ? 0 : analyticsRepository.getDueScriptReviewCount(nowMs);
-  const { primaryAction } = resolveLearningProgress(
-    lessonRepository.getAllWithProgress(),
-    examResults,
-    examRepository.getActiveSessionSummaries(),
-    nowMs,
-    scriptPhase
-  );
+  const scriptDue = analyticsRepository.getDueScriptReviewCount(nowMs);
+  const { primaryAction } = readLearningProgress(undefined, nowMs);
   return resolveReminderDestination(
     analyticsRepository.countDueWords(nowMs) + scriptDue,
     useAppStore.getState().reviewSilentMode,

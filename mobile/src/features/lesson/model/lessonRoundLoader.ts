@@ -4,15 +4,12 @@ import {
   LessonRoundData,
   SpeakingMode,
   speakingProgressRepository,
-  studyContentRepository,
   wordRepository,
 } from "../../../core/db/repositories";
 import { LessonRow, WordRow } from "../../../db/schema";
-import { resolveLearningProgress } from "../../../engine/learningProgress";
+import { readLearningProgress } from "../../../engine/learningProgressReader";
 import { LessonStep } from "../../../engine/lessonSession";
 import { useAppStore } from "../../../store/useAppStore";
-import { resolveScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
-import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
 import {
   LessonQuizSession,
   RefreshQuizSession,
@@ -74,20 +71,8 @@ export function readLiveCompletionSnapshot(
     return null;
   }
 
-  const examResults = examRepository.getAllResults();
   const activeSessions = examRepository.getActiveSessionSummaries();
-  const scriptPhase = resolveScriptPhaseSummary(
-    studyContentRepository.getScriptLessonProgress(),
-    studyContentRepository.isScriptPhaseSkipped(),
-    examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
-  );
-  const progress = resolveLearningProgress(
-    allLessons,
-    examResults,
-    activeSessions,
-    nowMs,
-    scriptPhase
-  );
+  const progress = readLearningProgress(allLessons, nowMs);
 
   const chapterExamKey = `chapter_${lessonId}`;
   const matchedSession = activeSessions.find((s) => s.examKey === chapterExamKey) ?? null;
@@ -172,7 +157,11 @@ function loadRemediationRound(lessonId: string, examKey: string): LoadedLessonRo
   const targetSlice = combined.slice(0, 5);
   const pool =
     refreshData.pool.length >= 6 ? refreshData.pool : wordRepository.getDistractorPool(16);
-  const session = new RemediationQuizSession(targetSlice, pool);
+  const session = new RemediationQuizSession(
+    targetSlice,
+    pool,
+    wordRepository.getUnansweredWordIds(targetSlice.map((w) => w.id))
+  );
   return {
     roundData: makeMinimalRoundData(lesson, targetSlice, pool),
     steps: session.getSteps(),

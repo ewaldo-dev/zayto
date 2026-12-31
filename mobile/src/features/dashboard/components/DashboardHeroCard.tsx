@@ -16,8 +16,15 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
   onOpenExam,
   onOpenReview,
   onOpenScriptLesson,
+  onOpenLearnPath,
 }) => {
-  const handlers = { onOpenLesson, onOpenExam, onOpenReview, onOpenScriptLesson };
+  const handlers = {
+    onOpenLesson,
+    onOpenExam,
+    onOpenReview,
+    onOpenScriptLesson,
+    onOpenLearnPath,
+  };
 
   switch (action.kind) {
     case "resume_exam":

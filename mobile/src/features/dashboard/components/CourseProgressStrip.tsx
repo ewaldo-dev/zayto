@@ -89,7 +89,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
     const phaseExamReady = currentPhase.isPhaseExamReady;
     const phasePendingExamsCount = currentPhase.lessons.filter(
       (lesson) =>
-        lesson.chapterState === "ready_for_exam" || lesson.chapterState === "needs_remediation"
+        lesson.displayStatus === "ready_for_exam" || lesson.displayStatus === "needs_remediation"
     ).length;
     const pendingExamsCount =
       phasePendingExamsCount > 0 ? phasePendingExamsCount : progress.pendingExamsCount;
@@ -124,13 +124,16 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({
     a11yLabel = `Fase ${displayPhaseNumber}: ${currentPhase.phase.title}, ${currentPhase.passedChapters} van ${currentPhase.totalChapters} hoofdstukken gehaald${statusSubtextNl ? `, ${statusSubtextNl}` : ""}`;
 
     segments = currentPhase.lessons.map((lesson) => {
-      if (lesson.chapterState === "passed") {
+      if (lesson.displayStatus === "passed") {
         return { key: lesson.id, fillPct: 100 };
       }
-      if (lesson.chapterState === "ready_for_exam" || lesson.chapterState === "needs_remediation") {
+      if (
+        lesson.displayStatus === "ready_for_exam" ||
+        lesson.displayStatus === "needs_remediation"
+      ) {
         return { key: lesson.id, fillPct: EXAM_READY_SEGMENT_PCT };
       }
-      if (lesson.chapterState === "in_progress") {
+      if (lesson.displayStatus === "in_progress") {
         return { key: lesson.id, fillPct: resolveInProgressPct(lesson.progressPercent) };
       }
       return { key: lesson.id, fillPct: 0 };

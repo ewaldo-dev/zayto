@@ -67,7 +67,7 @@ const SCRIPT_STAGE: PassportStageItem = {
   progressRatio: 1,
   scriptLessonsDone: 0,
   scriptLessonsTotal: 6,
-  scriptShortcut: true,
+  scriptShortcutIntroNl: "Je hebt Fasetoets 1 gehaald zonder alle schriftlessen te doen.",
 };
 
 const mockController = {
@@ -118,7 +118,9 @@ describe("StatsScreen shortcut script stage", () => {
   test("navigates to the alphabet practice route from Alfabet oefenen", async () => {
     const { getByText, queryByText } = await render(<StatsScreen />);
 
-    expect(getByText("Je hebt het schrift aangetoond via de plaatsingstoets.")).toBeTruthy();
+    expect(
+      getByText("Je hebt Fasetoets 1 gehaald zonder alle schriftlessen te doen.")
+    ).toBeTruthy();
     expect(queryByText("Letters")).toBeNull();
 
     await fireEvent.press(getByText("Alfabet oefenen"));

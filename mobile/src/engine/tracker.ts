@@ -16,6 +16,9 @@ import {
 import { toLocalIsoDate } from "../core/utils/localDate";
 import { resetLocalTimeZoneCache } from "../core/utils/localTimeZone";
 
+/** XP for a correct answer in every modality except basic recognition. */
+const HARDER_MODALITY_XP = 8;
+
 let sessionCompletedListener: (() => void) | null = null;
 
 /** Lets the app shell react to every completed session without the engine knowing features. */
@@ -101,7 +104,11 @@ function buildExerciseAttemptEntry(
   // Balanced anti-farming XP economy:
   // 0 XP on error or retry; +8 XP for harder modalities; +5 XP for basic recognition
   const xpEarned =
-    !params.isCorrect || params.isRetry ? 0 : params.skillPillar === "vocabulary" ? 5 : 8;
+    !params.isCorrect || params.isRetry
+      ? 0
+      : params.skillPillar === "vocabulary"
+        ? 5
+        : HARDER_MODALITY_XP;
 
   const addedSeconds = Math.max(2, Math.round(params.responseTimeMs / 1000));
 
@@ -144,6 +151,33 @@ function buildExerciseAttemptEntry(
       computeNext,
     },
   };
+}
+
+export interface PhaseExamActivity {
+  answeredCount: number;
+  correctWordCount: number;
+  responseTimeMs: number;
+}
+
+/**
+ * Books a finished phase exam as study activity only: no card, pillar, review log, or sentence
+ * practice changes (ADR-025). An exam aborted before the first answer books nothing.
+ */
+export async function recordPhaseExamActivity(activity: PhaseExamActivity): Promise<void> {
+  if (activity.answeredCount <= 0) return;
+  const oldTotalXp = useAppStore.getState().totalXp;
+
+  trackerRepository.applyDailyActivity({
+    dateIso: toLocalIsoDate(),
+    studySeconds: Math.round(activity.responseTimeMs / 1000),
+    reviewsCompleted: activity.answeredCount,
+    lessonsCompleted: 0,
+    xpEarned: activity.correctWordCount * HARDER_MODALITY_XP,
+  });
+
+  const synced = refreshStatsAfterActivity();
+  checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
+  markProgressBackupDirty();
 }
 
 /**

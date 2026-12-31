@@ -4,6 +4,7 @@ import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
 import type {
   LearningProgressSnapshot,
+  PhaseChapter,
   PhaseProgressSummary,
 } from "../../../src/engine/learningProgress";
 import { resolveScriptPhaseSummary } from "../../../src/features/alphabet/engine/scriptCurriculum";
@@ -20,7 +21,7 @@ function makeLesson(
   orderIndex: number,
   chapterState: LessonWithProgress["chapterState"],
   progressPercent?: number
-): LessonWithProgress {
+): PhaseChapter {
   return {
     id,
     slug: id,
@@ -41,12 +42,16 @@ function makeLesson(
     needsRemediation: chapterState === "needs_remediation",
     hasAttemptedExam: chapterState === "passed" || chapterState === "needs_remediation",
     chapterState,
+    isResumed: false,
+    displayStatus: chapterState === "upcoming" ? "available" : chapterState,
   };
 }
 
 function makeSnapshot(overrides: {
   phaseIndex: number;
   passedChapters: number;
+  skippedChapters: 0;
+  resumedChapters: 0;
   totalChapters: number;
   pendingExamsCount?: number;
   isScriptGateActive?: boolean;
@@ -68,6 +73,8 @@ function makeSnapshot(overrides: {
     phase,
     lessons,
     passedChapters: overrides.passedChapters,
+    skippedChapters: 0,
+    resumedChapters: 0,
     totalChapters: overrides.totalChapters,
     allChaptersPassed: overrides.passedChapters === overrides.totalChapters,
     phaseExamKey: `phase_${phase.id}`,
@@ -75,8 +82,8 @@ function makeSnapshot(overrides: {
     phaseExamNeedsRemediation: false,
     phaseExamBestScore: null,
     isPhaseExamReady: overrides.isPhaseExamReady ?? false,
+    isPhaseExamEarly: false,
     isPhaseUnlocked: true,
-    phaseLockMessageNl: null,
     isPhaseExamUnlocked: false,
     phaseExamLockMessageNl: null,
   };
@@ -86,6 +93,7 @@ function makeSnapshot(overrides: {
     primaryAction: null,
     activeLessonId: lessons[0]?.id ?? null,
     activePhaseExamKey: null,
+    openPhaseExam: null,
     chapterLocks: {},
     pendingExamsCount: overrides.pendingExamsCount ?? 0,
     pendingChapterExamsCount: overrides.pendingExamsCount ?? 0,
@@ -107,6 +115,8 @@ describe("CourseProgressStrip", () => {
     const snapshot = makeSnapshot({
       phaseIndex: 0,
       passedChapters: 2,
+      skippedChapters: 0,
+      resumedChapters: 0,
       totalChapters: 4,
     });
     const { getByText, getByRole } = await render(
@@ -129,6 +139,8 @@ describe("CourseProgressStrip", () => {
     const snapshot = makeSnapshot({
       phaseIndex: 0,
       passedChapters: 2,
+      skippedChapters: 0,
+      resumedChapters: 0,
       totalChapters: 4,
     });
     const { getByText, queryByText, toJSON } = await render(
@@ -149,6 +161,8 @@ describe("CourseProgressStrip", () => {
     const pendingSnapshot = makeSnapshot({
       phaseIndex: 5,
       passedChapters: 3,
+      skippedChapters: 0,
+      resumedChapters: 0,
       totalChapters: 5,
       pendingExamsCount: 2,
     });
@@ -166,6 +180,8 @@ describe("CourseProgressStrip", () => {
     const readySnapshot = makeSnapshot({
       phaseIndex: 0,
       passedChapters: 4,
+      skippedChapters: 0,
+      resumedChapters: 0,
       totalChapters: 4,
       isPhaseExamReady: true,
     });
@@ -177,6 +193,8 @@ describe("CourseProgressStrip", () => {
     const passedSnapshot = makeSnapshot({
       phaseIndex: 0,
       passedChapters: 4,
+      skippedChapters: 0,
+      resumedChapters: 0,
       totalChapters: 4,
       phaseExamPassed: true,
     });
@@ -191,6 +209,8 @@ describe("CourseProgressStrip", () => {
     const snapshot = makeSnapshot({
       phaseIndex: 0,
       passedChapters: 1,
+      skippedChapters: 0,
+      resumedChapters: 0,
       totalChapters: 4,
       customStates: [
         { state: "passed", pct: 100 },
@@ -219,6 +239,8 @@ describe("CourseProgressStrip", () => {
       const snapshot = makeSnapshot({
         phaseIndex: 0,
         passedChapters: 0,
+        skippedChapters: 0,
+        resumedChapters: 0,
         totalChapters: 4,
         isScriptGateActive: true,
       });

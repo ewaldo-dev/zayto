@@ -10,6 +10,7 @@ const mockText = Text;
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 let mockLearnerProfile = "beginner";
+let mockPrimaryKind = "script_lesson";
 const mockIsBackupNoticeSeen = jest.fn(() => false);
 const mockIsWelcomeBackPending = jest.fn(() => false);
 
@@ -36,7 +37,7 @@ jest.mock("../../../src/features/dashboard/hooks/useDashboardSnapshot", () => ({
   useDashboardSnapshot: () => ({
     progress: {
       primaryAction: {
-        kind: "script_lesson",
+        kind: mockPrimaryKind,
         lesson: { id: "script_2", order: 2 },
         completedCount: 1,
         totalCount: 6,
@@ -67,7 +68,7 @@ jest.mock("../../../src/features/dashboard/hooks/useDashboardSnapshot", () => ({
       totalCount: 6,
       isSkipped: false,
       isPassed: false,
-      isPlacementRelevant: true,
+      isPhaseExamEarly: true,
     },
     onboardingPrefs: {
       completed: true,
@@ -132,6 +133,14 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     expect(getByTestId("dashboard-course-marker").props.children).toBe("COURSE:compact");
   });
 
+  test("a completed course drops the phase strip, which would only show the last phase", async () => {
+    mockPrimaryKind = "completed";
+    const { queryByTestId, getByTestId } = await render(<DashboardScreen />);
+    mockPrimaryKind = "script_lesson";
+    expect(queryByTestId("dashboard-course-marker")).toBeNull();
+    expect(getByTestId("dashboard-progress-bento")).toBeTruthy();
+  });
+
   test("omits DailyGoalStrip and renders CourseProgressStrip full-width when todayXp is 0 (Guardrail #1)", async () => {
     mockIsBackupNoticeSeen.mockReturnValue(true);
     useAppStore.setState({ todayXp: 0 });
@@ -142,7 +151,7 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     expect(getByTestId("dashboard-course-marker").props.children).toBe("COURSE:full");
   });
 
-  test("opens the alphabet overview and the placement test from the shortcut cards", async () => {
+  test("opens the alphabet overview and Fasetoets 1 from the shortcut cards", async () => {
     mockLearnerProfile = "reader";
 
     const { getByText } = await render(<DashboardScreen />);
@@ -151,10 +160,7 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     expect(mockPush).toHaveBeenLastCalledWith("/alphabet");
 
     await fireEvent.press(getByText("Kun je het schrift al lezen?"));
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: "/alphabet/exam",
-      params: { mode: "placement" },
-    });
+    expect(mockPush).toHaveBeenLastCalledWith("/alphabet/exam");
     mockLearnerProfile = "beginner";
   });
 
@@ -163,7 +169,7 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     const { getByText } = await render(<DashboardScreen />);
     for (const [prompt, action] of [
       ["Alfabetoverzicht (22 letters)", "Bekijk"],
-      ["Kun je het schrift al lezen?", "Doe leestest"],
+      ["Kun je het schrift al lezen?", "Doe fasetoets 1"],
     ]) {
       const column = getByText(prompt).parent;
       expect(getByText(action).parent).toBe(column);

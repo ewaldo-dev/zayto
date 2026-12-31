@@ -1,11 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import {
-  ActiveExamSessionSummary,
   analyticsRepository,
-  examRepository,
-  ExamResultRow,
-  lessonRepository,
-  LessonWithProgress,
   OnboardingPreferences,
   progressBackupRepository,
   studyContentRepository,
@@ -17,6 +12,7 @@ import {
   LearningProgressSnapshot,
   resolveLearningProgress,
 } from "../../../engine/learningProgress";
+import { readLearningProgress } from "../../../engine/learningProgressReader";
 import { syncUserStatsFromDb } from "../../../engine/tracker";
 import { useRefreshOnReturn } from "../../../hooks/useRefreshOnReturn";
 import { useAppStore } from "../../../store/useAppStore";
@@ -24,7 +20,6 @@ import {
   resolveScriptPhaseSummary,
   ScriptPhaseSummary,
 } from "../../alphabet/engine/scriptCurriculum";
-import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
 
 export interface DashboardSnapshot {
   progress: LearningProgressSnapshot;
@@ -39,9 +34,7 @@ export interface DashboardSnapshot {
 }
 
 interface RawDashboardData {
-  lessons: LessonWithProgress[];
-  examResults: Record<string, ExamResultRow>;
-  activeSessions: ActiveExamSessionSummary[];
+  progress: LearningProgressSnapshot;
   breakdown: VocabularyBreakdown;
   scriptDueCount: number;
   scriptLearnedCount: number;
@@ -49,7 +42,6 @@ interface RawDashboardData {
   wordOfTheDay: WordRow | null;
   scriptPhase: ScriptPhaseSummary;
   onboardingPrefs: OnboardingPreferences;
-  fetchedAtMs: number;
 }
 
 const EMPTY_BREAKDOWN: VocabularyBreakdown = {
@@ -70,47 +62,35 @@ const EMPTY_ONBOARDING_PREFS: OnboardingPreferences = {
 };
 
 function createEmptyRawDashboardData(nowMs = Date.now()): RawDashboardData {
+  const scriptPhase = resolveScriptPhaseSummary({}, false, null);
   return {
-    lessons: [],
-    examResults: {},
-    activeSessions: [],
+    progress: resolveLearningProgress([], {}, [], nowMs, scriptPhase),
     breakdown: EMPTY_BREAKDOWN,
     scriptDueCount: 0,
     scriptLearnedCount: 0,
     dictionaryWordCount: 0,
     wordOfTheDay: null,
-    scriptPhase: resolveScriptPhaseSummary({}, false, null),
+    scriptPhase,
     onboardingPrefs: EMPTY_ONBOARDING_PREFS,
-    fetchedAtMs: nowMs,
   };
 }
 
 function readRawDashboardData(nowMs = Date.now()): RawDashboardData {
-  const lessons = lessonRepository.getAllWithProgress();
-  const examResults = examRepository.getAllResults();
-  const activeSessions = examRepository.getActiveSessionSummaries();
+  const progress = readLearningProgress(undefined, nowMs);
   const onboardingPrefs = studyContentRepository.getOnboardingPreferences();
-  const scriptPhase = resolveScriptPhaseSummary(
-    studyContentRepository.getScriptLessonProgress(),
-    studyContentRepository.isScriptPhaseSkipped(),
-    examResults[SCRIPT_PHASE_EXAM_KEY] ?? null
-  );
   const breakdown = analyticsRepository.getVocabularyBreakdown(nowMs);
   const dictionaryWordCount = wordRepository.getTotalWordCount();
   const wordOfTheDay = wordRepository.getWordOfTheDay();
 
   return {
-    lessons,
-    examResults,
-    activeSessions,
+    progress,
     breakdown,
-    scriptDueCount: scriptPhase.isSkipped ? 0 : analyticsRepository.getDueScriptReviewCount(nowMs),
-    scriptLearnedCount: scriptPhase.isSkipped ? 0 : analyticsRepository.getScriptLearnedCount(),
+    scriptDueCount: analyticsRepository.getDueScriptReviewCount(nowMs),
+    scriptLearnedCount: analyticsRepository.getScriptLearnedCount(),
     dictionaryWordCount,
     wordOfTheDay,
-    scriptPhase,
+    scriptPhase: progress.scriptPhase,
     onboardingPrefs,
-    fetchedAtMs: nowMs,
   };
 }
 
@@ -144,20 +124,8 @@ export function useDashboardSnapshot(options: UseDashboardSnapshotOptions = {}):
 
   useRefreshOnReturn(refreshSnapshot);
 
-  const progress = useMemo(
-    () =>
-      resolveLearningProgress(
-        raw.lessons,
-        raw.examResults,
-        raw.activeSessions,
-        raw.fetchedAtMs,
-        raw.scriptPhase
-      ),
-    [raw.lessons, raw.examResults, raw.activeSessions, raw.fetchedAtMs, raw.scriptPhase]
-  );
-
   return {
-    progress,
+    progress: raw.progress,
     breakdown: raw.breakdown,
     scriptDueCount: raw.scriptDueCount,
     scriptLearnedCount: raw.scriptLearnedCount,

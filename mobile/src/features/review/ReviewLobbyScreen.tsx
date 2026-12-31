@@ -11,18 +11,15 @@ import { updateUserPreferences } from "../../core/preferences/userPreferencesAct
 import { useAppStore } from "../../store/useAppStore";
 import {
   analyticsRepository,
-  examRepository,
   speakingProgressRepository,
   SpeakingSummary,
-  studyContentRepository,
   VocabularyBreakdown,
 } from "../../core/db/repositories";
 import { NavRowCard, Pill, TabScreenHeader } from "@suryoye-ui";
 import { SpeakingQueueBanner } from "../../components/exercises/SpeakingQueueBanner";
+import { readScriptPhaseSummary } from "../../engine/learningProgressReader";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import { useRefreshOnReturn } from "../../hooks/useRefreshOnReturn";
-import { resolveScriptPhaseSummary } from "../alphabet/engine/scriptCurriculum";
-import { SCRIPT_PHASE_EXAM_KEY } from "../alphabet/engine/scriptExamEngine";
 import { ReviewEmptyStateCard } from "./components/ReviewEmptyStateCard";
 import { ReviewCaughtUpCard, ReviewDueHeroCard } from "./components/ReviewLobbyStatusCards";
 import { buildReviewLobbyViewModel } from "./reviewLobbyModel";
@@ -33,7 +30,6 @@ interface ReviewLobbyState {
   breakdown: VocabularyBreakdown;
   struggleCount: number;
   isScriptPhasePending: boolean;
-  isScriptPhaseSkipped: boolean;
   scriptDueCount: number;
   scriptLearnedCount: number;
   wordSpeakingSummary: SpeakingSummary;
@@ -42,21 +38,14 @@ interface ReviewLobbyState {
 function readReviewLobbyState(): ReviewLobbyState {
   const breakdown = analyticsRepository.getVocabularyBreakdown();
   const struggleCount = analyticsRepository.countStruggleWords(10);
-  const scriptExamResult = examRepository.getResult(SCRIPT_PHASE_EXAM_KEY);
-  const isScriptPhaseSkipped = studyContentRepository.isScriptPhaseSkipped();
-  const scriptPhase = resolveScriptPhaseSummary(
-    studyContentRepository.getScriptLessonProgress(),
-    isScriptPhaseSkipped,
-    scriptExamResult
-  );
-  const scriptDueCount = isScriptPhaseSkipped ? 0 : analyticsRepository.getDueScriptReviewCount();
-  const scriptLearnedCount = isScriptPhaseSkipped ? 0 : analyticsRepository.getScriptLearnedCount();
+  const scriptPhase = readScriptPhaseSummary();
+  const scriptDueCount = analyticsRepository.getDueScriptReviewCount();
+  const scriptLearnedCount = analyticsRepository.getScriptLearnedCount();
   const wordSpeakingSummary = speakingProgressRepository.getTrackedSummaryByKinds(["word"]);
   return {
     breakdown,
     struggleCount,
     isScriptPhasePending: !scriptPhase.isPhaseFullyPassed,
-    isScriptPhaseSkipped,
     scriptDueCount,
     scriptLearnedCount,
     wordSpeakingSummary,

@@ -1,8 +1,8 @@
 import { useCallback } from "react";
 import { Keyboard, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowRight, Award, Lock, XCircle } from "lucide-react-native";
+import { useRouter } from "expo-router";
+import { ArrowRight, Award, XCircle } from "lucide-react-native";
 import { EmptyStateView, ResultHero, SuryoyeButton } from "@suryoye-ui";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
@@ -24,12 +24,11 @@ import {
   ScriptExamMode,
 } from "./engine/scriptExamEngine";
 import { useScriptExamController } from "./hooks/useScriptExamController";
+import { buildScriptExamResultCopyNl } from "./model/scriptExamEntryModel";
 
-export default function ScriptExamScreen() {
+export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const params = useLocalSearchParams<{ mode?: string }>();
-  const mode: ScriptExamMode = params.mode === "placement" ? "placement" : "phase";
 
   const ctrl = useScriptExamController(mode);
 
@@ -57,6 +56,8 @@ export default function ScriptExamScreen() {
     navigateBackOrReplace(router, "/(tabs)/learn");
   }, [router]);
 
+  const openLearnPath = useCallback(() => router.replace("/(tabs)/learn"), [router]);
+
   const openRemediation = useCallback(() => {
     router.replace({
       pathname: "/alphabet/lesson/[id]",
@@ -83,44 +84,18 @@ export default function ScriptExamScreen() {
     );
   }
 
-  if (ctrl.lockMessageNl) {
-    return (
-      <SafeAreaView
-        style={[styles.safeArea, { backgroundColor: theme.background }]}
-        edges={["top", "bottom"]}
-      >
-        <EmptyStateView
-          icon={<Lock size={40} color={theme.textMuted} />}
-          title="Fasetoets vergrendeld"
-          message={ctrl.lockMessageNl}
-          actionLabel="Terug naar leerpad"
-          actionVariant="secondary"
-          onAction={handleBackToLearn}
-        />
-      </SafeAreaView>
-    );
-  }
-
   if (ctrl.evaluation) {
     const ev = ctrl.evaluation;
     const isPlacement = mode === "placement";
     const pillarMin = isPlacement ? SCRIPT_PLACEMENT_PILLAR_PASS_PCT : SCRIPT_EXAM_PILLAR_PASS_PCT;
 
-    const title = ev.passed
-      ? isPlacement
-        ? "Schrift aangetoond"
-        : "Fasetoets 1 behaald"
-      : isPlacement
-        ? "Schrift nog niet aangetoond"
-        : "Fasetoets 1 nog niet gehaald";
-
-    const subtitle = ev.passed
-      ? isPlacement
-        ? "Je hebt de plaatsingstoets gehaald. Deel 2: Basiscursus is nu voor je ontgrendeld."
-        : "Je hebt Fasetoets 1 gehaald. Deel 2: Basiscursus is nu voor je ontgrendeld."
-      : isPlacement && ev.creditedLessonIds.length > 0
-        ? `Je hebt ${ev.creditedLessonIds.length} schriftles(sen) al vrijgespeeld. Rond de overige onderdelen af in Deel 1.`
-        : `Voor slagen is minimaal 80% totaal én ${pillarMin}% op elke pijler vereist.`;
+    const copy = buildScriptExamResultCopyNl({
+      mode,
+      passed: ev.passed,
+      isRepeat: ctrl.isRepeat,
+      hasCredit: ev.creditedLessonIds.length > 0,
+      areAllLessonsDone: ctrl.areAllLessonsDone,
+    });
 
     return (
       <ExamReportLayout
@@ -133,8 +108,8 @@ export default function ScriptExamScreen() {
                 <XCircle size={36} color={theme.primaryText} />
               )
             }
-            title={title}
-            subtitle={subtitle}
+            title={copy.titleNl}
+            subtitle={copy.subtitleNl}
             tone={ev.passed ? "olive" : "primary"}
             size="md"
           />
@@ -158,10 +133,18 @@ export default function ScriptExamScreen() {
                 label="Naar Deel 2: Basiscursus"
                 variant="growth"
                 trailingIcon={ArrowRight}
-                onPress={() => router.replace("/(tabs)/learn")}
+                onPress={openLearnPath}
                 style={styles.fullWidthBtn}
               />
-            ) : !isPlacement ? (
+            ) : isPlacement ? (
+              <SuryoyeButton
+                label="Verder in het leerpad"
+                variant="primary"
+                trailingIcon={ArrowRight}
+                onPress={openLearnPath}
+                style={styles.fullWidthBtn}
+              />
+            ) : !ctrl.isRepeat ? (
               <SuryoyeButton
                 label="Fouten oefenen voor herkansing"
                 variant="terracotta"
@@ -169,22 +152,16 @@ export default function ScriptExamScreen() {
                 onPress={openRemediation}
                 style={styles.fullWidthBtn}
               />
-            ) : (
+            ) : null}
+
+            {(ev.passed || !isPlacement) && (
               <SuryoyeButton
-                label="Verder met Deel 1: Het schrift"
-                variant="primary"
-                trailingIcon={ArrowRight}
-                onPress={() => router.replace("/(tabs)/learn")}
+                label="Terug naar leerpad"
+                variant="secondary"
+                onPress={openLearnPath}
                 style={styles.fullWidthBtn}
               />
             )}
-
-            <SuryoyeButton
-              label="Terug naar leerpad"
-              variant="secondary"
-              onPress={() => router.replace("/(tabs)/learn")}
-              style={styles.fullWidthBtn}
-            />
           </>
         }
       />

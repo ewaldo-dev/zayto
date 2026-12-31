@@ -21,7 +21,7 @@ import {
 } from "../../alphabet/engine/scriptCurriculum";
 import { resolveRailConnectors } from "../engine/learnPathPhaseModel";
 import { PathRailNodeProps, PathStopRow } from "./PathRailNode";
-import { PathExamLockedMeta, PathRow, PathRowTag } from "./PathRow";
+import { PathRow, PathRowTag } from "./PathRow";
 
 interface LearnPathScriptPhaseProps {
   summary: ScriptPhaseSummary;
@@ -33,7 +33,6 @@ interface LearnPathScriptPhaseProps {
   onOpenCompletedLesson: (item: ScriptLessonStatusItem) => void;
   onOpenPhaseExam: () => void;
   onOpenRemediation: () => void;
-  onOpenPlacement: () => void;
   onOpenAlphabetReference: () => void;
   onMeasurePartLayout?: (partNumber: 1, y: number) => void;
   onMeasureActiveInPart?: (partNumber: 1, yRelativeToPart: number, height: number) => void;
@@ -54,7 +53,6 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
   onOpenCompletedLesson,
   onOpenPhaseExam,
   onOpenRemediation,
-  onOpenPlacement,
   onOpenAlphabetReference,
   onMeasurePartLayout,
   onMeasureActiveInPart,
@@ -66,13 +64,9 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
   const isExpanded = !isAnchorByDefault || manualExpanded;
 
   if (!isExpanded) {
-    const scoreMeta = summary.isSkipped
-      ? summary.phaseExamBestScore !== null
-        ? `Schrift aangetoond (${summary.phaseExamBestScore}%)`
-        : "Schrift aangetoond"
-      : summary.phaseExamPassed
-        ? `Fasetoets 1: ${summary.phaseExamBestScore ?? 100}%`
-        : "Schrift aangetoond";
+    const scoreMeta = summary.phaseExamPassed
+      ? `Fasetoets 1: ${summary.phaseExamBestScore ?? 100}%`
+      : "Schrift aangetoond";
     const learnedMeta =
       !summary.isSkipped && scriptTotalCount > 0
         ? `, ${scriptLearnedCount}/${scriptTotalCount} tekens geleerd`
@@ -89,15 +83,9 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
     );
   }
 
+  const showsEarlyNote = summary.isPhaseExamEarly && !summary.phaseExamNeedsRemediation;
+
   const handleTapPhaseExam = () => {
-    if (!summary.isPhaseExamUnlocked) {
-      triggerNotificationHaptic("warning");
-      Alert.alert(
-        "Fasetoets 1 vergrendeld",
-        `Rond eerst alle ${summary.totalCount} schriftlessen van Fase 1 af om Fasetoets 1 vrij te spelen.`
-      );
-      return;
-    }
     if (summary.phaseExamNeedsRemediation) {
       onOpenRemediation();
       return;
@@ -129,7 +117,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
             topConnector: examTopConnector,
             bottomConnector: "hidden",
           }
-        : summary.isPhaseExamUnlocked
+        : summary.isPhaseExamReady
           ? {
               variant: "examReady",
               icon: <Award size={13} color={theme.onSaffron} />,
@@ -147,10 +135,8 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
     <PathRowTag label={`${summary.phaseExamBestScore ?? 100}%`} tone="olive" />
   ) : summary.phaseExamNeedsRemediation ? (
     <PathRowTag label="Fouten" tone="terracotta" />
-  ) : summary.isPhaseExamUnlocked ? (
+  ) : showsEarlyNote ? undefined : (
     <PathRowTag label="Start" tone="primary" />
-  ) : (
-    <PathExamLockedMeta />
   );
 
   return (
@@ -171,7 +157,9 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                 setManualExpanded(false);
               }}
               accessibilityRole="button"
-              hitSlop={8}
+              accessibilityState={{ expanded: true }}
+              accessibilityLabel="Fase 1: Het schrift inklappen"
+              hitSlop={15}
               style={styles.collapseBtn}
             >
               <Text style={[styles.collapseBtnText, { color: theme.textSecondary }]}>
@@ -182,7 +170,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
           )}
         </View>
 
-        {(isAnchorByDefault || summary.isPlacementRelevant) && (
+        {(isAnchorByDefault || showsEarlyNote) && (
           <View style={styles.stripList}>
             {isAnchorByDefault && (
               <NavRowCard
@@ -192,23 +180,18 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                 }}
                 leading={<BookOpen size={14} color={theme.primaryText} />}
               >
-                <Text style={[styles.placementStripText, { color: theme.textPrimary }]}>
+                <Text style={[styles.stripText, { color: theme.textPrimary }]}>
                   Open alfabet en klinkers naslagwerk
                 </Text>
               </NavRowCard>
             )}
 
-            {summary.isPlacementRelevant && (
-              <NavRowCard
-                onPress={() => {
-                  triggerSelectionHaptic();
-                  onOpenPlacement();
-                }}
-              >
-                <Text style={[styles.placementStripText, { color: theme.textSecondary }]}>
+            {showsEarlyNote && (
+              <NavRowCard onPress={onOpenPhaseExam}>
+                <Text style={[styles.stripText, { color: theme.textSecondary }]}>
                   Lees je al Serto?{" "}
-                  <Text style={[styles.placementStripLink, { color: theme.primaryText }]}>
-                    Doe de plaatsingstoets (24 vragen)
+                  <Text style={[styles.stripLink, { color: theme.primaryText }]}>
+                    Doe fasetoets 1
                   </Text>
                 </Text>
               </NavRowCard>
@@ -265,7 +248,11 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
             triggerNotificationHaptic("warning");
             Alert.alert(
               "Les vergrendeld",
-              "Rond eerst de vorige schriftles af om deze stap vrij te spelen."
+              "Rond eerst de vorige schriftles af. Lees je al Serto? Doe dan fasetoets 1.",
+              [
+                { text: "Annuleren", style: "cancel" },
+                { text: "Naar fasetoets 1", onPress: onOpenPhaseExam },
+              ]
             );
             return;
           }
@@ -342,10 +329,8 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
         ) : (
           <PathRow
             title="Fasetoets 1: Het schrift"
-            titleTone={
-              summary.phaseExamPassed ? "olive" : summary.isPhaseExamUnlocked ? "primary" : "muted"
-            }
-            dimmed={!summary.isPhaseExamUnlocked}
+            subtitle={showsEarlyNote ? "Eerder doen" : undefined}
+            titleTone={summary.phaseExamPassed ? "olive" : "primary"}
             trailing={examTrailing}
             onPress={handleTapPhaseExam}
           />
@@ -376,10 +361,10 @@ const styles = StyleSheet.create({
   collapseBtn: { flexDirection: "row", alignItems: "center", gap: 3 },
   collapseBtnText: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12 },
   stripList: { marginTop: 6, gap: 6 },
-  placementStripText: {
+  stripText: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     lineHeight: 17,
   },
-  placementStripLink: { fontFamily: SURAYT_FONTS.latinBold },
+  stripLink: { fontFamily: SURAYT_FONTS.latinBold },
 });
