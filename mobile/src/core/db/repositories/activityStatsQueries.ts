@@ -1,30 +1,26 @@
-import { and, desc, eq, gt, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, or, sql } from "drizzle-orm";
 import { dailyActivity } from "../../../db/schema";
+import { deriveStreak, StreakSummary } from "../../../engine/streakModel";
 import { toLocalIsoDate } from "../../utils/localDate";
 import type { SuraytDrizzleDb } from "./BaseRepository";
 
-const STREAK_BATCH_SIZE = 60;
+/**
+ * Any XP, correct answer, or finished round makes a day active for streaks, reminders, and the
+ * heatmap. Before ADR-026 `reviews_completed` also counted wrong answers; those days stay active.
+ */
+const ACTIVE_DAY_COUNTERS = ["xpEarned", "reviewsCompleted", "lessonsCompleted"] as const;
 
-/** Any XP, answered item, or finished lesson makes a day active for streaks and reminders. */
 export const ACTIVE_DAY_WHERE = or(
-  gt(dailyActivity.xpEarned, 0),
-  gt(dailyActivity.reviewsCompleted, 0),
-  gt(dailyActivity.lessonsCompleted, 0)
+  ...ACTIVE_DAY_COUNTERS.map((counter) => gt(dailyActivity[counter], 0))
 );
 
-export interface TrackerStats {
-  totalXp: number;
-  todayXp: number;
-  currentStreak: number;
-  longestStreak: number;
-  lastActiveDateIso: string | null;
+export function isActiveDay(day: typeof dailyActivity.$inferSelect): boolean {
+  return ACTIVE_DAY_COUNTERS.some((counter) => day[counter] > 0);
 }
 
-function addDaysIso(iso: string, deltaDays: number): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  const dt = new Date(y, m - 1, d);
-  dt.setDate(dt.getDate() + deltaDays);
-  return toLocalIsoDate(dt);
+export interface TrackerStats extends StreakSummary {
+  totalXp: number;
+  todayXp: number;
 }
 
 function readTotalXp(db: SuraytDrizzleDb): number {
@@ -57,84 +53,22 @@ export function countActiveDays(db: SuraytDrizzleDb, after?: Date): number {
 }
 
 /**
- * The newest practice day may be tomorrow: after a trip west the local day starts over. Later
- * days only come from a wrong device clock and are skipped, or they would block the streak.
+ * Totals plus the streak derived from every active day. Rest days depend on the whole streak, so
+ * the read cannot stop at the first gap.
  */
-function readStreaks(
-  db: SuraytDrizzleDb,
-  todayIso: string,
-  includeLongest: boolean
-): { currentStreak: number; longestStreak: number; lastActiveDateIso: string | null } {
-  const yesterdayIso = addDaysIso(todayIso, -1);
-
-  let cursorIso = addDaysIso(todayIso, 2);
-  let previousDate: string | null = null;
-  let run = 0;
-  let longestStreak = 0;
-  let currentStreak = 0;
-  let headConnected = false;
-  let lastActiveDateIso: string | null = null;
-
-  scan: for (;;) {
-    const rows: { dateIso: string }[] = db
-      .select({ dateIso: dailyActivity.dateIso })
-      .from(dailyActivity)
-      .where(and(ACTIVE_DAY_WHERE, lt(dailyActivity.dateIso, cursorIso)))
-      .orderBy(desc(dailyActivity.dateIso))
-      .limit(STREAK_BATCH_SIZE)
-      .all();
-    if (rows.length === 0) break;
-
-    for (const row of rows) {
-      if (previousDate === null) {
-        lastActiveDateIso = row.dateIso;
-        headConnected = row.dateIso >= yesterdayIso;
-        if (headConnected) currentStreak = 1;
-        run = 1;
-      } else if (row.dateIso === addDaysIso(previousDate, -1)) {
-        run += 1;
-        if (headConnected) currentStreak += 1;
-      } else {
-        headConnected = false;
-        run = 1;
-      }
-
-      if (run > longestStreak) longestStreak = run;
-      previousDate = row.dateIso;
-
-      if (!includeLongest && !headConnected) break scan;
-    }
-
-    if (rows.length < STREAK_BATCH_SIZE) break;
-    cursorIso = rows[rows.length - 1].dateIso;
-  }
-
-  return { currentStreak, longestStreak, lastActiveDateIso };
-}
-
-/** Full stats snapshot including the longest streak across all history. */
 export function queryStatsSnapshot(db: SuraytDrizzleDb, todayIso: string): TrackerStats {
-  const streaks = readStreaks(db, todayIso, true);
+  const activeDays = db
+    .select({ dateIso: dailyActivity.dateIso })
+    .from(dailyActivity)
+    .where(ACTIVE_DAY_WHERE)
+    .orderBy(asc(dailyActivity.dateIso))
+    .all();
   return {
     totalXp: readTotalXp(db),
     todayXp: readTodayXp(db, todayIso),
-    currentStreak: streaks.currentStreak,
-    longestStreak: streaks.longestStreak,
-    lastActiveDateIso: streaks.lastActiveDateIso,
-  };
-}
-
-/**
- * Cheap per-answer snapshot: stops scanning at the first gap after the active streak.
- * Longest streak is reported as the current streak so callers keep their stored maximum.
- */
-export function queryQuickStats(db: SuraytDrizzleDb, todayIso: string): TrackerStats {
-  const streaks = readStreaks(db, todayIso, false);
-  return {
-    totalXp: readTotalXp(db),
-    todayXp: readTodayXp(db, todayIso),
-    currentStreak: streaks.currentStreak,
-    longestStreak: streaks.currentStreak,
-    lastActiveDateIso: streaks.lastActiveDateIso,
+    ...deriveStreak(
+      activeDays.map((row) => row.dateIso),
+      todayIso
+    ),
   };
 }

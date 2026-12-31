@@ -1,9 +1,11 @@
 import type { SpeakingMode } from "../../db/schema";
+import { DEFAULT_SOUND_EFFECTS_ENABLED } from "../config/feedbackDefaults";
 
 export type ScriptDisplayMode = "dual" | "serto_only" | "latin_only";
 export type DictionarySortMode = "curriculum" | "az_nl" | "az_surayt";
 export type DictionaryFilter = "all" | "learned";
 export type ScriptSpeakingMode = SpeakingMode;
+export type DailyGoal = "calm" | "regular" | "intensive";
 
 export interface UserPreferences {
   scriptMode: ScriptDisplayMode;
@@ -12,6 +14,10 @@ export interface UserPreferences {
   scriptSpeakingMode: ScriptSpeakingMode;
   dictionarySortMode: DictionarySortMode;
   dictionaryFilter: DictionaryFilter;
+  dailyGoal: DailyGoal;
+  /** Short tones for answers and finished sessions; never the pronunciation audio. */
+  soundEffects: boolean;
+  haptics: boolean;
 }
 
 export interface ResolvedInitialUserPreferences {
@@ -29,6 +35,9 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   scriptSpeakingMode: "all",
   dictionarySortMode: "curriculum",
   dictionaryFilter: "all",
+  dailyGoal: "calm",
+  soundEffects: DEFAULT_SOUND_EFFECTS_ENABLED,
+  haptics: true,
 };
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -49,6 +58,10 @@ function isDictionaryFilter(value: unknown): value is DictionaryFilter {
 
 function isScriptSpeakingMode(value: unknown): value is ScriptSpeakingMode {
   return value === "all" || value === "focus" || value === "silent";
+}
+
+function isDailyGoal(value: unknown): value is DailyGoal {
+  return value === "calm" || value === "regular" || value === "intensive";
 }
 
 function parseJsonObject(raw: string | undefined): Record<string, unknown> | null {
@@ -92,6 +105,15 @@ export function coerceUserPreferences(value: unknown): UserPreferences {
   }
   if (isDictionaryFilter(value.dictionaryFilter)) {
     preferences.dictionaryFilter = value.dictionaryFilter;
+  }
+  if (isDailyGoal(value.dailyGoal)) {
+    preferences.dailyGoal = value.dailyGoal;
+  }
+  if (typeof value.soundEffects === "boolean") {
+    preferences.soundEffects = value.soundEffects;
+  }
+  if (typeof value.haptics === "boolean") {
+    preferences.haptics = value.haptics;
   }
 
   return preferences;
@@ -175,6 +197,34 @@ export function applyUserPreferencesPatch(
   if (isDictionaryFilter(patch.dictionaryFilter)) {
     next.dictionaryFilter = patch.dictionaryFilter;
   }
+  if (isDailyGoal(patch.dailyGoal)) {
+    next.dailyGoal = patch.dailyGoal;
+  }
+  if (typeof patch.soundEffects === "boolean") {
+    next.soundEffects = patch.soundEffects;
+  }
+  if (typeof patch.haptics === "boolean") {
+    next.haptics = patch.haptics;
+  }
 
   return next;
+}
+
+/**
+ * Preferences row after importing a progress file. The file decides, but sound and haptics belong
+ * to this device, and a file from before the daily goal existed keeps the goal chosen here.
+ */
+export function mergeImportedUserPreferencesJson(
+  localRaw: string | undefined,
+  fileRaw: string
+): string {
+  const local = coerceUserPreferences(parseJsonObject(localRaw));
+  const file = parseJsonObject(fileRaw);
+  if (!file) return JSON.stringify(local);
+  return JSON.stringify({
+    ...coerceUserPreferences(file),
+    dailyGoal: isDailyGoal(file.dailyGoal) ? file.dailyGoal : local.dailyGoal,
+    soundEffects: local.soundEffects,
+    haptics: local.haptics,
+  });
 }

@@ -29,6 +29,8 @@ export const SURYOYE_PALETTE = {
     olive: "#4A5D44",
     oliveSoft: "rgba(74, 93, 68, 0.14)",
     railCompleted: "#7E8A76",
+    oliveFruit: "#A9AC4C",
+    oliveFruitShade: "#7C8038",
     success: "#2E6F40",
     warning: "#D9822B",
     error: "#B33A3A",
@@ -45,6 +47,9 @@ export const SURYOYE_PALETTE = {
     oliveIndicator: "#4A5D44",
     primaryIndicator: "#832433",
     switchTrackOff: "#786F63",
+    vocabGrowing: "#82907A",
+    vocabAlmost: "#566A4F",
+    vocabMastered: "#334430",
     sheetBackdrop: "rgba(35, 30, 23, 0.35)",
     celebrationBackdrop: "#120E0C",
     sheetHandle: "#D6CDBA",
@@ -90,6 +95,8 @@ export const SURYOYE_PALETTE = {
     olive: "#4A5D44",
     oliveSoft: "rgba(150, 176, 154, 0.16)",
     railCompleted: "#5C7355",
+    oliveFruit: "#A9AC4C",
+    oliveFruitShade: "#7C8038",
     success: "#2E6F40",
     warning: "#D9822B",
     error: "#B33A3A",
@@ -106,6 +113,9 @@ export const SURYOYE_PALETTE = {
     oliveIndicator: "#84A488",
     primaryIndicator: "#E06B73",
     switchTrackOff: "#7D7366",
+    vocabGrowing: "#647F69",
+    vocabAlmost: "#8CA891",
+    vocabMastered: "#CADFCE",
     sheetBackdrop: "rgba(15, 12, 10, 0.55)",
     celebrationBackdrop: "#120E0C",
     sheetHandle: "#5A5044",
@@ -154,6 +164,8 @@ export interface SuryoyeTheme {
   olive: string;
   oliveSoft: string;
   railCompleted: string;
+  oliveFruit: string;
+  oliveFruitShade: string;
   success: string;
   warning: string;
   error: string;
@@ -172,6 +184,10 @@ export interface SuryoyeTheme {
   oliveIndicator: string;
   primaryIndicator: string;
   switchTrackOff: string;
+  // Neighboring parts of the vocabulary bar (>= 3.0:1 on the card, >= 1.5:1 between them)
+  vocabGrowing: string;
+  vocabAlmost: string;
+  vocabMastered: string;
   // Overlays & chrome
   sheetBackdrop: string;
   celebrationBackdrop: string;

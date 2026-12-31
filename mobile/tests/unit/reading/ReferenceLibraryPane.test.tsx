@@ -29,9 +29,11 @@ jest.mock("../../../src/components/suryoye-ui/layout/KeyboardScrollSpacer", () =
 }));
 
 jest.mock("../../../src/core/db/repositories", () => ({
-  studyContentRepository: {
+  readingProgressRepository: {
     getCompletedReadingIds: () => mockCompletedIds,
     getAllReadingBookmarks: () => ({}),
+  },
+  studyContentRepository: {
     getAllReadingTexts: () => [
       {
         id: "story_1",

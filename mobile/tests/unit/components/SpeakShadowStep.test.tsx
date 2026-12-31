@@ -97,6 +97,8 @@ const PHRASE_WORD: WordRow = {
   translationNl: "Dit is mijn vrouw.",
 };
 
+const onCheckAnswered = jest.fn();
+
 describe("SpeakShadowStep reversible speaking toggle", () => {
   beforeEach(() => {
     mockHasRecording = false;
@@ -109,6 +111,7 @@ describe("SpeakShadowStep reversible speaking toggle", () => {
 
     const { getByText, queryByText } = await render(
       <SpeakShadowStep
+        onCheckAnswered={onCheckAnswered}
         word={SAMPLE_WORD}
         silentOptions={SILENT_OPTIONS}
         silentMode={false}
@@ -137,6 +140,7 @@ describe("SpeakShadowStep reversible speaking toggle", () => {
 
     const { getByText, queryByText, rerender } = await render(
       <SpeakShadowStep
+        onCheckAnswered={onCheckAnswered}
         word={SAMPLE_WORD}
         silentOptions={SILENT_OPTIONS}
         silentMode={false}
@@ -148,6 +152,7 @@ describe("SpeakShadowStep reversible speaking toggle", () => {
     await fireEvent.press(getByText("Kan nu niet spreken"));
     await rerender(
       <SpeakShadowStep
+        onCheckAnswered={onCheckAnswered}
         word={SAMPLE_WORD}
         silentOptions={SILENT_OPTIONS}
         silentMode={true}
@@ -159,6 +164,7 @@ describe("SpeakShadowStep reversible speaking toggle", () => {
 
     await rerender(
       <SpeakShadowStep
+        onCheckAnswered={onCheckAnswered}
         word={SAMPLE_WORD}
         silentOptions={SILENT_OPTIONS}
         silentMode={false}
@@ -174,6 +180,7 @@ describe("SpeakShadowStep reversible speaking toggle", () => {
     const { triggerSelectionHaptic } = jest.requireMock("../../../src/core/utils/hapticsUtils");
     const { getByText } = await render(
       <SpeakShadowStep
+        onCheckAnswered={onCheckAnswered}
         word={SAMPLE_WORD}
         silentOptions={SILENT_OPTIONS}
         silentMode={true}
@@ -188,7 +195,12 @@ describe("SpeakShadowStep reversible speaking toggle", () => {
 
   test("keeps hero scale for short words and adapts scale with orphan guard for long phrases", async () => {
     const shortView = await render(
-      <SpeakShadowStep word={SAMPLE_WORD} silentMode={false} onComplete={jest.fn()} />
+      <SpeakShadowStep
+        word={SAMPLE_WORD}
+        silentMode={false}
+        onCheckAnswered={onCheckAnswered}
+        onComplete={jest.fn()}
+      />
     );
     const shortSerto = shortView.getByText("\u2009ܫܠܳܡܳܐ\u2009");
     expect(shortSerto.props.android_hyphenationFrequency).toBe("none");
@@ -199,7 +211,12 @@ describe("SpeakShadowStep reversible speaking toggle", () => {
     expect(shortStyle.fontSize).toBe(Math.round(34 * 1.45));
 
     const phraseView = await render(
-      <SpeakShadowStep word={PHRASE_WORD} silentMode={false} onComplete={jest.fn()} />
+      <SpeakShadowStep
+        word={PHRASE_WORD}
+        silentMode={false}
+        onCheckAnswered={onCheckAnswered}
+        onComplete={jest.fn()}
+      />
     );
     const phraseSerto = phraseView.getByText("\u2009ܗܰܬ݂ܶܐ ܐܝ ܐܰܬ݂ܬܰܝܕ݂ܝ\u00A0ܝܐ\u2009");
     const phraseLatin = phraseView.getByText("Haṯe i aṯtayḏi\u00A0yo");
@@ -220,6 +237,7 @@ describe("SpeakShadowStep reversible speaking toggle", () => {
   test("renders de-pilled momentum counter as inline secondary text", async () => {
     const { getByText } = await render(
       <SpeakShadowStep
+        onCheckAnswered={onCheckAnswered}
         word={SAMPLE_WORD}
         silentMode={false}
         spokenCountThisRun={2}
@@ -236,7 +254,12 @@ describe("SpeakShadowStep reversible speaking toggle", () => {
   test("collapses into compact stacked header after recording with lg scale and orphan guard", async () => {
     mockHasRecording = true;
     const { getByTestId, getByText } = await render(
-      <SpeakShadowStep word={PHRASE_WORD} silentMode={false} onComplete={jest.fn()} />
+      <SpeakShadowStep
+        word={PHRASE_WORD}
+        silentMode={false}
+        onCheckAnswered={onCheckAnswered}
+        onComplete={jest.fn()}
+      />
     );
 
     expect(getByTestId("speak-shadow-compact-header")).toBeTruthy();
@@ -256,6 +279,7 @@ describe("SpeakShadowStep reversible speaking toggle", () => {
   test("hides word translation spoiler when silent check has 2 or more options", async () => {
     const { getByText, queryByText } = await render(
       <SpeakShadowStep
+        onCheckAnswered={onCheckAnswered}
         word={PHRASE_WORD}
         silentOptions={[
           { id: "opt_1", wordId: PHRASE_WORD.id, labelPrimary: "Keuze A", isCorrect: true },

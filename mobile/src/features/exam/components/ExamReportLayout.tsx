@@ -1,8 +1,11 @@
-import React from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useContext } from "react";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { resolveOliveRoom } from "../../../theme/layout";
 import { ExamWarningBanner } from "./ExamWarningBanner";
+
+const FALLBACK_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 
 export interface ExamReportLayoutProps {
   hero: React.ReactNode;
@@ -13,9 +16,11 @@ export interface ExamReportLayoutProps {
 }
 
 /**
- * Pure scroll layout shell shared by Part 1 and Part 2 exam reports.
+ * Pure scroll layout shell shared by Part 1 and Part 2 exam reports, with room above the hero for
+ * the olive.
  * Keeps domain-specific hero copy, missed-word sections, and CTA buttons in
  * callers without mode or feature flags.
+ * Reads the insets from context for the same reason as `ResultSummaryLayout`.
  */
 export const ExamReportLayout: React.FC<ExamReportLayoutProps> = ({
   hero,
@@ -25,13 +30,29 @@ export const ExamReportLayout: React.FC<ExamReportLayoutProps> = ({
   actions,
 }) => {
   const theme = useSuryoyeTheme();
+  const { height, fontScale } = useWindowDimensions();
+  const insets = useContext(SafeAreaInsetsContext) ?? FALLBACK_INSETS;
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: theme.background }]}
-      edges={["top", "bottom"]}
+    <View
+      testID="exam-report"
+      style={[
+        styles.safeArea,
+        {
+          backgroundColor: theme.background,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+        },
+      ]}
     >
-      <ScrollView contentContainerStyle={styles.reportScroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        testID="exam-report-scroll"
+        contentContainerStyle={[
+          styles.reportScroll,
+          { paddingTop: resolveOliveRoom(height, fontScale) },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.heroWrap}>{hero}</View>
 
         {Boolean(abortReason) && (
@@ -40,11 +61,11 @@ export const ExamReportLayout: React.FC<ExamReportLayoutProps> = ({
 
         {pillarScoreCard}
 
-        {children}
-
         <View style={styles.reportActions}>{actions}</View>
+
+        {children}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -55,7 +76,6 @@ const styles = StyleSheet.create({
     maxWidth: 600,
     alignSelf: "center",
     paddingHorizontal: 20,
-    paddingTop: 28,
     paddingBottom: 40,
     alignItems: "center",
   },
@@ -70,5 +90,6 @@ const styles = StyleSheet.create({
   reportActions: {
     width: "100%",
     gap: 10,
+    marginBottom: 20,
   },
 });

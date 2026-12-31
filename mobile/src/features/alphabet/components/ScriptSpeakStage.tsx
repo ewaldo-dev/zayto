@@ -25,6 +25,7 @@ interface ScriptSpeakStageProps {
   silentMode: boolean;
   silentCheck?: SilentSoundCheck;
   spokenCountThisRun?: number;
+  onCheckAnswered: (isCorrect: boolean) => void;
   onComplete: (result: SpeakStepResult) => void;
   onMuteSpeakingSession: () => void;
   onUnmuteSpeakingSession?: () => void;
@@ -39,6 +40,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
   silentMode,
   silentCheck,
   spokenCountThisRun = 0,
+  onCheckAnswered,
   onComplete,
   onMuteSpeakingSession,
   onUnmuteSpeakingSession,
@@ -186,6 +188,7 @@ export const ScriptSpeakStage: React.FC<ScriptSpeakStageProps> = ({
           {prompt.kinestheticCheckNl}
         </Text>
       }
+      onCheckAnswered={onCheckAnswered}
       onComplete={(outcome) => onComplete({ itemId: prompt.targetItemId, outcome })}
       onMuteSpeakingSession={onMuteSpeakingSession}
       onUnmuteSpeakingSession={onUnmuteSpeakingSession}

@@ -24,6 +24,8 @@ export interface ChapterActiveCardInput {
   totalWords: number;
   progressPercent: number;
   roundMeta: LessonRoundMeta;
+  /** Set only while the lesson is unopened but shares words with earlier lessons. */
+  headStartNl?: string;
   isReadyForExam: boolean;
   isNeedsRemediation: boolean;
 }
@@ -57,6 +59,7 @@ export function buildChapterActiveCardModel(input: ChapterActiveCardInput): Acti
     totalWords,
     progressPercent,
     roundMeta,
+    headStartNl,
     isReadyForExam,
     isNeedsRemediation,
   } = input;
@@ -85,19 +88,19 @@ export function buildChapterActiveCardModel(input: ChapterActiveCardInput): Acti
   const cleanedSerto = cleanSertoDisplay(titleSuraytSerto);
   const isFinalRound =
     roundMeta.totalRounds === 1 || roundMeta.currentRound >= roundMeta.totalRounds;
+  const roundLabelNl = isFinalRound
+    ? "Laatste ronde"
+    : `Ronde ${roundMeta.currentRound}/${roundMeta.totalRounds}`;
+  const roundMetaNl = hasProgress ? `${roundLabelNl} (${learnedWords}/${totalWords})` : undefined;
 
   return {
     tone: "primary",
     titleNl: shortTitle,
     sertoText: cleanedSerto || undefined,
     latinSubtitleNl: titleSuraytLat ? `(${titleSuraytLat})` : undefined,
-    metaNl: hasProgress
-      ? isFinalRound
-        ? `Laatste ronde (${learnedWords}/${totalWords})`
-        : `Ronde ${roundMeta.currentRound}/${roundMeta.totalRounds} (${learnedWords}/${totalWords})`
-      : undefined,
+    metaNl: headStartNl ?? roundMetaNl,
     progressPercent: hasProgress ? progressPercent : undefined,
-    accessibilityActionNl: hasProgress ? "Ga verder met les" : "Start les",
+    accessibilityActionNl: hasProgress && !headStartNl ? "Ga verder met les" : "Start les",
   };
 }
 

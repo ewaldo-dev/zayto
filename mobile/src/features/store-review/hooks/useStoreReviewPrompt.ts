@@ -51,16 +51,14 @@ export function useStoreReviewPrompt({ eligible, moment }: UseStoreReviewPromptP
   const navigation = useOptionalNavigation();
   const attemptedRef = useRef(false);
   const suppressedRef = useRef(false);
-  const isFocusedRef = useRef(
-    typeof navigation?.isFocused === "function" ? navigation.isFocused() : true
-  );
+  const isFocusedRef = useRef(true);
 
   useEffect(() => {
     if (!eligible || attemptedRef.current || suppressedRef.current) {
       return;
     }
 
-    // Refresh focus state at activation time because listeners are not attached while !eligible.
+    // Read here, not during render: listeners are not attached while !eligible.
     isFocusedRef.current =
       typeof navigation?.isFocused === "function" ? navigation.isFocused() : true;
 

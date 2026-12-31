@@ -21,7 +21,7 @@ npm run device -- build                 # production APK with all clips into .ve
 npm run device -- build --no-audio      # smaller APK, for tests that play nothing
 npm run device -- seed <preset>         # preset into the app, emulator stays open
 npm run device -- run <route|all>       # smoke-nav | save-offer | listening | backup-roundtrip |
-                                        # reminders
+                                        # reminders | daily-goal
 npm run device -- run reminders --only <scenario>   # names: npm run device -- help
 ```
 

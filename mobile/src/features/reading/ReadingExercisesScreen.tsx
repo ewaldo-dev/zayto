@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -12,6 +12,7 @@ import {
   ReadingTextItem,
   studyContentRepository,
 } from "../../core/db/repositories";
+import { useAnswerFeedback } from "../../hooks/useAnswerFeedback";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -70,6 +71,9 @@ export default function ReadingExercisesScreen() {
   const [storySheetParaIdx, setStorySheetParaIdx] = useState<number | null>(null);
   const [activeGrammarTerm, setActiveGrammarTerm] = useState<string | null>(null);
 
+  const { completed, reset: resetFeedback } = useAnswerFeedback();
+  useEffect(resetFeedback, [id, resetFeedback]);
+
   if (id !== trackedId) {
     setTrackedId(id);
     setProgressMap(id ? studyContentRepository.getExerciseProgress(id) : {});
@@ -124,6 +128,7 @@ export default function ReadingExercisesScreen() {
     } else {
       triggerSelectionHaptic();
     }
+    if (!current && resolved) completed();
   };
 
   const handleCycleScriptMode = () => {

@@ -6,7 +6,7 @@ import { OnboardingReadyStep } from "../../../src/features/onboarding/components
 const LIGHT_THEME: SuryoyeTheme = { ...SURYOYE_PALETTE.light, isDark: false };
 
 jest.mock("lucide-react-native", () => ({
-  Leaf: () => null,
+  Check: () => null,
   Volume2: () => null,
   VolumeX: () => null,
 }));
@@ -27,15 +27,13 @@ describe("OnboardingReadyStep", () => {
         profile="beginner"
         autoPlay={true}
         onAutoPlayChange={noop}
+        dailyGoal="calm"
+        onDailyGoalChange={jest.fn()}
       />
     );
-    expect(beginner.getByText("JE BENT ER BIJNA")).toBeTruthy();
+    expect(beginner.queryByText("JE BENT ER BIJNA")).toBeNull();
     expect(beginner.getByText("Klaar voor je eerste les")).toBeTruthy();
-    expect(
-      beginner.getByText(
-        "Je begint bij de basis van het Serto-schrift. Je voorkeur hieronder pas je later altijd aan in instellingen."
-      )
-    ).toBeTruthy();
+    expect(beginner.getByText("Je begint bij de basis van het Serto-schrift.")).toBeTruthy();
 
     const heritage = await render(
       <OnboardingReadyStep
@@ -43,13 +41,13 @@ describe("OnboardingReadyStep", () => {
         profile="heritage"
         autoPlay={true}
         onAutoPlayChange={noop}
+        dailyGoal="calm"
+        onDailyGoalChange={jest.fn()}
       />
     );
     expect(heritage.getByText("Klaar voor je eerste les")).toBeTruthy();
     expect(
-      heritage.getByText(
-        "Je koppelt bekende klanken direct aan het Serto-schrift. Je voorkeur hieronder pas je later altijd aan in instellingen."
-      )
+      heritage.getByText("Je koppelt bekende klanken direct aan het Serto-schrift.")
     ).toBeTruthy();
 
     const reader = await render(
@@ -58,14 +56,12 @@ describe("OnboardingReadyStep", () => {
         profile="reader"
         autoPlay={true}
         onAutoPlayChange={noop}
+        dailyGoal="calm"
+        onDailyGoalChange={jest.fn()}
       />
     );
     expect(reader.getByText("Klaar voor Fasetoets 1")).toBeTruthy();
-    expect(
-      reader.getByText(
-        "We starten met Fasetoets 1 om je startpunt te bepalen. Je voorkeur hieronder pas je later altijd aan in instellingen."
-      )
-    ).toBeTruthy();
+    expect(reader.getByText("We starten met Fasetoets 1 om je startpunt te bepalen.")).toBeTruthy();
   });
 
   test("renders a full-row switch with a fixed label and sublabel, and reports the new value", async () => {
@@ -78,6 +74,8 @@ describe("OnboardingReadyStep", () => {
         profile="beginner"
         autoPlay={true}
         onAutoPlayChange={onAutoPlayChange}
+        dailyGoal="calm"
+        onDailyGoalChange={jest.fn()}
       />
     );
 
@@ -85,7 +83,7 @@ describe("OnboardingReadyStep", () => {
     expect(audioRow.props.accessibilityRole).toBe("switch");
     expect(audioRow.props.accessibilityState).toMatchObject({ checked: true });
 
-    expect(getByText("Geluid automatisch")).toBeTruthy();
+    expect(getByText("Uitspraak automatisch")).toBeTruthy();
     expect(getByText("Spreekt woorden direct uit")).toBeTruthy();
 
     await fireEvent.press(audioRow);
@@ -103,9 +101,11 @@ describe("OnboardingReadyStep", () => {
         profile="beginner"
         autoPlay={false}
         onAutoPlayChange={noop}
+        dailyGoal="calm"
+        onDailyGoalChange={jest.fn()}
       />
     );
-    expect(iosOn.getByText("Geluid automatisch")).toBeTruthy();
+    expect(iosOn.getByText("Uitspraak automatisch")).toBeTruthy();
     expect(iosOn.getByText("Alleen afspelen wanneer je tikt")).toBeTruthy();
   });
 
@@ -117,9 +117,43 @@ describe("OnboardingReadyStep", () => {
         profile="beginner"
         autoPlay={true}
         onAutoPlayChange={jest.fn()}
+        dailyGoal="calm"
+        onDailyGoalChange={jest.fn()}
       />
     );
     expect(view.getByTestId("onboarding-audio-toggle")).toBeTruthy();
     expect(view.queryByText(/kopie/i)).toBeNull();
+  });
+
+  test("offers three goals as radios between the subtitle and the audio toggle", async () => {
+    const onDailyGoalChange = jest.fn();
+    const view = await render(
+      <OnboardingReadyStep
+        theme={LIGHT_THEME}
+        profile="beginner"
+        autoPlay={true}
+        onAutoPlayChange={jest.fn()}
+        dailyGoal="regular"
+        onDailyGoalChange={onDailyGoalChange}
+      />
+    );
+    expect(view.getByText("Kies je dagdoel")).toBeTruthy();
+    expect(
+      view.getByText("Met goede antwoorden verdien je XP. Je past dit later aan in Instellingen.")
+    ).toBeTruthy();
+    const radios = view.getAllByRole("radio");
+    expect(radios.map((radio) => radio.props.accessibilityState.checked)).toEqual([
+      false,
+      true,
+      false,
+    ]);
+    const serialized = JSON.stringify(view.toJSON());
+    expect(serialized.indexOf("Kies je dagdoel")).toBeLessThan(serialized.indexOf("Rustig"));
+    expect(serialized.indexOf("Intensief")).toBeLessThan(
+      serialized.indexOf("Uitspraak automatisch")
+    );
+
+    await fireEvent.press(view.getByText("Zo'n 15 goede antwoorden (100\u00a0XP)"));
+    expect(onDailyGoalChange).toHaveBeenCalledWith("intensive");
   });
 });

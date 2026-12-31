@@ -224,6 +224,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
     },
     heroFooterRow: {
       flexDirection: "row",
+      flexWrap: "wrap",
       justifyContent: "space-between",
       alignItems: "center",
       gap: 10,
@@ -239,12 +240,13 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       fontFamily: SURAYT_FONTS.latinRegular,
       fontSize: 12,
       color: theme.onSolidMuted,
-      flex: 1,
+      flexGrow: 1,
       flexShrink: 1,
     },
     heroCtaBtn: {
       flexDirection: "row",
       alignItems: "center",
+      marginLeft: "auto",
       paddingHorizontal: 15,
       paddingVertical: 9,
       borderRadius: 999,

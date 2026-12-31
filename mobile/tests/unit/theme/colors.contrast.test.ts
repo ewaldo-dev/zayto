@@ -53,6 +53,18 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
     }
   });
 
+  test("the olive stays readable: face >= 4.5:1 on the fruit, leaves >= 3:1 on the page", () => {
+    expect(contrastRatio(theme.onSaffron, theme.oliveFruit)).toBeGreaterThanOrEqual(
+      WCAG_AA_TEXT_RATIO
+    );
+    expect(contrastRatio(theme.oliveIndicator, theme.background)).toBeGreaterThanOrEqual(
+      WCAG_AA_NON_TEXT_RATIO
+    );
+    expect(
+      contrastRatio(buildSuryoyeTheme("dark").oliveIndicator, theme.celebrationBackdrop)
+    ).toBeGreaterThanOrEqual(WCAG_AA_NON_TEXT_RATIO);
+  });
+
   test("on* and on*Muted inks achieve >= 4.5:1 on matching solid fills", () => {
     const pairs = [
       [theme.onPrimary, theme.primary],

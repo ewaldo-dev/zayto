@@ -1,4 +1,4 @@
-import { StyleSheet } from "react-native";
+import { StyleSheet, type ViewStyle } from "react-native";
 import { render } from "@testing-library/react-native";
 import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
@@ -34,7 +34,8 @@ function makeLesson(
     sourceSection: `1.${orderIndex}`,
     descriptionNl: "Testles",
     totalWords: 10,
-    learnedWords: chapterState === "passed" ? 10 : 0,
+    learnedWords: chapterState === "passed" ? 10 : Math.round((progressPercent ?? 0) / 10),
+    knownFromEarlier: 0,
     masteredWords: 0,
     progressPercent: progressPercent ?? (chapterState === "passed" ? 100 : 0),
     examPassed: chapterState === "passed",
@@ -50,13 +51,14 @@ function makeLesson(
 function makeSnapshot(overrides: {
   phaseIndex: number;
   passedChapters: number;
-  skippedChapters: 0;
-  resumedChapters: 0;
+  skippedChapters?: 0;
+  resumedChapters?: 0;
   totalChapters: number;
   pendingExamsCount?: number;
   isScriptGateActive?: boolean;
   isPhaseExamReady?: boolean;
   phaseExamPassed?: boolean;
+  activeLessonId?: string;
   customStates?: { state: LessonWithProgress["chapterState"]; pct?: number }[];
 }): LearningProgressSnapshot {
   const phase = LEARNING_PHASES[overrides.phaseIndex];
@@ -91,7 +93,7 @@ function makeSnapshot(overrides: {
     phases: [currentPhase],
     currentPhase,
     primaryAction: null,
-    activeLessonId: lessons[0]?.id ?? null,
+    activeLessonId: overrides.activeLessonId ?? lessons[0]?.id ?? null,
     activePhaseExamKey: null,
     openPhaseExam: null,
     chapterLocks: {},
@@ -106,36 +108,25 @@ function makeSnapshot(overrides: {
   };
 }
 
+interface RenderedNode {
+  props: Record<string, unknown>;
+  children: (RenderedNode | string)[] | null;
+}
+
+function collectStyles(node: unknown): ViewStyle[] {
+  const { props, children } = node as RenderedNode;
+  return [
+    StyleSheet.flatten(props.style as ViewStyle) ?? {},
+    ...(children ?? []).flatMap((child) => (typeof child === "string" ? [] : collectStyles(child))),
+  ];
+}
+
 describe("CourseProgressStrip", () => {
   beforeEach(() => {
     useAppStore.setState({ themeMode: "light" });
   });
 
-  test("renders full-width mode (compact=false) with full phase title and calm proximity copy", async () => {
-    const snapshot = makeSnapshot({
-      phaseIndex: 0,
-      passedChapters: 2,
-      skippedChapters: 0,
-      resumedChapters: 0,
-      totalChapters: 4,
-    });
-    const { getByText, getByRole } = await render(
-      <CourseProgressStrip progress={snapshot} compact={false} onPress={jest.fn()} />
-    );
-
-    const titleNode = getByText("Fase 2: Eerste gesprekken", { includeHiddenElements: true });
-    expect(titleNode.props.numberOfLines).toBeUndefined();
-    expect(getByText("2/4", { includeHiddenElements: true })).toBeTruthy();
-    expect(
-      getByText("Nog 2 hoofdstukken tot Fasetoets 2", { includeHiddenElements: true })
-    ).toBeTruthy();
-
-    expect(getByRole("button").props.accessibilityLabel).toBe(
-      "Fase 2: Eerste gesprekken, 2 van 4 hoofdstukken gehaald, Nog 2 hoofdstukken tot Fasetoets 2"
-    );
-  });
-
-  test("renders Option B2 compact mode with no normal-progress subtext and 8px pill segments", async () => {
+  test("renders the short phase title with no normal-progress subtext and 8px pill segments", async () => {
     const snapshot = makeSnapshot({
       phaseIndex: 0,
       passedChapters: 2,
@@ -144,7 +135,7 @@ describe("CourseProgressStrip", () => {
       totalChapters: 4,
     });
     const { getByText, queryByText, toJSON } = await render(
-      <CourseProgressStrip progress={snapshot} compact onPress={jest.fn()} />
+      <CourseProgressStrip progress={snapshot} onPress={jest.fn()} />
     );
 
     expect(getByText("Fase 2", { includeHiddenElements: true })).toBeTruthy();
@@ -157,7 +148,7 @@ describe("CourseProgressStrip", () => {
     expect(serialized).toContain('"borderRadius":4');
   });
 
-  test("renders calm exam status line in compact mode only for pending exams, phase exam ready, or passed", async () => {
+  test("renders calm exam status line only for pending exams, phase exam ready, or passed", async () => {
     const pendingSnapshot = makeSnapshot({
       phaseIndex: 5,
       passedChapters: 3,
@@ -167,7 +158,7 @@ describe("CourseProgressStrip", () => {
       pendingExamsCount: 2,
     });
     const pendingRender = await render(
-      <CourseProgressStrip progress={pendingSnapshot} compact onPress={jest.fn()} />
+      <CourseProgressStrip progress={pendingSnapshot} onPress={jest.fn()} />
     );
     expect(pendingRender.getByText("Fase 7", { includeHiddenElements: true })).toBeTruthy();
     expect(
@@ -186,7 +177,7 @@ describe("CourseProgressStrip", () => {
       isPhaseExamReady: true,
     });
     const readyRender = await render(
-      <CourseProgressStrip progress={readySnapshot} compact onPress={jest.fn()} />
+      <CourseProgressStrip progress={readySnapshot} onPress={jest.fn()} />
     );
     expect(readyRender.getByText("Fasetoets klaar", { includeHiddenElements: true })).toBeTruthy();
 
@@ -199,7 +190,7 @@ describe("CourseProgressStrip", () => {
       phaseExamPassed: true,
     });
     const passedRender = await render(
-      <CourseProgressStrip progress={passedSnapshot} compact onPress={jest.fn()} />
+      <CourseProgressStrip progress={passedSnapshot} onPress={jest.fn()} />
     );
     expect(passedRender.getByText("Fase behaald", { includeHiddenElements: true })).toBeTruthy();
   });
@@ -220,7 +211,7 @@ describe("CourseProgressStrip", () => {
       ],
     });
     const { toJSON } = await render(
-      <CourseProgressStrip progress={snapshot} compact onPress={jest.fn()} />
+      <CourseProgressStrip progress={snapshot} onPress={jest.fn()} />
     );
 
     const serialized = JSON.stringify(toJSON());
@@ -246,7 +237,7 @@ describe("CourseProgressStrip", () => {
       });
 
       const { getByRole, getByText, toJSON } = await render(
-        <CourseProgressStrip progress={snapshot} compact onPress={jest.fn()} />
+        <CourseProgressStrip progress={snapshot} onPress={jest.fn()} />
       );
 
       expect(getByText("Fase 1", { includeHiddenElements: true })).toBeTruthy();
@@ -270,4 +261,59 @@ describe("CourseProgressStrip", () => {
       expect(serialized).toContain(theme.borderStrong);
     }
   );
+
+  test("an unopened chapter shows only the words known from earlier chapters", async () => {
+    const snapshot = makeSnapshot({
+      phaseIndex: 1,
+      passedChapters: 0,
+      totalChapters: 4,
+      customStates: [{ state: "in_progress", pct: 10 }],
+    });
+    snapshot.currentPhase!.lessons[0].knownFromEarlier = 1;
+    const { toJSON } = await render(
+      <CourseProgressStrip progress={snapshot} onPress={jest.fn()} />
+    );
+    expect(collectStyles(toJSON()).map((style) => style.width)).toContain("10%");
+
+    // A later chapter that shares words with earlier ones is not in progress yet.
+    snapshot.activeLessonId = "lesson_2";
+    const later = await render(<CourseProgressStrip progress={snapshot} onPress={jest.fn()} />);
+    expect(collectStyles(later.toJSON()).map((style) => style.width)).not.toContain("10%");
+  });
+
+  test("marks only the active chapter segment, and none once it is passed", async () => {
+    const theme = buildSuryoyeTheme("light");
+    const countActiveBorders = async (activeLessonId: string, phaseExamPassed = false) => {
+      const snapshot = makeSnapshot({
+        phaseIndex: 0,
+        passedChapters: phaseExamPassed ? 4 : 1,
+        totalChapters: 4,
+        activeLessonId,
+        phaseExamPassed,
+      });
+      const { toJSON } = await render(
+        <CourseProgressStrip progress={snapshot} onPress={jest.fn()} />
+      );
+      return collectStyles(toJSON()).filter((s) => s.borderColor === theme.primaryIndicator).length;
+    };
+
+    expect(await countActiveBorders("lesson_2")).toBe(1);
+    expect(await countActiveBorders("lesson_1")).toBe(0);
+    expect(await countActiveBorders("lesson_4", true)).toBe(0);
+  });
+
+  test.each([
+    [2, 6, [3]],
+    [0, 4, []],
+  ])("phase %i with %i chapters leaves extra space before blocks at %j", async (idx, n, starts) => {
+    const snapshot = makeSnapshot({ phaseIndex: idx, passedChapters: 0, totalChapters: n });
+    const { toJSON } = await render(
+      <CourseProgressStrip progress={snapshot} onPress={jest.fn()} />
+    );
+    const tracks = collectStyles(toJSON()).filter(
+      (s) => s.flex === 1 && s.height === 6 + (n < 5 ? 2 : 0)
+    );
+    expect(tracks).toHaveLength(n);
+    expect(tracks.flatMap((s, i) => (s.marginLeft ? [i] : []))).toEqual(starts);
+  });
 });

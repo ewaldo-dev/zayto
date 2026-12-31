@@ -102,6 +102,16 @@ export function getTierForLevel(level: number): LevelTier {
   return LEVEL_TIERS[0];
 }
 
+const ROUND_BONUS_XP = 15;
+
+/**
+ * Bonus for a finished lesson or review round, in proportion to the share of right first tries.
+ * A round without graded questions, such as speaking only, is finished too and gets all of it.
+ */
+export function resolveRoundBonusXp(correct: number, total: number): number {
+  return total > 0 ? Math.round((ROUND_BONUS_XP * correct) / total) : ROUND_BONUS_XP;
+}
+
 export interface LevelProgress {
   level: number;
   tier: LevelTier;

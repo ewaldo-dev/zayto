@@ -1,17 +1,4 @@
-const SHORT_DUTCH_MONTHS = [
-  "jan",
-  "feb",
-  "mrt",
-  "apr",
-  "mei",
-  "jun",
-  "jul",
-  "aug",
-  "sep",
-  "okt",
-  "nov",
-  "dec",
-] as const;
+import { formatDayMonthNl, formatShortDateNl } from "../utils/shortDateNl";
 
 function formatClockHm(date: Date): string {
   const hours = String(date.getHours()).padStart(2, "0");
@@ -50,10 +37,6 @@ export function formatBackupTimestampRelative(
     return `gisteren ${time}`;
   }
 
-  const monthName = SHORT_DUTCH_MONTHS[date.getMonth()];
-  if (date.getFullYear() === now.getFullYear()) {
-    return `${date.getDate()} ${monthName} ${time}`;
-  }
-
-  return `${date.getDate()} ${monthName} ${date.getFullYear()} ${time}`;
+  const isThisYear = date.getFullYear() === now.getFullYear();
+  return `${isThisYear ? formatDayMonthNl(date) : formatShortDateNl(date)} ${time}`;
 }

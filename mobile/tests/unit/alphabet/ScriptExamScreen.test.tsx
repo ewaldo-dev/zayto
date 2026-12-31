@@ -28,6 +28,14 @@ jest.mock("../../../src/features/exam/hooks/useExamProctoring", () => ({
   useExamProctoring: (...args: unknown[]) => mockUseExamProctoring(...args),
 }));
 
+const mockUseExamCelebration = jest.fn();
+jest.mock("../../../src/features/post-session/hooks/useSessionCelebration", () => ({
+  useExamCelebration: (isReady: boolean) => {
+    mockUseExamCelebration(isReady);
+    return { timeline: "stamp", playback: isReady ? "play" : "parked", size: 96 };
+  },
+}));
+
 jest.mock("../../../src/engine/audio", () => ({
   suraytAudio: {
     stop: jest.fn(),
@@ -175,6 +183,22 @@ describe("ScriptExamScreen", () => {
     expect(queryByTestId("exam-strike-pill")).toBeNull();
   });
 
+  it.each([
+    [true, false, false],
+    [true, true, true],
+    [false, true, false],
+  ])("passed %s and saved %s: the olive may start is %s", async (passed, saved, isReady) => {
+    mockUseScriptExamController.mockReturnValue(
+      makeCtrl({
+        isRunning: false,
+        outcomePersisted: saved,
+        evaluation: { ...failedEvaluation, passed },
+      })
+    );
+    await render(<ScriptExamScreen mode="phase" />);
+    expect(mockUseExamCelebration).toHaveBeenLastCalledWith(isReady);
+  });
+
   it("renders ExamReportLayout with PillarScoreCard for passed phase and failed placement", async () => {
     mockUseScriptExamController.mockReturnValue(
       makeCtrl({
@@ -200,7 +224,11 @@ describe("ScriptExamScreen", () => {
       })
     );
 
-    const { getByText, queryByText, rerender } = await render(<ScriptExamScreen mode="phase" />);
+    const hidden = { includeHiddenElements: true };
+    const { getByText, queryByText, queryByTestId, rerender } = await render(
+      <ScriptExamScreen mode="phase" />
+    );
+    expect(queryByTestId("olive-seal", hidden)).toBeTruthy();
     expect(getByText("Fasetoets 1 gehaald")).toBeTruthy();
     expect(getByText("90% (18/20)")).toBeTruthy();
     expect(getByText("Naar Deel 2: Basiscursus")).toBeTruthy();
@@ -212,6 +240,7 @@ describe("ScriptExamScreen", () => {
       })
     );
     await rerender(<ScriptExamScreen mode="placement" />);
+    expect(queryByTestId("olive-seal", hidden)).toBeNull();
     expect(getByText("Fasetoets 1 nog niet gehaald")).toBeTruthy();
     expect(getByText("Wat je al kunt, is afgevinkt. Doe de rest in Deel 1.")).toBeTruthy();
     expect(getByText("Verder in het leerpad")).toBeTruthy();

@@ -3,6 +3,8 @@ import {
   markProgressBackupDirty,
   scheduleDeferredProgressBackupSync,
 } from "../../../core/backup/progressBackupService";
+import { isEarnedResult } from "../../../core/progress/earnedResult";
+import { resolveRoundBonusXp } from "../../../engine/levels";
 import { recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { doesLessonMatchExamKey } from "../../exam/examAccessGuard";
@@ -14,13 +16,14 @@ import {
 } from "./lessonCompletionModel";
 import { readLiveCompletionSnapshot } from "./lessonRoundLoader";
 
-const LESSON_COMPLETION_XP = 15;
-
 interface CompleteLessonRoundParams {
   id: string | undefined;
   sessionMode: LessonSessionMode;
   examKey: string | undefined;
   roundData: LessonRoundData | null;
+  firstTryCorrect: number;
+  firstTryTotal: number;
+  spokenCount: number;
   onXpEarned: (xp: number) => void;
 }
 
@@ -45,10 +48,15 @@ export async function completeLessonRound({
   sessionMode,
   examKey,
   roundData,
+  firstTryCorrect,
+  firstTryTotal,
+  spokenCount,
   onXpEarned,
 }: CompleteLessonRoundParams): Promise<{
   snapshot: LessonCompletionSnapshot | null;
   resolution: LessonCompletionResolution;
+  /** Decides both the sound and the figure on the summary (ADR-026). */
+  isEarned: boolean;
 }> {
   if (sessionMode === "remediation" && examKey && id) {
     clearFinishedRemediation(id, examKey, roundData);
@@ -56,8 +64,9 @@ export async function completeLessonRound({
 
   if (sessionMode !== "speaking") {
     try {
-      await recordLessonCompletion(LESSON_COMPLETION_XP);
-      onXpEarned(LESSON_COMPLETION_XP);
+      const bonusXp = resolveRoundBonusXp(firstTryCorrect, firstTryTotal);
+      await recordLessonCompletion(bonusXp);
+      onXpEarned(bonusXp);
     } catch (err) {
       console.warn("Failed to record lesson completion XP:", err);
     }
@@ -76,8 +85,10 @@ export async function completeLessonRound({
 
   const snapshot =
     sessionMode === "normal" && id
-      ? readLiveCompletionSnapshot(id, roundData?.lesson.titleNl ?? "", 4)
+      ? readLiveCompletionSnapshot(id, roundData?.lesson.titleNl ?? "")
       : null;
+
+  const isNothingSpoken = sessionMode === "speaking" && spokenCount === 0;
 
   const resolution = resolveLessonCompletionState({
     mode: sessionMode,
@@ -86,6 +97,11 @@ export async function completeLessonRound({
     examKey,
     isPureRefresherRound,
     isEntryShortcut: false,
+    isNothingSpoken,
   });
-  return { snapshot, resolution };
+  return {
+    snapshot,
+    resolution,
+    isEarned: !isNothingSpoken && isEarnedResult(firstTryCorrect, firstTryTotal),
+  };
 }

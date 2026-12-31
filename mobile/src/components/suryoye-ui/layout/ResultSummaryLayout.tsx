@@ -1,16 +1,17 @@
-import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Flame } from "lucide-react-native";
+import React, { useContext } from "react";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { useSuryoyeTheme } from "@/theme/colors";
-import { centeredContentStyle } from "@/theme/layout";
-import { SURAYT_FONTS } from "@/theme/typography";
+import { centeredContentStyle, resolveOliveRoom } from "@/theme/layout";
+import { StatusLine, type StatusLineProps } from "../display/StatusLine";
+
+const FALLBACK_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
 
 export interface ResultSummaryLayoutProps {
   hero: React.ReactNode;
   stats?: React.ReactNode;
   progress?: React.ReactNode;
-  dailyInlineStatus?: string;
+  statusLines?: readonly StatusLineProps[];
   actions: React.ReactNode;
   embedded?: boolean;
   testID?: string;
@@ -19,31 +20,34 @@ export interface ResultSummaryLayoutProps {
 /**
  * Shared pure UI layout for post-session summary screens (lesson, script lesson,
  * alphabet practice, review, exam gate, chapter story, and embedded sheet confirmations).
- * Provides consistent SafeArea insets, 320dp/tablet width centering, optional compact
- * daily-goal strip, and bottom CTA stack.
+ * Provides consistent SafeArea insets, 320dp/tablet width centering, room above the hero
+ * for the olive, optional status lines, and bottom CTA stack.
+ * Reads the insets from context: a native `SafeAreaView` adds its padding a few frames after it
+ * mounts, so the whole summary would jump down while the olive already moves.
  */
 export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
   hero,
   stats,
   progress,
-  dailyInlineStatus,
+  statusLines = [],
   actions,
   embedded = false,
   testID,
 }) => {
   const theme = useSuryoyeTheme();
+  const { height, fontScale } = useWindowDimensions();
+  const insets = useContext(SafeAreaInsetsContext) ?? FALLBACK_INSETS;
 
   const innerContent = (
     <>
       {hero}
       {stats ? <View style={styles.statsWrap}>{stats}</View> : null}
       {progress ? <View style={styles.progressWrap}>{progress}</View> : null}
-      {dailyInlineStatus ? (
-        <View style={styles.dailyInlineRow}>
-          <Flame size={14} color={theme.saffronText} strokeWidth={2.2} />
-          <Text style={[styles.dailyInlineText, { color: theme.textSecondary }]}>
-            {dailyInlineStatus}
-          </Text>
+      {statusLines.length > 0 ? (
+        <View style={styles.statusWrap}>
+          {statusLines.map((line) => (
+            <StatusLine key={line.text} {...line} />
+          ))}
         </View>
       ) : null}
       <View style={styles.actionsWrap}>{actions}</View>
@@ -59,18 +63,29 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
   }
 
   return (
-    <SafeAreaView
+    <View
       testID={testID}
-      style={[styles.safe, { backgroundColor: theme.background }]}
-      edges={["top", "bottom"]}
+      style={[
+        styles.safe,
+        {
+          backgroundColor: theme.background,
+          paddingTop: insets.top,
+          paddingBottom: insets.bottom,
+        },
+      ]}
     >
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, centeredContentStyle]}
+        testID="result-summary-scroll"
+        contentContainerStyle={[
+          styles.scrollContent,
+          centeredContentStyle,
+          { paddingTop: resolveOliveRoom(height, fontScale) },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.body}>{innerContent}</View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -88,7 +103,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: 20,
-    paddingVertical: 28,
+    paddingBottom: 28,
   },
   body: {
     width: "100%",
@@ -106,20 +121,9 @@ const styles = StyleSheet.create({
     width: "100%",
     gap: 10,
   },
-  dailyInlineRow: {
+  statusWrap: {
     width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
     gap: 6,
-    paddingHorizontal: 4,
-  },
-  dailyInlineText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    lineHeight: 16,
-    flexShrink: 1,
-    textAlign: "center",
   },
   actionsWrap: {
     width: "100%",

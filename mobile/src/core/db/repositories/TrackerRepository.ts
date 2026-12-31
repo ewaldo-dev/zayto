@@ -15,12 +15,7 @@ import { getElapsedDays } from "../../../engine/srs";
 import type { ReviewRating, SrsCalculationResult } from "../../../engine/srs";
 import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptItemKind";
 import { isSameLocalDay } from "../../utils/localDate";
-import {
-  countActiveDays,
-  queryQuickStats,
-  queryStatsSnapshot,
-  TrackerStats,
-} from "./activityStatsQueries";
+import { countActiveDays, queryStatsSnapshot, TrackerStats } from "./activityStatsQueries";
 import { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
 
 type TrackerTx = Parameters<Parameters<SuraytDrizzleDb["transaction"]>[0]>[0];
@@ -252,7 +247,7 @@ export class TrackerRepository extends BaseRepository {
     this.upsertDailyActivity(tx, {
       dateIso: input.todayIso,
       studySeconds: input.studySeconds,
-      reviewsCompleted: 1,
+      reviewsCompleted: input.isCorrect ? 1 : 0,
       lessonsCompleted: 0,
       xpEarned: input.xpEarned,
     });
@@ -288,7 +283,7 @@ export class TrackerRepository extends BaseRepository {
         this.upsertDailyActivity(tx, {
           dateIso: input.todayIso,
           studySeconds: input.studySeconds,
-          reviewsCompleted: 1,
+          reviewsCompleted: input.isCorrect ? 1 : 0,
           lessonsCompleted: 0,
           xpEarned: input.xpEarned,
         });
@@ -306,11 +301,6 @@ export class TrackerRepository extends BaseRepository {
   /** Full stats snapshot including the longest streak across all history. */
   getStatsSnapshot(todayIso: string): TrackerStats {
     return queryStatsSnapshot(this.db, todayIso);
-  }
-
-  /** Cheap per-answer snapshot; see `queryQuickStats`. */
-  getQuickStats(todayIso: string): TrackerStats {
-    return queryQuickStats(this.db, todayIso);
   }
 
   public countActiveLearningDays(): number {

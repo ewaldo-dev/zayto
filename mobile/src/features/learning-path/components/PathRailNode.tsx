@@ -191,6 +191,34 @@ export const PathStopRow: React.FC<PathStopRowProps> = ({ rail, compact, onLayou
   </View>
 );
 
+interface PathRailTextRowProps {
+  connector: PathConnectorState;
+  children: React.ReactNode;
+}
+
+/** Row between two stops that carries the rail line on without a node of its own. */
+export const PathRailTextRow: React.FC<PathRailTextRowProps> = ({ connector, children }) => {
+  const theme = useSuryoyeTheme();
+  const lineColor = resolveConnectorColor(connector, theme.railCompleted, theme.border);
+
+  return (
+    <View style={styles.stopRow}>
+      <View style={styles.railCol}>
+        <View
+          testID="path-rail-line"
+          style={[
+            styles.railHalf,
+            styles.railHalfTop,
+            styles.railHalfBottom,
+            { backgroundColor: lineColor },
+          ]}
+        />
+      </View>
+      <View style={styles.contentCol}>{children}</View>
+    </View>
+  );
+};
+
 const styles = StyleSheet.create({
   stopRow: {
     flexDirection: "row",

@@ -3,17 +3,20 @@ import { useRef } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { BookOpen, CheckCircle2, Circle, ClipboardList } from "lucide-react-native";
+import { BookOpen, CheckCircle2, Circle, ClipboardList, Flame } from "lucide-react-native";
 import {
   EmptyStateView,
   Pill,
   PILL_ROW_HIT_SLOP,
   ScreenTopBar,
+  StatusLine,
   SurfaceCard,
   SuryoyeButton,
 } from "@suryoye-ui";
+import { formatActiveTodayNl } from "../../core/progress/dayStatusModel";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
+import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
@@ -41,8 +44,17 @@ function ReadingDetailContent({ id }: { id: string }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const isRewardRevealedRef = useRef(false);
+  const activeToday = useAppStore(formatActiveTodayNl);
 
   const ctrl = useReadingDetailController(id, scrollRef);
+
+  /** Only once: paging back to the last part lays the reward out again. */
+  const revealReward = () => {
+    if (isRewardRevealedRef.current) return;
+    isRewardRevealedRef.current = true;
+    scrollRef.current?.scrollToEnd({ animated: true });
+  };
 
   const handleBack = () => {
     navigateBackOrReplace(router, {
@@ -233,16 +245,27 @@ function ReadingDetailContent({ id }: { id: string }) {
         )}
 
         {isOnLastPage && (
-          <SuryoyeButton
-            label={
-              ctrl.isCompleted
-                ? "Verhaal gelezen (tik om te wijzigen)"
-                : "Markeer verhaal als gelezen"
-            }
-            variant={ctrl.isCompleted ? "growth" : "secondary"}
-            onPress={ctrl.handleToggleCompleted}
-            icon={ctrl.isCompleted ? CheckCircle2 : Circle}
-          />
+          <View>
+            <SuryoyeButton
+              label={ctrl.isCompleted ? "Gelezen" : "Markeer als gelezen"}
+              accessibilityHint={ctrl.isCompleted ? "Tik om dit ongedaan te maken" : undefined}
+              variant={ctrl.isCompleted ? "growth" : "secondary"}
+              onPress={ctrl.handleToggleCompleted}
+              icon={ctrl.isCompleted ? CheckCircle2 : Circle}
+            />
+            <View accessibilityLiveRegion="polite">
+              {ctrl.rewardXp > 0 && (
+                <View testID="reading-reward" onLayout={revealReward} style={styles.reward}>
+                  <Pill
+                    label={`+${ctrl.rewardXp} XP voor eerste keer lezen`}
+                    tone="olive"
+                    size="md"
+                  />
+                  {activeToday && <StatusLine icon={Flame} text={activeToday} reached />}
+                </View>
+              )}
+            </View>
+          </View>
         )}
       </ScrollView>
 
@@ -323,5 +346,6 @@ const styles = StyleSheet.create({
     includeFontPadding: true,
     writingDirection: "rtl",
   },
+  reward: { alignItems: "center", gap: 8, paddingTop: 12 },
   colophonLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12.5 },
 });

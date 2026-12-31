@@ -252,7 +252,7 @@ describe("LearnPathScriptPhase", () => {
     expect(activeTopStyle?.opacity).toBeUndefined();
   });
 
-  const OPEN_EXAM_LINK = "Doe fasetoets 1";
+  const OPEN_EXAM_LINK = "Doe Fasetoets 1";
 
   function makeEarlySummary(overrides: Partial<ScriptPhaseSummary> = {}): ScriptPhaseSummary {
     return { ...resolveScriptPhaseSummary({}, false), ...overrides };
@@ -298,7 +298,7 @@ describe("LearnPathScriptPhase", () => {
     await fireEvent.press(getByText(SCRIPT_LESSONS[2].dashboardTitleNl));
 
     const buttons = alertSpy.mock.calls[0][2]!;
-    expect(buttons.map((button) => button.text)).toEqual(["Annuleren", "Naar fasetoets 1"]);
+    expect(buttons.map((button) => button.text)).toEqual(["Annuleren", "Naar Fasetoets 1"]);
     buttons[1].onPress?.();
     expect(onOpenPhaseExam).toHaveBeenCalledTimes(1);
     alertSpy.mockRestore();

@@ -94,6 +94,7 @@ describe("useShadowRecorder (recording and permissions)", () => {
     expect(shadowRecorderMocks.setAudioModeAsync).toHaveBeenLastCalledWith({
       allowsRecording: false,
       playsInSilentMode: true,
+      interruptionMode: "duckOthers",
     });
     expect(shadowRecorderMocks.deleteTempRecordingFile).toHaveBeenCalledWith(
       "file:///cache/Audio/recording-user-clip.m4a"
@@ -129,6 +130,7 @@ describe("useShadowRecorder (recording and permissions)", () => {
     expect(shadowRecorderMocks.setAudioModeAsync).toHaveBeenLastCalledWith({
       allowsRecording: false,
       playsInSilentMode: true,
+      interruptionMode: "duckOthers",
     });
   });
 
@@ -146,6 +148,7 @@ describe("useShadowRecorder (recording and permissions)", () => {
     expect(shadowRecorderMocks.setAudioModeAsync).toHaveBeenLastCalledWith({
       allowsRecording: false,
       playsInSilentMode: true,
+      interruptionMode: "duckOthers",
     });
     expect(result.current.isRecording).toBe(false);
   });
@@ -228,6 +231,7 @@ describe("useShadowRecorder (recording and permissions)", () => {
     expect(shadowRecorderMocks.setAudioModeAsync).toHaveBeenLastCalledWith({
       allowsRecording: false,
       playsInSilentMode: true,
+      interruptionMode: "duckOthers",
     });
 
     // handlePressOut error path
@@ -248,6 +252,7 @@ describe("useShadowRecorder (recording and permissions)", () => {
     expect(shadowRecorderMocks.setAudioModeAsync).toHaveBeenLastCalledWith({
       allowsRecording: false,
       playsInSilentMode: true,
+      interruptionMode: "duckOthers",
     });
     nowSpy.mockRestore();
   });
@@ -293,6 +298,7 @@ describe("useShadowRecorder (recording and permissions)", () => {
     expect(shadowRecorderMocks.setAudioModeAsync).toHaveBeenLastCalledWith({
       allowsRecording: false,
       playsInSilentMode: true,
+      interruptionMode: "duckOthers",
     });
     nowSpy.mockRestore();
   });
@@ -335,6 +341,7 @@ describe("useShadowRecorder (recording and permissions)", () => {
     expect(shadowRecorderMocks.setAudioModeAsync).toHaveBeenCalledWith({
       allowsRecording: true,
       playsInSilentMode: true,
+      interruptionMode: "duckOthers",
     });
 
     // Now resolve the stale stop() from prompt 1
@@ -352,6 +359,7 @@ describe("useShadowRecorder (recording and permissions)", () => {
     expect(shadowRecorderMocks.setAudioModeAsync).not.toHaveBeenCalledWith({
       allowsRecording: false,
       playsInSilentMode: true,
+      interruptionMode: "duckOthers",
     });
 
     nowSpy.mockRestore();
@@ -396,6 +404,7 @@ describe("useShadowRecorder (recording and permissions)", () => {
     expect(shadowRecorderMocks.setAudioModeAsync).toHaveBeenLastCalledWith({
       allowsRecording: false,
       playsInSilentMode: true,
+      interruptionMode: "duckOthers",
     });
 
     nowSpy.mockRestore();
@@ -438,6 +447,7 @@ describe("useShadowRecorder (recording and permissions)", () => {
     expect(shadowRecorderMocks.setAudioModeAsync).toHaveBeenLastCalledWith({
       allowsRecording: false,
       playsInSilentMode: true,
+      interruptionMode: "duckOthers",
     });
   });
 
@@ -689,6 +699,7 @@ describe("useShadowRecorder (recording and permissions)", () => {
       expect(shadowRecorderMocks.setAudioModeAsync).toHaveBeenLastCalledWith({
         allowsRecording: true,
         playsInSilentMode: true,
+        interruptionMode: "duckOthers",
       });
       expect(shadowRecorderMocks.deleteTempRecordingFile).toHaveBeenCalledWith(OLD_URI);
       expect(shadowRecorderMocks.deleteTempRecordingFile).not.toHaveBeenCalledWith(NEW_URI);

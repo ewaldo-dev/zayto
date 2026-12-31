@@ -10,12 +10,14 @@ import Animated, {
 import Svg, { Circle } from "react-native-svg";
 import { BookCheck, Flame, Target } from "lucide-react-native";
 import { clampProgressPct, LevelBadge, Pill, SmoothProgressBar, SurfaceCard } from "@suryoye-ui";
+import { formatDayCountNl, formatStartTodayNl } from "../../../core/progress/dayStatusModel";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { LevelProgress } from "../../../engine/levels";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { formatRankTitle, PhaseAwareLearnedKpi } from "../model/statsModel";
+import { RestDayRow } from "./RestDayRow";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -25,6 +27,8 @@ interface RankHeroCardProps {
   dailyGoalXp: number;
   currentStreak: number;
   longestStreak: number;
+  practicedToday: boolean;
+  restDays: number;
   learnedKpi: PhaseAwareLearnedKpi;
 }
 
@@ -42,6 +46,8 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
   dailyGoalXp,
   currentStreak,
   longestStreak,
+  practicedToday,
+  restDays,
   learnedKpi,
 }) => {
   const theme = useSuryoyeTheme();
@@ -76,8 +82,9 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
     strokeDashoffset: INNER_CIRCUMFERENCE * (1 - animDaily.value),
   }));
 
-  const streakValue = currentStreak === 1 ? "1 dag" : `${currentStreak} dagen`;
-  const streakCaption = longestStreak > currentStreak ? `Reeks (max ${longestStreak}d)` : "Reeks";
+  const isTodayOpen = todayXp === 0 && !practicedToday;
+  const streakCaption =
+    longestStreak > currentStreak ? `Reeks, langste ${formatDayCountNl(longestStreak)}` : "Reeks";
 
   return (
     <SurfaceCard tone="elevated" padding="md" style={styles.card}>
@@ -122,7 +129,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
                 cx={CENTER}
                 cy={CENTER}
                 r={INNER_R}
-                stroke={dailyGoalReached ? theme.primaryIndicator : theme.saffronIndicator}
+                stroke={dailyGoalReached ? theme.oliveIndicator : theme.saffronIndicator}
                 strokeWidth={3.5}
                 strokeLinecap="round"
                 strokeDasharray={`${INNER_CIRCUMFERENCE} ${INNER_CIRCUMFERENCE}`}
@@ -153,33 +160,49 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
             Nog {levelProgress.xpRemaining} XP tot niveau {levelProgress.level + 1}
           </Text>
 
-          <View style={styles.dailyBlock}>
+          {isTodayOpen ? (
             <View style={styles.dailyRow}>
-              <Target
-                size={13}
-                color={dailyGoalReached ? theme.primaryText : theme.saffronText}
-                style={styles.dailyIcon}
-              />
+              <Flame size={13} color={theme.saffronText} style={styles.dailyIcon} />
               <Text style={[styles.dailyText, { color: theme.textSecondary }]}>
-                {daily.inlineStatusNl}
+                {formatStartTodayNl(currentStreak)}
               </Text>
             </View>
-            <SmoothProgressBar
-              fullWidth
-              progressPct={daily.pct}
-              trackColor={dailyGoalReached ? theme.borderStrong : theme.surface}
-              fillColor={dailyGoalReached ? theme.primaryIndicator : theme.saffronIndicator}
-              height={4}
-            />
-          </View>
+          ) : (
+            <View style={styles.dailyBlock}>
+              <View style={styles.dailyRow}>
+                <Target
+                  size={13}
+                  color={dailyGoalReached ? theme.oliveText : theme.saffronText}
+                  style={styles.dailyIcon}
+                />
+                <Text style={[styles.dailyText, { color: theme.textSecondary }]}>
+                  {daily.inlineStatusNl}
+                </Text>
+              </View>
+              <SmoothProgressBar
+                fullWidth
+                accessibilityLabel="Dagdoel"
+                progressPct={daily.pct}
+                trackColor={dailyGoalReached ? theme.borderStrong : theme.surface}
+                fillColor={dailyGoalReached ? theme.oliveIndicator : theme.saffronIndicator}
+                height={4}
+              />
+            </View>
+          )}
         </View>
       </View>
 
       <View style={[styles.statsFooter, { borderTopColor: theme.border }]}>
         <View style={[styles.kpiTile, { backgroundColor: theme.surface }]}>
           <View style={styles.kpiValueRow}>
-            <Flame size={16} color={theme.saffronText} style={styles.kpiIcon} />
-            <Text style={[styles.kpiValue, { color: theme.textPrimary }]}>{streakValue}</Text>
+            <Flame
+              size={16}
+              color={practicedToday ? theme.oliveText : theme.saffronText}
+              style={styles.kpiIcon}
+            />
+            <Text style={[styles.kpiValue, { color: theme.textPrimary }]}>
+              {formatDayCountNl(currentStreak)}
+            </Text>
           </View>
           <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>{streakCaption}</Text>
         </View>
@@ -196,6 +219,8 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
           </Text>
         </View>
       </View>
+
+      <RestDayRow restDays={restDays} currentStreak={currentStreak} />
     </SurfaceCard>
   );
 };

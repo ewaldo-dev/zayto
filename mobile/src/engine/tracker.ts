@@ -28,33 +28,17 @@ export function setSessionCompletedListener(listener: (() => void) | null): void
 
 /**
  * Reads persistent XP and streak stats directly from SQLite (single source of truth)
- * and hydrates Zustand atomically. Used on app start and tab focus: it recomputes the
- * longest streak from full history.
+ * and hydrates Zustand atomically. Used on app start and tab focus, when the time zone may have
+ * changed.
  */
 export function syncUserStatsFromDb(): SyncedUserStats {
   resetLocalTimeZoneCache();
-  const stats = trackerRepository.getStatsSnapshot(toLocalIsoDate());
-  useAppStore.getState().hydrateStatsFromDb(stats);
-  return stats;
+  return refreshStatsAfterActivity();
 }
 
-/**
- * Cheap refresh after a single answer: only total XP, today's XP and the current streak
- * are re-read, while the longest streak keeps its stored maximum.
- */
+/** Reads XP and streak stats again after an activity was booked. */
 function refreshStatsAfterActivity(): SyncedUserStats {
-  const todayIso = toLocalIsoDate();
-  const storedLongest = useAppStore.getState().longestStreak;
-  const stats: SyncedUserStats =
-    storedLongest === 0
-      ? trackerRepository.getStatsSnapshot(todayIso)
-      : (() => {
-          const quick = trackerRepository.getQuickStats(todayIso);
-          return {
-            ...quick,
-            longestStreak: Math.max(storedLongest, quick.currentStreak),
-          };
-        })();
+  const stats = trackerRepository.getStatsSnapshot(toLocalIsoDate());
   useAppStore.getState().hydrateStatsFromDb(stats);
   return stats;
 }
@@ -154,23 +138,25 @@ function buildExerciseAttemptEntry(
 }
 
 export interface PhaseExamActivity {
-  answeredCount: number;
+  /** Right answers to every question, dialogues included. */
+  correctCount: number;
   correctWordCount: number;
   responseTimeMs: number;
 }
 
 /**
  * Books a finished phase exam as study activity only: no card, pillar, review log, or sentence
- * practice changes (ADR-025). An exam aborted before the first answer books nothing.
+ * practice changes (ADR-025). An exam aborted before the first answer has no response time and
+ * books nothing.
  */
 export async function recordPhaseExamActivity(activity: PhaseExamActivity): Promise<void> {
-  if (activity.answeredCount <= 0) return;
+  if (activity.responseTimeMs <= 0) return;
   const oldTotalXp = useAppStore.getState().totalXp;
 
   trackerRepository.applyDailyActivity({
     dateIso: toLocalIsoDate(),
     studySeconds: Math.round(activity.responseTimeMs / 1000),
-    reviewsCompleted: activity.answeredCount,
+    reviewsCompleted: activity.correctCount,
     lessonsCompleted: 0,
     xpEarned: activity.correctWordCount * HARDER_MODALITY_XP,
   });
@@ -307,17 +293,13 @@ export async function recordSpeakingPractice(xpEarned = 5): Promise<number> {
 }
 
 /**
- * Syncs XP, Level-Up modal, toast, and deferred backup after a Chapter Story completion
- * whose DB write already ran atomically in `ChapterStoryRepository`.
+ * Syncs XP and the deferred backup after a finished chapter story or library story, whose
+ * repository already wrote the XP atomically. Their own screens show the XP and a queued level-up.
  */
-export function recordStoryCompletionRewards(xpAwarded: number): void {
+export function recordStoryCompletionRewards(): void {
   const oldTotalXp = useAppStore.getState().totalXp;
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
-  useAppStore.getState().triggerPendingLevelUp();
-  if (xpAwarded > 0) {
-    useAppStore.getState().emitXpGain(xpAwarded);
-  }
   sessionCompletedListener?.();
   markProgressBackupDirty();
   scheduleDeferredProgressBackupSync((syncedAtMs) => {
@@ -326,11 +308,12 @@ export function recordStoryCompletionRewards(xpAwarded: number): void {
 }
 
 /**
- * Records a completed lesson round or exam and awards a balanced XP bonus (+15 XP default).
+ * Records a completed lesson round or exam with its XP bonus. The day counts as active, also
+ * without XP.
  * Pass `armOffers = false` for a failed session, so the reminder and save offers only follow a
  * success and an offer that was still waiting is dropped.
  */
-export async function recordLessonCompletion(bonusXp = 15, armOffers = true): Promise<void> {
+export async function recordLessonCompletion(bonusXp: number, armOffers = true): Promise<void> {
   const oldTotalXp = useAppStore.getState().totalXp;
 
   trackerRepository.applyDailyActivity({

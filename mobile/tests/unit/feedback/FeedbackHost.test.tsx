@@ -9,6 +9,7 @@ const mockDelete = jest.fn();
 jest.mock("lucide-react-native", () => new Proxy({}, { get: () => () => null }));
 jest.mock("expo-router", () => ({ usePathname: () => "/learn" }));
 jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaInsetsContext: jest.requireActual("react").createContext(null),
   SafeAreaProvider: ({ children }: { children?: React.ReactNode }) => children,
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));

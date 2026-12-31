@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { SkillPillar } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
-import { recordExerciseAttempt } from "../../../engine/tracker";
+import { recordExerciseAttempt, RecordExerciseParams } from "../../../engine/tracker";
+import { useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
 import { useAnswerAssistance } from "../../quiz/hooks/useAnswerAssistance";
 import type { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
 import type { ScriptLessonStep } from "../engine/scriptCurriculum";
@@ -30,7 +31,7 @@ interface UseScriptStepAttemptParams {
   autoPlayAudio: boolean;
 }
 
-/** Plays the sound of a new step, times the answer, and logs it with the help that was used. */
+/** Plays the sound of a new step, times the answer, gives feedback, and logs the attempt. */
 export function useScriptStepAttempt({
   activeStep,
   stepIndex,
@@ -40,8 +41,10 @@ export function useScriptStepAttempt({
   autoPlayAudio,
 }: UseScriptStepAttemptParams) {
   const stepStartRef = useRef<number>(0);
+  const answerXpRef = useRef(0);
   const { resetAssistance, markAudioAutoplayed, markManualPlay, getWasAssisted } =
     useAnswerAssistance();
+  const { answered, completed, reset: resetFeedback } = useAnswerFeedback();
 
   useEffect(() => {
     stepStartRef.current = nowMs();
@@ -51,12 +54,17 @@ export function useScriptStepAttempt({
     resetAssistance();
   }, [activeStep, resetAssistance]);
 
+  const resetRun = useCallback(() => {
+    resetFeedback();
+    answerXpRef.current = 0;
+  }, [resetFeedback]);
+
   useEffect(() => {
     if (showBriefing || !activeStep || isFinished || silentMode) return;
     if (activeStep.kind === "intro") {
       const { id, audioUrl, audioAltUrl } = activeStep.card;
       if (autoPlayAudio && (audioUrl || audioAltUrl)) {
-        suraytAudio.playPronunciation(id, audioUrl, 1.0, audioAltUrl);
+        suraytAudio.playPronunciation(id, audioUrl, 1.0, audioAltUrl, { haptic: false });
       }
       return;
     }
@@ -64,7 +72,7 @@ export function useScriptStepAttempt({
     const { id, type, audioUrl, audioAltUrl } = activeStep.question;
     if (type === "audio_to_serto" && (audioUrl || audioAltUrl)) {
       markAudioAutoplayed();
-      suraytAudio.playPronunciation(id, audioUrl, 1.0, audioAltUrl);
+      suraytAudio.playPronunciation(id, audioUrl, 1.0, audioAltUrl, { haptic: false });
     }
   }, [activeStep, isFinished, silentMode, autoPlayAudio, showBriefing, markAudioAutoplayed]);
 
@@ -73,9 +81,18 @@ export function useScriptStepAttempt({
       ? Math.max(MIN_RESPONSE_MS, nowMs() - stepStartRef.current)
       : MIN_RESPONSE_MS;
 
+  const logAttempt = (attempt: RecordExerciseParams) => {
+    recordExerciseAttempt(attempt)
+      .then(({ xpEarned }) => {
+        answerXpRef.current += xpEarned;
+      })
+      .catch(() => {});
+  };
+
   const recordQuizAttempt = ({ question }: QuizStep, isCorrect: boolean, isRetry: boolean) => {
+    answered(isCorrect);
     if (!question.correctOptionId || isSyllableId(question.correctOptionId)) return;
-    recordExerciseAttempt({
+    logAttempt({
       itemId: question.correctOptionId,
       itemType: question.type === "vowel_to_sound" ? "vowel" : "letter",
       skillPillar: resolveQuizPillar(question.type),
@@ -83,15 +100,17 @@ export function useScriptStepAttempt({
       responseTimeMs: getResponseTimeMs(),
       wasAssisted: getWasAssisted(),
       isRetry,
-    }).catch(() => {});
+    });
   };
 
   const recordWriteAttempt = (
     { prompt }: WriteStep,
     outcome: WritingExerciseOutcome,
-    isRetry: boolean
+    { isRetry, endsSession }: { isRetry: boolean; endsSession: boolean }
   ) => {
-    recordExerciseAttempt({
+    // The writing check already gave the haptic, and the sound of each failed drawing.
+    answered(outcome.passed, { haptic: false, sound: outcome.passed && !endsSession });
+    logAttempt({
       itemId: prompt.itemId,
       itemType: prompt.itemType,
       skillPillar: "serto_reading",
@@ -99,8 +118,19 @@ export function useScriptStepAttempt({
       responseTimeMs: getResponseTimeMs(),
       wasAssisted: outcome.wasAssisted,
       isRetry,
-    }).catch(() => {});
+    });
   };
 
-  return { markManualPlay, recordQuizAttempt, recordWriteAttempt };
+  /** XP already booked per answer in this run; the lesson bonus comes on top. */
+  const getAnswerXp = () => answerXpRef.current;
+
+  return {
+    handleCheckAnswered: answered,
+    markManualPlay,
+    recordQuizAttempt,
+    recordWriteAttempt,
+    completeStep: completed,
+    getAnswerXp,
+    resetRun,
+  };
 }

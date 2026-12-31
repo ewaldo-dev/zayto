@@ -1,8 +1,9 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { ArrowRight, Award, ShieldAlert } from "lucide-react-native";
+import { ArrowRight, ShieldAlert } from "lucide-react-native";
 import {
   NoticeBox,
+  OliveCelebration,
   ResultHero,
   SectionHeader,
   SurfaceCard,
@@ -12,6 +13,7 @@ import {
 import { ExamEvaluation, isDialogueExamQuestion } from "../../../engine/examEngine";
 import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { useExamCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 import { ExamReportLayout } from "./ExamReportLayout";
 import { PillarScoreCard } from "./PillarScoreCard";
@@ -19,6 +21,7 @@ import { PillarScoreCard } from "./PillarScoreCard";
 interface ExamReportViewProps {
   examTitle: string;
   evaluation: ExamEvaluation;
+  isOutcomeSaved: boolean;
   abortReason: string | null;
   /** What this result changes for the learner, shown right under the score. */
   noteNl?: string;
@@ -32,6 +35,7 @@ interface ExamReportViewProps {
 export const ExamReportView: React.FC<ExamReportViewProps> = ({
   examTitle,
   evaluation,
+  isOutcomeSaved,
   abortReason,
   noteNl,
   onStartRemediation,
@@ -40,6 +44,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
   onBack,
 }) => {
   const theme = useSuryoyeTheme();
+  const olive = useExamCelebration(evaluation.passed && isOutcomeSaved);
 
   useStoreReviewPrompt({
     eligible: evaluation.passed,
@@ -53,7 +58,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
           <ResultHero
             icon={
               evaluation.passed ? (
-                <Award size={40} color={theme.oliveText} />
+                <OliveCelebration {...olive} />
               ) : (
                 <ShieldAlert size={40} color={theme.primaryText} />
               )

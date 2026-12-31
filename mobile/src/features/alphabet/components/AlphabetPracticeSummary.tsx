@@ -1,21 +1,26 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { Award, RotateCcw } from "lucide-react-native";
+import { Leaf, RotateCcw } from "lucide-react-native";
 import {
   GoalProgressCard,
+  OliveCelebration,
   ResultHero,
   ResultSummaryLayout,
   SummaryStatTile,
   SuryoyeButton,
 } from "@suryoye-ui";
+import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
+import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
+import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
 
 interface AlphabetPracticeSummaryProps {
   correctCount: number;
   totalCount: number;
-  earnedXp?: number;
+  earnedXp: number;
   onRestart: () => void;
   onBack: () => void;
 }
@@ -30,17 +35,25 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
+  const activeToday = useAppStore(formatActiveTodayNl);
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const accuracyPct = Math.round((correctCount / Math.max(1, totalCount)) * 100);
-  const displayXp = earnedXp !== undefined ? earnedXp : Math.max(5, correctCount * 2);
+  const isEarned = isEarnedResult(correctCount, totalCount);
+  const { olive, fromPct } = useSessionCelebration({ sessionXp: earnedXp });
 
   return (
     <ResultSummaryLayout
       hero={
         <ResultHero
-          icon={<Award size={36} color={theme.oliveText} />}
+          icon={
+            isEarned ? <OliveCelebration {...olive} /> : <Leaf size={36} color={theme.oliveText} />
+          }
           title="Alfabetronde voltooid"
-          subtitle="Goed geoefend met letters, verbindingsvormen en klinkers."
+          subtitle={
+            isEarned
+              ? "Goed geoefend met letters, verbindingsvormen en klinkers."
+              : "Met elke ronde worden de letters vertrouwder."
+          }
           tone="olive"
           size="md"
         />
@@ -54,7 +67,7 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
             compact
           />
           <SummaryStatTile value={`${accuracyPct}%`} label="Score" tone="olive" compact />
-          <SummaryStatTile value={`+${displayXp} XP`} label="Beloning" tone="primary" compact />
+          <SummaryStatTile value={`+${earnedXp} XP`} label="Beloning" tone="primary" compact />
         </>
       }
       progress={
@@ -63,9 +76,11 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
           meta={daily.metaNl}
           progressPct={daily.pct}
           hint={daily.hintNl}
+          fromPct={fromPct}
           tone={daily.reached ? "olive" : "saffron"}
         />
       }
+      statusLines={buildSummaryStatusLines(activeToday)}
       actions={
         <>
           <SuryoyeButton

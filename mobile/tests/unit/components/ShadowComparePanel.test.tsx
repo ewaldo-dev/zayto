@@ -118,8 +118,9 @@ describe("ShadowComparePanel", () => {
 
     await fireEvent.press(getByTestId("shadow-eval-complete-btn"));
     expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(haptics.triggerNotificationHaptic).toHaveBeenCalledWith("success");
-    expect(haptics.triggerNotificationHaptic).toHaveBeenCalledTimes(1);
+    // The app did not judge the speech, so it does not get the success pattern.
+    expect(haptics.triggerSelectionHaptic).toHaveBeenCalledTimes(4);
+    expect(haptics.triggerNotificationHaptic).not.toHaveBeenCalled();
   });
 
   test("gates Klinkt goed on hasHeardOwnVoice with 0px border jump, keeps Opnieuw opnemen and Bewaar voor later active, and prompts on interrupted idle", async () => {

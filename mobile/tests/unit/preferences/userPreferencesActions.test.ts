@@ -1,3 +1,5 @@
+import * as Haptics from "expo-haptics";
+import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import {
   completeOnboardingWithPreferences,
   hydrateUserPreferencesFromDb,
@@ -105,6 +107,36 @@ describe("userPreferencesActions", () => {
     warnSpy.mockRestore();
   });
 
+  test("the chosen goal sets the XP target, and a failed save leaves both alone", () => {
+    mockSave.mockImplementation((next) => next);
+    expect(useAppStore.getState().dailyGoalXp).toBe(30);
+    expect(updateUserPreferences({ dailyGoal: "regular" })).toBe(true);
+    expect(useAppStore.getState()).toMatchObject({ dailyGoal: "regular", dailyGoalXp: 60 });
+
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockSave.mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
+    expect(updateUserPreferences({ dailyGoal: "intensive" })).toBe(false);
+    expect(useAppStore.getState()).toMatchObject({ dailyGoal: "regular", dailyGoalXp: 60 });
+    warnSpy.mockRestore();
+  });
+
+  test("the haptics choice works from startup and after every change", () => {
+    mockSave.mockImplementation((next) => next);
+    mockResolveInitial.mockReturnValue({
+      preferences: { ...DEFAULT_USER_PREFERENCES, haptics: false },
+      shouldPersistMigrated: false,
+    });
+    hydrateUserPreferencesFromDb();
+    triggerSelectionHaptic();
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+
+    updateUserPreferences({ haptics: true });
+    triggerSelectionHaptic();
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+  });
+
   test("completeOnboarding updates the store only after the transaction succeeds", () => {
     const preferences = {
       ...DEFAULT_USER_PREFERENCES,
@@ -126,6 +158,7 @@ describe("userPreferencesActions", () => {
         learnerProfile: "heritage",
         scriptAutoPlayAudio: true,
         scriptSpeakingMode: "focus",
+        dailyGoal: "calm",
       })
     ).toBe(true);
     expect(useAppStore.getState().scriptSpeakingMode).toBe("focus");
@@ -139,6 +172,7 @@ describe("userPreferencesActions", () => {
         learnerProfile: "heritage",
         scriptAutoPlayAudio: false,
         scriptSpeakingMode: "all",
+        dailyGoal: "calm",
       })
     ).toBe(false);
     expect(useAppStore.getState().scriptSpeakingMode).toBe("focus");
@@ -162,6 +196,7 @@ describe("userPreferencesActions", () => {
         learnerProfile: "beginner",
         scriptAutoPlayAudio: true,
         scriptSpeakingMode: "all",
+        dailyGoal: "calm",
       })
     ).toBe(true);
     expect(mockMarkBackupNoticeSeenAndDirty).not.toHaveBeenCalled();

@@ -19,6 +19,7 @@ jest.mock("../../../src/engine/audio", () => ({
 }));
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerNotificationHaptic: jest.fn(),
+  triggerImpactHaptic: jest.fn(),
   triggerSelectionHaptic: jest.fn(),
 }));
 jest.mock("../../../src/core/preferences/userPreferencesActions", () => ({
@@ -66,19 +67,22 @@ async function expectStopBeforeAutoplay(changeStep: () => unknown, autoplayedId:
   });
   expect(suraytAudio.stop).toHaveBeenCalledTimes(1);
   expect(suraytAudio.playPronunciation).toHaveBeenCalledTimes(1);
-  expect(suraytAudio.playPronunciation).toHaveBeenCalledWith(autoplayedId, "u", 1, undefined);
+  expect(suraytAudio.playPronunciation).toHaveBeenCalledWith(autoplayedId, "u", 1, undefined, {
+    haptic: false,
+  });
   expect(jest.mocked(suraytAudio.stop).mock.invocationCallOrder[0]).toBeLessThan(
     jest.mocked(suraytAudio.playPronunciation).mock.invocationCallOrder[0]
   );
 }
 
-async function expectStopOnly(changeStep: () => unknown) {
+/** The result stops twice: the session signal before its cue, and the step that closes. */
+async function expectStopOnly(changeStep: () => unknown, times = 1) {
   jest.mocked(suraytAudio.stop).mockClear();
   jest.mocked(suraytAudio.playPronunciation).mockClear();
   await act(async () => {
     await changeStep();
   });
-  expect(suraytAudio.stop).toHaveBeenCalledTimes(1);
+  expect(suraytAudio.stop).toHaveBeenCalledTimes(times);
   expect(suraytAudio.playPronunciation).not.toHaveBeenCalled();
 }
 
@@ -161,7 +165,7 @@ describe("script lesson", () => {
   test("the result screen stops the clip", async () => {
     const { result } = await renderLesson(quizSteps.slice(0, 1));
     await act(async () => result.current.handleSelectOption("alpha_02_b"));
-    await expectStopOnly(() => result.current.handleAdvance());
+    await expectStopOnly(() => result.current.handleAdvance(), 2);
     expect(result.current.summaryMeta).not.toBeNull();
   });
 });
@@ -203,7 +207,7 @@ describe("alphabet practice", () => {
     await expectStopBeforeAutoplay(() => result.current.handleNext(), "q2");
 
     await act(async () => result.current.handleSelect("alpha_02_b"));
-    await expectStopOnly(() => result.current.handleNext());
+    await expectStopOnly(() => result.current.handleNext(), 2);
     expect(result.current.isFinished).toBe(true);
   });
 });

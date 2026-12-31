@@ -15,10 +15,12 @@ import {
   buildCollapsedPhaseAccessibilityLabel,
   buildCollapsedPhaseScoreText,
   resolvePhaseLockedForDisplay,
+  splitPhaseIntoBlocks,
 } from "../engine/learnPathPhaseModel";
 import { ActivePathCard } from "./ActivePathCard";
 import { buildPhaseExamActiveCardModel } from "./activePathCardModel";
 import { LearnPathChapterNode } from "./LearnPathChapterNode";
+import { PathBlockHeader } from "./PathBlockHeader";
 import { PathRailNodeProps, PathStopRow } from "./PathRailNode";
 import { PathExamLockedMeta, PathRow, PathRowTag } from "./PathRow";
 
@@ -138,6 +140,10 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
     );
   }
 
+  const blocks = splitPhaseIntoBlocks(phaseLessons);
+  const isLearnerInPhase =
+    isPhaseExamActive || phaseLessons.some((lesson) => lesson.id === activeLessonId);
+  const showBlockHeaders = isLearnerInPhase && !phasePassed && blocks.length > 1;
   const showsEarlyNote = isPhaseExamEarly && !phaseExamNeedsRemediation;
   const examTopConnector: PathRailNodeProps["topConnector"] = allChaptersPassed
     ? "completed"
@@ -232,21 +238,31 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
         )}
       </View>
 
-      {phaseLessons.map((lesson, idx) => (
-        <LearnPathChapterNode
-          key={lesson.id}
-          model={buildChapterNodeModel({
+      {blocks.map((block, blockIdx) => {
+        const nodes = block.map((lesson, idx) =>
+          buildChapterNodeModel({
             lesson,
-            isFirst: idx === 0,
+            isFirst: blockIdx === 0 && idx === 0,
             activeLessonId,
             completedStories,
-          })}
-          phaseId={phase.id}
-          onTapChapter={onTapChapter}
-          onTapChapterStory={onTapChapterStory}
-          onMeasureActiveRow={onMeasureActiveRow}
-        />
-      ))}
+          })
+        );
+        return (
+          <React.Fragment key={block[0].id}>
+            {showBlockHeaders && <PathBlockHeader blockNumber={blockIdx + 1} chapters={nodes} />}
+            {nodes.map((node) => (
+              <LearnPathChapterNode
+                key={node.lesson.id}
+                model={node}
+                phaseId={phase.id}
+                onTapChapter={onTapChapter}
+                onTapChapterStory={onTapChapterStory}
+                onMeasureActiveRow={onMeasureActiveRow}
+              />
+            ))}
+          </React.Fragment>
+        );
+      })}
 
       <PathStopRow
         rail={examRail}

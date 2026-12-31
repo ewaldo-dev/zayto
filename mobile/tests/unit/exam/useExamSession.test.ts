@@ -1,5 +1,6 @@
 import { Alert } from "react-native";
 import { act, renderHook } from "@testing-library/react-native";
+import { endSession, signalSessionEnd } from "../../../src/engine/sessionFeedback";
 import {
   InitialExamSessionState,
   PER_QUESTION_TIMEOUT_SEC,
@@ -23,6 +24,11 @@ jest.mock("../../../src/engine/audio", () => ({
   suraytAudio: {
     stop: (...args: unknown[]) => mockAudioStop(...args),
   },
+}));
+
+jest.mock("../../../src/engine/sessionFeedback", () => ({
+  endSession: jest.fn(),
+  signalSessionEnd: jest.fn(),
 }));
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
@@ -478,5 +484,33 @@ describe("useExamSession", () => {
     });
 
     expect(renders).toBe(rendersAfterMount);
+  });
+
+  it.each([
+    ["passed", true, ["record", "end:true"]],
+    ["failed", false, ["record", "signal:false"]],
+  ])("signals a %s exam once, after recording it", async (_label, isCorrect, expected) => {
+    const order: string[] = [];
+    jest.mocked(signalSessionEnd).mockImplementation((passed) => order.push(`signal:${passed}`));
+    jest.mocked(endSession).mockImplementation((earned) => order.push(`end:${earned}`));
+    const persistOutcome = jest.fn(async () => {
+      await Promise.resolve();
+      order.push("record");
+    });
+    const { result } = await renderHook(() => useExamSession(makeConfig({ persistOutcome })));
+    await act(async () => result.current.submitAnswer(isCorrect));
+    expect(order).toEqual([]);
+    await act(async () => result.current.submitAnswer(isCorrect));
+    expect(order).toEqual(expected);
+  });
+
+  it("still signals the result when it cannot be stored", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const persistOutcome = jest.fn().mockRejectedValue(new Error("db write error"));
+    const { result } = await renderHook(() => useExamSession(makeConfig({ persistOutcome })));
+    await act(async () => result.current.submitAnswer(true));
+    await act(async () => result.current.submitAnswer(true));
+    expect(jest.mocked(endSession).mock.calls).toEqual([[true]]);
+    warnSpy.mockRestore();
   });
 });

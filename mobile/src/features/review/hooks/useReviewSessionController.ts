@@ -4,9 +4,12 @@ import {
   analyticsRepository,
   wordRepository,
 } from "../../../core/db/repositories";
+import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { convertWordWriteStepToFallback } from "../../../engine/lessonSession";
 import { suraytAudio } from "../../../engine/audio";
+import { resolveRoundBonusXp } from "../../../engine/levels";
+import { endSession } from "../../../engine/sessionFeedback";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { FinalizeAnswerContext, useQuizStepState } from "../../quiz/hooks/useQuizStepState";
@@ -24,8 +27,6 @@ import {
 import { resolvePlannedReviewCounts } from "../model/reviewDueModel";
 
 export type { ReviewSessionMode } from "../model/reviewBatchBuilder";
-
-const ROUND_COMPLETION_BONUS_XP = 15;
 
 interface InitialReviewBatch {
   steps: ReviewStep[];
@@ -162,7 +163,8 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
               currentStep.itemId,
               currentStep.audioUrl,
               1.0,
-              currentStep.audioAltUrl
+              currentStep.audioAltUrl,
+              { haptic: false }
             );
           }
         } else {
@@ -170,7 +172,8 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
             currentStep.word.id,
             currentStep.word.audioUrl,
             1.0,
-            currentStep.word.audioAltUrl
+            currentStep.word.audioAltUrl,
+            { haptic: false }
           );
         }
       }
@@ -247,7 +250,8 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
           currentWordStep.word.id,
           currentWordStep.word.audioUrl,
           1.0,
-          currentWordStep.word.audioAltUrl
+          currentWordStep.word.audioAltUrl,
+          { haptic: false }
         );
       }
     } else if (
@@ -261,7 +265,8 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
         currentStep.itemId,
         currentStep.audioUrl,
         1.0,
-        currentStep.audioAltUrl
+        currentStep.audioAltUrl,
+        { haptic: false }
       );
     }
   }, [currentStep, currentWordStep, isCompleted, silentMode, markStepStarted, markAudioAutoplayed]);
@@ -330,12 +335,13 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
 
       // Complete round cleanly with bonus XP and summary view (never infinite loop)
       try {
-        await recordLessonCompletion(ROUND_COMPLETION_BONUS_XP);
-        quizState.addSessionXp(ROUND_COMPLETION_BONUS_XP);
-        useAppStore.getState().triggerPendingLevelUp();
+        const bonusXp = resolveRoundBonusXp(firstTryCorrect, firstTryTotal);
+        await recordLessonCompletion(bonusXp);
+        quizState.addSessionXp(bonusXp);
       } catch {
         // Ignore transient XP bonus errors
       }
+      endSession(isEarnedResult(firstTryCorrect, firstTryTotal));
       try {
         setRemainingWordDueCount(analyticsRepository.countDueWords());
         setRemainingScriptDueCount(analyticsRepository.getDueScriptReviewCount());
@@ -385,6 +391,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
     handleSelectOption: quizState.handleSelectOption,
     handleTypingSubmit: quizState.handleTypingSubmit,
     handleTileSubmit: quizState.handleTileSubmit,
+    handleCheckAnswered: quizState.handleCheckAnswered,
     handleWritingComplete: quizState.handleWritingComplete,
     handleSkipWritingSession,
     handleUnmuteWritingSession,

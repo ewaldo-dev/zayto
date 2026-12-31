@@ -4,6 +4,7 @@ import { examRepository } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ExamType } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
+import { endSession, signalSessionEnd } from "../../../engine/sessionFeedback";
 import {
   computeRemainingSec,
   InitialExamSessionState,
@@ -135,6 +136,8 @@ export function useExamSession<
       } catch (err) {
         console.warn("Failed to persist exam outcome:", err);
       } finally {
+        if (finalEval.passed) endSession(true);
+        else signalSessionEnd(false);
         if (activeSessionKeyRef.current === targetSessionKey) {
           setState((prev) =>
             prev.sessionKey === targetSessionKey && !prev.outcomePersisted

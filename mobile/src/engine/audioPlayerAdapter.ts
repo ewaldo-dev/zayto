@@ -1,6 +1,7 @@
 import type { EventSubscription } from "expo";
 import { type AudioPlayer, type AudioStatus, createAudioPlayer } from "expo-audio";
 import { Platform } from "react-native";
+import { fadeCueForVoice, stopCue } from "./cueClock";
 
 export type ManagedAudioPlayer =
   { kind: "native"; player: AudioPlayer } | { kind: "web"; audio: HTMLAudioElement };
@@ -50,6 +51,8 @@ export function disposeManagedAudioPlayer(managed: ManagedAudioPlayer): void {
   if (managed.kind === "native") {
     ignoreErrors(() => managed.player.pause());
     ignoreErrors(() => managed.player.remove());
+    // On Android `remove` keeps the native player, and phones allow only a few dozen of them.
+    ignoreErrors(() => managed.player.release());
   } else {
     releaseWebAudioElement(managed.audio);
   }
@@ -68,11 +71,16 @@ export function releaseWebAudioElement(audio: HTMLAudioElement): void {
   } catch {}
 }
 
+/** Starts a voice, after a running feedback cue has faded, so the two never overlap. */
 export async function createAndStartManagedPlayer(
   sourceUri: string,
   playbackRate: number,
   callbacks: ManagedPlayerCallbacks
 ): Promise<CreatedManagedPlayer | null> {
+  await fadeCueForVoice();
+  if (!callbacks.isCurrent()) return null;
+  stopCue();
+
   if (Platform.OS === "web") {
     if (typeof window === "undefined" || !window.Audio) {
       return null;
@@ -105,9 +113,7 @@ export async function createAndStartManagedPlayer(
 
   const player = createAudioPlayer(sourceUri);
   if (!callbacks.isCurrent()) {
-    try {
-      player.remove();
-    } catch {}
+    disposeManagedAudioPlayer({ kind: "native", player });
     return null;
   }
 

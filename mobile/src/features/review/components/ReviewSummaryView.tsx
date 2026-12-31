@@ -1,16 +1,21 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { ArrowRight, CheckCircle2, Sparkles } from "lucide-react-native";
+import { ArrowRight, Leaf } from "lucide-react-native";
 import {
   GoalProgressCard,
+  OliveCelebration,
   ResultHero,
   ResultSummaryLayout,
   SummaryStatTile,
   SuryoyeButton,
 } from "@suryoye-ui";
+import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
+import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
-import { useSuryoyeTheme } from "../../../theme/colors";
 import { useAppStore } from "../../../store/useAppStore";
+import { useSuryoyeTheme } from "../../../theme/colors";
+import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
+import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 import { ReviewSessionMode } from "../model/reviewBatchBuilder";
 import { resolvePlannedReviewCounts } from "../model/reviewDueModel";
@@ -43,6 +48,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
+  const activeToday = useAppStore(formatActiveTodayNl);
   const currentStreak = useAppStore((s) => s.currentStreak);
   const remainingDueCount = remainingWordDueCount + remainingScriptDueCount;
   const remainingLabel =
@@ -55,8 +61,10 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
     wordCount > 0 && scriptCount > 0 ? "Woorden en tekens" : scriptCount > 0 ? "Tekens" : "Woorden";
 
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
-  const goalTitle = currentStreak > 0 ? `Dagdoel (${currentStreak}d reeks)` : "Dagdoel";
+  const { olive, fromPct } = useSessionCelebration({ sessionXp });
   const allDueFinished = mode === "due" && remainingDueCount === 0;
+  // A round has at most a few dozen first tries, so rounding never moves it across the half.
+  const isEarned = isEarnedResult(accuracy, 100);
 
   useStoreReviewPrompt({
     eligible: allDueFinished && accuracy >= 80 && currentStreak >= 5,
@@ -73,19 +81,17 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
       hero={
         <ResultHero
           icon={
-            allDueFinished ? (
-              <CheckCircle2 size={38} color={theme.oliveText} />
-            ) : (
-              <Sparkles size={38} color={theme.oliveText} />
-            )
+            isEarned ? <OliveCelebration {...olive} /> : <Leaf size={38} color={theme.oliveText} />
           }
-          title={allDueFinished ? "Helemaal bijgewerkt!" : "Ronde voltooid!"}
+          title={allDueFinished && isEarned ? "Helemaal bijgewerkt!" : "Ronde voltooid!"}
           subtitle={
             canContinueDue
               ? `Nog ${remainingLabel} klaar voor vandaag`
-              : mode === "struggle"
-                ? "Je moeilijke woorden zijn weer versterkt."
-                : "Je geheugen is weer aangescherpt voor vandaag."
+              : !isEarned
+                ? "Je fouten komen terug in de herhaling."
+                : mode === "struggle"
+                  ? "Je moeilijke woorden zijn weer versterkt."
+                  : "Je geheugen is weer aangescherpt voor vandaag."
           }
           tone="olive"
           size="lg"
@@ -100,13 +106,15 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
       }
       progress={
         <GoalProgressCard
-          title={goalTitle}
+          title="Dagdoel"
           meta={daily.metaNl}
           progressPct={daily.pct}
           hint={daily.hintNl}
+          fromPct={fromPct}
           tone={daily.reached ? "olive" : "saffron"}
         />
       }
+      statusLines={buildSummaryStatusLines(activeToday)}
       actions={
         canContinueDue ? (
           <>

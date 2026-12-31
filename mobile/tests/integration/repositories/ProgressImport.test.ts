@@ -6,7 +6,11 @@ import {
   PROGRESS_BACKUP_SCHEMA_VERSION,
   ProgressBackupPayload,
 } from "../../../src/core/backup/progressBackupModel";
-import { ONBOARDING_PREFS_META_KEY } from "../../../src/core/preferences/userPreferencesModel";
+import {
+  DEFAULT_USER_PREFERENCES,
+  ONBOARDING_PREFS_META_KEY,
+  USER_PREFERENCES_META_KEY,
+} from "../../../src/core/preferences/userPreferencesModel";
 import {
   appMeta,
   dailyActivity,
@@ -187,6 +191,28 @@ describe("ProgressBackupRepository import mode", () => {
         legalVersion: "1.5",
       });
       expect(db.select().from(examSessions).all()).toHaveLength(0);
+    });
+  });
+
+  test("an import brings the daily goal, but never the sound and haptics choice", async () => {
+    await withRepo((repo, db) => {
+      const local = { ...DEFAULT_USER_PREFERENCES, soundEffects: true, haptics: false };
+      db.insert(appMeta)
+        .values({ key: USER_PREFERENCES_META_KEY, value: JSON.stringify(local) })
+        .run();
+      const file = { ...DEFAULT_USER_PREFERENCES, dailyGoal: "regular", haptics: true };
+      repo.restoreProgressSnapshot(
+        makeImport({
+          appMeta: [{ key: USER_PREFERENCES_META_KEY, value: JSON.stringify(file) }],
+        }),
+        "import"
+      );
+      const stored = db
+        .select()
+        .from(appMeta)
+        .all()
+        .find((row) => row.key === USER_PREFERENCES_META_KEY);
+      expect(JSON.parse(stored!.value)).toEqual({ ...local, dailyGoal: "regular" });
     });
   });
 

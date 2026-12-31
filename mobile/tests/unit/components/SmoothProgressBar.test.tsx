@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet } from "react-native";
 import { render } from "@testing-library/react-native";
+import * as Reanimated from "react-native-reanimated";
 import { clampProgressPct, SmoothProgressBar } from "@suryoye-ui";
 
 describe("SmoothProgressBar", () => {
@@ -65,7 +66,8 @@ describe("SmoothProgressBar", () => {
       flex?: number;
       width?: string;
     };
-    expect(fullStyle.flex).toBe(0);
+    // `flex: 0` would leave the fill 0 px high on web.
+    expect(fullStyle.flex).toBeUndefined();
     expect(fullStyle.width).toBe("100%");
 
     await rerender(<SmoothProgressBar progressPct={50} fullWidth style={{ width: "80%" }} />);
@@ -102,6 +104,19 @@ describe("SmoothProgressBar", () => {
     expect(zeroFillStyle.width).toBe("0%");
     expect(zeroFillStyle.minWidth).toBe(0);
     expect(zeroFillStyle.opacity).toBe(0);
+  });
+
+  test.each([
+    ["starts at fromPct", 20, false, "20%"],
+    ["clamps fromPct", 140, false, "100%"],
+    ["skips fromPct with reduced motion", 20, true, "55%"],
+    ["starts at its value without fromPct", undefined, false, "55%"],
+  ])("%s", async (_name, fromPct, reducedMotion, width) => {
+    jest.mocked(Reanimated.useReducedMotion).mockReturnValueOnce(reducedMotion);
+    const { toJSON } = await render(<SmoothProgressBar progressPct={55} fromPct={fromPct} />);
+    const tree = toJSON() as { children?: { props?: { style?: unknown } }[] } | null;
+    expect(StyleSheet.flatten(tree?.children?.[0]?.props?.style as never)).toMatchObject({ width });
+    expect(toJSON()?.props.accessibilityValue).toMatchObject({ now: 55 });
   });
 
   test("supports optional accessibilityLabel and accessibilityValue overrides", async () => {

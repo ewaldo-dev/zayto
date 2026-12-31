@@ -125,6 +125,7 @@ export default function AlphabetPracticeScreen() {
               audioUrl={current.audioUrl}
               audioAltUrl={current.audioAltUrl}
               silentMode={ctrl.silentMode}
+              onCheckAnswered={ctrl.handleCheckAnswered}
               onComplete={ctrl.handleWriteComplete}
               onSkipWritingSession={ctrl.quizFocus === "write" ? undefined : ctrl.handleSkipWriting}
               onDrawingStateChange={ctrl.setIsDrawing}

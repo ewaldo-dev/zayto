@@ -54,6 +54,9 @@ function readStatsSnapshot(): StatsSnapshot {
 export function useStatsController() {
   const currentStreak = useAppStore((s) => s.currentStreak);
   const longestStreak = useAppStore((s) => s.longestStreak);
+  const practicedToday = useAppStore((s) => s.practicedToday);
+  const restDays = useAppStore((s) => s.restDays);
+  const coveredDates = useAppStore((s) => s.coveredDates);
   const totalXp = useAppStore((s) => s.totalXp);
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
@@ -120,6 +123,9 @@ export function useStatsController() {
   return {
     currentStreak,
     longestStreak,
+    practicedToday,
+    restDays,
+    coveredDates,
     totalXp,
     todayXp,
     dailyGoalXp,

@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScriptSpeakingMode } from "../../../core/db/repositories";
-import {
-  triggerNotificationHaptic,
-  triggerSelectionHaptic,
-} from "../../../core/utils/hapticsUtils";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { suraytAudio } from "../../../engine/audio";
+import { endSession } from "../../../engine/sessionFeedback";
 import { recordSpeakingPractice } from "../../../engine/tracker";
 import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
 import { useAppStore } from "../../../store/useAppStore";
@@ -32,6 +30,8 @@ export type QueuedScriptStep = ScriptLessonStep & { isRetry?: boolean };
 export interface ScriptLessonSummaryMeta {
   accuracyPct: number;
   passed: boolean;
+  /** Decides both the sound and the figure on the summary (ADR-026). */
+  isEarned: boolean;
   earnedXp: number;
   scriptProgress?: {
     completedLessons: number;
@@ -143,11 +143,6 @@ export function useScriptLessonController({
     setSummaryMeta(null);
   }
 
-  useEffect(() => {
-    completedSpeakStepRef.current = new Set();
-    finishingRef.current = false;
-  }, [paramsKey]);
-
   const activeStep = queue[stepIndex] ?? null;
   const prevStep = stepIndex > 0 ? (queue[stepIndex - 1] ?? null) : null;
   const nextStep = queue[stepIndex + 1] ?? null;
@@ -166,7 +161,15 @@ export function useScriptLessonController({
     return buildSilentSoundCheck(activeStep.prompt, letters, vowels);
   }, [activeStep, letters, vowels]);
 
-  const { markManualPlay, recordQuizAttempt, recordWriteAttempt } = useScriptStepAttempt({
+  const {
+    handleCheckAnswered,
+    markManualPlay,
+    recordQuizAttempt,
+    recordWriteAttempt,
+    completeStep,
+    getAnswerXp,
+    resetRun,
+  } = useScriptStepAttempt({
     activeStep,
     stepIndex,
     showBriefing,
@@ -175,7 +178,20 @@ export function useScriptLessonController({
     autoPlayAudio,
   });
 
-  const finishLesson = async (finalCorrect: number, finalSpeakBonusXp = speakBonusXp) => {
+  const resetRunRefs = useCallback(() => {
+    completedSpeakStepRef.current = new Set();
+    finishingRef.current = false;
+    resetRun();
+  }, [resetRun]);
+
+  useEffect(resetRunRefs, [paramsKey, resetRunRefs]);
+
+  /** The speaking totals include the step that ends here, which the state does not hold yet. */
+  const finishLesson = async (
+    finalCorrect: number,
+    finalSpeakBonusXp = speakBonusXp,
+    finalSpokenCount = spokenCountThisRun
+  ) => {
     if (!deck || finishingRef.current) return;
     finishingRef.current = true;
     try {
@@ -183,6 +199,7 @@ export function useScriptLessonController({
         deck,
         finalCorrect,
         finalSpeakBonusXp,
+        finalSpokenCount,
         isSpeakingCatchUpMode,
         isRemediationMode,
         isWeakMode,
@@ -190,8 +207,8 @@ export function useScriptLessonController({
         allScriptItemIds,
         pendingSpeakPersist: pendingSpeakPersistRef.current,
       });
-      setSummaryMeta(summary);
-      useAppStore.getState().triggerPendingLevelUp();
+      setSummaryMeta({ ...summary, earnedXp: summary.earnedXp + getAnswerXp() });
+      endSession(summary.isEarned);
     } finally {
       finishingRef.current = false;
     }
@@ -204,8 +221,7 @@ export function useScriptLessonController({
       setDeck(freshDeck);
       setQueue([...freshDeck.steps]);
     }
-    completedSpeakStepRef.current = new Set();
-    finishingRef.current = false;
+    resetRunRefs();
     stepProgress.resetProgress();
     resetSteps();
     setShowBriefing(false);
@@ -238,10 +254,12 @@ export function useScriptLessonController({
     }
     const stepAdvanceKey = `${stepIndex}_${activeStep?.kind ?? ""}`;
     if (!stepProgress.canAdvanceFromStep(stepAdvanceKey)) return;
+    const isLastStep = stepIndex + 1 >= queue.length;
     if (activeStep?.kind === "intro") {
-      stepProgress.markStepResolved(`intro_${stepIndex}`);
+      const isFirstVisit = stepProgress.markStepResolved(`intro_${stepIndex}`);
+      if (isFirstVisit && !isLastStep) completeStep();
     }
-    if (stepIndex + 1 >= queue.length) {
+    if (isLastStep) {
       void finishLesson(firstPassCorrect);
       return;
     }
@@ -271,9 +289,7 @@ export function useScriptLessonController({
         setFirstPassCorrect((prev) => prev + 1);
       }
       stepProgress.markStepResolved(`quiz_${q.id}`);
-      triggerNotificationHaptic("success");
     } else {
-      triggerNotificationHaptic("error");
       if (!activeStep.isRetry) {
         setQueue((prev) => [
           ...prev,
@@ -290,6 +306,8 @@ export function useScriptLessonController({
       return;
     }
     completedSpeakStepRef.current.add(stepIndex);
+    const isLastStep = stepIndex + 1 >= queue.length;
+    if (!isLastStep && result.outcome !== "deferred") completeStep();
 
     const { xpDelta, spokenDelta } = recordScriptSpeakOutcome(result);
 
@@ -308,8 +326,8 @@ export function useScriptLessonController({
     }
 
     stepProgress.markStepResolved(`speak_${stepIndex}`);
-    if (stepIndex + 1 >= queue.length) {
-      void finishLesson(firstPassCorrect, nextBonus);
+    if (isLastStep) {
+      void finishLesson(firstPassCorrect, nextBonus, nextSpoken);
       return;
     }
     setStepIndex((prev) => prev + 1);
@@ -319,7 +337,11 @@ export function useScriptLessonController({
   const handleCompleteWriteStep = (outcome: WritingExerciseOutcome) => {
     if (!activeStep || activeStep.kind !== "write") return;
     const prompt = activeStep.prompt;
-    recordWriteAttempt(activeStep, outcome, Boolean(activeStep.isRetry));
+    const isLastStep = stepIndex + 1 >= queue.length;
+    recordWriteAttempt(activeStep, outcome, {
+      isRetry: Boolean(activeStep.isRetry),
+      endsSession: isLastStep,
+    });
 
     const nextCorrect =
       outcome.passed && !activeStep.isRetry ? firstPassCorrect + 1 : firstPassCorrect;
@@ -329,7 +351,7 @@ export function useScriptLessonController({
     setCompletedWriteCount((prev) => prev + 1);
     stepProgress.markStepResolved(`write_${prompt.id}`);
 
-    if (stepIndex + 1 >= queue.length) {
+    if (isLastStep) {
       void finishLesson(nextCorrect);
       return;
     }
@@ -362,8 +384,7 @@ export function useScriptLessonController({
     if (!deck) return;
     triggerSelectionHaptic();
     const refreshed = buildDeckForParams(silentMode);
-    completedSpeakStepRef.current = new Set();
-    finishingRef.current = false;
+    resetRunRefs();
     stepProgress.resetProgress();
     setDeck(refreshed);
     setQueue(refreshed ? [...refreshed.steps] : []);
@@ -441,6 +462,7 @@ export function useScriptLessonController({
     handleAdvance,
     handleReplayQuestionAudio,
     handleSelectOption,
+    handleCheckAnswered,
     handleCompleteSpeakStep,
     handleCompleteWriteStep,
     handleSkipWritingSession,

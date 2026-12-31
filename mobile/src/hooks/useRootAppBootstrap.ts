@@ -12,11 +12,15 @@ import {
 import { hydrateUserPreferencesFromDb } from "../core/preferences/userPreferencesActions";
 import { startLocalTimeZoneSync } from "../core/utils/localTimeZone";
 import { purgeOrphanedTempRecordings } from "../core/utils/tempRecordingCleanup";
+import { preloadFeedbackSounds, releaseFeedbackSounds } from "../engine/feedbackSounds";
 import { syncUserStatsFromDb } from "../engine/tracker";
 import { useAppStore } from "../store/useAppStore";
 import { hydrateStoreFlagsFromDb } from "../features/backup/engine/hydrateStoreFlags";
 import { startReminderSync } from "../features/reminders/engine/reminderSync";
 import { feedbackSyncService } from "../features/feedback/engine/feedbackSyncService";
+
+/** Long enough to keep loading sounds out of the first render. */
+const FEEDBACK_SOUND_PRELOAD_DELAY_MS = 1000;
 
 export interface RootAppBootstrapState {
   dbReady: boolean;
@@ -36,6 +40,7 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
   const [storeHydrated, setStoreHydrated] = useState(false);
   const [dbError, setDbError] = useState(false);
   const [dbRetryToken, setDbRetryToken] = useState(0);
+  const soundEffects = useAppStore((s) => s.soundEffects);
 
   const retryInit = useCallback(() => {
     setDbError(false);
@@ -118,6 +123,15 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
       feedbackSyncService.stopNetworkSync();
     };
   }, [dbRetryToken]);
+
+  useEffect(() => {
+    if (!dbReady || !soundEffects) return;
+    const timer = setTimeout(preloadFeedbackSounds, FEEDBACK_SOUND_PRELOAD_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      releaseFeedbackSounds();
+    };
+  }, [dbReady, soundEffects]);
 
   // Automatic midnight & foreground sync of todayXp, totalXp, and streak;
   // checkpoint WAL (TRUNCATE) and sync local backup snapshot on background only.

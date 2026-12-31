@@ -77,6 +77,7 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
           silentOptions={step.options}
           spokenCountThisRun={ctrl.spokenCountThisRun}
           silentMode={ctrl.silentMode || ctrl.sessionSpeakingMuted}
+          onCheckAnswered={ctrl.handleCheckAnswered}
           onComplete={ctrl.handleSpeakingComplete}
           onMuteSpeakingSession={ctrl.handleMuteSpeakingSession}
           onUnmuteSpeakingSession={ctrl.handleUnmuteSpeakingSession}
@@ -120,6 +121,7 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
           audioAltUrl={step.word.audioAltUrl}
           silentMode={ctrl.silentMode}
           disabled={ctrl.isAnswered}
+          onCheckAnswered={ctrl.handleCheckAnswered}
           onComplete={ctrl.handleWritingComplete}
           onSkipWritingSession={
             ctrl.isWriteTrainingMode ? undefined : ctrl.handleSkipWritingSession

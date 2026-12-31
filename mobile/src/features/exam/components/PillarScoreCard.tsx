@@ -100,7 +100,7 @@ export const PillarScoreCard: React.FC<PillarScoreCardProps> = ({
             {isTested && (
               <SmoothProgressBar
                 fullWidth
-                progressPct={Math.max(4, p.pct)}
+                progressPct={p.pct === 0 ? 0 : Math.max(4, p.pct)}
                 trackColor={theme.surface}
                 fillColor={p.passed ? theme.oliveIndicator : theme.primaryIndicator}
                 height={6}

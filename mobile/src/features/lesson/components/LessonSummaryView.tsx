@@ -1,8 +1,9 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { ArrowRight, Award, ClipboardCheck, RotateCcw, Sparkles } from "lucide-react-native";
+import { ArrowRight, Award, ClipboardCheck, Leaf, RotateCcw, Sparkles } from "lucide-react-native";
 import {
   GoalProgressCard,
+  OliveCelebration,
   ResultHero,
   ResultHeroTone,
   ResultSummaryLayout,
@@ -10,13 +11,17 @@ import {
   SuryoyeButton,
   SuryoyeButtonVariant,
 } from "@suryoye-ui";
+import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
 import {
   computeVisibleProgressPct,
   formatChapterRoundMetaNl,
   formatDailyGoalProgressNl,
 } from "../../../core/progress/goalGradientModel";
+import { LESSON_ROUND_WORDS } from "../../../engine/learningPathMeta";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
+import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
 import {
   LessonCompletionResolution,
   LessonCompletionSnapshot,
@@ -27,7 +32,10 @@ interface LessonSummaryViewProps {
   completionSnapshot?: LessonCompletionSnapshot | null;
   isSpeakingCatchUp?: boolean;
   wordCount: number;
-  accuracy: number;
+  /** First tries of the graded questions; both 0 in a round without them. */
+  correctCount: number;
+  totalCount: number;
+  isEarned: boolean;
   sessionXp: number;
   isTransitioning?: boolean;
   onPrimaryAction: () => void;
@@ -39,7 +47,9 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   completionSnapshot = null,
   isSpeakingCatchUp = false,
   wordCount,
-  accuracy,
+  correctCount,
+  totalCount,
+  isEarned,
   sessionXp,
   isTransitioning = false,
   onPrimaryAction,
@@ -48,7 +58,9 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
+  const activeToday = useAppStore(formatActiveTodayNl);
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
+  const accuracyPct = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 100;
   const { primaryAction, secondaryAction } = resolution;
 
   const isSaffron = primaryAction.tone === "saffron";
@@ -59,8 +71,14 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
       ? "growth"
       : "primary";
 
-  const heroTone: ResultHeroTone =
-    primaryAction.kind === "start_remediation" ? "primary" : isSaffron ? "saffron" : "olive";
+  // With stats the badge holds the olive or its leaf, which never stands on a warning color.
+  const heroTone: ResultHeroTone = resolution.showStats
+    ? "olive"
+    : primaryAction.kind === "start_remediation"
+      ? "primary"
+      : isSaffron
+        ? "saffron"
+        : "olive";
 
   const showChapterProgress =
     resolution.showStats &&
@@ -74,7 +92,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   const unlearnedWords = showChapterProgress
     ? Math.max(0, completionSnapshot!.totalWords - completionSnapshot!.learnedWords)
     : 0;
-  const remainingRounds = Math.ceil(unlearnedWords / 4);
+  const remainingRounds = Math.ceil(unlearnedWords / LESSON_ROUND_WORDS);
   const chapterHint = showChapterProgress
     ? completionSnapshot!.needsRemediation || completionSnapshot!.isLocked
       ? undefined
@@ -90,7 +108,21 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   const allChapterWordsLearned =
     showChapterProgress && completionSnapshot!.learnedWords >= completionSnapshot!.totalWords;
 
+  const finishedChapterWords =
+    allChapterWordsLearned &&
+    !completionSnapshot!.hasAttemptedExam &&
+    (primaryAction.kind === "start_exam" || primaryAction.kind === "go_to_learn_path");
+  const { olive, fromPct } = useSessionCelebration({ sessionXp, finishedChapterWords });
+
   const renderBadgeIcon = () => {
+    // Without stats no round was finished: the learner opened a lesson that was complete already.
+    if (resolution.showStats) {
+      return isEarned ? (
+        <OliveCelebration {...olive} />
+      ) : (
+        <Leaf size={38} color={theme.oliveText} />
+      );
+    }
     if (primaryAction.kind === "start_exam") {
       return <ClipboardCheck size={38} color={theme.oliveText} />;
     }
@@ -124,7 +156,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
           <>
             <SummaryStatTile value={wordCount} label="Woorden" tone="olive" />
             {!isSpeakingCatchUp && (
-              <SummaryStatTile value={`${accuracy}%`} label="Goed" tone="primary" />
+              <SummaryStatTile value={`${accuracyPct}%`} label="Goed" tone="primary" />
             )}
             {(!isSpeakingCatchUp || sessionXp > 0) && (
               <SummaryStatTile value={`+${sessionXp}`} label="XP" tone="saffron" />
@@ -148,14 +180,15 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
               meta={daily.metaNl}
               progressPct={daily.pct}
               hint={daily.hintNl}
+              fromPct={fromPct}
               tone={daily.reached ? "olive" : "saffron"}
             />
           )
         ) : undefined
       }
-      dailyInlineStatus={
-        resolution.showStats && showChapterProgress && daily.todayXp > 0
-          ? daily.compactInlineNl
+      statusLines={
+        resolution.showStats
+          ? buildSummaryStatusLines(activeToday, showChapterProgress ? daily : undefined)
           : undefined
       }
       actions={

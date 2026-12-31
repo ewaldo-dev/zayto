@@ -21,7 +21,8 @@ export type {
   UseAudioSequencePlayerOptions,
 };
 
-type StartFreshFn = (index: number, autoAdvance: boolean) => void;
+/** `haptic` is false when no tap started this item. */
+type StartFreshFn = (index: number, autoAdvance: boolean, haptic?: boolean) => void;
 type ItemFinishedFn = (index: number) => void;
 
 /**
@@ -106,7 +107,7 @@ export function useAudioSequencePlayer(
 
       const nextIdx = findNextPlayableAudioIndex(itemsRef.current, index);
       if (nextIdx !== null) {
-        startFreshRef.current?.(nextIdx, true);
+        startFreshRef.current?.(nextIdx, true, false);
         return;
       }
 
@@ -117,13 +118,13 @@ export function useAudioSequencePlayer(
   );
 
   const startFresh = useCallback<StartFreshFn>(
-    (index, autoAdvance) => {
+    (index, autoAdvance, haptic = true) => {
       const item = itemsRef.current[index];
 
       if (!hasPlayableAudio(item)) {
         const nextIdx = autoAdvance ? findNextPlayableAudioIndex(itemsRef.current, index) : null;
         if (nextIdx !== null) {
-          startFreshRef.current?.(nextIdx, true);
+          startFreshRef.current?.(nextIdx, true, haptic);
           return;
         }
         clearState();
@@ -140,6 +141,7 @@ export function useAudioSequencePlayer(
       void suraytAudio
         .playPronunciation(item.itemId, primaryUrl, rateRef.current, altUrl, {
           ownerToken: ownerTokenRef.current,
+          haptic,
           onFinished: () => {
             if (playbackGenRef.current !== playbackGen) return;
             finishedRef.current?.(index);

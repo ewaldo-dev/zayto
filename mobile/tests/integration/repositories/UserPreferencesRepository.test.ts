@@ -190,6 +190,9 @@ describe("UserPreferencesRepository", () => {
       scriptSpeakingMode: "focus",
       dictionarySortMode: "az_surayt",
       dictionaryFilter: "learned",
+      dailyGoal: "intensive",
+      soundEffects: true,
+      haptics: false,
     };
     expect(repo.saveUserPreferences(first)).toEqual(first);
     expect(repo.resolveInitialUserPreferences()).toEqual({
@@ -240,6 +243,7 @@ describe("UserPreferencesRepository", () => {
       learnerProfile: "reader",
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "focus",
+      dailyGoal: "regular",
     });
 
     expect(result.onboarding).toEqual({
@@ -252,6 +256,7 @@ describe("UserPreferencesRepository", () => {
       ...DEFAULT_USER_PREFERENCES,
       scriptAutoPlayAudio: true,
       scriptSpeakingMode: "focus",
+      dailyGoal: "regular",
     });
 
     const meta = readMetaMap(db);
@@ -293,6 +298,7 @@ describe("UserPreferencesRepository", () => {
       learnerProfile: "heritage",
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "all",
+      dailyGoal: "regular",
     });
 
     expect(result.onboarding).toEqual({
@@ -306,6 +312,7 @@ describe("UserPreferencesRepository", () => {
       reviewSilentMode: false,
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "all",
+      dailyGoal: "regular",
     });
 
     const meta = readMetaMap(db);
@@ -330,6 +337,7 @@ describe("UserPreferencesRepository", () => {
       learnerProfile: "beginner",
       scriptAutoPlayAudio: false,
       scriptSpeakingMode: "silent",
+      dailyGoal: "regular",
     });
 
     expect(result.preferences.reviewSilentMode).toBe(true);
@@ -356,6 +364,7 @@ describe("UserPreferencesRepository", () => {
         learnerProfile: "heritage",
         scriptAutoPlayAudio: false,
         scriptSpeakingMode: "all",
+        dailyGoal: "regular",
       })
     ).toThrow();
 
@@ -374,6 +383,7 @@ describe("UserPreferencesRepository", () => {
         learnerProfile: "beginner",
         scriptAutoPlayAudio: false,
         scriptSpeakingMode: "silent",
+        dailyGoal: "regular",
       })
     ).toThrow();
 

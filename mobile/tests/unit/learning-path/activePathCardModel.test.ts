@@ -113,6 +113,26 @@ describe("activePathCardModel", () => {
     expect(model.accessibilityActionNl).toBe("Start les");
   });
 
+  it("shows words known from earlier lessons on a card that still says Start les", () => {
+    const model = buildChapterActiveCardModel({
+      orderIndex: 3,
+      shortTitle: SHORT_LESSON_TITLES[3],
+      titleSuraytSerto: "ܡܘܟܠܐ",
+      titleSuraytLat: "muklo",
+      learnedWords: 2,
+      totalWords: 27,
+      progressPercent: 7,
+      roundMeta: { totalRounds: 7, completedRounds: 0, currentRound: 1 },
+      headStartNl: "Je kent al 2 van de 27 woorden",
+      isReadyForExam: false,
+      isNeedsRemediation: false,
+    });
+
+    expect(model.metaNl).toBe("Je kent al 2 van de 27 woorden");
+    expect(model.progressPercent).toBe(7);
+    expect(model.accessibilityActionNl).toBe("Start les");
+  });
+
   it("builds phase exam cards cleanly for regular and script phases", () => {
     const regular = buildPhaseExamActiveCardModel({
       displayPhaseNum: 5,

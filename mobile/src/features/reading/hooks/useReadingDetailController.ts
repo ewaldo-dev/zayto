@@ -8,14 +8,19 @@ import {
 import {
   ReadingGlossaryItem,
   ReadingParagraphItem,
+  readingProgressRepository,
   ReadingScriptMode,
   ReadingTextItem,
   ReadingViewMode,
   studyContentRepository,
   wordRepository,
 } from "../../../core/db/repositories";
+import { markProgressBackupDirty } from "../../../core/backup/progressBackupService";
 import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
+import { playCue } from "../../../engine/feedbackSounds";
+import { recordStoryCompletionRewards } from "../../../engine/tracker";
 import { useAudioSequencePlayer } from "../../../hooks/useAudioSequencePlayer";
+import { useAppStore } from "../../../store/useAppStore";
 import {
   AlignedSentencePair,
   alignParagraphSentences,
@@ -80,7 +85,7 @@ export function useReadingDetailController(
   const initialPrefs = useMemo(() => studyContentRepository.getReadingPreferences(), []);
   const initialBookmark = useMemo(() => {
     if (!id || alignedParagraphs.length === 0) return 0;
-    const saved = studyContentRepository.getReadingBookmark(id);
+    const saved = readingProgressRepository.getReadingBookmark(id);
     return Math.min(saved, Math.max(0, alignedParagraphs.length - 1));
   }, [id, alignedParagraphs.length]);
 
@@ -97,8 +102,9 @@ export function useReadingDetailController(
   const [selectedGlossary, setSelectedGlossary] = useState<ReadingGlossaryItem | null>(null);
   const [activeParaNums, setActiveParaNums] = useState<number[] | null>(null);
   const [isCompleted, setIsCompleted] = useState<boolean>(() =>
-    id ? studyContentRepository.getCompletedReadingIds().has(id) : false
+    id ? readingProgressRepository.getCompletedReadingIds().has(id) : false
   );
+  const [rewardXp, setRewardXp] = useState(0);
 
   const audioIndex = useMemo(() => {
     if (!glossaryOpen || !story || story.glossary.length === 0) return new Map();
@@ -123,7 +129,7 @@ export function useReadingDetailController(
       const clamped = Math.max(0, Math.min(alignedParagraphs.length - 1, nextIdx));
       if (!story) return clamped;
       setCurrentParaIdx(clamped);
-      studyContentRepository.setReadingBookmark(story.id, clamped);
+      readingProgressRepository.setReadingBookmark(story.id, clamped);
       scrollRef.current?.scrollTo({ y: 0, animated: true });
       return clamped;
     },
@@ -207,10 +213,24 @@ export function useReadingDetailController(
 
   const handleToggleCompleted = () => {
     if (!story) return;
-    const next = studyContentRepository.toggleReadingCompleted(story.id);
+    const next = !isCompleted;
+    const awardedXp = readingProgressRepository.setReadingCompleted(story.id, next);
     setIsCompleted(next);
+    setRewardXp((prev) => (next ? prev + awardedXp : 0));
+    if (awardedXp > 0) {
+      recordStoryCompletionRewards();
+    } else {
+      markProgressBackupDirty();
+    }
     if (next) {
-      triggerNotificationHaptic("success");
+      // The page stays open, so the story audio plays on. A level-up brings its own feedback.
+      const { pendingLevelUp, triggerPendingLevelUp } = useAppStore.getState();
+      if (pendingLevelUp) {
+        triggerPendingLevelUp();
+      } else {
+        triggerNotificationHaptic("success");
+        playCue("completion-1");
+      }
     } else {
       triggerSelectionHaptic();
     }
@@ -268,6 +288,7 @@ export function useReadingDetailController(
     selectedGlossary,
     activeParaNums,
     isCompleted,
+    rewardXp,
     playbackSnapshot,
     hasAnyNlTranslation,
     updateScriptMode,

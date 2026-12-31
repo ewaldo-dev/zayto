@@ -258,12 +258,12 @@ export function useLearnPathController(
       { text: "Annuleren", style: "cancel" },
       open.needsRemediation
         ? {
-            text: `Oefen je fouten voor fasetoets ${open.displayPhaseNum}`,
+            text: `Oefen je fouten voor Fasetoets ${open.displayPhaseNum}`,
             onPress: () =>
               openLesson(open.remediationLessonId, { mode: "remediation", examKey: open.examKey }),
           }
         : {
-            text: `Naar fasetoets ${open.displayPhaseNum}`,
+            text: `Naar Fasetoets ${open.displayPhaseNum}`,
             onPress: () => openExam(open.examKey),
           },
     ]);
@@ -302,7 +302,7 @@ export function useLearnPathController(
             }
           : scriptSummary.isPhaseExamReady
             ? {
-                text: "Start fasetoets 1",
+                text: "Start Fasetoets 1",
                 onPress: () => handleOpenScriptPhaseExam(),
               }
             : {
@@ -314,7 +314,7 @@ export function useLearnPathController(
         Alert.alert("Rond eerst Deel 1 af", lockInfo.messageNl ?? SCRIPT_LOCK_MESSAGE_NL, [
           { text: "Annuleren", style: "cancel" },
           ...(scriptSummary.isPhaseExamEarly && !scriptSummary.phaseExamNeedsRemediation
-            ? [{ text: "Naar fasetoets 1", onPress: handleOpenScriptPhaseExam }]
+            ? [{ text: "Naar Fasetoets 1", onPress: handleOpenScriptPhaseExam }]
             : []),
           primaryAction,
         ]);

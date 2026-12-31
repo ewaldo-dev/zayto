@@ -58,6 +58,28 @@ export function getSideNavWidth(insetsLeft: number, mode: NavigationLayoutMode):
   return 0;
 }
 
+const OLIVE_MAX_FONT_SCALE = 1.3;
+/**
+ * Space in px that a result screen keeps above its hero for each width of the olive. The leaves
+ * reach up to 70, 103, or 131 px above the center of the badge, and half of the smallest badge is
+ * 36 px.
+ */
+const OLIVE_ROOM = { 96: 40, 120: 72, 144: 100 } as const;
+
+/**
+ * Width of the olive in px on a result screen. A lower window or larger text gets a smaller one,
+ * so the olive, the text, and the main button fit together.
+ */
+export function resolveOliveSize(windowHeight: number, fontScale: number): keyof typeof OLIVE_ROOM {
+  if (fontScale > OLIVE_MAX_FONT_SCALE || windowHeight < 700) return 96;
+  return windowHeight < 780 ? 120 : 144;
+}
+
+/** Space in px above the hero of a result screen, enough for the olive of `resolveOliveSize`. */
+export function resolveOliveRoom(windowHeight: number, fontScale: number): number {
+  return OLIVE_ROOM[resolveOliveSize(windowHeight, fontScale)];
+}
+
 /**
  * Computes a pixel-ratio-safe card width for flex-wrap grids so physical pixel
  * rounding never pushes the last card in a row onto the next line.

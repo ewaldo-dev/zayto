@@ -8,10 +8,12 @@ import { CompletedHeroCard, LessonHeroCard, ScriptLessonHeroCard } from "./HeroL
 
 export interface DashboardHeroCardProps extends DashboardHeroActionHandlers {
   action: LearningNextAction;
+  firstRoundNewWords: number | null;
 }
 
 export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
   action,
+  firstRoundNewWords,
   onOpenLesson,
   onOpenExam,
   onOpenReview,
@@ -42,7 +44,9 @@ export const DashboardHeroCard: React.FC<DashboardHeroCardProps> = ({
     case "chapter_exam":
       return <ChapterExamHeroCard action={action} {...handlers} />;
     case "lesson":
-      return <LessonHeroCard action={action} {...handlers} />;
+      return (
+        <LessonHeroCard action={action} firstRoundNewWords={firstRoundNewWords} {...handlers} />
+      );
     case "completed":
       return <CompletedHeroCard action={action} {...handlers} />;
   }

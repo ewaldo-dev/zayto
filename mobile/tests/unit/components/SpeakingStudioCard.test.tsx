@@ -1,6 +1,6 @@
 import React from "react";
 import { Text } from "react-native";
-import { fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import { SpeakingStudioCard } from "../../../src/components/exercises/SpeakingStudioCard";
 import { SpeakingStudioDrawer } from "../../../src/components/exercises/SpeakingStudioDrawer";
 import { speakingProgressRepository } from "../../../src/core/db/repositories";
@@ -95,8 +95,9 @@ describe("SpeakingStudioDrawer", () => {
     expect(mockRecorderProps.current).toMatchObject({
       doneLabelNl: "Zeker",
       needsPracticeLabelNl: "Bewaar",
-      onNeedsPractice,
     });
+    await act(async () => mockRecorderProps.current?.onNeedsPractice?.());
+    expect(onNeedsPractice).toHaveBeenCalledTimes(1);
   });
 });
 

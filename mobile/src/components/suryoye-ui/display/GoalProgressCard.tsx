@@ -12,6 +12,8 @@ export interface GoalProgressCardProps {
   title: string;
   meta: string;
   progressPct: number;
+  /** Progress before the session, so the bar fills up from there. */
+  fromPct?: number;
   hint?: string;
   tone?: GoalProgressTone;
 }
@@ -24,6 +26,7 @@ export const GoalProgressCard: React.FC<GoalProgressCardProps> = ({
   title,
   meta,
   progressPct,
+  fromPct,
   hint,
   tone = "primary",
 }) => {
@@ -50,7 +53,9 @@ export const GoalProgressCard: React.FC<GoalProgressCardProps> = ({
 
         <SmoothProgressBar
           fullWidth
+          accessibilityLabel={title}
           progressPct={clamped}
+          fromPct={fromPct}
           trackColor={tone === "saffron" ? theme.surface : theme.borderStrong}
           fillColor={fillColor}
           height={6}
@@ -78,10 +83,10 @@ const styles = StyleSheet.create({
     columnGap: 8,
     rowGap: 4,
   },
+  // No `lineHeight`: Android enlarges it less than the font, which cuts off the g and j.
   title: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
-    lineHeight: 18,
     flex: 1,
     minWidth: 0,
     flexShrink: 1,

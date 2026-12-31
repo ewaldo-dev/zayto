@@ -37,6 +37,7 @@ export default function DashboardScreen() {
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const currentStreak = useAppStore((s) => s.currentStreak);
+  const practicedToday = useAppStore((s) => s.practicedToday);
   const lastManualExportAtMs = useAppStore((s) => s.lastManualExportAtMs);
   const linkedProgressFile = useAppStore((s) => s.linkedProgressFile);
   const saveOffer = useAppStore((s) => s.saveOffer);
@@ -50,6 +51,7 @@ export default function DashboardScreen() {
 
   const {
     progress,
+    firstRoundNewWords,
     breakdown,
     scriptDueCount,
     scriptLearnedCount,
@@ -99,7 +101,6 @@ export default function DashboardScreen() {
 
   const hasAnyProgress =
     totalXp > 0 || totalLearned > 0 || scriptPhase.completedCount > 0 || scriptPhase.isSkipped;
-  const showDailyGoalTile = todayXp > 0;
   // After the last phase exam the strip would only repeat the last phase.
   const hasCourseProgress =
     progress.primaryAction?.kind !== "completed" &&
@@ -214,7 +215,7 @@ export default function DashboardScreen() {
         <DashboardHeader
           totalXp={totalXp}
           currentStreak={currentStreak}
-          dailyGoalReached={todayXp >= dailyGoalXp}
+          practicedToday={practicedToday}
           latinOnlyGreeting={isBrandNewScriptLearner}
           onOpenSettings={openSettings}
         />
@@ -223,6 +224,7 @@ export default function DashboardScreen() {
         {progress.primaryAction && (
           <DashboardHeroCard
             action={progress.primaryAction}
+            firstRoundNewWords={firstRoundNewWords}
             onOpenLesson={openLesson}
             onOpenExam={openExam}
             onOpenReview={openReview}
@@ -247,21 +249,11 @@ export default function DashboardScreen() {
           />
         ) : null}
 
-        {/* 4. 2-Column Progress Bento (Daily Goal Ring + Phase Segments; full-width at 0 XP) */}
-        {(showDailyGoalTile || hasCourseProgress) && (
-          <View testID="dashboard-progress-bento" style={styles.progressBentoRow}>
-            {showDailyGoalTile && (
-              <DailyGoalStrip todayXp={todayXp} dailyGoalXp={dailyGoalXp} onPress={openStats} />
-            )}
-            {hasCourseProgress && (
-              <CourseProgressStrip
-                progress={progress}
-                compact={showDailyGoalTile}
-                onPress={openLearnPath}
-              />
-            )}
-          </View>
-        )}
+        {/* 4. 2-Column Progress Bento (Daily Goal Ring + Phase Segments) */}
+        <View testID="dashboard-progress-bento" style={styles.progressBentoRow}>
+          <DailyGoalStrip todayXp={todayXp} dailyGoalXp={dailyGoalXp} onPress={openStats} />
+          {hasCourseProgress && <CourseProgressStrip progress={progress} onPress={openLearnPath} />}
+        </View>
 
         {/* 3b. Single Calm Alphabet Overview + Optional Early Fasetoets 1 */}
         {scriptPhase.isPhaseExamEarly && progress.primaryAction?.kind === "script_lesson" && (
@@ -279,7 +271,7 @@ export default function DashboardScreen() {
                   Kun je het schrift al lezen?
                 </Text>
                 <Text style={[styles.shortcutActionText, { color: theme.primaryText }]}>
-                  Doe fasetoets 1
+                  Doe Fasetoets 1
                 </Text>
               </NavRowCard>
             )}

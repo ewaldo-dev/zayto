@@ -161,6 +161,7 @@ describe("WelcomeBackScreen", () => {
 
     expect(getByText(/ܒܫܰܝܢܐ/)).toBeTruthy();
     expect(getByText("Welkom terug")).toBeTruthy();
+    expect(getByText(/^Niveau \d+: /)).toBeTruthy();
     expect(getByText("Verder bij: Les 2: Ouders, oom & opa")).toBeTruthy();
     expect(getByText("Woorden")).toBeTruthy();
     expect(getByText("Hoofdstuk")).toBeTruthy();

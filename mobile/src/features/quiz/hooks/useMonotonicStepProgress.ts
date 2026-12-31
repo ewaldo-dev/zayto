@@ -23,17 +23,19 @@ export function useMonotonicStepProgress(sessionKey: string) {
 
   const resolvedCount = state.sessionKey === sessionKey ? state.count : 0;
 
+  /** True the first time a step is resolved. */
   const markStepResolved = useCallback(
-    (stepKey: string) => {
-      if (!stepKey) return;
+    (stepKey: string): boolean => {
+      if (!stepKey) return false;
       if (trackedSessionKeyRef.current !== sessionKey) {
         trackedSessionKeyRef.current = sessionKey;
         resolvedKeysRef.current = new Set();
         lastAdvancedKeyRef.current = null;
       }
-      if (resolvedKeysRef.current.has(stepKey)) return;
+      if (resolvedKeysRef.current.has(stepKey)) return false;
       resolvedKeysRef.current.add(stepKey);
       setState({ sessionKey, count: resolvedKeysRef.current.size });
+      return true;
     },
     [sessionKey]
   );

@@ -1,7 +1,14 @@
 import { act, renderHook } from "@testing-library/react-native";
+import {
+  triggerImpactHaptic,
+  triggerNotificationHaptic,
+} from "../../../src/core/utils/hapticsUtils";
+import { playCue } from "../../../src/engine/feedbackSounds";
 import { useQuizStepState } from "../../../src/features/quiz/hooks/useQuizStepState";
 
+jest.mock("../../../src/engine/feedbackSounds", () => ({ playCue: jest.fn() }));
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
+  triggerImpactHaptic: jest.fn(),
   triggerNotificationHaptic: jest.fn(),
   triggerSelectionHaptic: jest.fn(),
 }));
@@ -326,6 +333,106 @@ describe("useQuizStepState", () => {
       for (const call of persistAnswer.mock.calls as unknown[][]) {
         expect(call[0]).toMatchObject({ wasAssisted: false });
       }
+    });
+  });
+
+  describe("answer feedback", () => {
+    const cues = () => jest.mocked(playCue).mock.calls.map(([cue]) => cue);
+    const wrong = { id: "o2", labelPrimary: "B", isCorrect: false };
+    const right = { id: "o1", labelPrimary: "A", isCorrect: true };
+
+    test("a double tap gives one cue, before the answer is handled further", async () => {
+      const onAnswerFinalized = jest.fn();
+      const { result } = await renderHook(() =>
+        useQuizStepState({ hasActiveStep: true, onAnswerFinalized, persistAnswer: async () => 5 })
+      );
+      await act(async () => {
+        void result.current.handleSelectOption(right);
+        void result.current.handleSelectOption(wrong);
+      });
+      expect(cues()).toEqual(["correct-1"]);
+      expect(jest.mocked(playCue).mock.invocationCallOrder[0]).toBeLessThan(
+        onAnswerFinalized.mock.invocationCallOrder[0]
+      );
+    });
+
+    test("the run goes on over steps, stops at a mistake and starts over in a new session", async () => {
+      const { result } = await renderHook(() =>
+        useQuizStepState({ hasActiveStep: true, persistAnswer: async () => 5 })
+      );
+      const answer = (isCorrect: boolean) =>
+        act(async () => {
+          await result.current.handleTileSubmit(isCorrect);
+          result.current.resetStepAnswerState();
+        });
+      for (const isCorrect of [true, true, true, false, true, true, true]) await answer(isCorrect);
+      await act(async () => result.current.resetSessionAnswerState());
+      await answer(true);
+      expect(cues()).toEqual([
+        "correct-1",
+        "correct-1",
+        "correct-2",
+        "wrong",
+        "correct-1",
+        "correct-1",
+        "correct-2",
+        "correct-1",
+      ]);
+    });
+
+    test("a wrong answer is a light tap, never the error pattern", async () => {
+      const { result } = await renderHook(() =>
+        useQuizStepState({ hasActiveStep: true, persistAnswer: async () => 0 })
+      );
+      await act(async () => result.current.handleSelectOption(wrong));
+      expect(triggerNotificationHaptic).not.toHaveBeenCalled();
+      expect(jest.mocked(triggerImpactHaptic).mock.calls).toEqual([["light"]]);
+    });
+
+    test("writing only sounds, because the check already gave the haptic", async () => {
+      const { result } = await renderHook(() =>
+        useQuizStepState({ hasActiveStep: true, persistAnswer: async () => 5 })
+      );
+      await act(async () => result.current.handleWritingComplete({ passed: true }));
+      expect(cues()).toEqual(["correct-1"]);
+      expect(triggerNotificationHaptic).not.toHaveBeenCalled();
+    });
+
+    test("a drawing that was skipped stays silent, because the check already said it", async () => {
+      const { result } = await renderHook(() =>
+        useQuizStepState({ hasActiveStep: true, persistAnswer: async () => 0 })
+      );
+      await act(async () => result.current.handleWritingComplete({ passed: false }));
+      expect(cues()).toEqual([]);
+      expect(triggerImpactHaptic).not.toHaveBeenCalled();
+    });
+
+    test("finished steps have their own phrase, which a new session starts again", async () => {
+      const { result } = await renderHook(() =>
+        useQuizStepState({ hasActiveStep: true, persistAnswer: async () => 0 })
+      );
+      await act(async () => {
+        result.current.completeStep();
+        result.current.completeStep();
+        result.current.resetSessionAnswerState();
+        result.current.completeStep();
+      });
+      expect(cues()).toEqual(["completion-1", "completion-2", "completion-1"]);
+    });
+
+    test("an answer that cannot be saved still gets its feedback", async () => {
+      const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+      const { result } = await renderHook(() =>
+        useQuizStepState({
+          hasActiveStep: true,
+          persistAnswer: async () => {
+            throw new Error("locked");
+          },
+        })
+      );
+      await act(async () => result.current.handleSelectOption(right));
+      expect(cues()).toEqual(["correct-1"]);
+      warnSpy.mockRestore();
     });
   });
 });

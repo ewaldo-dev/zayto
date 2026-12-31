@@ -43,6 +43,7 @@ import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { BACKUP_SCREEN_TITLE_NL } from "../backup/model/backupCopy";
 import { ReminderSettingsRow } from "../reminders/components/ReminderSettingsRow";
+import { DailyGoalAndEffectsSection } from "./components/DailyGoalAndEffectsSection";
 import { GitHubIcon } from "./components/GitHubIcon";
 import { ScriptModeSheet } from "./components/ScriptModeSheet";
 import { SettingsSection } from "./components/SettingsSection";
@@ -110,7 +111,7 @@ export default function SettingsScreen() {
                 <VolumeX size={19} color={theme.textSecondary} />
               )
             }
-            label="Geluid automatisch afspelen"
+            label="Uitspraak automatisch afspelen"
             sublabel="Leest nieuwe letters in het schrift automatisch voor"
             value={ctrl.scriptAutoPlayAudio}
             onValueChange={ctrl.handleToggleAutoPlayAudio}
@@ -141,6 +142,8 @@ export default function SettingsScreen() {
               : "Microfoontoegang staat uit in je toestelinstellingen."}
           </NoticeBox>
         ) : null}
+
+        <DailyGoalAndEffectsSection pausedAlert={pausedAlert} />
 
         {!ctrl.isWeb ? (
           <SettingsSection title="Je voortgang">

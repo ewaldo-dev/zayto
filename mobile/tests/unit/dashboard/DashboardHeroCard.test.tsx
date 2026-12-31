@@ -44,6 +44,7 @@ function makeLesson(
     descriptionNl: "Testles",
     totalWords: 20,
     learnedWords: 7,
+    knownFromEarlier: 0,
     masteredWords: 0,
     progressPercent: 35,
     examPassed: false,
@@ -76,7 +77,9 @@ const HANDLERS = {
 };
 
 async function expectFullTexts(action: LearningNextAction, expectedTexts: string[]) {
-  const view = await render(<DashboardHeroCard action={action} {...HANDLERS} />);
+  const view = await render(
+    <DashboardHeroCard firstRoundNewWords={null} action={action} {...HANDLERS} />
+  );
   for (const expected of expectedTexts) {
     expect(view.getByText(expected).props.numberOfLines).toBeUndefined();
   }
@@ -207,7 +210,9 @@ describe("DashboardHeroCard truncation elimination", () => {
       refreshLesson: makeLesson(20),
       firstSkippedLesson: makeLesson(21),
     };
-    const view = await render(<DashboardHeroCard action={completed} {...HANDLERS} />);
+    const view = await render(
+      <DashboardHeroCard firstRoundNewWords={null} action={completed} {...HANDLERS} />
+    );
     expect(view.getByText(/^31 gehaald, 13 overgeslagen, 1 bezig\./)).toBeTruthy();
     expect(view.queryByText("Alle hoofdstukken gehaald")).toBeNull();
     expect(view.queryByText("31/45")).toBeNull();
@@ -221,6 +226,7 @@ describe("DashboardHeroCard truncation elimination", () => {
     };
     await view.rerender(
       <DashboardHeroCard
+        firstRoundNewWords={null}
         action={{ ...nonePassed, firstSkippedLesson: makeLesson(20) }}
         {...HANDLERS}
       />
@@ -229,7 +235,11 @@ describe("DashboardHeroCard truncation elimination", () => {
     expect(HANDLERS.onOpenLesson).toHaveBeenCalledWith("lesson_20");
 
     await view.rerender(
-      <DashboardHeroCard action={{ ...nonePassed, firstSkippedLesson: null }} {...HANDLERS} />
+      <DashboardHeroCard
+        firstRoundNewWords={null}
+        action={{ ...nonePassed, firstSkippedLesson: null }}
+        {...HANDLERS}
+      />
     );
     await fireEvent.press(view.getByText("Naar leerpad"));
     expect(HANDLERS.onOpenLearnPath).toHaveBeenCalledTimes(1);
@@ -242,7 +252,9 @@ describe("DashboardHeroCard truncation elimination", () => {
       completedCount: 0,
       totalCount: 6,
     };
-    const scriptView = await render(<DashboardHeroCard action={scriptLesson} {...HANDLERS} />);
+    const scriptView = await render(
+      <DashboardHeroCard firstRoundNewWords={null} action={scriptLesson} {...HANDLERS} />
+    );
     expect(scriptView.getByText("LES 1 VAN 6")).toBeTruthy();
     expect(scriptView.queryByText("Fase 1: Het schrift")).toBeNull();
     await scriptView.unmount();
@@ -252,7 +264,9 @@ describe("DashboardHeroCard truncation elimination", () => {
       lesson: makeLesson(20),
       phase: LEARNING_PHASES[0],
     };
-    const lessonView = await render(<DashboardHeroCard action={lessonAction} {...HANDLERS} />);
+    const lessonView = await render(
+      <DashboardHeroCard firstRoundNewWords={null} action={lessonAction} {...HANDLERS} />
+    );
     expect(lessonView.getByText("GA VERDER")).toBeTruthy();
     expect(lessonView.queryByText(/^Fase \d+$/)).toBeNull();
     await lessonView.unmount();
@@ -264,7 +278,9 @@ describe("DashboardHeroCard truncation elimination", () => {
       secondaryLesson: null,
       lockNoteNl: null,
     };
-    const remView = await render(<DashboardHeroCard action={remediate} {...HANDLERS} />);
+    const remView = await render(
+      <DashboardHeroCard firstRoundNewWords={null} action={remediate} {...HANDLERS} />
+    );
     expect(remView.getByText("FOUTEN OEFENEN")).toBeTruthy();
     expect(remView.queryByText(/^Fase \d+$/)).toBeNull();
     await remView.unmount();
@@ -276,8 +292,78 @@ describe("DashboardHeroCard truncation elimination", () => {
       secondaryLesson: null,
       lockNoteNl: null,
     };
-    const examView = await render(<DashboardHeroCard action={chapterExam} {...HANDLERS} />);
+    const examView = await render(
+      <DashboardHeroCard firstRoundNewWords={null} action={chapterExam} {...HANDLERS} />
+    );
     expect(examView.getByText("HOOFDSTUKTOETS KLAAR")).toBeTruthy();
     expect(examView.queryByText(/^Fase \d+$/)).toBeNull();
+  });
+});
+
+describe("DashboardHeroCard lesson start states", () => {
+  const renderLesson = (
+    overrides: Partial<LessonWithProgress>,
+    firstRoundNewWords: number | null = null
+  ) => {
+    const action: LearningNextAction = {
+      kind: "lesson",
+      lesson: makeLesson(3, { totalWords: 27, ...overrides }),
+      phase: LEARNING_PHASES[0],
+    };
+    return render(
+      <DashboardHeroCard firstRoundNewWords={firstRoundNewWords} action={action} {...HANDLERS} />
+    );
+  };
+
+  test("shows the words known from earlier lessons as a real head start", async () => {
+    const view = await renderLesson(
+      { learnedWords: 2, knownFromEarlier: 2, progressPercent: 7 },
+      4
+    );
+
+    expect(view.getByText("VOLGENDE LES")).toBeTruthy();
+    expect(view.getByText("Start les")).toBeTruthy();
+    expect(view.getByText("Je kent al 2 van de 27 woorden")).toBeTruthy();
+    expect(view.getByText("± 3 min")).toBeTruthy();
+    expect(view.getByRole("progressbar").props.accessibilityValue).toMatchObject({ now: 7 });
+    expect(view.queryByText(/Ronde|nieuwe woorden|2 van 27 woorden/)).toBeNull();
+  });
+
+  test.each([
+    [5, "Eerste ronde: 5 nieuwe woorden"],
+    [1, "Eerste ronde: 1 nieuw woord"],
+  ])("shows the exact size of a first round of %i", async (count, line) => {
+    const view = await renderLesson({ learnedWords: 0, chapterState: "upcoming" }, count);
+    expect(view.getByText(line)).toBeTruthy();
+  });
+
+  test("leaves the line out when the size is unknown", async () => {
+    const view = await renderLesson({ learnedWords: 0, chapterState: "upcoming" }, null);
+    expect(view.queryByText(/Eerste ronde/)).toBeNull();
+    expect(view.getByText("Start les")).toBeTruthy();
+  });
+
+  test("shows no bar and the size of the first round without known words", async () => {
+    const view = await renderLesson(
+      { learnedWords: 0, progressPercent: 0, chapterState: "upcoming" },
+      4
+    );
+
+    expect(view.queryByRole("progressbar")).toBeNull();
+    expect(view.getByText("VOLGENDE LES")).toBeTruthy();
+    expect(view.getByText("Eerste ronde: 4 nieuwe woorden")).toBeTruthy();
+    expect(view.getByText("± 3 min")).toBeTruthy();
+    expect(view.getByText("27 woorden in deze les")).toBeTruthy();
+    expect(view.queryByText(/Ronde 1 van/)).toBeNull();
+  });
+
+  test("keeps the round and word count once the lesson itself is started", async () => {
+    const view = await renderLesson({ learnedWords: 6, knownFromEarlier: 2, progressPercent: 22 });
+
+    expect(view.getByText("GA VERDER")).toBeTruthy();
+    expect(view.getByText("Ga verder")).toBeTruthy();
+    expect(view.getByText("Ronde 2 van 7")).toBeTruthy();
+    expect(view.getByText("6 van 27 woorden")).toBeTruthy();
+    expect(view.getByRole("progressbar")).toBeTruthy();
   });
 });

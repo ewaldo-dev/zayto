@@ -1,6 +1,12 @@
 import { act, renderHook } from "@testing-library/react-native";
 import type { AudioPlaybackSnapshot, PlayPronunciationOptions } from "../../../src/engine/audio";
+import {
+  triggerNotificationHaptic,
+  triggerSelectionHaptic,
+} from "../../../src/core/utils/hapticsUtils";
+import { playCue } from "../../../src/engine/feedbackSounds";
 import { useReadingDetailController } from "../../../src/features/reading/hooks/useReadingDetailController";
+import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockListeners = new Set<() => void>();
 let mockState: AudioPlaybackSnapshot = { activeItemId: null, status: "idle", errorItemId: null };
@@ -8,6 +14,10 @@ let mockFinish: (() => void) | null = null;
 const mockPlay = jest.fn<void, [string]>();
 const mockStopOwned = jest.fn();
 const mockSetBookmark = jest.fn();
+const mockSetCompleted = jest.fn<number, [string, boolean]>();
+const mockMarkBackupDirty = jest.fn();
+const mockRecordRewards = jest.fn();
+let mockCompletedIds = new Set<string>();
 
 const mockSetState = (
   status: AudioPlaybackSnapshot["status"],
@@ -21,6 +31,13 @@ jest.mock("expo-router", () => ({ useFocusEffect: jest.fn() }));
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerNotificationHaptic: jest.fn(),
   triggerSelectionHaptic: jest.fn(),
+}));
+jest.mock("../../../src/engine/feedbackSounds", () => ({ playCue: jest.fn() }));
+jest.mock("../../../src/core/backup/progressBackupService", () => ({
+  markProgressBackupDirty: () => mockMarkBackupDirty(),
+}));
+jest.mock("../../../src/engine/tracker", () => ({
+  recordStoryCompletionRewards: () => mockRecordRewards(),
 }));
 jest.mock("../../../src/engine/audio", () => ({
   suraytAudio: {
@@ -81,10 +98,13 @@ jest.mock("../../../src/core/db/repositories", () => ({
   studyContentRepository: {
     getReadingTextById: () => mockStory,
     getReadingPreferences: () => ({ scriptMode: "both", viewMode: "paged", playbackRate: 1 }),
-    getReadingBookmark: () => 0,
-    getCompletedReadingIds: () => new Set(),
-    setReadingBookmark: (...args: unknown[]) => mockSetBookmark(...args),
     setReadingPreferences: jest.fn(),
+  },
+  readingProgressRepository: {
+    getReadingBookmark: () => 0,
+    getCompletedReadingIds: () => mockCompletedIds,
+    setReadingBookmark: (...args: unknown[]) => mockSetBookmark(...args),
+    setReadingCompleted: (id: string, completed: boolean) => mockSetCompleted(id, completed),
   },
   wordRepository: { getWordsWithAudio: () => [] },
 }));
@@ -176,5 +196,127 @@ describe("useReadingDetailController paging while audio is active", () => {
     ] as const) {
       expect(after[key]).toBe(before[key]);
     }
+  });
+});
+
+describe("useReadingDetailController marking a story as read", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCompletedIds = new Set();
+  });
+
+  const renderController = () =>
+    renderHook(() => useReadingDetailController("reading_1", scrollRef));
+
+  it("rewards the first completion with the XP that was booked", async () => {
+    mockSetCompleted.mockReturnValue(25);
+    const { result } = await renderController();
+    await act(async () => result.current.handleToggleCompleted());
+
+    expect(mockSetCompleted).toHaveBeenCalledWith("reading_1", true);
+    expect(mockRecordRewards).toHaveBeenCalledTimes(1);
+    expect(mockMarkBackupDirty).not.toHaveBeenCalled();
+    expect(triggerNotificationHaptic).toHaveBeenCalledWith("success");
+    expect(result.current.isCompleted).toBe(true);
+  });
+
+  it("undoes without a reward, with a selection haptic and a backup update", async () => {
+    mockCompletedIds = new Set(["reading_1"]);
+    mockSetCompleted.mockReturnValue(0);
+    const { result } = await renderController();
+    await act(async () => result.current.handleToggleCompleted());
+
+    expect(mockSetCompleted).toHaveBeenCalledWith("reading_1", false);
+    expect(mockRecordRewards).not.toHaveBeenCalled();
+    expect(mockMarkBackupDirty).toHaveBeenCalledTimes(1);
+    expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
+    expect(triggerNotificationHaptic).not.toHaveBeenCalled();
+    expect(result.current.isCompleted).toBe(false);
+  });
+
+  it("marking again gives no reward", async () => {
+    mockSetCompleted.mockReturnValue(0);
+    const { result } = await renderController();
+    await act(async () => result.current.handleToggleCompleted());
+
+    expect(mockRecordRewards).not.toHaveBeenCalled();
+    expect(mockMarkBackupDirty).toHaveBeenCalledTimes(1);
+    expect(result.current.isCompleted).toBe(true);
+  });
+
+  it("shows the reward of the first time until an undo, and not when marking again", async () => {
+    mockSetCompleted.mockReturnValueOnce(25).mockReturnValue(0);
+    const { result } = await renderController();
+    expect(result.current.rewardXp).toBe(0);
+    const rewards = [];
+    for (let i = 0; i < 3; i += 1) {
+      await act(async () => result.current.handleToggleCompleted());
+      rewards.push([result.current.isCompleted, result.current.rewardXp]);
+    }
+    expect(rewards).toEqual([
+      [true, 25],
+      [false, 0],
+      [true, 0],
+    ]);
+  });
+
+  it("a double tap in one frame completes once and does not undo", async () => {
+    mockSetCompleted.mockReturnValueOnce(25).mockReturnValue(0);
+    const { result } = await renderController();
+    await act(async () => {
+      result.current.handleToggleCompleted();
+      result.current.handleToggleCompleted();
+    });
+
+    expect(mockSetCompleted.mock.calls.map(([, completed]) => completed)).toEqual([true, true]);
+    expect(mockRecordRewards).toHaveBeenCalledTimes(1);
+    expect(result.current.isCompleted).toBe(true);
+    expect(result.current.rewardXp).toBe(25);
+  });
+
+  it("a story that is read gives one finished cue, undoing it gives none", async () => {
+    mockSetCompleted.mockReturnValue(0);
+    const { result } = await renderController();
+    await act(async () => result.current.handleToggleCompleted());
+    expect(jest.mocked(playCue).mock.calls).toEqual([["completion-1"]]);
+    await act(async () => result.current.handleToggleCompleted());
+    expect(playCue).toHaveBeenCalledTimes(1);
+  });
+
+  it("the story audio plays on", async () => {
+    mockSetCompleted.mockReturnValue(0);
+    const { result } = await renderPlaying();
+    await act(async () => result.current.handleToggleCompleted());
+    expect(mockState.status).toBe("playing");
+  });
+
+  it.each([
+    ["a first read", 25],
+    ["marking again", 0],
+  ])(
+    "%s shows a waiting level-up, which brings its own sound and haptics",
+    async (_label, awardedXp) => {
+      mockSetCompleted.mockReturnValue(awardedXp);
+      useAppStore.setState({
+        pendingLevelUp: { fromLevel: 1, toLevel: 2 } as never,
+        showLevelUpModal: false,
+      });
+      const { result } = await renderController();
+      await act(async () => result.current.handleToggleCompleted());
+      expect(playCue).not.toHaveBeenCalled();
+      expect(triggerNotificationHaptic).not.toHaveBeenCalled();
+      expect(useAppStore.getState().showLevelUpModal).toBe(true);
+      useAppStore.getState().dismissLevelUp();
+    }
+  );
+
+  it("does not show the story as read when saving fails", async () => {
+    mockSetCompleted.mockImplementation(() => {
+      throw new Error("disk full");
+    });
+    const { result } = await renderController();
+    expect(() => result.current.handleToggleCompleted()).toThrow("disk full");
+    expect(mockRecordRewards).not.toHaveBeenCalled();
+    expect(result.current.isCompleted).toBe(false);
   });
 });

@@ -32,6 +32,8 @@ export interface ShadowSpeakStageProps {
   renderStimulusHeader: (ctx: ShadowHeaderContext) => React.ReactNode;
   renderQuietHeader: (ctx: ShadowSpeakStageQuietContext) => React.ReactNode;
   quietFallbackBody?: React.ReactNode;
+  /** Gives the feedback, so the silent check counts in the run of answers of the session. */
+  onCheckAnswered: (isCorrect: boolean) => void;
   onComplete: (outcome: SpeakingCompletionOutcome) => void;
   onMuteSpeakingSession?: () => void;
   onUnmuteSpeakingSession?: () => void;
@@ -55,6 +57,7 @@ export const ShadowSpeakStage: React.FC<ShadowSpeakStageProps> = ({
   renderStimulusHeader,
   renderQuietHeader,
   quietFallbackBody,
+  onCheckAnswered,
   onComplete,
   onMuteSpeakingSession,
   onUnmuteSpeakingSession,
@@ -91,6 +94,11 @@ export const ShadowSpeakStage: React.FC<ShadowSpeakStageProps> = ({
   const momentumLabel = `${spokenCountThisRun} ${
     spokenCountThisRun === 1 ? momentumUnitSingularNl : momentumUnitPluralNl
   } hardop`;
+
+  const handleSelectCheck = (optionId: string) => {
+    setSelectedCheckId(optionId);
+    onCheckAnswered(Boolean(silentCheck?.options.find(({ id }) => id === optionId)?.isCorrect));
+  };
 
   const handleCantSpeakNow = () => {
     setLocalMuted(true);
@@ -141,7 +149,7 @@ export const ShadowSpeakStage: React.FC<ShadowSpeakStageProps> = ({
               questionNl={silentCheck.questionNl}
               options={silentCheck.options}
               selectedId={selectedCheckId}
-              onSelect={setSelectedCheckId}
+              onSelect={handleSelectCheck}
             />
           ) : (
             quietFallbackBody

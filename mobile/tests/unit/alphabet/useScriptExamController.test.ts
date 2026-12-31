@@ -71,6 +71,7 @@ jest.mock("../../../src/engine/tracker", () => ({
 }));
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
+  triggerImpactHaptic: jest.fn(),
   triggerSelectionHaptic: jest.fn(),
   triggerNotificationHaptic: jest.fn(),
 }));

@@ -46,12 +46,15 @@ export default function StatsScreen() {
           dailyGoalXp={ctrl.dailyGoalXp}
           currentStreak={ctrl.currentStreak}
           longestStreak={ctrl.longestStreak}
+          practicedToday={ctrl.practicedToday}
+          restDays={ctrl.restDays}
           learnedKpi={ctrl.learnedKpi}
         />
 
         <OliveBranchWeekCard
           cells={ctrl.weekCells}
           summary={ctrl.weekSummary}
+          coveredDates={ctrl.coveredDates}
           onStartLesson={() => router.push("/(tabs)/learn")}
         />
 

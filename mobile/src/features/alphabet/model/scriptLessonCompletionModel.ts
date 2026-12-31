@@ -3,6 +3,7 @@ import {
   scriptSpeakingRepository,
   studyContentRepository,
 } from "../../../core/db/repositories";
+import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { readScriptPhaseSummary } from "../../../engine/learningProgressReader";
 import { recordLessonCompletion } from "../../../engine/tracker";
 import {
@@ -18,6 +19,7 @@ export interface CompleteScriptLessonParams {
   deck: ScriptLessonDeck;
   finalCorrect: number;
   finalSpeakBonusXp: number;
+  finalSpokenCount: number;
   isSpeakingCatchUpMode: boolean;
   isRemediationMode: boolean;
   isWeakMode: boolean;
@@ -45,6 +47,7 @@ export async function completeScriptLessonSession({
   deck,
   finalCorrect,
   finalSpeakBonusXp,
+  finalSpokenCount,
   isSpeakingCatchUpMode,
   isRemediationMode,
   isWeakMode,
@@ -70,6 +73,7 @@ export async function completeScriptLessonSession({
     return {
       accuracyPct: 100,
       passed: true,
+      isEarned: finalSpokenCount > 0,
       earnedXp,
       spokenCoverage: readSpokenCoverage(allScriptItemIds),
     };
@@ -77,11 +81,7 @@ export async function completeScriptLessonSession({
 
   const totalBase = Math.max(1, deck.totalQuizQuestions);
   const accuracyPct = Math.round((finalCorrect / totalBase) * 100);
-  const earnedXp = Math.max(
-    10,
-    finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0) + finalSpeakBonusXp
-  );
-  const remainingLessonXp = Math.max(0, earnedXp - finalSpeakBonusXp);
+  const lessonXp = finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0);
   let passed = isRemediationMode || isWeakMode ? true : accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT;
   let scriptProgress: ScriptLessonSummaryMeta["scriptProgress"];
 
@@ -109,11 +109,12 @@ export async function completeScriptLessonSession({
     console.warn("Failed to record script lesson completion state:", err);
   }
 
-  await persistAfterPendingSpeak(remainingLessonXp, "Failed to record script lesson XP:", passed);
+  await persistAfterPendingSpeak(lessonXp, "Failed to record script lesson XP:", passed);
   return {
     accuracyPct,
     passed,
-    earnedXp,
+    isEarned: passed && isEarnedResult(accuracyPct, 100),
+    earnedXp: lessonXp + finalSpeakBonusXp,
     scriptProgress,
   };
 }
@@ -132,6 +133,6 @@ export function recordScriptSpeakOutcome({ itemId, outcome }: SpeakStepResult): 
     return { xpDelta: outcome === "confident" ? 5 : 3, spokenDelta: 1 };
   } catch (err) {
     console.warn("Failed to record speaking state:", err);
-    return { xpDelta: 0, spokenDelta: 0 };
+    return { xpDelta: 0, spokenDelta: outcome === "deferred" ? 0 : 1 };
   }
 }

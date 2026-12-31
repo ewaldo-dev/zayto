@@ -13,17 +13,36 @@ jest.mock("../../../src/engine/tracker", () => ({
   recordLessonCompletion: () => mockRecordLessonCompletion(),
 }));
 
-const finishCatchUp = () =>
+const finishCatchUp = (finalSpokenCount = 2) =>
   completeScriptLessonSession({
     deck: { lesson: SCRIPT_LESSONS[0], steps: [], totalQuizQuestions: 0 } as never,
     finalCorrect: 0,
-    finalSpeakBonusXp: 8,
+    finalSpeakBonusXp: finalSpokenCount > 0 ? 8 : 0,
+    finalSpokenCount,
     isSpeakingCatchUpMode: true,
     isRemediationMode: false,
     isWeakMode: false,
     allScriptItemIds: ["alpha_01"],
     pendingSpeakPersist: Promise.resolve(),
   });
+
+test.each([
+  [4, false],
+  [5, true],
+])("weak-letter practice with %i of 10 right: earned is %s", async (finalCorrect, isEarned) => {
+  const summary = await completeScriptLessonSession({
+    deck: { lesson: SCRIPT_LESSONS[0], steps: [], totalQuizQuestions: 10 } as never,
+    finalCorrect,
+    finalSpeakBonusXp: 0,
+    finalSpokenCount: 0,
+    isSpeakingCatchUpMode: false,
+    isRemediationMode: false,
+    isWeakMode: true,
+    allScriptItemIds: [],
+    pendingSpeakPersist: Promise.resolve(),
+  });
+  expect(summary).toMatchObject({ passed: true, isEarned });
+});
 
 describe("speaking catch-up summary", () => {
   beforeEach(() => jest.clearAllMocks());
@@ -34,6 +53,14 @@ describe("speaking catch-up summary", () => {
       earnedXp: 8,
       spokenCoverage: { spoken: 14, total: 38 },
     });
+  });
+
+  test.each([
+    [0, false],
+    [1, true],
+  ])("%i spoken sounds: earned is %s", async (finalSpokenCount, isEarned) => {
+    mockGetSpeakingSummary.mockReturnValue({ spokenCount: 14, totalCount: 38 });
+    expect(await finishCatchUp(finalSpokenCount)).toMatchObject({ isEarned });
   });
 
   test("still ends the round and keeps the XP when SQLite fails", async () => {

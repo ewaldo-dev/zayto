@@ -2,11 +2,15 @@ import { create } from "zustand";
 import type { LinkedProgressFile } from "../core/backup/progressBackupModel";
 import type { ReminderState } from "../core/db/repositories/ReminderRepository";
 import type { SaveOfferState } from "../core/db/repositories/SaveOfferRepository";
+import { DAILY_GOAL_XP } from "../core/config/dailyGoalOptions";
 import { DEFAULT_CRASH_REPORTING_ENABLED } from "../core/config/feedbackDefaults";
+import type { LearnerProfile } from "../core/preferences/onboardingPreferencesModel";
 import {
+  type DailyGoal,
   DEFAULT_USER_PREFERENCES,
   UserPreferences,
 } from "../core/preferences/userPreferencesModel";
+import type { StreakSummary } from "../engine/streakModel";
 import { LevelUpEvent } from "../engine/levels";
 
 export type { ScriptDisplayMode } from "../core/preferences/userPreferencesModel";
@@ -14,12 +18,9 @@ export type ThemeMode = "light" | "dark";
 /** What the OS allows for reminders now; separate from the stored choice. */
 export type ReminderDelivery = "allowed" | "askable" | "blocked";
 
-export interface SyncedUserStats {
+export interface SyncedUserStats extends StreakSummary {
   totalXp: number;
   todayXp: number;
-  currentStreak: number;
-  longestStreak: number;
-  lastActiveDateIso: string | null;
 }
 
 export interface XpGainEvent {
@@ -30,7 +31,15 @@ export interface XpGainEvent {
 
 let nextXpGainId = 1;
 
-interface AppState extends UserPreferences {
+export interface OnboardingDraft {
+  stepIndex: number;
+  profile: LearnerProfile;
+  autoPlay: boolean;
+  dailyGoal: DailyGoal;
+  optedSilentOnMicStep: boolean;
+}
+
+interface AppState extends UserPreferences, SyncedUserStats {
   /**
    * Always "light" for learners, so there is no setter. It is the switch for a future dark mode, and
    * the contrast tests use it to render the dark theme. A real toggle also has to replace the fixed
@@ -38,19 +47,20 @@ interface AppState extends UserPreferences {
    */
   themeMode: ThemeMode;
 
-  // Persistent stats (always synchronized from SQLite daily_activity)
-  totalXp: number;
-  todayXp: number;
+  /** XP target of the chosen `dailyGoal`. */
   dailyGoalXp: number;
-  currentStreak: number;
-  longestStreak: number;
-  lastActiveDateIso: string | null;
 
   // Global Level-Up celebration queue & transient XP toast
   pendingLevelUp: LevelUpEvent | null;
   showLevelUpModal: boolean;
   lastLevelUpActiveAtMs: number | null;
   xpGainEvent: XpGainEvent | null;
+  /** Transient: passed sessions since app start, so celebrations can take turns. */
+  sessionEndSeq: number;
+  /** Transient: what the streak pill on Start last showed for today, `null` before that. */
+  streakShownActive: boolean | null;
+  /** Transient: Android rebuilds the screen when the font size changes during onboarding. */
+  onboardingDraft: OnboardingDraft | null;
 
   // In-app feedback & backup state (hydrated from SQLite app_meta + feedback_outbox)
   legalAccepted: boolean;
@@ -103,6 +113,10 @@ interface AppState extends UserPreferences {
   queueLevelUp: (event: LevelUpEvent, showImmediately?: boolean) => void;
   triggerPendingLevelUp: () => void;
   dismissLevelUp: () => void;
+  /** Counts a passed session. Its summary shows the XP, so the XP toast goes. */
+  markSessionPassed: () => void;
+  setStreakShownActive: (active: boolean) => void;
+  setOnboardingDraft: (draft: OnboardingDraft | null) => void;
   emitXpGain: (amount: number) => void;
   clearXpGain: (id: number, pulseSeq: number) => void;
 }
@@ -113,15 +127,21 @@ export const useAppStore = create<AppState>((set) => ({
 
   totalXp: 0,
   todayXp: 0,
-  dailyGoalXp: 100,
+  dailyGoalXp: DAILY_GOAL_XP[DEFAULT_USER_PREFERENCES.dailyGoal],
   currentStreak: 0,
   longestStreak: 0,
+  restDays: 0,
+  practicedToday: false,
+  coveredDates: [],
   lastActiveDateIso: null,
 
   pendingLevelUp: null,
   showLevelUpModal: false,
   lastLevelUpActiveAtMs: null,
   xpGainEvent: null,
+  sessionEndSeq: 0,
+  streakShownActive: null,
+  onboardingDraft: null,
 
   legalAccepted: false,
   cloudBackupEnabled: true,
@@ -145,22 +165,8 @@ export const useAppStore = create<AppState>((set) => ({
 
   applyUserPreferences: (preferences) =>
     set({
-      ...(preferences.scriptMode !== undefined ? { scriptMode: preferences.scriptMode } : {}),
-      ...(preferences.reviewSilentMode !== undefined
-        ? { reviewSilentMode: preferences.reviewSilentMode }
-        : {}),
-      ...(preferences.scriptAutoPlayAudio !== undefined
-        ? { scriptAutoPlayAudio: preferences.scriptAutoPlayAudio }
-        : {}),
-      ...(preferences.scriptSpeakingMode !== undefined
-        ? { scriptSpeakingMode: preferences.scriptSpeakingMode }
-        : {}),
-      ...(preferences.dictionarySortMode !== undefined
-        ? { dictionarySortMode: preferences.dictionarySortMode }
-        : {}),
-      ...(preferences.dictionaryFilter !== undefined
-        ? { dictionaryFilter: preferences.dictionaryFilter }
-        : {}),
+      ...preferences,
+      ...(preferences.dailyGoal ? { dailyGoalXp: DAILY_GOAL_XP[preferences.dailyGoal] } : {}),
     }),
   setLegalAccepted: (accepted) => set({ legalAccepted: accepted }),
   setCloudBackupEnabled: (enabled) => set({ cloudBackupEnabled: enabled }),
@@ -185,14 +191,7 @@ export const useAppStore = create<AppState>((set) => ({
     set((state) => (state.feedbackModalOpen === open ? state : { feedbackModalOpen: open })),
   markFeedbackSubmittedThisSession: () => set({ feedbackSubmittedThisSession: true }),
 
-  hydrateStatsFromDb: (stats) =>
-    set({
-      totalXp: stats.totalXp,
-      todayXp: stats.todayXp,
-      currentStreak: stats.currentStreak,
-      longestStreak: stats.longestStreak,
-      lastActiveDateIso: stats.lastActiveDateIso,
-    }),
+  hydrateStatsFromDb: (stats) => set(stats),
 
   queueLevelUp: (event, showImmediately = false) =>
     set((state) => {
@@ -226,6 +225,12 @@ export const useAppStore = create<AppState>((set) => ({
       showLevelUpModal: false,
       lastLevelUpActiveAtMs: Date.now(),
     }),
+
+  markSessionPassed: () =>
+    set((state) => ({ sessionEndSeq: state.sessionEndSeq + 1, xpGainEvent: null })),
+
+  setStreakShownActive: (active) => set({ streakShownActive: active }),
+  setOnboardingDraft: (draft) => set({ onboardingDraft: draft }),
 
   emitXpGain: (amount) =>
     set((state) => {

@@ -13,7 +13,6 @@ export interface ResultHeroProps {
   kicker?: string;
   tone?: ResultHeroTone;
   size?: ResultHeroSize;
-  bordered?: boolean;
   children?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }
@@ -38,7 +37,6 @@ export const ResultHero: React.FC<ResultHeroProps> = ({
   kicker,
   tone = "olive",
   size = "md",
-  bordered = false,
   children,
   style,
 }) => {
@@ -53,14 +51,6 @@ export const ResultHero: React.FC<ResultHeroProps> = ({
         : tone === "terracotta"
           ? theme.terracottaSoft
           : theme.oliveSoft;
-  const borderColor =
-    tone === "primary"
-      ? theme.primary
-      : tone === "saffron"
-        ? theme.goldBorder
-        : tone === "terracotta"
-          ? theme.terracotta
-          : theme.olive;
   const kickerColor =
     tone === "primary"
       ? theme.primaryText
@@ -84,7 +74,6 @@ export const ResultHero: React.FC<ResultHeroProps> = ({
             backgroundColor: badgeBg,
             marginBottom: metrics.badgeGap,
           },
-          bordered && { borderWidth: 1.5, borderColor },
         ]}
       >
         {icon}

@@ -1,17 +1,16 @@
 import { StyleSheet, Text, View } from "react-native";
-import { Leaf, Volume2, VolumeX } from "lucide-react-native";
+import { Volume2, VolumeX } from "lucide-react-native";
 import { SettingsToggleRow, SurfaceCard } from "@suryoye-ui";
+import { DailyGoalPicker } from "../../../components/shell/DailyGoalPicker";
 import { LearnerProfile } from "../../../core/db/repositories";
+import type { DailyGoal } from "../../../core/preferences/userPreferencesModel";
 import { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
 const PROFILE_SUBTITLES: Record<LearnerProfile, string> = {
-  beginner:
-    "Je begint bij de basis van het Serto-schrift. Je voorkeur hieronder pas je later altijd aan in instellingen.",
-  heritage:
-    "Je koppelt bekende klanken direct aan het Serto-schrift. Je voorkeur hieronder pas je later altijd aan in instellingen.",
-  reader:
-    "We starten met Fasetoets 1 om je startpunt te bepalen. Je voorkeur hieronder pas je later altijd aan in instellingen.",
+  beginner: "Je begint bij de basis van het Serto-schrift.",
+  heritage: "Je koppelt bekende klanken direct aan het Serto-schrift.",
+  reader: "We starten met Fasetoets 1 om je startpunt te bepalen.",
 };
 
 interface OnboardingReadyStepProps {
@@ -20,6 +19,8 @@ interface OnboardingReadyStepProps {
   profile: LearnerProfile;
   autoPlay: boolean;
   onAutoPlayChange: (nextValue: boolean) => void;
+  dailyGoal: DailyGoal;
+  onDailyGoalChange: (goal: DailyGoal) => void;
 }
 
 export function OnboardingReadyStep({
@@ -28,6 +29,8 @@ export function OnboardingReadyStep({
   profile,
   autoPlay,
   onAutoPlayChange,
+  dailyGoal,
+  onDailyGoalChange,
 }: OnboardingReadyStepProps) {
   const titleText = profile === "reader" ? "Klaar voor Fasetoets 1" : "Klaar voor je eerste les";
   const subtitleText = PROFILE_SUBTITLES[profile];
@@ -35,17 +38,6 @@ export function OnboardingReadyStep({
 
   return (
     <View style={styles.stepWrap} testID="onboarding-ready-step">
-      <View
-        style={[
-          styles.iconBadge,
-          compact && styles.iconBadgeCompact,
-          { backgroundColor: theme.oliveSoft },
-        ]}
-      >
-        <Leaf size={compact ? 22 : 26} color={theme.oliveText} />
-      </View>
-
-      <Text style={[styles.kicker, { color: theme.primaryText }]}>JE BENT ER BIJNA</Text>
       <Text style={[styles.title, compact && styles.titleCompact, { color: theme.textPrimary }]}>
         {titleText}
       </Text>
@@ -54,6 +46,21 @@ export function OnboardingReadyStep({
       >
         {subtitleText}
       </Text>
+
+      <Text
+        accessibilityRole="header"
+        style={[
+          styles.goalHeading,
+          compact && styles.goalHeadingCompact,
+          { color: theme.textPrimary },
+        ]}
+      >
+        Kies je dagdoel
+      </Text>
+      <Text style={[styles.goalHint, { color: theme.textSecondary }]}>
+        Met goede antwoorden verdien je XP. Je past dit later aan in Instellingen.
+      </Text>
+      <DailyGoalPicker value={dailyGoal} onChange={onDailyGoalChange} />
 
       <SurfaceCard
         tone="elevated"
@@ -64,7 +71,7 @@ export function OnboardingReadyStep({
         <SettingsToggleRow
           testID="onboarding-audio-toggle"
           icon={<AudioIcon size={18} color={theme.textSecondary} />}
-          label="Geluid automatisch"
+          label="Uitspraak automatisch"
           sublabel={autoPlay ? "Spreekt woorden direct uit" : "Alleen afspelen wanneer je tikt"}
           value={autoPlay}
           onValueChange={onAutoPlayChange}
@@ -76,36 +83,15 @@ export function OnboardingReadyStep({
 
 const styles = StyleSheet.create({
   stepWrap: { alignItems: "center", width: "100%" },
-  iconBadge: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 12,
-  },
-  iconBadgeCompact: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    marginBottom: 8,
-  },
-  kicker: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    letterSpacing: 1.1,
-    marginBottom: 6,
-  },
+  // No `lineHeight` on headings: Android enlarges it less than the font, which cuts off the g and j.
   title: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 23,
-    lineHeight: 30,
     textAlign: "center",
     marginBottom: 8,
   },
   titleCompact: {
     fontSize: 20,
-    lineHeight: 26,
     marginBottom: 6,
   },
   subtitle: {
@@ -118,6 +104,21 @@ const styles = StyleSheet.create({
   subtitleCompact: {
     fontSize: 13,
     lineHeight: 19,
+  },
+  goalHeading: {
+    width: "100%",
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 15,
+    marginTop: 20,
+    marginBottom: 2,
+  },
+  goalHeadingCompact: { marginTop: 12 },
+  goalHint: {
+    width: "100%",
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12.5,
+    lineHeight: 18,
+    marginBottom: 8,
   },
   prefsCard: {
     width: "100%",

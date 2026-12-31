@@ -37,6 +37,7 @@ describe("OliveBranchWeekCard", () => {
     const { getByText, getAllByRole } = await render(
       <OliveBranchWeekCard
         cells={SAMPLE_CELLS}
+        coveredDates={[]}
         summary={{
           totalXp: 110,
           totalStudySeconds: 240,
@@ -49,7 +50,7 @@ describe("OliveBranchWeekCard", () => {
     const titleNode = getByText("Deze week");
     const metaNode = getByText("110 XP (4 min)");
     const dayNode = getByText("Woensdag (vandaag)");
-    const statsNode = getByText("80 XP, 10 vragen, 3 min");
+    const statsNode = getByText("80 XP, 3 min");
 
     for (const node of [titleNode, metaNode, dayNode, statsNode]) {
       expect(node.props.numberOfLines).toBeUndefined();
@@ -75,6 +76,7 @@ describe("OliveBranchWeekCard", () => {
     const { getByText, getByLabelText } = await render(
       <OliveBranchWeekCard
         cells={SAMPLE_CELLS}
+        coveredDates={[]}
         summary={{
           totalXp: 110,
           totalStudySeconds: 240,
@@ -87,7 +89,7 @@ describe("OliveBranchWeekCard", () => {
     expect(getByText("Woensdag (vandaag)")).toBeTruthy();
     await fireEvent.press(getByLabelText("Dinsdag, 30 XP"));
     expect(getByText("Dinsdag")).toBeTruthy();
-    expect(getByText("30 XP, 4 vragen, 1 min")).toBeTruthy();
+    expect(getByText("30 XP, 1 min")).toBeTruthy();
   });
 
   test("disables day selection and shows inviting empty state with Start les action when totalXp is 0", async () => {
@@ -103,6 +105,7 @@ describe("OliveBranchWeekCard", () => {
             intensity: 0,
           },
         ]}
+        coveredDates={[]}
         summary={{
           totalXp: 0,
           totalStudySeconds: 0,
@@ -113,11 +116,78 @@ describe("OliveBranchWeekCard", () => {
       />
     );
 
-    const dayNode = getByLabelText("Woensdag, 0 XP");
+    const dayNode = getByLabelText("Woensdag, Nog niet geoefend");
     expect(dayNode.props.accessibilityState?.disabled).toBe(true);
 
     expect(getByText("Plant je eerste olijfblaadje vandaag")).toBeTruthy();
     fireEvent.press(getByText("Start les"));
     expect(onStartLesson).toHaveBeenCalledTimes(1);
+  });
+
+  test("a correct retry without points already ends the empty week", async () => {
+    const { queryByText } = await render(
+      <OliveBranchWeekCard
+        cells={[
+          {
+            dateIso: "2026-04-08",
+            xpEarned: 0,
+            reviewsCompleted: 1,
+            studySeconds: 4,
+            intensity: 1,
+          },
+        ]}
+        coveredDates={[]}
+        summary={{ totalXp: 0, totalStudySeconds: 4, activeDays: 1, defaultSelectedIndex: 0 }}
+      />
+    );
+    expect(queryByText("Plant je eerste olijfblaadje vandaag")).toBeNull();
+  });
+
+  test("tells a screen reader the same about a covered day as the screen does", async () => {
+    const { getByLabelText, queryByLabelText } = await render(
+      <OliveBranchWeekCard
+        cells={[
+          {
+            dateIso: "2026-04-07",
+            xpEarned: 0,
+            reviewsCompleted: 0,
+            studySeconds: 0,
+            intensity: 0,
+          },
+          SAMPLE_CELLS[0],
+        ]}
+        coveredDates={["2026-04-07"]}
+        summary={{ totalXp: 20, totalStudySeconds: 60, activeDays: 1, defaultSelectedIndex: 1 }}
+      />
+    );
+    expect(getByLabelText("Dinsdag, Rustdag, je reeks loopt door")).toBeTruthy();
+    expect(queryByLabelText("Dinsdag, 0 XP")).toBeNull();
+  });
+
+  test("explains days without points as rest day, short practice, or no practice", async () => {
+    const emptyDay = { xpEarned: 0, reviewsCompleted: 0, studySeconds: 0, intensity: 0 } as const;
+    const { getByText, getByLabelText, queryByText } = await render(
+      <OliveBranchWeekCard
+        cells={[
+          { ...emptyDay, dateIso: "2026-04-05" },
+          { ...emptyDay, dateIso: "2026-04-06", studySeconds: 8 },
+          SAMPLE_CELLS[0],
+          { ...emptyDay, dateIso: "2026-04-08" },
+          { ...emptyDay, dateIso: "2026-04-09" },
+        ]}
+        summary={{ totalXp: 30, totalStudySeconds: 68, activeDays: 1, defaultSelectedIndex: 4 }}
+        coveredDates={["2026-04-08"]}
+      />
+    );
+
+    expect(getByText("Nog niet geoefend")).toBeTruthy();
+    await fireEvent.press(getByLabelText("Zondag, Niet geoefend"));
+    expect(getByText("Niet geoefend")).toBeTruthy();
+    await fireEvent.press(getByLabelText("Maandag, Kort geoefend"));
+    expect(getByText("Kort geoefend")).toBeTruthy();
+    await fireEvent.press(getByLabelText("Woensdag, Rustdag, je reeks loopt door"));
+    expect(getByText("Rustdag, je reeks loopt door")).toBeTruthy();
+    await fireEvent.press(getByLabelText("Dinsdag, 30 XP"));
+    expect(queryByText(/vragen/)).toBeNull();
   });
 });

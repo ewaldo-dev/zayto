@@ -12,11 +12,8 @@ import { useSuryoyeTheme } from "../../../theme/colors";
 import { CARD_SHADOW, RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { InkMosaicGroup, PassportStageItem } from "../model/statsModel";
-import {
-  ActiveProgressRingSvg,
-  PassportSealSvg,
-  PassportVocabOverview,
-} from "./PassportStageVisuals";
+import { ActiveProgressRingSvg, PassportSealSvg } from "./PassportStageVisuals";
+import { PassportVocabOverview } from "./PassportVocabOverview";
 import { ScriptInkMosaicSection } from "./ScriptInkMosaicSection";
 import { StruggleWordsCard } from "./StruggleWordsCard";
 
@@ -90,9 +87,10 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
           accessible
           accessibilityRole={isUpcoming ? "none" : "button"}
           accessibilityState={isUpcoming ? { disabled: true } : { expanded }}
-          accessibilityLabel={`${stage.titleNl}, ${stage.summaryMetaNl}${
-            isCompleted && stage.stampLabelNl ? `, ${stage.stampLabelNl}` : ""
-          }`}
+          accessibilityLabel={`${stage.titleNl}, ${stage.summaryMetaNl}`}
+          accessibilityValue={
+            isCompleted && stage.stampLabelNl ? { text: stage.stampLabelNl } : undefined
+          }
           style={styles.headerRow}
         >
           <View style={styles.statusSlot}>
@@ -190,6 +188,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
                   return (
                     <View
                       key={lesson.id}
+                      testID={`chapter-segment-${lesson.id}`}
                       style={[
                         styles.chapterSegment,
                         {
@@ -198,6 +197,10 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
                             : inProg
                               ? theme.saffronIndicator
                               : theme.surface,
+                        },
+                        lesson.id === stage.activeLessonId && {
+                          borderWidth: 1.5,
+                          borderColor: theme.primaryIndicator,
                         },
                       ]}
                     />

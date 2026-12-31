@@ -259,10 +259,12 @@ describe("SettingsScreen", () => {
 
     expect(getByText("Leervoorkeuren")).toBeTruthy();
     expect(getByText("Stil oefenen")).toBeTruthy();
-    expect(getByText("Slaat luister- en spreekvragen over; dempt auto-audio")).toBeTruthy();
+    expect(
+      getByText("Slaat luister- en spreekvragen over, zonder automatisch geluid of geluidseffecten")
+    ).toBeTruthy();
     expect(getByText("Meespreken")).toBeTruthy();
     expect(getByText("Alle tekens en woorden")).toBeTruthy();
-    expect(getByText("Geluid automatisch afspelen")).toBeTruthy();
+    expect(getByText("Uitspraak automatisch afspelen")).toBeTruthy();
     expect(getByText("Leest nieuwe letters in het schrift automatisch voor")).toBeTruthy();
     expect(getByText("Schrift in lessen")).toBeTruthy();
     expect(getByText(`Serto + Latijn. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`)).toBeTruthy();
@@ -273,7 +275,7 @@ describe("SettingsScreen", () => {
     const orderedLabels = [
       "Stil oefenen",
       "Meespreken",
-      "Geluid automatisch afspelen",
+      "Uitspraak automatisch afspelen",
       "Schrift in lessen",
     ];
     let searchFrom = 0;
@@ -318,14 +320,14 @@ describe("SettingsScreen", () => {
 
     expect(getByText("Focus (kernklanken en woorden)")).toBeTruthy();
     const pausedText = `${PREFERENCE_PAUSED_STATUS_NL}. ${PREFERENCE_PAUSED_HINT_NL}.`;
-    expect(getAllByText(pausedText)).toHaveLength(2);
+    expect(getAllByText(pausedText)).toHaveLength(3);
     expect(PREFERENCE_PAUSED_STATUS_NL).toBe("Gepauzeerd door stil oefenen");
 
     const speakRow = getByLabelText("Meespreken. Focus (kernklanken en woorden)");
     expect(speakRow.props.accessibilityState).toEqual({ disabled: true });
     expect(PREFERENCE_PAUSED_HINT_NL).toBe("Zet eerst stil oefenen uit om dit aan te passen");
 
-    const autoPlayRow = getByLabelText("Geluid automatisch afspelen");
+    const autoPlayRow = getByLabelText("Uitspraak automatisch afspelen");
     expect(autoPlayRow.props.accessibilityState).toMatchObject({ checked: true, disabled: true });
 
     await fireEvent.press(speakRow);
@@ -341,10 +343,12 @@ describe("SettingsScreen", () => {
     const originalOs = Platform.OS;
     Object.defineProperty(Platform, "OS", { configurable: true, value: "web" });
     try {
-      const { getAllByTestId, queryByText } = await render(<SettingsScreen />);
+      const { getAllByTestId, getByText, queryByText } = await render(<SettingsScreen />);
       expect(queryByText("Herinneringen")).toBeNull();
-      // Practice 4 rows, feedback 2, about 3, privacy 3: one divider fewer per section.
-      expect(getAllByTestId("settings-row-divider")).toHaveLength(8);
+      expect(queryByText("Trillingen")).toBeNull();
+      expect(getByText("Geluidseffecten")).toBeTruthy();
+      // Practice 4 rows, goal and sound 2, feedback 2, about 3, privacy 3: one divider fewer per section.
+      expect(getAllByTestId("settings-row-divider")).toHaveLength(9);
     } finally {
       Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs });
     }
@@ -353,7 +357,7 @@ describe("SettingsScreen", () => {
   test("toggles auto-play audio and leaves store unchanged on failure", async () => {
     const { getByLabelText } = await render(<SettingsScreen />);
 
-    await fireEvent.press(getByLabelText("Geluid automatisch afspelen"));
+    await fireEvent.press(getByLabelText("Uitspraak automatisch afspelen"));
     expect(mockSaveUserPreferences).toHaveBeenCalledWith(
       expect.objectContaining({ scriptAutoPlayAudio: true })
     );
@@ -363,7 +367,7 @@ describe("SettingsScreen", () => {
     mockSaveUserPreferences.mockImplementationOnce(() => {
       throw new Error("disk full");
     });
-    await fireEvent.press(getByLabelText("Geluid automatisch afspelen"));
+    await fireEvent.press(getByLabelText("Uitspraak automatisch afspelen"));
     expect(useAppStore.getState().scriptAutoPlayAudio).toBe(true);
     warnSpy.mockRestore();
   });

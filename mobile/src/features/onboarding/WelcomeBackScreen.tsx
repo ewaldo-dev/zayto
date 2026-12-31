@@ -100,7 +100,7 @@ export default function WelcomeBackScreen() {
               <LevelBadge tier={summary.levelProgress.tier} size={36} />
               <View style={styles.levelTextCol}>
                 <Text style={[styles.levelTitle, { color: theme.textPrimary }]}>
-                  {`Level ${summary.levelProgress.level}: ${summary.levelProgress.tier.titleNl}`}
+                  {`Niveau ${summary.levelProgress.level}: ${summary.levelProgress.tier.titleNl}`}
                 </Text>
                 <Text style={[styles.levelXp, { color: theme.textSecondary }]}>
                   {`${summary.totalXp.toLocaleString("nl-NL")} XP behaald`}

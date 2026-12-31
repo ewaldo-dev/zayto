@@ -1,3 +1,4 @@
+import { formatShortDateNl } from "../../../core/utils/shortDateNl";
 import {
   ExamResultRow,
   HeatmapDayCell,
@@ -66,6 +67,8 @@ export interface PassportStageItem {
   scriptLessonsTotal?: number;
   /** Set when Part 2 opened without every script lesson; says how. */
   scriptShortcutIntroNl?: string;
+  /** Chapter the learner is in, only set on the active phase. */
+  activeLessonId?: string | null;
   phaseSummary?: PhaseProgressSummary;
 }
 
@@ -206,6 +209,16 @@ export function buildInkMosaicGroups(scriptMastery: ScriptMasteryBreakdown): Ink
   ];
 }
 
+/** A completed stage shows its first pass date; without a known date the old line stays. */
+function formatCompletionMetaNl(
+  verbNl: "Behaald" | "Aangetoond",
+  exam: ExamResultRow | undefined,
+  fallbackNl: string
+): string {
+  if (!exam?.passed || !exam.passedAt) return fallbackNl;
+  return `${verbNl} op ${formatShortDateNl(new Date(exam.passedAt))}`;
+}
+
 export function buildPassportStages(
   progress: LearningProgressSnapshot,
   scriptPhase: ScriptPhaseSummary,
@@ -235,6 +248,8 @@ export function buildPassportStages(
       ? Math.max(0, Math.min(1, scriptMastery.learnedTotal / scriptMastery.totalItems))
       : 0;
 
+  const scriptCountMeta = `${scriptMastery.learnedTotal}/${scriptMastery.totalItems} tekens geleerd`;
+
   stages.push({
     key: "stage_script",
     kind: "script",
@@ -243,11 +258,16 @@ export function buildPassportStages(
     defaultExpanded: scriptStatus === "active",
     showVocabOverview: false,
     stampLabelNl: scriptStampLabel,
-    summaryMetaNl: scriptShortcut
-      ? scriptPhase.phaseExamPassed
-        ? "Schrift aangetoond"
-        : "Schrift overgeslagen"
-      : `${scriptMastery.learnedTotal}/${scriptMastery.totalItems} tekens geleerd`,
+    summaryMetaNl:
+      scriptStatus !== "completed"
+        ? scriptCountMeta
+        : scriptShortcut && !scriptPhase.phaseExamPassed
+          ? "Schrift overgeslagen"
+          : formatCompletionMetaNl(
+              scriptShortcut ? "Aangetoond" : "Behaald",
+              scriptExam,
+              scriptShortcut ? "Schrift aangetoond" : scriptCountMeta
+            ),
     progressRatio: scriptStatus === "completed" ? 1 : scriptProgressRatio,
     scriptLessonsDone: scriptPhase.completedCount,
     scriptLessonsTotal: scriptPhase.totalCount,
@@ -283,6 +303,9 @@ export function buildPassportStages(
         ? Math.max(0, Math.min(1, phaseSummary.passedChapters / phaseSummary.totalChapters))
         : 0;
 
+    const chapterCountsNl = formatChapterCountsNl(phaseSummary);
+    const phaseCountMeta = `${phaseSummary.passedChapters}/${phaseSummary.totalChapters} hoofdstukken`;
+
     stages.push({
       key: `stage_phase_${phaseSummary.phase.id}`,
       kind: "phase",
@@ -296,8 +319,15 @@ export function buildPassportStages(
           : "Behaald"
         : null,
       summaryMetaNl:
-        formatChapterCountsNl(phaseSummary) ??
-        `${phaseSummary.passedChapters}/${phaseSummary.totalChapters} hoofdstukken`,
+        chapterCountsNl ??
+        (isCompleted
+          ? formatCompletionMetaNl(
+              "Behaald",
+              examResults[phaseSummary.phaseExamKey],
+              phaseCountMeta
+            )
+          : phaseCountMeta),
+      activeLessonId: isActive ? progress.activeLessonId : null,
       progressRatio: isCompleted ? 1 : phaseRatio,
       phaseSummary,
     });

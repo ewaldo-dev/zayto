@@ -108,6 +108,7 @@ describe("the next script lesson after a failed early exam", () => {
       deck: { lesson: SCRIPT_LESSONS[idx], steps: [], totalQuizQuestions: 10 } as never,
       finalCorrect: 10,
       finalSpeakBonusXp: 0,
+      finalSpokenCount: 0,
       isSpeakingCatchUpMode: false,
       isRemediationMode: false,
       isWeakMode: false,

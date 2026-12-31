@@ -75,6 +75,16 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
   const theme = useSuryoyeTheme();
   const rec = useShadowRecorder(prompt, { autoPlayNative });
 
+  // A clip that still plays would keep the cue of the finished step silent.
+  const handleComplete = () => {
+    rec.stopPlayback();
+    onComplete();
+  };
+  const handleNeedsPractice = () => {
+    rec.stopPlayback();
+    onNeedsPractice?.();
+  };
+
   const pulseScale = useSharedValue(1);
   const pulseOpacity = useSharedValue(0);
 
@@ -280,8 +290,8 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
             }
           }}
           onRetry={rec.resetRecording}
-          onNeedsPractice={onNeedsPractice}
-          onComplete={onComplete}
+          onNeedsPractice={onNeedsPractice && handleNeedsPractice}
+          onComplete={handleComplete}
         />
       )}
 
@@ -292,7 +302,7 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
           kinestheticCheckNl={kinestheticCheckNl}
           doneLabelNl={doneLabelNl}
           onPlayNative={rec.playNativeNormal}
-          onComplete={onComplete}
+          onComplete={handleComplete}
         />
       )}
 

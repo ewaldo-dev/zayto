@@ -184,6 +184,7 @@ export default function ReviewSessionScreen() {
               audioAltUrl={currentStep.word.audioAltUrl}
               silentMode={silentMode}
               disabled={ctrl.isAnswered}
+              onCheckAnswered={ctrl.handleCheckAnswered}
               onComplete={ctrl.handleWritingComplete}
               onSkipWritingSession={ctrl.handleSkipWritingSession}
               onDrawingStateChange={setIsDrawing}

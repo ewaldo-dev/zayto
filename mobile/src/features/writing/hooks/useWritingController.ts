@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  triggerImpactHaptic,
   triggerNotificationHaptic,
   triggerSelectionHaptic,
 } from "../../../core/utils/hapticsUtils";
@@ -129,7 +130,7 @@ export function useWritingController(
       triggerNotificationHaptic("success");
       setCompletedStages((prev) => new Set(prev).add(stage));
     } else {
-      triggerNotificationHaptic("warning");
+      triggerImpactHaptic("light");
     }
     return result;
   }, [activeStroke, stage, target, userStrokes]);

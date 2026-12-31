@@ -1,13 +1,15 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { ArrowRight, Award, RotateCcw } from "lucide-react-native";
+import { ArrowRight, Award, Leaf, RotateCcw } from "lucide-react-native";
 import {
   GoalProgressCard,
+  OliveCelebration,
   ResultHero,
   ResultSummaryLayout,
   SummaryStatTile,
   SuryoyeButton,
 } from "@suryoye-ui";
+import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
 import {
   computeVisibleProgressPct,
   formatDailyGoalProgressNl,
@@ -17,6 +19,8 @@ import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";
 import { ScriptLessonSummaryMeta } from "../hooks/useScriptLessonController";
+import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
+import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 
 interface ScriptLessonSummaryViewProps {
@@ -47,8 +51,12 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
+  const activeToday = useAppStore(formatActiveTodayNl);
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const passedThisRun = summaryMeta.passed;
+  const { isEarned } = summaryMeta;
+  const isNothingSpoken = isSpeakingCatchUpMode && !isEarned;
+  const { olive, fromPct } = useSessionCelebration({ sessionXp: summaryMeta.earnedXp });
   const { scriptProgress, spokenCoverage } = summaryMeta;
   const showScriptProgress =
     !isRemediationMode && !isWeakMode && !isSpeakingCatchUpMode && Boolean(scriptProgress);
@@ -75,7 +83,9 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   });
 
   const title = isSpeakingCatchUpMode
-    ? "Uitspraak bijgewerkt"
+    ? isNothingSpoken
+      ? "Bewaard voor later"
+      : "Uitspraak bijgewerkt"
     : isRemediationMode
       ? "Fouten geoefend"
       : isWeakMode
@@ -85,9 +95,11 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           : "Bijna behaald";
 
   const subtitle = isSpeakingCatchUpMode
-    ? spokenCoverage
-      ? `Je hebt nu ${spokenCoverage.spoken} van de ${spokenCoverage.total} schriftklanken hardop geoefend.`
-      : "Je uitspraakronde is afgerond."
+    ? isNothingSpoken
+      ? "Je klanken staan klaar voor een volgende keer."
+      : spokenCoverage
+        ? `Je hebt nu ${spokenCoverage.spoken} van de ${spokenCoverage.total} schriftklanken hardop geoefend.`
+        : "Je uitspraakronde is afgerond."
     : isRemediationMode
       ? "Fasetoets 1: Het schrift staat weer open voor een nieuwe poging."
       : isWeakMode
@@ -103,7 +115,15 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
     <ResultSummaryLayout
       hero={
         <ResultHero
-          icon={<Award size={36} color={passedThisRun ? theme.oliveText : theme.saffronText} />}
+          icon={
+            isEarned ? (
+              <OliveCelebration {...olive} />
+            ) : passedThisRun ? (
+              <Leaf size={36} color={theme.oliveText} />
+            ) : (
+              <Award size={36} color={theme.saffronText} />
+            )
+          }
           title={title}
           subtitle={subtitle}
           tone={passedThisRun ? "olive" : "saffron"}
@@ -137,13 +157,12 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             meta={daily.metaNl}
             progressPct={daily.pct}
             hint={daily.hintNl}
+            fromPct={fromPct}
             tone={daily.reached ? "olive" : "saffron"}
           />
         )
       }
-      dailyInlineStatus={
-        showScriptProgress && daily.todayXp > 0 ? daily.compactInlineNl : undefined
-      }
+      statusLines={buildSummaryStatusLines(activeToday, showScriptProgress ? daily : undefined)}
       actions={
         <>
           {isSpeakingCatchUpMode ? (
@@ -156,7 +175,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             />
           ) : isRemediationMode ? (
             <SuryoyeButton
-              label="Start fasetoets 1: Het schrift"
+              label="Start Fasetoets 1: Het schrift"
               variant="saffron"
               trailingIcon={ArrowRight}
               onPress={onStartPhaseExam}
@@ -180,7 +199,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             />
           ) : passedThisRun ? (
             <SuryoyeButton
-              label="Start fasetoets 1: Het schrift"
+              label="Start Fasetoets 1: Het schrift"
               variant="saffron"
               trailingIcon={ArrowRight}
               onPress={onStartPhaseExam}

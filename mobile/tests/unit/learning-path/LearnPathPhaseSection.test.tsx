@@ -1,10 +1,11 @@
-import { render } from "@testing-library/react-native";
+import { fireEvent, render } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
 import type { PhaseChapter, PhaseProgressSummary } from "../../../src/engine/learningProgress";
 import { CHAPTER_STORIES } from "../../../src/features/chapter-story/model/chapterStoryCurriculum";
 import { ChapterStoryPathRow } from "../../../src/features/learning-path/components/ChapterStoryPathRow";
 import { LearnPathPhaseSection } from "../../../src/features/learning-path/components/LearnPathPhaseSection";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
@@ -31,6 +32,7 @@ function makePassedLesson(orderIndex: number): PhaseChapter {
     descriptionNl: "Testles",
     totalWords: 10,
     learnedWords: 10,
+    knownFromEarlier: 0,
     masteredWords: 0,
     progressPercent: 100,
     examPassed: true,
@@ -212,5 +214,189 @@ describe("LearnPathPhaseSection (phase exam states)", () => {
     });
     expect(getByText("Fouten")).toBeTruthy();
     expect(getAllByRole("button").length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("LearnPathPhaseSection (blocks)", () => {
+  function makeOpenLesson(orderIndex: number, overrides: Partial<PhaseChapter> = {}) {
+    return {
+      ...makePassedLesson(orderIndex),
+      examPassed: false,
+      hasAttemptedExam: false,
+      bestExamScore: null,
+      learnedWords: 0,
+      progressPercent: 0,
+      chapterState: "upcoming" as const,
+      displayStatus: "available" as const,
+      ...overrides,
+    };
+  }
+
+  function renderPhase(options: {
+    phaseIndex?: number;
+    lessons: PhaseChapter[];
+    activeLessonId?: string | null;
+    activePhaseExamKey?: string | null;
+    phaseExamPassed?: boolean;
+    onMeasureActiveRow?: jest.Mock;
+  }) {
+    const phase = LEARNING_PHASES[options.phaseIndex ?? 2];
+    const { lessons, phaseExamPassed = false } = options;
+    const passedChapters = lessons.filter((l) => l.displayStatus === "passed").length;
+    const allChaptersPassed = passedChapters === lessons.length;
+    return render(
+      <LearnPathPhaseSection
+        phaseSummary={{
+          phase,
+          lessons,
+          passedChapters,
+          skippedChapters: lessons.filter((l) => l.displayStatus === "skipped").length,
+          resumedChapters: lessons.filter((l) => l.isResumed).length,
+          totalChapters: lessons.length,
+          allChaptersPassed,
+          phaseExamKey: `phase_${phase.id}`,
+          phaseExamPassed,
+          phaseExamNeedsRemediation: false,
+          phaseExamBestScore: null,
+          isPhaseExamReady: allChaptersPassed && !phaseExamPassed,
+          isPhaseUnlocked: true,
+          isPhaseExamEarly: false,
+          isPhaseExamUnlocked: allChaptersPassed,
+          phaseExamLockMessageNl: null,
+        }}
+        activeLessonId={options.activeLessonId ?? null}
+        activePhaseExamKey={options.activePhaseExamKey ?? null}
+        isScriptGateActive={false}
+        completedStories={{}}
+        onTapChapter={jest.fn()}
+        onTapChapterStory={jest.fn()}
+        onTapPhaseExam={jest.fn()}
+        onMeasureActiveRow={options.onMeasureActiveRow}
+      />
+    );
+  }
+
+  const SIX_LESSONS = [
+    makePassedLesson(9),
+    makePassedLesson(10),
+    makeOpenLesson(11),
+    ...[12, 13, 14].map((order) => makeOpenLesson(order, { displayStatus: "locked" })),
+  ];
+
+  test("splits the learner's six chapters into two counted blocks before one phase exam", async () => {
+    const view = await renderPhase({ lessons: SIX_LESSONS, activeLessonId: "lesson_11" });
+
+    expect(view.getByText("Blok 1: nog 1 hoofdstuk")).toBeTruthy();
+    expect(view.getByText("Blok 2: 3 hoofdstukken")).toBeTruthy();
+    expect(view.getAllByText(/^Fasetoets/)).toHaveLength(1);
+
+    const serialized = JSON.stringify(view.toJSON());
+    const position = (text: string) => serialized.indexOf(text);
+    expect(position("Blok 2")).toBeGreaterThan(position("Bouwen & wonen"));
+    expect(position("Blok 2")).toBeLessThan(position("Koken & ingrediënten"));
+    expect(position("Fasetoets 4")).toBeGreaterThan(position("Hoe voel je je?"));
+  });
+
+  test("a passed phase with a resumed chapter counts no skipped chapters as still to do", async () => {
+    const view = await renderPhase({
+      lessons: SIX_LESSONS.map((lesson) =>
+        lesson.displayStatus === "passed"
+          ? lesson
+          : lesson.id === "lesson_11"
+            ? { ...lesson, displayStatus: "in_progress", isResumed: true }
+            : { ...lesson, displayStatus: "skipped" }
+      ),
+      activeLessonId: "lesson_11",
+      phaseExamPassed: true,
+    });
+    expect(view.getAllByText("Overgeslagen")).toHaveLength(3);
+    expect(view.queryByText(/^Blok/)).toBeNull();
+  });
+
+  test("headers are plain text at full strength, not tappable or dimmed", async () => {
+    const view = await renderPhase({ lessons: SIX_LESSONS, activeLessonId: "lesson_11" });
+    const header = view.getByText("Blok 2: 3 hoofdstukken");
+
+    expect(header.props.accessibilityRole).toBe("header");
+    expect(header.props.numberOfLines).toBeUndefined();
+    expect(StyleSheet.flatten(header.props.style).opacity).toBeUndefined();
+    expect(view.queryByRole("button", { name: /Blok/ })).toBeNull();
+  });
+
+  test("the rail runs through a later header and starts below the first one", async () => {
+    const view = await renderPhase({ lessons: SIX_LESSONS, activeLessonId: "lesson_11" });
+    const theme = buildSuryoyeTheme("light");
+    const [first, second] = view.getAllByTestId("path-rail-line");
+
+    expect(StyleSheet.flatten(first.props.style)).toMatchObject({
+      width: 2,
+      flex: 1,
+      backgroundColor: "transparent",
+    });
+    expect(StyleSheet.flatten(second.props.style)).toMatchObject({
+      width: 2,
+      flex: 1,
+      backgroundColor: theme.border,
+    });
+  });
+
+  test("the active row still reports its own layout to the scroll target", async () => {
+    const onMeasureActiveRow = jest.fn();
+    const view = await renderPhase({
+      lessons: SIX_LESSONS,
+      activeLessonId: "lesson_11",
+      onMeasureActiveRow,
+    });
+    let row = view.getByRole("button", { name: /Bouwen & wonen/ });
+    while (!row.props.onLayout) row = row.parent!;
+    await fireEvent(row, "layout", { nativeEvent: { layout: { x: 0, y: 260, height: 90 } } });
+
+    expect(onMeasureActiveRow).toHaveBeenCalledWith(3, 260, 90);
+  });
+
+  test("no headers for four chapters or outside the learner's phase", async () => {
+    const four = await renderPhase({
+      phaseIndex: 0,
+      lessons: [1, 2, 3, 4].map((order) => makeOpenLesson(order)),
+      activeLessonId: "lesson_1",
+    });
+    expect(four.queryByText(/^Blok/)).toBeNull();
+    await four.unmount();
+
+    const elsewhere = await renderPhase({ lessons: SIX_LESSONS, activeLessonId: "lesson_2" });
+    expect(elsewhere.queryByText(/^Blok/)).toBeNull();
+  });
+
+  test("finished blocks stay named while the phase exam is next", async () => {
+    const view = await renderPhase({
+      lessons: [9, 10, 11, 12, 13, 14].map(makePassedLesson),
+      activePhaseExamKey: "phase_3",
+    });
+    expect(view.getByText("Blok 1 klaar")).toBeTruthy();
+    expect(view.getByText("Blok 2 klaar")).toBeTruthy();
+  });
+
+  test("a collapsed phase has no headers", async () => {
+    const view = await renderPhase({
+      lessons: [9, 10, 11, 12, 13, 14].map(makePassedLesson),
+      phaseExamPassed: true,
+    });
+    expect(view.queryByText(/^Blok/)).toBeNull();
+  });
+
+  test("a lesson with only words known from earlier opens as Start les", async () => {
+    const headStart = { learnedWords: 2, knownFromEarlier: 2, progressPercent: 20 };
+    const active = await renderPhase({
+      lessons: [makeOpenLesson(9, { ...headStart, chapterState: "in_progress" })],
+      activeLessonId: "lesson_9",
+    });
+    expect(active.getByText("Je kent al 2 van de 10 woorden")).toBeTruthy();
+    expect(active.getByRole("button", { name: /Start les/ })).toBeTruthy();
+    await active.unmount();
+
+    const waiting = await renderPhase({
+      lessons: [makeOpenLesson(9, { ...headStart, chapterState: "in_progress" })],
+    });
+    expect(waiting.queryByText("20%")).toBeNull();
   });
 });

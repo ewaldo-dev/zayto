@@ -7,6 +7,7 @@ import {
   formatDailyGoalProgressNl,
   formatMilestoneProximityNl,
   MIN_VISIBLE_PROGRESS_PCT,
+  nextVocabMilestone,
   normalizeSegmentedBarPcts,
 } from "../../../src/core/progress/goalGradientModel";
 
@@ -182,6 +183,24 @@ describe("goalGradientModel", () => {
         "Nog 1 ronde tot de hoofdstuktoets"
       );
       expect(formatChapterRoundMetaNl(4, 4, "after_round")).toBe("Klaar voor de hoofdstuktoets");
+    });
+  });
+
+  describe("nextVocabMilestone", () => {
+    it.each([
+      [0, 1833, 25],
+      [24, 1833, 25],
+      [25, 1833, 50],
+      [59, 1833, 100],
+      [1499, 1833, 1500],
+      [1500, 1833, 1833],
+      [0, 10, 10],
+      [NaN, 1833, 25],
+      [1833, 1833, null],
+      [2000, 1833, null],
+      [0, 0, null],
+    ])("goes from %p learned of %p to %p", (learned, total, expected) => {
+      expect(nextVocabMilestone(learned, total)).toBe(expected);
     });
   });
 

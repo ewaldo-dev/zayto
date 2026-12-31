@@ -1,4 +1,5 @@
 import { fireEvent, render } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { StoryCompletionView } from "../../../src/features/chapter-story/components/StoryCompletionView";
 import { useStoreReviewPrompt } from "../../../src/features/store-review/hooks/useStoreReviewPrompt";
 import type { StoryCompletionResult } from "../../../src/core/db/repositories";
@@ -23,7 +24,10 @@ function buildProps() {
 describe("StoryCompletionView", () => {
   test("shows a perfect result with XP and wires the three next steps", async () => {
     const props = buildProps();
-    const { getByText } = await render(<StoryCompletionView {...props} />);
+    const { getByTestId, getByText } = await render(<StoryCompletionView {...props} />);
+    // A ring around the badge shows as a half cup behind the olive.
+    const olive = getByTestId("olive-celebration", { includeHiddenElements: true });
+    expect(StyleSheet.flatten(olive.parent?.props.style)).not.toHaveProperty("borderWidth");
     expect(getByText("2 van 2 begripsvragen goed")).toBeTruthy();
     expect(getByText("+25 XP voor eerste afronding")).toBeTruthy();
     expect(getByText(/goed begrepen/)).toBeTruthy();

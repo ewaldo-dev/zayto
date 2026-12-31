@@ -4,10 +4,12 @@ import Svg, { Rect } from "react-native-svg";
 import { ArrowRight, ChevronRight } from "lucide-react-native";
 import { SectionHeader, SuryoyeButton } from "@suryoye-ui";
 import { triggerImpactHaptic } from "../../../core/utils/hapticsUtils";
+import { getMasteryLabelNl } from "../../../core/progress/masteryLabels";
 import { ScriptMasteryBreakdown } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { formatVowelCarrierSerto } from "../../alphabet/engine/alphabetQuiz";
+import { MasteryLegend } from "./MasteryLegend";
 import { formatWeakItemsButtonLabel, InkMosaicGroup, InkMosaicItem } from "../model/statsModel";
 
 interface ScriptInkMosaicSectionProps {
@@ -110,6 +112,15 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
     return map;
   }, [groups]);
   const hasWeakItems = mastery.weakItems.length > 0;
+  const { olive, saffronIndicator, surface, border, primary } = theme;
+  const legend = [
+    { key: "mastered", label: getMasteryLabelNl("mastered"), fill: olive },
+    { key: "learned", label: "Geleerd, nog niet beheerst", fill: saffronIndicator },
+    { key: "new", label: getMasteryLabelNl("new"), fill: surface, border },
+    ...(hasWeakItems
+      ? [{ key: "weak", label: "Herhalen", fill: saffronIndicator, border: primary }]
+      : []),
+  ];
 
   return (
     <View style={styles.container}>
@@ -170,40 +181,7 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
             ))}
           </View>
 
-          <View style={styles.legendRow}>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendSwatch, { backgroundColor: theme.olive }]} />
-              <Text style={[styles.legendText, { color: theme.textSecondary }]}>Beheerst</Text>
-            </View>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendSwatch, { backgroundColor: theme.saffronIndicator }]} />
-              <Text style={[styles.legendText, { color: theme.textSecondary }]}>Aan het leren</Text>
-            </View>
-            <View style={styles.legendItem}>
-              <View
-                style={[
-                  styles.legendSwatch,
-                  { backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border },
-                ]}
-              />
-              <Text style={[styles.legendText, { color: theme.textSecondary }]}>Nieuw</Text>
-            </View>
-            {hasWeakItems && (
-              <View style={styles.legendItem}>
-                <View
-                  style={[
-                    styles.legendSwatch,
-                    {
-                      backgroundColor: theme.saffronIndicator,
-                      borderWidth: 1.8,
-                      borderColor: theme.primary,
-                    },
-                  ]}
-                />
-                <Text style={[styles.legendText, { color: theme.textSecondary }]}>Herhalen</Text>
-              </View>
-            )}
-          </View>
+          <MasteryLegend items={legend} />
         </>
       )}
 
@@ -338,26 +316,6 @@ const styles = StyleSheet.create({
   groupCount: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
-  },
-  legendRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-    paddingTop: 2,
-  },
-  legendItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-  },
-  legendSwatch: {
-    width: 10,
-    height: 10,
-    borderRadius: 3,
-  },
-  legendText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
   },
   weakSection: {
     marginTop: 4,

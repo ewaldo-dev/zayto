@@ -15,9 +15,16 @@ describe("DailyGoalStrip", () => {
     useAppStore.setState({ themeMode: "light", todayXp: 0, dailyGoalXp: 100 });
   });
 
-  test("renders nothing when todayXp is 0 (Guardrail #1)", async () => {
-    const { toJSON } = await render(<DailyGoalStrip onPress={jest.fn()} />);
-    expect(toJSON()).toBeNull();
+  test("shows an empty ring and a neutral count before the first answer of the day", async () => {
+    useAppStore.setState({ todayXp: 0, dailyGoalXp: 30 });
+    const theme = buildSuryoyeTheme("light");
+    const { getByRole, getByText, queryByText, toJSON } = await render(
+      <DailyGoalStrip onPress={jest.fn()} />
+    );
+    expect(getByRole("button").props.accessibilityLabel).toBe("Dagdoel: 0 / 30 XP, 0%");
+    expect(getByText("0/30 XP", { includeHiddenElements: true })).toBeTruthy();
+    expect(queryByText(/Nog/, { includeHiddenElements: true })).toBeNull();
+    expect(JSON.stringify(toJSON())).not.toContain(theme.saffronIndicator);
   });
 
   test("renders saffron ring Bento tile with compact fraction below 50%", async () => {

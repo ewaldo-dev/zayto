@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { triggerNotificationHaptic } from "../../../core/utils/hapticsUtils";
 import { PhoneticTypingResult } from "../../../engine/suraytLinguistics";
+import { AnsweredOptions, useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
 import { QuizOptionItem } from "../components/QuizOptionList";
 import { useAnswerAssistance } from "./useAnswerAssistance";
 
@@ -57,6 +57,11 @@ export function useQuizStepState({
 
   const { resetAssistance, markHintUsed, markAudioAutoplayed, markManualPlay, getWasAssisted } =
     useAnswerAssistance();
+  const {
+    answered: giveAnswerFeedback,
+    completed: completeStep,
+    reset: resetAnswerFeedback,
+  } = useAnswerFeedback();
 
   const isAnsweredRef = useRef(false);
   const stepStartRef = useRef(0);
@@ -104,7 +109,8 @@ export function useQuizStepState({
     setSessionXp(0);
     setLatinHintRevealed(false);
     resetAssistance();
-  }, [resetAssistance]);
+    resetAnswerFeedback();
+  }, [resetAssistance, resetAnswerFeedback]);
 
   const revealLatinHint = useCallback(() => {
     markHintUsed();
@@ -125,7 +131,7 @@ export function useQuizStepState({
   }, []);
 
   const finalizeAnswer = useCallback(
-    async (isCorrect: boolean, note?: string | null) => {
+    async (isCorrect: boolean, note?: string | null, feedback?: AnsweredOptions) => {
       if (!hasActiveStep || isAnsweredRef.current) return;
       isAnsweredRef.current = true;
 
@@ -138,7 +144,7 @@ export function useQuizStepState({
       setIsAnswered(true);
       setIsLastCorrect(isCorrect);
       setFeedbackNote(normalizedNote);
-      triggerNotificationHaptic(isCorrect ? "success" : "error");
+      giveAnswerFeedback(isCorrect, feedback);
 
       const ctx: FinalizeAnswerContext = {
         isCorrect,
@@ -174,7 +180,7 @@ export function useQuizStepState({
         inFlightPromisesRef.current.delete(trackedPromise);
       }
     },
-    [hasActiveStep, minResponseTimeMs, getWasAssisted]
+    [hasActiveStep, minResponseTimeMs, getWasAssisted, giveAnswerFeedback]
   );
 
   const handleSelectOption = useCallback(
@@ -208,7 +214,11 @@ export function useQuizStepState({
     async (outcome: QuizWritingOutcome) => {
       if (!hasActiveStep || isAnsweredRef.current) return;
       if (outcome.wasAssisted) markHintUsed();
-      await finalizeAnswer(outcome.passed, outcome.feedbackNl);
+      // The writing check already gave the haptic, and the sound of each failed drawing.
+      await finalizeAnswer(outcome.passed, outcome.feedbackNl, {
+        haptic: false,
+        sound: outcome.passed,
+      });
     },
     [hasActiveStep, finalizeAnswer, markHintUsed]
   );
@@ -228,7 +238,10 @@ export function useQuizStepState({
     handleSelectOption,
     handleTypingSubmit,
     handleTileSubmit,
+    /** For a silent check or a failed drawing: part of the run of answers, but not scored. */
+    handleCheckAnswered: giveAnswerFeedback,
     handleWritingComplete,
+    completeStep,
     waitForInFlightAnswer,
     markStepStarted,
     resetStepAnswerState,

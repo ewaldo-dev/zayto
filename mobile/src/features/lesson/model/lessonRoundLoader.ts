@@ -7,6 +7,7 @@ import {
   wordRepository,
 } from "../../../core/db/repositories";
 import { LessonRow, WordRow } from "../../../db/schema";
+import { LESSON_ROUND_WORDS } from "../../../engine/learningPathMeta";
 import { readLearningProgress } from "../../../engine/learningProgressReader";
 import { LessonStep } from "../../../engine/lessonSession";
 import { useAppStore } from "../../../store/useAppStore";
@@ -62,7 +63,7 @@ function makeMinimalRoundData(
 export function readLiveCompletionSnapshot(
   lessonId: string,
   fallbackTitleNl: string,
-  batchSize = 4,
+  batchSize = LESSON_ROUND_WORDS,
   nowMs = Date.now()
 ): LessonCompletionSnapshot | null {
   const allLessons = lessonRepository.getAllWithProgress({ includeNonPath: true });
@@ -218,7 +219,7 @@ function loadNormalRound(lessonId: string, writingMuted = false): LoadedLessonRo
   const hasExamGateState =
     Boolean(existingExam?.needsRemediation) || Boolean(existingExam && existingExam.attempts > 0);
   if (hasExamGateState) {
-    const liveSnapshot = readLiveCompletionSnapshot(lessonId, lessonMeta.titleNl, 4);
+    const liveSnapshot = readLiveCompletionSnapshot(lessonId, lessonMeta.titleNl);
     const entryResolution = resolveLessonCompletionState({
       mode: "normal",
       snapshot: liveSnapshot,
@@ -235,13 +236,13 @@ function loadNormalRound(lessonId: string, writingMuted = false): LoadedLessonRo
     }
   }
 
-  const data = lessonRepository.getRoundData(lessonId, 4);
+  const data = lessonRepository.getRoundData(lessonId);
   if (!data) {
     return { roundData: null, steps: [], isCompleted: false, completionResolution: null };
   }
 
   if (data.totalLessonWords > 0 && data.learnedLessonWords >= data.totalLessonWords) {
-    const liveSnapshot = readLiveCompletionSnapshot(lessonId, data.lesson.titleNl, 4);
+    const liveSnapshot = readLiveCompletionSnapshot(lessonId, data.lesson.titleNl);
     const entryResolution = resolveLessonCompletionState({
       mode: "normal",
       snapshot: liveSnapshot,

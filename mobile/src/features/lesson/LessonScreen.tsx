@@ -61,10 +61,6 @@ export default function LessonScreen() {
 
   if (ctrl.isCompleted && ctrl.completionResolution) {
     const resolution = ctrl.completionResolution;
-    const accuracy =
-      ctrl.totalQuizAttempts > 0
-        ? Math.round((ctrl.correctQuizAttempts / ctrl.totalQuizAttempts) * 100)
-        : 100;
 
     const handlePrimaryAction = async () => {
       if (navigatingRef.current) return;
@@ -119,7 +115,9 @@ export default function LessonScreen() {
         completionSnapshot={ctrl.completionSnapshot}
         isSpeakingCatchUp={ctrl.isSpeakingCatchUpMode}
         wordCount={ctrl.roundData?.batchWords.length ?? 0}
-        accuracy={accuracy}
+        correctCount={ctrl.firstTryCorrect}
+        totalCount={ctrl.firstTryTotal}
+        isEarned={ctrl.isEarned}
         sessionXp={ctrl.sessionXp}
         isTransitioning={isNavigating}
         onPrimaryAction={handlePrimaryAction}

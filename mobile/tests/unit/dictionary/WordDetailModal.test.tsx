@@ -164,8 +164,14 @@ describe("WordDetailModal", () => {
   });
 });
 
-test("tells the learner when a word is almost mastered", async () => {
-  const entry = { ...makeEntry("w_1", "hallo"), learningState: "almost_mastered", repetitions: 5 };
+test.each([
+  ["new", 0, "Nieuw"],
+  ["learning", 1, "Aan het oefenen (1x goed)"],
+  ["review", 3, "In opbouw (3x goed)"],
+  ["almost_mastered", 5, "Bijna beheerst (5x goed)"],
+  ["mastered", 8, "Beheerst (8x goed)"],
+])("names the %s step like the progress screen", async (learningState, repetitions, label) => {
+  const entry = { ...makeEntry("w_1", "hallo"), learningState, repetitions };
   const screen = await render(
     <WordDetailModal
       entry={entry as DictionaryWordEntry}
@@ -175,5 +181,5 @@ test("tells the learner when a word is almost mastered", async () => {
       onSelectRelatedWord={jest.fn()}
     />
   );
-  expect(screen.getByText("Bijna beheerst (5x herhaald)")).toBeTruthy();
+  expect(screen.getByText(label)).toBeTruthy();
 });

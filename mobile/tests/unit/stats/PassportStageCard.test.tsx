@@ -1,9 +1,11 @@
+import { StyleSheet } from "react-native";
 import { render } from "@testing-library/react-native";
 import type {
   ScriptMasteryBreakdown,
   VocabularyBreakdown,
 } from "../../../src/core/db/repositories";
 import { PassportStageCard } from "../../../src/features/stats/components/PassportStageCard";
+import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
 import type { PassportStageItem } from "../../../src/features/stats/model/statsModel";
 
 jest.mock("lucide-react-native", () => ({
@@ -55,27 +57,27 @@ function makeStage(overrides: Partial<PassportStageItem>): PassportStageItem {
   };
 }
 
+const PROPS = {
+  expanded: false,
+  onToggleExpand: jest.fn(),
+  scriptMastery: EMPTY_SCRIPT_MASTERY,
+  inkGroups: [],
+  breakdown: EMPTY_VOCAB,
+  dictionaryWordCount: 0,
+  struggleWords: [],
+  onPracticeWeakAll: jest.fn(),
+  onPracticeSingleWeak: jest.fn(),
+  onOpenAlphabet: jest.fn(),
+  onOpenAlphabetPractice: jest.fn(),
+  onPracticeStruggles: jest.fn(),
+  onOpenLearnPath: jest.fn(),
+};
+
 describe("PassportStageCard", () => {
   test("renders completed, active, and locked states cleanly without opacity fading", async () => {
-    const props = {
-      expanded: false,
-      onToggleExpand: jest.fn(),
-      scriptMastery: EMPTY_SCRIPT_MASTERY,
-      inkGroups: [],
-      breakdown: EMPTY_VOCAB,
-      dictionaryWordCount: 0,
-      struggleWords: [],
-      onPracticeWeakAll: jest.fn(),
-      onPracticeSingleWeak: jest.fn(),
-      onOpenAlphabet: jest.fn(),
-      onOpenAlphabetPractice: jest.fn(),
-      onPracticeStruggles: jest.fn(),
-      onOpenLearnPath: jest.fn(),
-    };
-
     const { getByText, rerender } = await render(
       <PassportStageCard
-        {...props}
+        {...PROPS}
         stage={makeStage({ status: "completed", stampLabelNl: "92%", progressRatio: 1 })}
       />
     );
@@ -83,8 +85,45 @@ describe("PassportStageCard", () => {
     expect(getByText("92%")).toBeTruthy();
 
     await rerender(
-      <PassportStageCard {...props} stage={makeStage({ status: "upcoming", stampLabelNl: null })} />
+      <PassportStageCard {...PROPS} stage={makeStage({ status: "upcoming", stampLabelNl: null })} />
     );
     expect(getByText("Deel 1: Het schrift")).toBeTruthy();
+  });
+
+  test("announces the date and the best score apart", async () => {
+    const { getByRole } = await render(
+      <PassportStageCard
+        {...PROPS}
+        stage={makeStage({
+          status: "completed",
+          stampLabelNl: "92%",
+          summaryMetaNl: "Behaald op 14 dec 2026",
+        })}
+      />
+    );
+    const header = getByRole("button");
+    expect(header.props.accessibilityLabel).toBe("Deel 1: Het schrift, Behaald op 14 dec 2026");
+    expect(header.props.accessibilityValue).toEqual({ text: "92%" });
+  });
+
+  test("draws a border around the active chapter only", async () => {
+    const lessons = ["lesson_a", "lesson_b", "lesson_c"].map((id) => ({
+      id,
+      chapterState: "in_progress",
+    }));
+    const phaseSummary = { phase: LEARNING_PHASES[0], lessons } as unknown as NonNullable<
+      PassportStageItem["phaseSummary"]
+    >;
+    const { getByTestId } = await render(
+      <PassportStageCard
+        {...PROPS}
+        expanded
+        stage={makeStage({ kind: "phase", phaseSummary, activeLessonId: "lesson_b" })}
+      />
+    );
+    const borders = lessons.map(
+      ({ id }) => StyleSheet.flatten(getByTestId(`chapter-segment-${id}`).props.style).borderWidth
+    );
+    expect(borders).toEqual([undefined, 1.5, undefined]);
   });
 });

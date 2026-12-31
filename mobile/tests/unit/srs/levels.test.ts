@@ -1,9 +1,20 @@
 import {
   getLevelProgress,
   getTierForLevel,
+  resolveRoundBonusXp,
   totalXpForLevel,
   xpStepForLevel,
 } from "../../../src/engine/levels";
+
+test.each([
+  [10, 10, 15],
+  [5, 10, 8],
+  [1, 10, 2],
+  [0, 10, 0],
+  [0, 0, 15],
+])("the round bonus for %i of %i correct is %i XP", (correct, total, xp) => {
+  expect(resolveRoundBonusXp(correct, total)).toBe(xp);
+});
 
 describe("Level Engine", () => {
   test("starts at level 1 with 0 XP", () => {

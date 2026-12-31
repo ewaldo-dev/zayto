@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  triggerNotificationHaptic,
-  triggerSelectionHaptic,
-} from "../../../core/utils/hapticsUtils";
+import { isEarnedResult } from "../../../core/progress/earnedResult";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { alphabetRepository, studyContentRepository } from "../../../core/db/repositories";
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { suraytAudio } from "../../../engine/audio";
+import { endSession } from "../../../engine/sessionFeedback";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
+import { useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
 import { useAppStore } from "../../../store/useAppStore";
 import { useAnswerAssistance } from "../../quiz/hooks/useAnswerAssistance";
 import { WritingExerciseOutcome } from "../../writing/components/WritingExerciseStep";
@@ -50,6 +50,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
   const lastAdvancedIdRef = useRef<string | null>(null);
   const { resetAssistance, markAudioAutoplayed, markManualPlay, getWasAssisted } =
     useAnswerAssistance();
+  const { answered, reset: resetFeedback } = useAnswerFeedback();
   const mountedFocusRef = useRef<AlphabetQuizFocus>(quizFocus);
 
   useEffect(() => {
@@ -70,7 +71,8 @@ export function useAlphabetPracticeController(focusParam?: string) {
     setCorrectCount(0);
     setSessionXp(0);
     setIsFinished(false);
-  }, [letters, quizFocus, silentMode, vowels, writingMuted]);
+    resetFeedback();
+  }, [letters, quizFocus, silentMode, vowels, writingMuted, resetFeedback]);
 
   const current = questions[currentIndex] ?? null;
   const activeWriteTarget = useMemo(() => {
@@ -95,7 +97,9 @@ export function useAlphabetPracticeController(focusParam?: string) {
     if (!current || isFinished || silentMode) return;
     if (current.type === "audio_to_serto" && (current.audioUrl || current.audioAltUrl)) {
       markAudioAutoplayed();
-      suraytAudio.playPronunciation(current.id, current.audioUrl, 1.0, current.audioAltUrl);
+      suraytAudio.playPronunciation(current.id, current.audioUrl, 1.0, current.audioAltUrl, {
+        haptic: false,
+      });
     }
   }, [current, isFinished, silentMode, markAudioAutoplayed]);
 
@@ -125,11 +129,9 @@ export function useAlphabetPracticeController(focusParam?: string) {
     setSelectedId(optionId);
     const isRight = optionId === current.correctOptionId;
     logPracticeAttempt(current, isRight, nowMs() - questionStartRef.current, getWasAssisted());
+    answered(isRight);
     if (isRight) {
       setCorrectCount((prev) => prev + 1);
-      triggerNotificationHaptic("success");
-    } else {
-      triggerNotificationHaptic("error");
     }
   };
 
@@ -139,7 +141,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
       if (finishingRef.current) return;
       finishingRef.current = true;
       const accuracyPct = Math.round((effectiveCorrect / questions.length) * 100);
-      const bonusXp = Math.max(5, effectiveCorrect * 2);
+      const bonusXp = effectiveCorrect * 2;
       try {
         try {
           studyContentRepository.recordAlphabetQuizScore(accuracyPct);
@@ -152,7 +154,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
         } catch (err) {
           console.warn("Failed to record alphabet practice XP:", err);
         }
-        useAppStore.getState().triggerPendingLevelUp();
+        endSession(isEarnedResult(effectiveCorrect, questions.length));
         setIsFinished(true);
       } finally {
         finishingRef.current = false;
@@ -174,6 +176,9 @@ export function useAlphabetPracticeController(focusParam?: string) {
         nowMs() - questionStartRef.current,
         outcome.wasAssisted
       );
+      // The writing check already gave the haptic, and the sound of each failed drawing.
+      const sound = outcome.passed && currentIndex + 1 < questions.length;
+      answered(outcome.passed, { haptic: false, sound });
     }
     const nextCorrect = outcome.passed ? correctCount + 1 : correctCount;
     if (outcome.passed) {
@@ -236,6 +241,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
     setCorrectCount(0);
     setSessionXp(0);
     setIsFinished(false);
+    resetFeedback();
   };
 
   const toggleSilent = () => {
@@ -266,6 +272,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
     markManualPlay,
     handleSelect,
     handleNext,
+    handleCheckAnswered: answered,
     handleWriteComplete,
     handleSkipWriting,
     handleUnmuteWriting,

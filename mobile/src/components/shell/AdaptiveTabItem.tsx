@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, {
   cancelAnimation,
   Easing,
@@ -9,7 +9,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSuryoyeTheme } from "@/theme/colors";
-import type { NavigationLayoutMode } from "@/theme/layout";
+import { COMPACT_WIDTH_BREAKPOINT, type NavigationLayoutMode } from "@/theme/layout";
 import { SURAYT_FONTS } from "@/theme/typography";
 
 const TAB_LABEL_MAX_FONT_SCALE = 1.15;
@@ -118,7 +118,11 @@ export function AdaptiveTabItem({
   onLongPress,
 }: AdaptiveTabItemProps) {
   const theme = useSuryoyeTheme();
+  const { width } = useWindowDimensions();
   const isSidebar = mode === "sidebar";
+  // Five tabs share the bottom bar: enlarged labels do not fit in a fifth of a compact width.
+  const maxLabelScale =
+    mode === "bottom" && width < COMPACT_WIDTH_BREAKPOINT ? 1 : TAB_LABEL_MAX_FONT_SCALE;
   const labelTone = {
     color: focused ? theme.primaryText : theme.textMuted,
     fontFamily: focused ? SURAYT_FONTS.latinBold : SURAYT_FONTS.latinRegular,
@@ -157,7 +161,7 @@ export function AdaptiveTabItem({
           <Text
             style={[styles.compactLabel, labelTone]}
             numberOfLines={1}
-            maxFontSizeMultiplier={TAB_LABEL_MAX_FONT_SCALE}
+            maxFontSizeMultiplier={maxLabelScale}
           >
             {title}
           </Text>

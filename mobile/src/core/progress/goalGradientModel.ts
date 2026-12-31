@@ -1,5 +1,6 @@
 export const MIN_VISIBLE_PROGRESS_PCT = 6;
 const DEFAULT_MIN_SEGMENT_PCT = 3;
+const VOCAB_MILESTONES = [25, 50, 100, 200, 350, 500, 750, 1000, 1500];
 
 export interface DailyGoalProgressNl {
   todayXp: number;
@@ -250,6 +251,13 @@ export function formatChapterRoundMetaNl(
     return "Nog 1 ronde tot de hoofdstuktoets";
   }
   return `Ronde ${safeCurrent} van ${safeTotal} afgerond`;
+}
+
+/** Next learned-word milestone, ending at the full word list; `null` once all are learned. */
+export function nextVocabMilestone(learnedWords: number, totalWords: number): number | null {
+  const learned = sanitizeNonNegativeInt(learnedWords);
+  if (learned >= totalWords) return null;
+  return Math.min(totalWords, VOCAB_MILESTONES.find((step) => step > learned) ?? totalWords);
 }
 
 /**

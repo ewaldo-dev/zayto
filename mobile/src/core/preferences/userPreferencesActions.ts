@@ -1,9 +1,11 @@
 import { markProgressBackupDirty } from "../backup/progressBackupService";
 import { userPreferencesRepository } from "../db/repositories";
 import { useAppStore } from "../../store/useAppStore";
+import { setHapticsEnabled } from "../utils/hapticsUtils";
 import {
   applyUserPreferencesPatch,
   DEFAULT_USER_PREFERENCES,
+  DailyGoal,
   ScriptSpeakingMode,
   UserPreferences,
 } from "./userPreferencesModel";
@@ -16,6 +18,9 @@ const PREFERENCE_KEYS: readonly (keyof UserPreferences)[] = [
   "scriptSpeakingMode",
   "dictionarySortMode",
   "dictionaryFilter",
+  "dailyGoal",
+  "soundEffects",
+  "haptics",
 ];
 
 function readStorePreferences(): UserPreferences {
@@ -27,10 +32,14 @@ function readStorePreferences(): UserPreferences {
     scriptSpeakingMode: state.scriptSpeakingMode,
     dictionarySortMode: state.dictionarySortMode,
     dictionaryFilter: state.dictionaryFilter,
+    dailyGoal: state.dailyGoal,
+    soundEffects: state.soundEffects,
+    haptics: state.haptics,
   };
 }
 
 function applyToStore(preferences: UserPreferences): void {
+  setHapticsEnabled(preferences.haptics);
   useAppStore.getState().applyUserPreferences(preferences);
 }
 
@@ -79,6 +88,7 @@ export interface CompleteOnboardingPreferencesInput {
   learnerProfile: LearnerProfile;
   scriptAutoPlayAudio: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
+  dailyGoal: DailyGoal;
 }
 
 /**

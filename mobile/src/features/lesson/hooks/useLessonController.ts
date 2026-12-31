@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  triggerNotificationHaptic,
-  triggerSelectionHaptic,
-} from "../../../core/utils/hapticsUtils";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { LessonRoundData, speakingProgressRepository } from "../../../core/db/repositories";
 import {
@@ -14,8 +11,9 @@ import {
   resolveSpeakingOutcomeXp,
   SpeakingCompletionOutcome,
 } from "../../../engine/speakingEngine";
+import { type PlayPronunciationOptions, suraytAudio } from "../../../engine/audio";
 import { markChapterResumedIfSkipped } from "../../../engine/chapterResume";
-import { suraytAudio } from "../../../engine/audio";
+import { endSession } from "../../../engine/sessionFeedback";
 import { recordSpeakingPractice } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import {
@@ -34,9 +32,17 @@ import { loadLessonRoundForMode } from "../model/lessonRoundLoader";
 import { useSentenceBuildPicker } from "./useSentenceBuildPicker";
 
 /** Plays the sentence of a sentence step, or else the word of the step. */
-function playLessonStepAudio(step: LessonStep, playbackRate = 1.0): void {
+function playLessonStepAudio(
+  step: LessonStep,
+  playbackRate = 1.0,
+  options?: PlayPronunciationOptions
+): void {
   const { id, audioUrl, audioAltUrl } = isSentenceLessonStep(step) ? step.sentence : step.word;
-  suraytAudio.playPronunciation(id, audioUrl, playbackRate, audioAltUrl);
+  suraytAudio.playPronunciation(id, audioUrl, playbackRate, audioAltUrl, options);
+}
+
+function autoPlayLessonStepAudio(step: LessonStep): void {
+  playLessonStepAudio(step, 1.0, { haptic: false });
 }
 
 export function useLessonController(
@@ -68,11 +74,12 @@ export function useLessonController(
 
   const [introLatinStepKey, setIntroLatinStepKey] = useState<string | null>(null);
 
-  const [totalQuizAttempts, setTotalQuizAttempts] = useState(0);
-  const [correctQuizAttempts, setCorrectQuizAttempts] = useState(0);
+  const [firstTryTotal, setFirstTryTotal] = useState(0);
+  const [firstTryCorrect, setFirstTryCorrect] = useState(0);
   const [spokenCountThisRun, setSpokenCountThisRun] = useState(0);
   const [sessionSpeakingMuted, setSessionSpeakingMuted] = useState(false);
   const [isCompleted, setIsCompleted] = useState(initialLoaded.isCompleted);
+  const [isEarned, setIsEarned] = useState(false);
   const [completionResolution, setCompletionResolution] =
     useState<LessonCompletionResolution | null>(initialLoaded.completionResolution);
   const [completionSnapshot, setCompletionSnapshot] = useState<LessonCompletionSnapshot | null>(
@@ -103,9 +110,9 @@ export function useLessonController(
   const handleAnswerFinalized = useCallback(
     (ctx: FinalizeAnswerContext) => {
       if (!currentStep) return;
-      setTotalQuizAttempts((prev) => prev + 1);
-      if (ctx.isCorrect) {
-        setCorrectQuizAttempts((prev) => prev + 1);
+      if (!currentStep.isRetry) {
+        setFirstTryTotal((prev) => prev + 1);
+        if (ctx.isCorrect) setFirstTryCorrect((prev) => prev + 1);
       }
 
       if (
@@ -113,7 +120,7 @@ export function useLessonController(
         currentStep.type === "audio_only" &&
         !useAppStore.getState().reviewSilentMode
       ) {
-        handlePlayAudio(1.0);
+        autoPlayLessonStepAudio(currentStep);
       }
 
       // Queue retry step synchronously before awaiting persistence so fast taps on "Volgende"
@@ -129,7 +136,7 @@ export function useLessonController(
         setResolvedStepCount((prev) => prev + 1);
       }
     },
-    [currentStep, roundData?.distractorPool, handlePlayAudio]
+    [currentStep, roundData?.distractorPool]
   );
 
   // One check per round, whatever its outcome, so ordinary lessons read the progress only once.
@@ -173,6 +180,7 @@ export function useLessonController(
       completingRef.current = false;
       startCheckedRef.current = false;
       speakingCompletingRef.current = false;
+      lastAdvancedStepRef.current = null;
       d1OutcomeBySentenceRef.current = {};
       setRoundData(loaded.roundData);
       setSteps(loaded.steps);
@@ -180,8 +188,8 @@ export function useLessonController(
       setResolvedStepCount(0);
       setCurrentIdx(0);
       resetSentenceBuild();
-      setTotalQuizAttempts(0);
-      setCorrectQuizAttempts(0);
+      setFirstTryTotal(0);
+      setFirstTryCorrect(0);
       setSpokenCountThisRun(0);
       setSessionSpeakingMuted(false);
       setCompletionResolution(loaded.completionResolution);
@@ -255,7 +263,7 @@ export function useLessonController(
     const isSilent = useAppStore.getState().reviewSilentMode;
 
     if (currentStep.type === "intro") {
-      if (!isSilent) playLessonStepAudio(currentStep);
+      if (!isSilent) autoPlayLessonStepAudio(currentStep);
       const timer = setTimeout(() => setIntroLatinStepKey(currentStepKey), 1500);
       return () => clearTimeout(timer);
     }
@@ -263,9 +271,9 @@ export function useLessonController(
     if (!isSilent) {
       if (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl") {
         markAudioAutoplayed();
-        playLessonStepAudio(currentStep);
+        autoPlayLessonStepAudio(currentStep);
       } else if (currentStep.type === "dialogue_listen" && currentStep.sentence) {
-        playLessonStepAudio(currentStep);
+        autoPlayLessonStepAudio(currentStep);
       }
     }
   }, [currentStep, currentStepKey, isCompleted, markStepStarted, markAudioAutoplayed]);
@@ -281,7 +289,8 @@ export function useLessonController(
     updateWritingMuted(false);
   };
 
-  const handleContinue = async (options?: { skipHaptic?: boolean }) => {
+  /** `spokenCount` includes the step that ends here, which the state does not hold yet. */
+  const handleContinue = async (options?: { skipHaptic?: boolean; spokenCount?: number }) => {
     if (completingRef.current) return;
     if (!options?.skipHaptic) {
       triggerSelectionHaptic();
@@ -290,6 +299,7 @@ export function useLessonController(
       const stepId = `${currentIdx}_${currentStep?.stepKey ?? ""}`;
       if (lastAdvancedStepRef.current === stepId) return;
       lastAdvancedStepRef.current = stepId;
+      if (currentStep?.type === "intro") quizState.completeStep();
       if (!quizState.isAnswered && currentStep) {
         setResolvedStepCount((prev) => prev + 1);
       }
@@ -306,18 +316,21 @@ export function useLessonController(
     try {
       await quizState.waitForInFlightAnswer();
 
-      const { snapshot, resolution } = await completeLessonRound({
+      const result = await completeLessonRound({
         id,
         sessionMode,
         examKey,
         roundData,
+        firstTryCorrect,
+        firstTryTotal,
+        spokenCount: options?.spokenCount ?? spokenCountThisRun,
         onXpEarned: quizState.addSessionXp,
       });
-      setCompletionSnapshot(snapshot);
-      setCompletionResolution(resolution);
+      setCompletionSnapshot(result.snapshot);
+      setCompletionResolution(result.resolution);
+      setIsEarned(result.isEarned);
       setIsCompleted(true);
-      triggerNotificationHaptic("success");
-      useAppStore.getState().triggerPendingLevelUp();
+      endSession(result.isEarned);
     } finally {
       completingRef.current = false;
     }
@@ -326,11 +339,15 @@ export function useLessonController(
   const handleSpeakingComplete = async (outcome: SpeakingCompletionOutcome = "confident") => {
     if (speakingCompletingRef.current) return;
     speakingCompletingRef.current = true;
+    const isSpoken = outcome !== "deferred";
+    const spokenCount = spokenCountThisRun + (isSpoken ? 1 : 0);
+    if (isSpoken && currentIdx + 1 < steps.length) quizState.completeStep();
 
     const wordId =
       currentStep && !isSentenceLessonStep(currentStep) ? currentStep.word.id : undefined;
     const xp = resolveSpeakingOutcomeXp(outcome);
-    if (outcome !== "deferred") markLessonStarted();
+    if (isSpoken) markLessonStarted();
+    setSpokenCountThisRun(spokenCount);
 
     if (wordId) {
       try {
@@ -338,7 +355,6 @@ export function useLessonController(
           speakingProgressRepository.markDeferred(wordId, "word");
         } else {
           speakingProgressRepository.recordOutcome(wordId, "word", outcome);
-          setSpokenCountThisRun((prev) => prev + 1);
         }
       } catch (err) {
         console.warn("Failed to persist word speaking progress:", err);
@@ -351,7 +367,7 @@ export function useLessonController(
         quizState.addSessionXp(earned);
       } catch {}
     }
-    await handleContinue({ skipHaptic: true });
+    await handleContinue({ skipHaptic: true, spokenCount });
   };
 
   const handleMuteSpeakingSession = () => {
@@ -405,14 +421,15 @@ export function useLessonController(
     latinHintRevealed: quizState.latinHintRevealed,
     revealLatinHint: quizState.revealLatinHint,
     markManualPlay: quizState.markManualPlay,
-    totalQuizAttempts,
-    correctQuizAttempts,
+    firstTryTotal,
+    firstTryCorrect,
     sessionXp: quizState.sessionXp,
     spokenCountThisRun,
     sessionSpeakingMuted,
     writingMutedForSession,
     silentMode: reviewSilentMode,
     isCompleted,
+    isEarned,
     completionResolution,
     completionSnapshot,
     loadRound,
@@ -420,6 +437,7 @@ export function useLessonController(
     handleSelectOption: quizState.handleSelectOption,
     handleTileSubmit: quizState.handleTileSubmit,
     handleTypingSubmit: quizState.handleTypingSubmit,
+    handleCheckAnswered: quizState.handleCheckAnswered,
     handleWritingComplete: quizState.handleWritingComplete,
     handleSkipWritingSession,
     handleUnmuteWritingSession,

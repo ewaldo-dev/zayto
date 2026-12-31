@@ -85,6 +85,8 @@ const WAW_SILENT_CHECK: SilentSoundCheck = {
   ],
 };
 
+const onCheckAnswered = jest.fn();
+
 describe("ScriptSpeakStage reversible speaking toggle", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -97,6 +99,7 @@ describe("ScriptSpeakStage reversible speaking toggle", () => {
 
     const { getByText, queryByText } = await render(
       <ScriptSpeakStage
+        onCheckAnswered={onCheckAnswered}
         prompt={WAW_PROMPT}
         silentMode={false}
         silentCheck={WAW_SILENT_CHECK}
@@ -125,6 +128,7 @@ describe("ScriptSpeakStage reversible speaking toggle", () => {
 
     const { getByText, queryByText, rerender } = await render(
       <ScriptSpeakStage
+        onCheckAnswered={onCheckAnswered}
         prompt={WAW_PROMPT}
         silentMode={false}
         silentCheck={WAW_SILENT_CHECK}
@@ -136,6 +140,7 @@ describe("ScriptSpeakStage reversible speaking toggle", () => {
     await fireEvent.press(getByText("Kan nu niet spreken"));
     await rerender(
       <ScriptSpeakStage
+        onCheckAnswered={onCheckAnswered}
         prompt={WAW_PROMPT}
         silentMode={true}
         silentCheck={WAW_SILENT_CHECK}
@@ -147,6 +152,7 @@ describe("ScriptSpeakStage reversible speaking toggle", () => {
 
     await rerender(
       <ScriptSpeakStage
+        onCheckAnswered={onCheckAnswered}
         prompt={WAW_PROMPT}
         silentMode={false}
         silentCheck={WAW_SILENT_CHECK}
@@ -161,6 +167,7 @@ describe("ScriptSpeakStage reversible speaking toggle", () => {
   test("renders de-pilled momentum counter beside UITSPRAAK with a hairline divider", async () => {
     const { getByTestId, getByText } = await render(
       <ScriptSpeakStage
+        onCheckAnswered={onCheckAnswered}
         prompt={WAW_PROMPT}
         silentMode={false}
         spokenCountThisRun={2}
@@ -183,6 +190,7 @@ describe("ScriptSpeakStage reversible speaking toggle", () => {
   test("renders calm post-recording compactHeader without duplicate speaker trigger", async () => {
     const { getByTestId, queryByLabelText } = await render(
       <ScriptSpeakStage
+        onCheckAnswered={onCheckAnswered}
         prompt={WAW_PROMPT}
         silentMode={false}
         onComplete={jest.fn()}
@@ -200,6 +208,7 @@ describe("ScriptSpeakStage reversible speaking toggle", () => {
     const { triggerSelectionHaptic } = jest.requireMock("../../../src/core/utils/hapticsUtils");
     const { getByText } = await render(
       <ScriptSpeakStage
+        onCheckAnswered={onCheckAnswered}
         prompt={WAW_PROMPT}
         silentMode={true}
         silentCheck={WAW_SILENT_CHECK}
@@ -220,6 +229,7 @@ describe("ScriptSpeakStage reversible speaking toggle", () => {
     mockHeaderState = { hasRecording: false, isRecording };
     const { getByLabelText } = await render(
       <ScriptSpeakStage
+        onCheckAnswered={onCheckAnswered}
         prompt={WAW_PROMPT}
         silentMode={false}
         onComplete={jest.fn()}

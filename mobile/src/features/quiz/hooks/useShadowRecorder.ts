@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
-import { RecordingPresets, setAudioModeAsync, useAudioRecorder } from "expo-audio";
+import { RecordingPresets, useAudioRecorder } from "expo-audio";
 import { triggerImpactHaptic } from "../../../core/utils/hapticsUtils";
 import { deleteTempRecordingFile } from "../../../core/utils/tempRecordingCleanup";
+import { applyPlaybackAudioMode, applyRecordingAudioMode } from "../../../engine/audioMode";
+import { setVoiceActive, stopCue } from "../../../engine/cueClock";
 import { useMicPermission } from "../../../hooks/useMicPermission";
 import { resolveMinRecordMs, ShadowPrompt } from "../model/shadowPrompt";
 import { NativePlaybackRate, PlaybackPhase, useShadowPlayback } from "./useShadowPlayback";
@@ -15,7 +17,7 @@ const BLOCKED_HINT_NL =
 const MIC_START_FAILED_HINT_NL =
   "Kon microfoon niet starten. Probeer opnieuw of oefen stil verder.";
 const HOLD_LONGER_HINT_NL = "Houd de knop iets langer ingedrukt tijdens het spreken";
-/** Longest wait for a previous `recorder.stop()` before a new press gives up. */
+/** Longest wait for `recorder.stop()` before a new press, or the cues after leaving, go on. */
 const FINALIZE_WAIT_TIMEOUT_MS = 1500;
 
 interface PendingFinalize {
@@ -71,6 +73,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
   const promptGenerationRef = useRef<number>(0);
   const recordingAttemptRef = useRef<number>(0);
   const pendingFinalizeRef = useRef<PendingFinalize | null>(null);
+  const recordingVoiceRef = useRef(Symbol("shadow_recording"));
 
   const playback = useShadowPlayback({
     prompt,
@@ -81,7 +84,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     clearPlayback,
     resetPlaybackUi,
     setHasHeardOwnVoice,
-    playNativeNormal,
+    autoPlayNativeNormal,
     playABComparison,
   } = playback;
 
@@ -94,11 +97,15 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     }
   };
 
+  const allowCuesIfIdle = () => {
+    if (isPreparingRef.current || activeRecordingRef.current) return;
+    setVoiceActive(recordingVoiceRef.current, false);
+  };
+
   const restorePlaybackAudioMode = () =>
-    setAudioModeAsync({
-      allowsRecording: false,
-      playsInSilentMode: true,
-    }).catch(() => {});
+    applyPlaybackAudioMode()
+      .catch(() => {})
+      .then(allowCuesIfIdle);
 
   const isGenerationActive = (gen: number) =>
     isMountedRef.current && promptGenerationRef.current === gen;
@@ -175,11 +182,15 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
 
   useEffect(() => {
     isMountedRef.current = true;
+    const recordingVoice = recordingVoiceRef.current;
     return () => {
       isMountedRef.current = false;
       isPressingRef.current = false;
       discardTrackedRecording();
       stopAndDiscardActiveRecording();
+      setTimeout(() => {
+        if (!isMountedRef.current) setVoiceActive(recordingVoice, false);
+      }, FINALIZE_WAIT_TIMEOUT_MS);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -201,7 +212,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       resetPlaybackUi();
       setHintText(null);
     }
-    if (autoPlayNative) void playNativeNormal();
+    if (autoPlayNative) void autoPlayNativeNormal();
     return () => clearPlayback();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -212,7 +223,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     clearPlayback,
     resetPlaybackUi,
     setHasHeardOwnVoice,
-    playNativeNormal,
+    autoPlayNativeNormal,
   ]);
 
   const requestPermission = async (): Promise<boolean> => {
@@ -242,6 +253,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     const attempt = ++recordingAttemptRef.current;
     isPressingRef.current = true;
     isPreparingRef.current = true;
+    stopCue();
     let audioModeActivated = false;
     try {
       // An earlier hint stays until this attempt ends, so the mic never moves under the finger.
@@ -272,10 +284,8 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
         }
       }
 
-      await setAudioModeAsync({
-        allowsRecording: true,
-        playsInSilentMode: true,
-      });
+      setVoiceActive(recordingVoiceRef.current, true);
+      await applyRecordingAudioMode();
       audioModeActivated = true;
       if (!isPressingRef.current || !isAttemptActive(gen, attempt)) {
         await restorePlaybackAudioModeIfIdle(gen);
@@ -316,6 +326,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
       }
     } finally {
       isPreparingRef.current = false;
+      allowCuesIfIdle();
     }
   };
 
@@ -358,12 +369,8 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
 
     const uri = stoppedUri ?? activeUri;
     const discardOwnFiles = () => {
-      if (uri) {
-        deleteTempRecordingFile(uri);
-      }
-      if (activeUri && activeUri !== uri) {
-        deleteTempRecordingFile(activeUri);
-      }
+      deleteTempRecordingFile(uri);
+      if (activeUri !== uri) deleteTempRecordingFile(activeUri);
     };
 
     if (!isAttemptActive(gen, attempt)) {
@@ -401,6 +408,12 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     }
   };
 
+  /** Stops both clips and keeps the recording. */
+  const stopPlayback = () => {
+    clearPlayback();
+    resetPlaybackUi();
+  };
+
   const resetRecording = () => {
     discardTrackedRecording();
     resetPlaybackUi();
@@ -427,6 +440,7 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
     openSettings: mic.openSettings,
     handlePressIn,
     handlePressOut,
+    stopPlayback,
     resetRecording,
   };
 }

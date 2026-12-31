@@ -26,11 +26,22 @@ function resolveNotificationType(kind: NotificationHapticKind): Haptics.Notifica
   }
 }
 
+let hapticsEnabled = true;
+
+/** Follows the learner's choice, so pure UI components need no access to the store. */
+export function setHapticsEnabled(enabled: boolean): void {
+  hapticsEnabled = enabled;
+}
+
+function canTriggerHaptics(): boolean {
+  return hapticsEnabled && Platform.OS !== "web";
+}
+
 /**
  * Triggers a light selection haptic without rejecting on web or unsupported devices.
  */
 export function triggerSelectionHaptic(): void {
-  if (Platform.OS === "web") return;
+  if (!canTriggerHaptics()) return;
   try {
     void Promise.resolve(Haptics.selectionAsync?.()).catch(() => {});
   } catch {}
@@ -40,7 +51,7 @@ export function triggerSelectionHaptic(): void {
  * Triggers an impact haptic without rejecting on web or unsupported devices.
  */
 export function triggerImpactHaptic(style: ImpactHapticKind = "light"): void {
-  if (Platform.OS === "web") return;
+  if (!canTriggerHaptics()) return;
   try {
     void Promise.resolve(Haptics.impactAsync?.(resolveImpactStyle(style))).catch(() => {});
   } catch {}
@@ -50,7 +61,7 @@ export function triggerImpactHaptic(style: ImpactHapticKind = "light"): void {
  * Triggers a notification haptic using a semantic kind so callers never import expo-haptics.
  */
 export function triggerNotificationHaptic(kind: NotificationHapticKind = "success"): void {
-  if (Platform.OS === "web") return;
+  if (!canTriggerHaptics()) return;
   try {
     void Promise.resolve(Haptics.notificationAsync?.(resolveNotificationType(kind))).catch(
       () => {}
