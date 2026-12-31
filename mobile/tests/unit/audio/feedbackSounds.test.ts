@@ -26,7 +26,7 @@ function buildPlayer() {
 const flush = () => jest.advanceTimersByTimeAsync(0);
 const createPlayer = createAudioPlayer as jest.Mock;
 
-/** Players and the audio mode live as long as the app, so every test loads the modules again. */
+/** Players and the audio mode are module state, so every test loads the modules again. */
 function loadModules() {
   jest.resetModules();
   jest.doMock("expo-audio", () => ({ createAudioPlayer, setAudioModeAsync }));
@@ -79,6 +79,51 @@ describe("feedbackSounds", () => {
     await flush();
     expect(createPlayer).not.toHaveBeenCalled();
   });
+
+  test("releasing frees every player once, and a new preload makes new ones", async () => {
+    const { preloadFeedbackSounds, releaseFeedbackSounds } = loadModules();
+    preloadFeedbackSounds();
+    await flush();
+    releaseFeedbackSounds();
+    releaseFeedbackSounds();
+    expect(players.map((player) => player.remove.mock.calls.length)).toEqual(Array(11).fill(1));
+    preloadFeedbackSounds();
+    expect(createPlayer).toHaveBeenCalledTimes(22);
+  });
+
+  test("a cue asked for while the players load sounds once, on its own player", async () => {
+    const { playCue, preloadFeedbackSounds } = loadModules();
+    playCue("wrong");
+    preloadFeedbackSounds();
+    await flush();
+    expect(createPlayer).toHaveBeenCalledTimes(11);
+    expect(players.flatMap((player) => player.play.mock.calls)).toHaveLength(1);
+  });
+
+  test.each(["before it starts", "while it rewinds", "while it sounds"])(
+    "releasing stops a cue %s and leaves no player",
+    async (moment) => {
+      const { playCue, releaseFeedbackSounds, getRemainingCueMs } = loadModules();
+      if (moment === "while it rewinds") {
+        playCue("correct-1");
+        await flush();
+        players[0].play.mockClear();
+        players[0].seekTo.mockReturnValueOnce(
+          new Promise((_resolve, reject) => setTimeout(() => reject(new Error("released")), 50))
+        );
+      }
+      playCue("correct-1");
+      if (moment !== "before it starts") await flush();
+      releaseFeedbackSounds();
+      await jest.advanceTimersByTimeAsync(100);
+      expect(getRemainingCueMs()).toBe(0);
+      expect(players.every((player) => player.remove.mock.calls.length === 1)).toBe(true);
+      if (moment !== "while it sounds") {
+        expect(players.flatMap((player) => player.play.mock.calls)).toHaveLength(0);
+      }
+      expect(warnSpy).not.toHaveBeenCalled();
+    }
+  );
 
   test("plays without a preload, after the audio mode is set", async () => {
     const { playCue } = loadModules();

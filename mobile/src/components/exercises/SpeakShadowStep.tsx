@@ -16,6 +16,7 @@ interface SpeakShadowStepProps {
   silentOptions?: readonly LessonOption[];
   spokenCountThisRun?: number;
   silentMode?: boolean;
+  onCheckAnswered: (isCorrect: boolean) => void;
   onComplete: (outcome: SpeakingCompletionOutcome) => void;
   onMuteSpeakingSession?: () => void;
   onUnmuteSpeakingSession?: () => void;
@@ -30,6 +31,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
   silentOptions = [],
   spokenCountThisRun = 0,
   silentMode = false,
+  onCheckAnswered,
   onComplete,
   onMuteSpeakingSession,
   onUnmuteSpeakingSession,
@@ -141,6 +143,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
           {preventOrphanWrap(word.translationNl)}
         </Text>
       }
+      onCheckAnswered={onCheckAnswered}
       onComplete={onComplete}
       onMuteSpeakingSession={onMuteSpeakingSession}
       onUnmuteSpeakingSession={onUnmuteSpeakingSession}

@@ -1,12 +1,13 @@
 import { eq } from "drizzle-orm";
-import { LessonRepository } from "../../../src/core/db/repositories";
-import { lessons, lessonWords, srsCards, words } from "../../../src/db/schema";
+import { LessonRepository, StudyContentRepository } from "../../../src/core/db/repositories";
+import { examResults, lessons, lessonWords, srsCards, words } from "../../../src/db/schema";
+import { hasStartedLesson } from "../../../src/engine/lessonStartModel";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 
 type TestDb = Awaited<ReturnType<typeof createTestDrizzleDb>>["db"];
 
-const [SHARED, OWN_A, OWN_B] = SAMPLE_WORDS;
+const [SHARED, OWN_A, OWN_B, OWN_C] = SAMPLE_WORDS;
 
 function addLesson(db: TestDb, id: string, orderIndex: number, wordIds: string[], coursePart = 1) {
   db.insert(lessons)
@@ -49,7 +50,9 @@ async function setup() {
     const lesson = repo.getAllWithProgress({ includeNonPath }).find((l) => l.id === id)!;
     return { learned: lesson.learnedWords, known: lesson.knownFromEarlier };
   };
-  return { db, counts };
+  const isStarted = (id: string) =>
+    hasStartedLesson(repo.getAllWithProgress().find((l) => l.id === id)!);
+  return { db, counts, isStarted };
 }
 
 describe("LessonRepository knownFromEarlier", () => {
@@ -65,6 +68,44 @@ describe("LessonRepository knownFromEarlier", () => {
 
     learn(db, OWN_B.id);
     expect(counts("b")).toEqual({ learned: 2, known: 1 });
+  });
+
+  describe("after a passed phase exam", () => {
+    const recordExam = (db: TestDb, examKey: string, passed: number) =>
+      db.insert(examResults).values({ examKey, examType: "chapter", passed, attempts: 1 }).run();
+
+    async function setupSkippedPhase() {
+      const { db, counts, isStarted } = await setup();
+      addLesson(db, "skipped", 1, [SHARED.id, OWN_A.id, OWN_C.id]);
+      addLesson(db, "next", 5, [SHARED.id, OWN_A.id, OWN_B.id]);
+      recordExam(db, "phase_1", 1);
+      return { db, counts, isStarted };
+    }
+
+    test("words learned in the new chapter are not known from the skipped one", async () => {
+      const { db, counts, isStarted } = await setupSkippedPhase();
+      expect(isStarted("next")).toBe(false);
+      learn(db, SHARED.id);
+      learn(db, OWN_A.id);
+      expect(counts("next")).toEqual({ learned: 2, known: 0 });
+      expect(isStarted("next")).toBe(true);
+    });
+
+    test.each([
+      ["passed", (db: TestDb) => recordExam(db, "chapter_skipped", 1)],
+      ["tested without a pass", (db: TestDb) => recordExam(db, "chapter_skipped", 0)],
+      [
+        "started again",
+        (db: TestDb) => new StudyContentRepository(db as never).markChapterResumed("skipped"),
+      ],
+      ["started before the exam", (db: TestDb) => learn(db, OWN_C.id)],
+    ])("a chapter that was %s does teach its words", async (_label, prepare) => {
+      const { db, counts, isStarted } = await setupSkippedPhase();
+      prepare(db);
+      learn(db, SHARED.id);
+      expect(counts("next")).toEqual({ learned: 1, known: 1 });
+      expect(isStarted("next")).toBe(false);
+    });
   });
 
   test("a lapse keeps the word known; an unproven meaning does not count", async () => {

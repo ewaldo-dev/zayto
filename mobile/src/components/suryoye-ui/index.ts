@@ -21,6 +21,7 @@ export * from "./display/LevelUpEmblem";
 export * from "./display/OliveCelebration";
 export * from "./display/OliveTwig";
 export * from "./display/SmoothProgressBar";
+export * from "./display/StatusLine";
 export * from "./display/SummaryStatTile";
 export * from "./display/WordListRow";
 export * from "./layout/BottomDock";

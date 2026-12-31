@@ -40,6 +40,11 @@ jest.mock("../../../src/engine/audio", () => ({
   },
 }));
 
+jest.mock("../../../src/core/backup/progressBackupService", () => ({
+  markProgressBackupDirty: jest.fn(),
+  scheduleDeferredProgressBackupSync: jest.fn(),
+}));
+
 const mockMarkChapterResumed = jest.fn();
 
 jest.mock("../../../src/engine/chapterResume", () => ({
@@ -200,16 +205,18 @@ describe("useExamController fallback phase exam titles", () => {
           pillar: "listening",
           sentence: { id: "s1", audioUrl: null },
         },
+        { id: "q3", type: "audio_only", pillar: "listening", word: { id: "w2", audioUrl: null } },
       ]),
     });
 
     const { result } = await renderHook(() => useExamController("phase_1"));
-    await act(async () => result.current.submitAnswer(true));
-    await act(async () => result.current.submitAnswer(true));
+    for (const isCorrect of [true, true, false]) {
+      await act(async () => result.current.submitAnswer(isCorrect));
+    }
 
     expect(mockRecordPhaseExamActivity).toHaveBeenCalledTimes(1);
     expect(mockRecordPhaseExamActivity).toHaveBeenCalledWith(
-      expect.objectContaining({ answeredCount: 2, correctWordCount: 1 })
+      expect.objectContaining({ correctCount: 2, correctWordCount: 1 })
     );
     expect(mockRecordExerciseAttemptsBatch).not.toHaveBeenCalled();
     expect(mockRecordDialogueAttempt).not.toHaveBeenCalled();

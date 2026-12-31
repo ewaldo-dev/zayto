@@ -157,7 +157,8 @@ describe("LevelUpModal", () => {
       expect.objectContaining({ style: "light", animated: true })
     );
 
-    expect(getByText("Level 2")).toBeTruthy();
+    expect(getByText("Nieuw niveau behaald")).toBeTruthy();
+    expect(getByText("Niveau 2")).toBeTruthy();
     expect(getByText(padSertoText(tier.titleSuraytSerto))).toBeTruthy();
     expect(getByText(tier.titleSuraytLat)).toBeTruthy();
     expect(getByText(tier.titleNl)).toBeTruthy();
@@ -221,27 +222,24 @@ describe("LevelUpModal", () => {
     unmount();
   });
 
-  test.each(
-    (["light", "dark"] as const).flatMap((mode) =>
-      LEVEL_TIERS.map((tier) => [mode, tier.titleNl, tier] as const)
-    )
-  )("keeps the continue label readable in %s mode on tier %s", async (mode, _title, tier) => {
+  test.each(["light", "dark"] as const)("the button is the saffron variant in %s", async (mode) => {
+    const theme = buildSuryoyeTheme(mode);
     useAppStore.setState({
       themeMode: mode,
-      pendingLevelUp: { fromLevel: 1, toLevel: 2, tier, totalXp: 100 },
+      pendingLevelUp: { fromLevel: 1, toLevel: 2, tier: LEVEL_TIERS[0], totalXp: 100 },
       showLevelUpModal: true,
     });
     const { getByTestId, getByText } = await render(<LevelUpModal />);
-    const surface = StyleSheet.flatten(
+    const { backgroundColor, borderColor } = StyleSheet.flatten(
       getByTestId("level-up-continue-btn").props.style
-    ).backgroundColor;
+    );
     const ink = StyleSheet.flatten(getByText("Doorgaan").props.style).color;
-
-    expect(surface).toBe(tier.secondaryColor);
-    expect(contrastRatio(String(ink), String(surface))).toBeGreaterThanOrEqual(4.5);
+    expect([backgroundColor, borderColor]).toEqual([theme.saffron, theme.saffron]);
+    expect(contrastRatio(String(ink), theme.saffron)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(theme.saffron, theme.celebrationBackdrop)).toBeGreaterThanOrEqual(3);
   });
 
-  test("applies tier secondaryColor on SuryoyeButton and dismisses via button and back", async () => {
+  test("dismisses via button and back", async () => {
     const tier = LEVEL_TIERS[0];
     useAppStore.setState({
       themeMode: "light",
@@ -250,13 +248,7 @@ describe("LevelUpModal", () => {
     });
 
     const { getByTestId } = await render(<LevelUpModal />);
-    const continueBtn = getByTestId("level-up-continue-btn");
-    const btnStyle = StyleSheet.flatten(continueBtn.props.style);
-
-    expect(btnStyle.backgroundColor).toBe(tier.secondaryColor);
-    expect(btnStyle.borderColor).toBe(tier.secondaryColor);
-
-    await fireEvent.press(continueBtn);
+    await fireEvent.press(getByTestId("level-up-continue-btn"));
     expect(useAppStore.getState().showLevelUpModal).toBe(false);
     expect(useAppStore.getState().pendingLevelUp).toBeNull();
 

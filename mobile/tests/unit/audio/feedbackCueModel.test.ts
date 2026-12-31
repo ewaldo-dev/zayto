@@ -1,4 +1,3 @@
-import { CUE_FADE_MS } from "../../../src/engine/cueClock";
 import {
   canPlayCue,
   FEEDBACK_CUE_DURATION_MS,
@@ -21,18 +20,20 @@ describe("feedbackCueModel", () => {
   });
 
   test.each([
-    ["correct-1", 180],
-    ["correct-4", 180],
-    ["wrong", 100],
-    ["completion-1", 180],
-    ["completion-4", 180],
-    ["complete", 420],
-    ["level-up", 700],
-  ] as [FeedbackCue, number][])("%s holds a word back for %i ms at most", (cue, limitMs) => {
-    const waitMs = FEEDBACK_CUE_VOICE_WAIT_MS[cue] + CUE_FADE_MS;
-    expect(waitMs).toBeLessThanOrEqual(limitMs);
-    expect(waitMs).toBeLessThan(FEEDBACK_CUE_DURATION_MS[cue]);
-  });
+    ["correct-1", 140],
+    ["correct-4", 140],
+    ["wrong", 60],
+    ["completion-1", 140],
+    ["completion-4", 140],
+    ["complete", 380],
+    ["level-up", 660],
+  ] as [FeedbackCue, number][])(
+    "%s sounds %i ms at most before a word fades it",
+    (cue, limitMs) => {
+      expect(FEEDBACK_CUE_VOICE_WAIT_MS[cue]).toBeLessThanOrEqual(limitMs);
+      expect(FEEDBACK_CUE_VOICE_WAIT_MS[cue]).toBeLessThan(FEEDBACK_CUE_DURATION_MS[cue]);
+    }
+  );
 
   test.each([
     ["free to play", {}, true],

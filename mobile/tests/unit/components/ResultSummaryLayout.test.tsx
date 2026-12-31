@@ -1,7 +1,8 @@
 import React from "react";
 import { Text, View } from "react-native";
 import { render } from "@testing-library/react-native";
-import { ResultSummaryLayout } from "@suryoye-ui";
+import { Flame, Target } from "lucide-react-native";
+import { ResultSummaryLayout, StatusLine } from "@suryoye-ui";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 const mockIcon = (props: object) => <View {...props} />;
@@ -18,10 +19,10 @@ describe("ResultSummaryLayout", () => {
         hero={<Text>Hero inhoud</Text>}
         stats={<Text>Stats inhoud</Text>}
         progress={<Text>Progress inhoud</Text>}
-        statusLines={{
-          activeToday: "Vandaag actief, reeks van 5 dagen",
-          dailyGoal: { text: "Dagdoel bijna bereikt", reached: false },
-        }}
+        statusLines={[
+          { icon: Flame, text: "Vandaag actief, reeks van 5 dagen", reached: true },
+          { icon: Target, text: "Dagdoel bijna bereikt", reached: false },
+        ]}
         actions={<Text>Actie knop</Text>}
       />
     );
@@ -43,17 +44,10 @@ describe("ResultSummaryLayout", () => {
   test.each([
     [false, "saffronText"],
     [true, "oliveText"],
-  ] as const)("an active day is olive, a goal with reached %s is %s", async (reached, token) => {
-    const theme = buildSuryoyeTheme("light");
-    const view = await render(
-      <ResultSummaryLayout
-        hero={null}
-        statusLines={{ activeToday: "Vandaag actief", dailyGoal: { text: "Dagdoel", reached } }}
-        actions={null}
-      />
-    );
-    expect(view.getByTestId("flame").props.color).toBe(theme.oliveText);
-    expect(view.getByTestId("target").props.color).toBe(theme[token]);
+  ] as const)("the icon of a line with reached %s is %s", async (reached, token) => {
+    const view = await render(<StatusLine icon={Flame} text="Vandaag actief" reached={reached} />);
+    expect(view.getByTestId("flame").props.color).toBe(buildSuryoyeTheme("light")[token]);
+    expect(view.getByText("Vandaag actief")).toBeTruthy();
   });
 
   test("renders compact View without SafeAreaView or ScrollView when embedded", async () => {

@@ -238,6 +238,8 @@ export function useQuizStepState({
     handleSelectOption,
     handleTypingSubmit,
     handleTileSubmit,
+    /** For a silent check or a failed drawing: part of the run of answers, but not scored. */
+    handleCheckAnswered: giveAnswerFeedback,
     handleWritingComplete,
     completeStep,
     waitForInFlightAnswer,

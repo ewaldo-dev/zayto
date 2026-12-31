@@ -19,7 +19,6 @@ interface ActiveCue extends CueControls {
 
 const FADE_VOLUMES = [0.6, 0.3, 0.1, 0];
 const FADE_STEP_MS = 10;
-export const CUE_FADE_MS = FADE_VOLUMES.length * FADE_STEP_MS;
 
 let activeCue: ActiveCue | null = null;
 const activeVoices = new Set<symbol>();

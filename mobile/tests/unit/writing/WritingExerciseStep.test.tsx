@@ -1,5 +1,5 @@
 import { StyleSheet } from "react-native";
-import { fireEvent, render, renderHook } from "@testing-library/react-native";
+import { act, fireEvent, render, renderHook } from "@testing-library/react-native";
 import { triggerSelectionHaptic } from "../../../src/core/utils/hapticsUtils";
 import type { AudioPlaybackSnapshot } from "../../../src/engine/audio";
 import { playCue } from "../../../src/engine/feedbackSounds";
@@ -90,6 +90,7 @@ describe("WritingExerciseStep retry feedback", () => {
     mockEvaluation = { tier: "close", totalScore: 65, feedbackNl: "Bijna goed." };
     const { getByLabelText, queryByText } = await render(
       <WritingExerciseStep
+        onCheckAnswered={jest.fn()}
         target={MOCK_TARGET}
         stage="guided"
         promptTitleNl="Hallo"
@@ -114,6 +115,7 @@ describe("WritingExerciseStep audio button", () => {
   test("uses togglePronunciation without firing an extra selection haptic", async () => {
     const { getByLabelText } = await render(
       <WritingExerciseStep
+        onCheckAnswered={jest.fn()}
         target={MOCK_TARGET}
         stage="guided"
         promptTitleNl="Hallo"
@@ -144,6 +146,7 @@ describe("WritingExerciseStep audio button", () => {
 
     const { getByLabelText, rerender } = await render(
       <WritingExerciseStep
+        onCheckAnswered={jest.fn()}
         target={MOCK_TARGET}
         stage="guided"
         promptTitleNl="Hallo"
@@ -165,6 +168,7 @@ describe("WritingExerciseStep audio button", () => {
     });
     await rerender(
       <WritingExerciseStep
+        onCheckAnswered={jest.fn()}
         target={MOCK_TARGET}
         stage="guided"
         promptTitleNl="Hallo"
@@ -182,6 +186,7 @@ describe("WritingExerciseStep audio button", () => {
     });
     await rerender(
       <WritingExerciseStep
+        onCheckAnswered={jest.fn()}
         target={MOCK_TARGET}
         stage="guided"
         promptTitleNl="Hallo"
@@ -217,6 +222,7 @@ describe("WritingExerciseStep help", () => {
     const onComplete = jest.fn();
     const view = await render(
       <WritingExerciseStep
+        onCheckAnswered={jest.fn()}
         target={MOCK_TARGET}
         stage="freehand"
         promptTitleNl="Hallo"
@@ -282,6 +288,7 @@ describe("WritingExerciseStep cues in a quiz session", () => {
     );
     const element = () => (
       <WritingExerciseStep
+        onCheckAnswered={quiz.result.current.handleCheckAnswered}
         target={MOCK_TARGET}
         stage="copy"
         promptTitleNl="Hallo"
@@ -300,7 +307,7 @@ describe("WritingExerciseStep cues in a quiz session", () => {
       mockEvaluation = null;
       await view.rerender(element());
     };
-    return { view, check, draw };
+    return { quiz, view, check, draw };
   }
 
   test("each failed drawing sounds, then the one that passes", async () => {
@@ -312,6 +319,20 @@ describe("WritingExerciseStep cues in a quiz session", () => {
     await check(PASS);
     expect(cues()).toEqual(["wrong", "wrong", "correct-1"]);
     expect(triggerSelectionHaptic).not.toHaveBeenCalled();
+  });
+
+  test("a failed drawing ends the run that the earlier answers built", async () => {
+    const { quiz, check, draw } = await openStep();
+    for (let i = 0; i < 2; i += 1) {
+      await act(async () => {
+        await quiz.result.current.handleTileSubmit(true);
+        quiz.result.current.resetStepAnswerState();
+      });
+    }
+    await check(MISS);
+    await draw();
+    await check(PASS);
+    expect(cues()).toEqual(["correct-1", "correct-1", "wrong", "correct-1"]);
   });
 
   test("a second tap on the same failed drawing does not sound again", async () => {
@@ -347,6 +368,7 @@ describe("WritingExerciseStep session skip", () => {
     const onSkipWritingSession = jest.fn();
     const { getByRole } = await render(
       <WritingExerciseStep
+        onCheckAnswered={jest.fn()}
         target={MOCK_TARGET}
         stage="copy"
         promptTitleNl="Hallo"

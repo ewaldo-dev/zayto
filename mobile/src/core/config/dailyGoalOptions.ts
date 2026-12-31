@@ -16,7 +16,8 @@ export interface DailyGoalOptionItem {
   subtitleNl: string;
 }
 
-const DAILY_GOAL_OPTIONS: readonly DailyGoalOptionItem[] = [
+/** Radio options for onboarding and Settings, lightest goal first. */
+export const DAILY_GOAL_OPTIONS: readonly DailyGoalOptionItem[] = [
   {
     goal: "calm",
     titleNl: "Rustig",
@@ -33,11 +34,6 @@ const DAILY_GOAL_OPTIONS: readonly DailyGoalOptionItem[] = [
     subtitleNl: "Zo'n 15 goede antwoorden (100\u00a0XP)",
   },
 ];
-
-/** Dutch radio options for onboarding and Settings, lightest goal first. */
-export function buildDailyGoalOptions(): readonly DailyGoalOptionItem[] {
-  return DAILY_GOAL_OPTIONS;
-}
 
 /** Summary for the Settings row, such as "Rustig, 30 XP per dag". */
 export function getDailyGoalSummaryNl(goal: DailyGoal): string {

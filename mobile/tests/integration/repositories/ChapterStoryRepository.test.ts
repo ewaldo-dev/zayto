@@ -143,7 +143,16 @@ describe("ChapterStoryRepository against bundled surayt.db", () => {
         .from(schema.dailyActivity)
         .where(eq(schema.dailyActivity.dateIso, testDate))
         .get();
-      expect(activityRow?.xpEarned).toBe(25);
+      expect(activityRow).toMatchObject({ xpEarned: 25, lessonsCompleted: 3 });
+
+      // Reading it again on another day makes that day active too
+      repo.recordStoryCompletionWithXp("story_06_bayto", 100, 25, "2099-01-16");
+      const nextDay = db
+        .select()
+        .from(schema.dailyActivity)
+        .where(eq(schema.dailyActivity.dateIso, "2099-01-16"))
+        .get();
+      expect(nextDay).toMatchObject({ xpEarned: 0, lessonsCompleted: 1, studySeconds: 60 });
 
       const completed = repo.getCompletedStories();
       expect(completed.story_06_bayto?.bestScore).toBe(100);

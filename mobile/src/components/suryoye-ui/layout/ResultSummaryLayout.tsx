@@ -1,71 +1,48 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Flame, Target, type LucideIcon } from "lucide-react-native";
 import { useSuryoyeTheme } from "@/theme/colors";
-import { centeredContentStyle } from "@/theme/layout";
-import { SURAYT_FONTS } from "@/theme/typography";
-
-export interface ResultStatusLines {
-  /** Today counts for the streak. */
-  activeToday?: string;
-  dailyGoal?: { text: string; reached: boolean };
-}
+import { centeredContentStyle, resolveOliveRoom } from "@/theme/layout";
+import { StatusLine, type StatusLineProps } from "../display/StatusLine";
 
 export interface ResultSummaryLayoutProps {
   hero: React.ReactNode;
   stats?: React.ReactNode;
   progress?: React.ReactNode;
-  statusLines?: ResultStatusLines;
+  statusLines?: readonly StatusLineProps[];
   actions: React.ReactNode;
   embedded?: boolean;
   testID?: string;
 }
 
-interface StatusLineProps {
-  icon: LucideIcon;
-  text: string;
-  reached: boolean;
-}
-
-function StatusLine({ icon: Icon, text, reached }: StatusLineProps) {
-  const theme = useSuryoyeTheme();
-  return (
-    <View style={styles.statusRow}>
-      <Icon size={14} color={reached ? theme.oliveText : theme.saffronText} strokeWidth={2.2} />
-      <Text style={[styles.statusText, { color: theme.textSecondary }]}>{text}</Text>
-    </View>
-  );
-}
-
 /**
  * Shared pure UI layout for post-session summary screens (lesson, script lesson,
  * alphabet practice, review, exam gate, chapter story, and embedded sheet confirmations).
- * Provides consistent SafeArea insets, 320dp/tablet width centering, optional status
- * lines for the active day and the daily goal, and bottom CTA stack.
+ * Provides consistent SafeArea insets, 320dp/tablet width centering, room above the hero
+ * for the olive, optional status lines, and bottom CTA stack.
  */
 export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
   hero,
   stats,
   progress,
-  statusLines,
+  statusLines = [],
   actions,
   embedded = false,
   testID,
 }) => {
   const theme = useSuryoyeTheme();
+  const { height, fontScale } = useWindowDimensions();
 
   const innerContent = (
     <>
       {hero}
       {stats ? <View style={styles.statsWrap}>{stats}</View> : null}
       {progress ? <View style={styles.progressWrap}>{progress}</View> : null}
-      {statusLines?.activeToday || statusLines?.dailyGoal ? (
+      {statusLines.length > 0 ? (
         <View style={styles.statusWrap}>
-          {statusLines.activeToday ? (
-            <StatusLine icon={Flame} text={statusLines.activeToday} reached />
-          ) : null}
-          {statusLines.dailyGoal ? <StatusLine icon={Target} {...statusLines.dailyGoal} /> : null}
+          {statusLines.map((line) => (
+            <StatusLine key={line.text} {...line} />
+          ))}
         </View>
       ) : null}
       <View style={styles.actionsWrap}>{actions}</View>
@@ -87,7 +64,12 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
       edges={["top", "bottom"]}
     >
       <ScrollView
-        contentContainerStyle={[styles.scrollContent, centeredContentStyle]}
+        testID="result-summary-scroll"
+        contentContainerStyle={[
+          styles.scrollContent,
+          centeredContentStyle,
+          { paddingTop: resolveOliveRoom(height, fontScale) },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.body}>{innerContent}</View>
@@ -110,7 +92,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: 20,
-    paddingVertical: 28,
+    paddingBottom: 28,
   },
   body: {
     width: "100%",
@@ -131,21 +113,6 @@ const styles = StyleSheet.create({
   statusWrap: {
     width: "100%",
     gap: 6,
-  },
-  statusRow: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 4,
-  },
-  statusText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    lineHeight: 16,
-    flexShrink: 1,
-    textAlign: "center",
   },
   actionsWrap: {
     width: "100%",

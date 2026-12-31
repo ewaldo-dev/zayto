@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Check, Mic, VolumeX } from "lucide-react-native";
 import { SpeakingCompletionOutcome } from "../../engine/speakingEngine";
-import { useAnswerFeedback } from "../../hooks/useAnswerFeedback";
 import { ShadowPrompt } from "../../features/quiz/model/shadowPrompt";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
@@ -33,6 +32,8 @@ export interface ShadowSpeakStageProps {
   renderStimulusHeader: (ctx: ShadowHeaderContext) => React.ReactNode;
   renderQuietHeader: (ctx: ShadowSpeakStageQuietContext) => React.ReactNode;
   quietFallbackBody?: React.ReactNode;
+  /** Gives the feedback, so the silent check counts in the run of answers of the session. */
+  onCheckAnswered: (isCorrect: boolean) => void;
   onComplete: (outcome: SpeakingCompletionOutcome) => void;
   onMuteSpeakingSession?: () => void;
   onUnmuteSpeakingSession?: () => void;
@@ -56,6 +57,7 @@ export const ShadowSpeakStage: React.FC<ShadowSpeakStageProps> = ({
   renderStimulusHeader,
   renderQuietHeader,
   quietFallbackBody,
+  onCheckAnswered,
   onComplete,
   onMuteSpeakingSession,
   onUnmuteSpeakingSession,
@@ -65,7 +67,6 @@ export const ShadowSpeakStage: React.FC<ShadowSpeakStageProps> = ({
   const [prevSilentMode, setPrevSilentMode] = useState(silentMode);
   const [localMuted, setLocalMuted] = useState(false);
   const [selectedCheckId, setSelectedCheckId] = useState<string | null>(null);
-  const { answered } = useAnswerFeedback();
 
   if (trackedPromptId !== prompt.id) {
     setTrackedPromptId(prompt.id);
@@ -96,7 +97,7 @@ export const ShadowSpeakStage: React.FC<ShadowSpeakStageProps> = ({
 
   const handleSelectCheck = (optionId: string) => {
     setSelectedCheckId(optionId);
-    answered(Boolean(silentCheck?.options.find(({ id }) => id === optionId)?.isCorrect));
+    onCheckAnswered(Boolean(silentCheck?.options.find(({ id }) => id === optionId)?.isCorrect));
   };
 
   const handleCantSpeakNow = () => {

@@ -67,6 +67,7 @@ describe("RankHeroCard", () => {
     });
 
     const progressBar = getByRole("progressbar");
+    expect(progressBar.props.accessibilityLabel).toBe("Dagdoel");
     expect(progressBar.props.accessibilityValue).toMatchObject({
       min: 0,
       max: 100,

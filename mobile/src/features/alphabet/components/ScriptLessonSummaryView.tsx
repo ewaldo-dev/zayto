@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { ArrowRight, Award, RotateCcw } from "lucide-react-native";
+import { ArrowRight, Award, Leaf, RotateCcw } from "lucide-react-native";
 import {
   GoalProgressCard,
   OliveCelebration,
@@ -15,11 +15,13 @@ import {
   formatDailyGoalProgressNl,
   formatMilestoneProximityNl,
 } from "../../../core/progress/goalGradientModel";
+import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";
 import { ScriptLessonSummaryMeta } from "../hooks/useScriptLessonController";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
+import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 
 interface ScriptLessonSummaryViewProps {
@@ -53,6 +55,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   const activeToday = useAppStore(formatActiveTodayNl);
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const passedThisRun = summaryMeta.passed;
+  const isEarned = passedThisRun && isEarnedResult(summaryMeta.accuracyPct, 100);
   const { olive, fromPct } = useSessionCelebration({ sessionXp: summaryMeta.earnedXp });
   const { scriptProgress, spokenCoverage } = summaryMeta;
   const showScriptProgress =
@@ -109,8 +112,10 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
       hero={
         <ResultHero
           icon={
-            passedThisRun ? (
+            isEarned ? (
               <OliveCelebration {...olive} />
+            ) : passedThisRun ? (
+              <Leaf size={36} color={theme.oliveText} />
             ) : (
               <Award size={36} color={theme.saffronText} />
             )
@@ -153,13 +158,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
           />
         )
       }
-      statusLines={{
-        activeToday,
-        dailyGoal:
-          showScriptProgress && daily.todayXp > 0
-            ? { text: daily.compactInlineNl, reached: daily.reached }
-            : undefined,
-      }}
+      statusLines={buildSummaryStatusLines(activeToday, showScriptProgress ? daily : undefined)}
       actions={
         <>
           {isSpeakingCatchUpMode ? (

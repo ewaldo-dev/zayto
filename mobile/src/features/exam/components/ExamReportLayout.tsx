@@ -1,13 +1,12 @@
 import React from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { resolveOliveRoom } from "../../../theme/layout";
 import { ExamWarningBanner } from "./ExamWarningBanner";
 
 export interface ExamReportLayoutProps {
   hero: React.ReactNode;
-  /** Leaves space above the hero for the jump of the olive. */
-  hasRoomAbove?: boolean;
   abortReason?: string | null;
   pillarScoreCard: React.ReactNode;
   children?: React.ReactNode;
@@ -15,19 +14,20 @@ export interface ExamReportLayoutProps {
 }
 
 /**
- * Pure scroll layout shell shared by Part 1 and Part 2 exam reports.
+ * Pure scroll layout shell shared by Part 1 and Part 2 exam reports, with room above the hero for
+ * the olive.
  * Keeps domain-specific hero copy, missed-word sections, and CTA buttons in
  * callers without mode or feature flags.
  */
 export const ExamReportLayout: React.FC<ExamReportLayoutProps> = ({
   hero,
-  hasRoomAbove = false,
   abortReason,
   pillarScoreCard,
   children,
   actions,
 }) => {
   const theme = useSuryoyeTheme();
+  const { height, fontScale } = useWindowDimensions();
 
   return (
     <SafeAreaView
@@ -36,7 +36,10 @@ export const ExamReportLayout: React.FC<ExamReportLayoutProps> = ({
     >
       <ScrollView
         testID="exam-report-scroll"
-        contentContainerStyle={[styles.reportScroll, hasRoomAbove && styles.roomAbove]}
+        contentContainerStyle={[
+          styles.reportScroll,
+          { paddingTop: resolveOliveRoom(height, fontScale) },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.heroWrap}>{hero}</View>
@@ -62,11 +65,9 @@ const styles = StyleSheet.create({
     maxWidth: 600,
     alignSelf: "center",
     paddingHorizontal: 20,
-    paddingTop: 28,
     paddingBottom: 40,
     alignItems: "center",
   },
-  roomAbove: { paddingTop: 68 },
   heroWrap: {
     width: "100%",
     marginBottom: 18,

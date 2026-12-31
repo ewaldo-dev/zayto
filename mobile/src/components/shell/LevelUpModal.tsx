@@ -112,8 +112,10 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
           <LevelUpEmblem tier={tier} clock={clock} />
 
           <Animated.View style={[styles.textBlock, textStyle]}>
-            <Text style={[styles.kicker, { color: tier.secondaryColor }]}>Nieuw level behaald</Text>
-            <Text style={[styles.levelHeading, { color: theme.onSolid }]}>Level {toLevel}</Text>
+            <Text style={[styles.kicker, { color: tier.secondaryColor }]}>
+              Nieuw niveau behaald
+            </Text>
+            <Text style={[styles.levelHeading, { color: theme.onSolid }]}>Niveau {toLevel}</Text>
 
             <Text style={[styles.sertoTitle, { color: theme.onSolid }]}>
               {padSertoText(tier.titleSuraytSerto)}
@@ -127,17 +129,10 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
           <SuryoyeButton
             testID="level-up-continue-btn"
             label="Doorgaan"
-            // Dark ink stays readable on every tier color.
             variant="saffron"
             onPress={dismissLevelUp}
             haptic="selection"
-            style={[
-              styles.continueBtn,
-              {
-                backgroundColor: tier.secondaryColor,
-                borderColor: tier.secondaryColor,
-              },
-            ]}
+            style={styles.continueBtn}
           />
         </View>
       </ScrollView>
@@ -224,6 +219,5 @@ const styles = StyleSheet.create({
   },
   continueBtn: {
     width: "100%",
-    paddingVertical: 16,
   },
 });

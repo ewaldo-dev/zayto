@@ -50,9 +50,9 @@ describe("useSessionCelebration", () => {
 test("the exam olive waits for the level-up and plays after it closes", async () => {
   useAppStore.setState({ showLevelUpModal: false });
   const { result } = await renderHook(() => useExamCelebration());
-  expect(result.current.olive.playback).toBe("play");
+  expect(result.current.playback).toBe("play");
   await openLevelUp(true);
-  expect(result.current.olive.playback).toBe("parked");
+  expect(result.current.playback).toBe("parked");
   await openLevelUp(false);
-  expect(result.current.olive.playback).toBe("play");
+  expect(result.current.playback).toBe("play");
 });

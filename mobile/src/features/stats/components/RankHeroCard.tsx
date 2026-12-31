@@ -181,6 +181,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
               </View>
               <SmoothProgressBar
                 fullWidth
+                accessibilityLabel="Dagdoel"
                 progressPct={daily.pct}
                 trackColor={dailyGoalReached ? theme.borderStrong : theme.surface}
                 fillColor={dailyGoalReached ? theme.oliveIndicator : theme.saffronIndicator}

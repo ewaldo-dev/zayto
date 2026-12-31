@@ -3,7 +3,8 @@ import { ScriptSpeakingMode } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { suraytAudio } from "../../../engine/audio";
-import { signalSessionEnd } from "../../../engine/sessionFeedback";
+import { isEarnedResult } from "../../../core/progress/earnedResult";
+import { endSession } from "../../../engine/sessionFeedback";
 import { recordSpeakingPractice } from "../../../engine/tracker";
 import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
 import { useAppStore } from "../../../store/useAppStore";
@@ -160,6 +161,7 @@ export function useScriptLessonController({
   }, [activeStep, letters, vowels]);
 
   const {
+    handleCheckAnswered,
     markManualPlay,
     recordQuizAttempt,
     recordWriteAttempt,
@@ -199,8 +201,7 @@ export function useScriptLessonController({
         pendingSpeakPersist: pendingSpeakPersistRef.current,
       });
       setSummaryMeta({ ...summary, earnedXp: summary.earnedXp + getAnswerXp() });
-      signalSessionEnd(summary.passed);
-      useAppStore.getState().triggerPendingLevelUp();
+      endSession(summary.passed && isEarnedResult(summary.accuracyPct, 100));
     } finally {
       finishingRef.current = false;
     }
@@ -454,6 +455,7 @@ export function useScriptLessonController({
     handleAdvance,
     handleReplayQuestionAudio,
     handleSelectOption,
+    handleCheckAnswered,
     handleCompleteSpeakStep,
     handleCompleteWriteStep,
     handleSkipWritingSession,

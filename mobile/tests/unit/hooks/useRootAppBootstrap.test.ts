@@ -4,8 +4,10 @@ import { useRootAppBootstrap } from "../../../src/hooks/useRootAppBootstrap";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockPreloadSounds = jest.fn();
+const mockReleaseSounds = jest.fn();
 jest.mock("../../../src/engine/feedbackSounds", () => ({
   preloadFeedbackSounds: () => mockPreloadSounds(),
+  releaseFeedbackSounds: () => mockReleaseSounds(),
 }));
 
 const order: string[] = [];
@@ -210,6 +212,7 @@ describe("useRootAppBootstrap", () => {
 
   it("loads the feedback sounds after the first screen, and not after leaving", async () => {
     jest.useFakeTimers();
+    useAppStore.setState({ soundEffects: true });
     try {
       const first = await renderHook(() => useRootAppBootstrap());
       await act(async () => jest.advanceTimersByTimeAsync(0));
@@ -224,6 +227,28 @@ describe("useRootAppBootstrap", () => {
       await second.unmount();
       await jest.advanceTimersByTimeAsync(2_000);
       expect(mockPreloadSounds).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("keeps the feedback sounds loaded only while they are on", async () => {
+    jest.useFakeTimers();
+    try {
+      useAppStore.setState({ soundEffects: true });
+      const { unmount } = await renderHook(() => useRootAppBootstrap());
+      await act(async () => jest.advanceTimersByTimeAsync(2_000));
+      mockReleaseSounds.mockClear();
+      await act(async () => useAppStore.setState({ soundEffects: false }));
+      expect(mockReleaseSounds).toHaveBeenCalledTimes(1);
+      mockPreloadSounds.mockClear();
+      await act(async () => useAppStore.setState({ soundEffects: true }));
+      // The Settings row plays a sample at once, which a release would cut off.
+      expect(mockReleaseSounds).toHaveBeenCalledTimes(1);
+      await act(async () => jest.advanceTimersByTimeAsync(2_000));
+      expect(mockPreloadSounds).toHaveBeenCalledTimes(1);
+      await unmount();
+      expect(mockReleaseSounds).toHaveBeenCalledTimes(2);
     } finally {
       jest.useRealTimers();
     }

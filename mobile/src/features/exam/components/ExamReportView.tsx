@@ -42,7 +42,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
   onBack,
 }) => {
   const theme = useSuryoyeTheme();
-  const { olive, hasRoomAbove } = useExamCelebration();
+  const olive = useExamCelebration();
 
   useStoreReviewPrompt({
     eligible: evaluation.passed,
@@ -79,7 +79,6 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
           ) : null}
         </>
       }
-      hasRoomAbove={evaluation.passed && hasRoomAbove}
       abortReason={abortReason}
       pillarScoreCard={
         <PillarScoreCard

@@ -9,6 +9,7 @@ import {
   Pill,
   PILL_ROW_HIT_SLOP,
   ScreenTopBar,
+  StatusLine,
   SurfaceCard,
   SuryoyeButton,
 } from "@suryoye-ui";
@@ -260,14 +261,7 @@ function ReadingDetailContent({ id }: { id: string }) {
                     tone="olive"
                     size="md"
                   />
-                  {activeToday && (
-                    <View style={styles.activeTodayRow}>
-                      <Flame size={14} color={theme.oliveText} strokeWidth={2.2} />
-                      <Text style={[styles.activeTodayText, { color: theme.oliveText }]}>
-                        {activeToday}
-                      </Text>
-                    </View>
-                  )}
+                  {activeToday && <StatusLine icon={Flame} text={activeToday} reached />}
                 </View>
               )}
             </View>
@@ -353,12 +347,5 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
   },
   reward: { alignItems: "center", gap: 8, paddingTop: 12 },
-  activeTodayRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  activeTodayText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    lineHeight: 16,
-    flexShrink: 1,
-  },
   colophonLat: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12.5 },
 });

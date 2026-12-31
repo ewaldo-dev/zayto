@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, Text } from "react-native";
-import { ArrowRight, BookOpen, RotateCcw } from "lucide-react-native";
+import { ArrowRight, BookOpen, Leaf, RotateCcw } from "lucide-react-native";
 import {
   GoalProgressCard,
   OliveCelebration,
@@ -11,11 +11,13 @@ import {
 } from "@suryoye-ui";
 import type { StoryCompletionResult } from "../../../core/db/repositories";
 import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
+import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
+import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 
 interface StoryCompletionViewProps {
@@ -56,7 +58,13 @@ export const StoryCompletionView: React.FC<StoryCompletionViewProps> = ({
     <ResultSummaryLayout
       hero={
         <ResultHero
-          icon={<OliveCelebration {...olive} />}
+          icon={
+            isEarnedResult(correctCount, totalCount) ? (
+              <OliveCelebration {...olive} />
+            ) : (
+              <Leaf size={36} color={theme.oliveText} />
+            )
+          }
           kicker="VERHAAL AFGEROND"
           title={storyTitleNl}
           subtitle={`${correctCount} van ${totalCount} begripsvragen goed`}
@@ -88,7 +96,7 @@ export const StoryCompletionView: React.FC<StoryCompletionViewProps> = ({
           tone={daily.reached ? "olive" : "saffron"}
         />
       }
-      statusLines={{ activeToday }}
+      statusLines={buildSummaryStatusLines(activeToday)}
       actions={
         <>
           <SuryoyeButton

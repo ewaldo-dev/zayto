@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ScrollView } from "react-native";
 import { useFocusEffect } from "expo-router";
+import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   chapterStoryRepository,
@@ -9,7 +10,7 @@ import {
   StoryWordGloss,
   studyContentRepository,
 } from "../../../core/db/repositories";
-import { signalSessionEnd } from "../../../engine/sessionFeedback";
+import { endSession } from "../../../engine/sessionFeedback";
 import { recordStoryCompletionRewards } from "../../../engine/tracker";
 import { useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
 import { useAudioSequencePlayer } from "../../../hooks/useAudioSequencePlayer";
@@ -291,7 +292,7 @@ export function useChapterStoryController(
       const result = chapterStoryRepository.recordStoryCompletionWithXp(story.id, scorePct, 25);
       recordStoryCompletionRewards();
       setCompletionResult(result);
-      signalSessionEnd(true);
+      endSession(isEarnedResult(correctCount, total));
       setPhase("complete");
     } catch (err) {
       isSubmittingRef.current = false;

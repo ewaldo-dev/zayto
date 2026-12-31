@@ -3,10 +3,7 @@ import { BackHandler, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { LEGAL_VERSION } from "../../../core/config/legalUrls";
 import { LearnerProfile, studyContentRepository } from "../../../core/db/repositories";
-import {
-  DEFAULT_USER_PREFERENCES,
-  type DailyGoal,
-} from "../../../core/preferences/userPreferencesModel";
+import { type DailyGoal } from "../../../core/preferences/userPreferencesModel";
 import { completeOnboardingWithPreferences } from "../../../core/preferences/userPreferencesActions";
 import {
   triggerImpactHaptic,
@@ -199,7 +196,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
   const handleSkip = () => {
     if (micRequesting || submittingRef.current) return;
     if (currentStep !== "profile") return;
-    saveAndNavigate(profile, true, DEFAULT_USER_PREFERENCES.dailyGoal, "dashboard");
+    saveAndNavigate(profile, true, dailyGoal, "dashboard");
   };
 
   const handleOptSilentOnMicStep = () => {

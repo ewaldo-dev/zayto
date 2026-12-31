@@ -4,7 +4,7 @@ import {
   triggerSelectionHaptic,
 } from "../../../src/core/utils/hapticsUtils";
 import { playCue } from "../../../src/engine/feedbackSounds";
-import { signalSessionEnd } from "../../../src/engine/sessionFeedback";
+import { endSession } from "../../../src/engine/sessionFeedback";
 import { recordStoryCompletionRewards } from "../../../src/engine/tracker";
 import { useChapterStoryController } from "../../../src/features/chapter-story/hooks/useChapterStoryController";
 import { CHAPTER_STORIES } from "../../../src/features/chapter-story/model/chapterStoryCurriculum";
@@ -13,7 +13,7 @@ const mockRecordStory = jest.fn(() => ({ awardedXp: 25 }));
 
 jest.mock("expo-router", () => ({ useFocusEffect: jest.fn() }));
 jest.mock("../../../src/engine/feedbackSounds", () => ({ playCue: jest.fn() }));
-jest.mock("../../../src/engine/sessionFeedback", () => ({ signalSessionEnd: jest.fn() }));
+jest.mock("../../../src/engine/sessionFeedback", () => ({ endSession: jest.fn() }));
 jest.mock("../../../src/engine/tracker", () => ({ recordStoryCompletionRewards: jest.fn() }));
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerImpactHaptic: jest.fn(),
@@ -63,17 +63,17 @@ describe("useChapterStoryController feedback", () => {
     expect(triggerSelectionHaptic).not.toHaveBeenCalled();
   });
 
-  test("the last question ends with one signal after the rewards", async () => {
+  test.each([true, false])("answers that are right (%s) end the story once", async (isRight) => {
     const result = await openQuestions();
-    for (const { id } of result.current.shuffledQuestions) {
-      await act(async () => result.current.handleSelectAnswer(id, "iets anders"));
+    for (const { id, correctOptionNl } of result.current.shuffledQuestions) {
+      const answer = isRight ? correctOptionNl : "iets anders";
+      await act(async () => result.current.handleSelectAnswer(id, answer));
       await act(async () => result.current.handleAdvanceQuestion());
     }
-    expect(new Set(cues())).toEqual(new Set(["wrong"]));
     expect(result.current.phase).toBe("complete");
-    expect(jest.mocked(signalSessionEnd).mock.calls).toEqual([[true]]);
+    expect(jest.mocked(endSession).mock.calls).toEqual([[isRight]]);
     expect(jest.mocked(recordStoryCompletionRewards).mock.invocationCallOrder[0]).toBeLessThan(
-      jest.mocked(signalSessionEnd).mock.invocationCallOrder[0]
+      jest.mocked(endSession).mock.invocationCallOrder[0]
     );
   });
 

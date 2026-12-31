@@ -58,6 +58,13 @@ describe("DashboardHeader streak pill", () => {
   });
 });
 
+test("names the level in Dutch", async () => {
+  const view = await renderHeader(1, true);
+  expect(view.getByText("Niv. 3")).toBeTruthy();
+  expect(view.getByLabelText("Niveau 3")).toBeTruthy();
+  expect(view.queryByText(/lvl|level/i)).toBeNull();
+});
+
 describe("DashboardHeader streak pulse", () => {
   const pulses = () => jest.mocked(withTiming).mock.calls.map(([target]) => target);
 

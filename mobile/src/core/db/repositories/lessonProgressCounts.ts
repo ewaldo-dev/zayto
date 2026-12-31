@@ -1,13 +1,16 @@
-import type { LessonRow } from "../../../db/schema";
-import { isActivePathLesson } from "../../../engine/learningPathMeta";
+import { like } from "drizzle-orm";
+import { type LessonRow, studyMilestones } from "../../../db/schema";
+import { CHAPTER_RESUMED_MILESTONE_PREFIX } from "../../../engine/chapterStateModel";
+import { findLearningPhaseForOrder, isActivePathLesson } from "../../../engine/learningPathMeta";
 import type { MasteryStatus } from "../../../engine/srsMastery";
+import type { SuraytDrizzleDb } from "./BaseRepository";
 import type { LessonWordProgressRow } from "./lessonWordQueries";
 import { isWordLearnedForCurriculum } from "./wordQualification";
 
 export interface LessonWordCounts {
   total: number;
   learned: number;
-  /** Learned words that an earlier path lesson already teaches. */
+  /** Learned words that an earlier path lesson taught, so not one that was only skipped. */
   knownFromEarlier: number;
   mastered: number;
 }
@@ -19,17 +22,62 @@ export const EMPTY_LESSON_WORD_COUNTS: LessonWordCounts = {
   mastered: 0,
 };
 
+export function queryResumedLessonIds(db: SuraytDrizzleDb): Set<string> {
+  const rows = db
+    .select({ key: studyMilestones.key })
+    .from(studyMilestones)
+    .where(like(studyMilestones.key, `${CHAPTER_RESUMED_MILESTONE_PREFIX}%`))
+    .all();
+  return new Set(rows.map((row) => row.key.slice(CHAPTER_RESUMED_MILESTONE_PREFIX.length)));
+}
+
+/** Lessons of a passed phase that the learner did not test or start again since. */
+export function findSkippedLessonIds(
+  lessons: readonly LessonRow[],
+  examByKey: ReadonlyMap<string, { passed: number }>,
+  resumedLessonIds: ReadonlySet<string>
+): Set<string> {
+  const skipped = lessons.filter(
+    ({ id, orderIndex }) =>
+      examByKey.get(`phase_${findLearningPhaseForOrder(orderIndex)?.id}`)?.passed &&
+      !examByKey.has(`chapter_${id}`) &&
+      !resumedLessonIds.has(id)
+  );
+  return new Set(skipped.map((lesson) => lesson.id));
+}
+
+/** Path lessons whose words the learner can have learned there. */
+function findTeachingLessonIds(
+  rows: readonly LessonWordProgressRow[],
+  lessons: readonly LessonRow[],
+  skippedLessonIds: ReadonlySet<string>
+): Set<string | null> {
+  const teaching = new Set<string | null>(
+    lessons.filter((l) => isActivePathLesson(l) && !skippedLessonIds.has(l.id)).map((l) => l.id)
+  );
+  const taughtWordIds = new Set(
+    rows.filter((row) => teaching.has(row.lessonId)).map((row) => row.wordId)
+  );
+  // A learned word that only a skipped lesson has proves that it was started before the exam.
+  for (const { lessonId, wordId, repetitions, meaningQualified } of rows) {
+    if (!lessonId || !skippedLessonIds.has(lessonId) || taughtWordIds.has(wordId)) continue;
+    if (isWordLearnedForCurriculum(repetitions, meaningQualified)) teaching.add(lessonId);
+  }
+  return teaching;
+}
+
 export function countLessonWords(
   rows: readonly LessonWordProgressRow[],
   lessons: readonly LessonRow[],
-  masteryByWord: ReadonlyMap<string, MasteryStatus>
+  masteryByWord: ReadonlyMap<string, MasteryStatus>,
+  skippedLessonIds: ReadonlySet<string>
 ): Map<string, LessonWordCounts> {
   const orderByLesson = new Map(lessons.map((lesson) => [lesson.id, lesson.orderIndex]));
-  const pathLessonIds = new Set(lessons.filter(isActivePathLesson).map((lesson) => lesson.id));
+  const teachingLessonIds = findTeachingLessonIds(rows, lessons, skippedLessonIds);
 
   const firstOrderByWord = new Map<string, number>();
   for (const { lessonId, wordId } of rows) {
-    if (!lessonId || !pathLessonIds.has(lessonId)) continue;
+    if (!lessonId || !teachingLessonIds.has(lessonId)) continue;
     const order = orderByLesson.get(lessonId)!;
     firstOrderByWord.set(wordId, Math.min(order, firstOrderByWord.get(wordId) ?? order));
   }

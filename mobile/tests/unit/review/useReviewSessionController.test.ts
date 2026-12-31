@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react-native";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 import { analyticsRepository } from "../../../src/core/db/repositories";
 import { suraytAudio } from "../../../src/engine/audio";
-import { signalSessionEnd } from "../../../src/engine/sessionFeedback";
+import { endSession } from "../../../src/engine/sessionFeedback";
 import * as reviewBatchBuilder from "../../../src/features/review/model/reviewBatchBuilder";
 import { useReviewSessionController } from "../../../src/features/review/hooks/useReviewSessionController";
 
@@ -11,7 +11,7 @@ const mockGetDueScriptReviewCount = jest.fn(() => 0);
 const mockRecordExerciseAttempt = jest.fn();
 const mockRecordLessonCompletion = jest.fn(async (_xp?: number) => undefined);
 
-jest.mock("../../../src/engine/sessionFeedback", () => ({ signalSessionEnd: jest.fn() }));
+jest.mock("../../../src/engine/sessionFeedback", () => ({ endSession: jest.fn() }));
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerImpactHaptic: jest.fn(),
@@ -143,11 +143,11 @@ describe("useReviewSessionController final-card completion guard", () => {
     mockRecordLessonCompletion.mockImplementationOnce(record);
     const { result } = await renderHook(() => useReviewSessionController("struggle", true));
     await act(async () => result.current.handleTileSubmit(true));
-    expect(signalSessionEnd).not.toHaveBeenCalled();
+    expect(endSession).not.toHaveBeenCalled();
     await act(async () => result.current.handleNext());
-    expect(jest.mocked(signalSessionEnd).mock.calls).toEqual([[true]]);
+    expect(jest.mocked(endSession).mock.calls).toEqual([[true]]);
     expect(mockRecordLessonCompletion.mock.invocationCallOrder[0]).toBeLessThan(
-      jest.mocked(signalSessionEnd).mock.invocationCallOrder[0]
+      jest.mocked(endSession).mock.invocationCallOrder[0]
     );
     expect(result.current.isCompleted).toBe(true);
   });
@@ -166,6 +166,7 @@ describe("useReviewSessionController final-card completion guard", () => {
     }
     expect(result.current.isCompleted).toBe(true);
     expect(mockRecordLessonCompletion.mock.calls).toEqual([[bonusXp]]);
+    expect(jest.mocked(endSession).mock.calls).toEqual([[isCorrect]]);
     expect(result.current.sessionXp).toBe(sessionXp);
   });
 

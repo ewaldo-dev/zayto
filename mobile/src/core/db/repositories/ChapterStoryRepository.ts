@@ -227,6 +227,7 @@ export class ChapterStoryRepository extends BaseRepository {
     return out;
   }
 
+  /** Every read-through makes the day active; only the first one gives XP. */
   public recordStoryCompletionWithXp(
     storyId: string,
     scorePct: number,
@@ -272,24 +273,23 @@ export class ChapterStoryRepository extends BaseRepository {
         .run();
 
       const awardedXp = isFirstCompletion && firstCompletionXp > 0 ? firstCompletionXp : 0;
-      if (awardedXp > 0) {
-        tx.insert(dailyActivity)
-          .values({
-            dateIso: todayIso,
-            studySeconds: 60,
-            reviewsCompleted: 0,
-            lessonsCompleted: 0,
-            xpEarned: awardedXp,
-          })
-          .onConflictDoUpdate({
-            target: dailyActivity.dateIso,
-            set: {
-              studySeconds: sql`${dailyActivity.studySeconds} + 60`,
-              xpEarned: sql`${dailyActivity.xpEarned} + ${awardedXp}`,
-            },
-          })
-          .run();
-      }
+      tx.insert(dailyActivity)
+        .values({
+          dateIso: todayIso,
+          studySeconds: 60,
+          reviewsCompleted: 0,
+          lessonsCompleted: 1,
+          xpEarned: awardedXp,
+        })
+        .onConflictDoUpdate({
+          target: dailyActivity.dateIso,
+          set: {
+            studySeconds: sql`${dailyActivity.studySeconds} + 60`,
+            lessonsCompleted: sql`${dailyActivity.lessonsCompleted} + 1`,
+            xpEarned: sql`${dailyActivity.xpEarned} + ${awardedXp}`,
+          },
+        })
+        .run();
 
       return { isFirstCompletion, bestScore, awardedXp };
     });

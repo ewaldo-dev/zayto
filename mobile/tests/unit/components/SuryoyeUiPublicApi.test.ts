@@ -70,6 +70,7 @@ describe("@suryoye-ui public API", () => {
     expect(ui.SheetHeader).toBeDefined();
     expect(ui.SheetOptionRow).toBeDefined();
     expect(ui.SmoothProgressBar).toBeDefined();
+    expect(ui.StatusLine).toBeDefined();
     expect(ui.SummaryStatTile).toBeDefined();
     expect(ui.SurfaceCard).toBeDefined();
     expect(ui.SuryoyeButton).toBeDefined();

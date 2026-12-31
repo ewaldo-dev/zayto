@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, like, lte, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import {
   examResults,
   LessonRow,
@@ -6,13 +6,17 @@ import {
   lessonWords,
   SentenceRow,
   srsCards,
-  studyMilestones,
   WordRow,
   words,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
 import { ACTIVE_LEARNED_WORD_WHERE, queryStrongWordMastery } from "./srsCardQueries";
-import { countLessonWords, EMPTY_LESSON_WORD_COUNTS } from "./lessonProgressCounts";
+import {
+  countLessonWords,
+  EMPTY_LESSON_WORD_COUNTS,
+  findSkippedLessonIds,
+  queryResumedLessonIds,
+} from "./lessonProgressCounts";
 import {
   chunkArray,
   extractNormalizedWordKeys,
@@ -42,11 +46,7 @@ import {
   SentenceWordLink,
 } from "../../../engine/dialogueSelector";
 import { planAnchorGuidedBatch } from "../../../engine/anchorBatchPlanner";
-import {
-  CHAPTER_RESUMED_MILESTONE_PREFIX,
-  deriveChapterState,
-  type ChapterState,
-} from "../../../engine/chapterStateModel";
+import { deriveChapterState, type ChapterState } from "../../../engine/chapterStateModel";
 import { findLearningPhaseForOrder } from "../../../engine/learningPathMeta";
 
 export type { ChapterState } from "../../../engine/chapterStateModel";
@@ -214,16 +214,14 @@ export class LessonRepository extends BaseRepository {
 
     const allExams = this.db.select().from(examResults).all();
     const examByKey = new Map(allExams.map((e) => [e.examKey, e]));
-    const resumedKeys = new Set(
-      this.db
-        .select({ key: studyMilestones.key })
-        .from(studyMilestones)
-        .where(like(studyMilestones.key, `${CHAPTER_RESUMED_MILESTONE_PREFIX}%`))
-        .all()
-        .map((row) => row.key)
-    );
+    const resumedLessonIds = queryResumedLessonIds(this.db);
 
-    const countsByLesson = countLessonWords(wordProgressRows, allLessons, strongMastery);
+    const countsByLesson = countLessonWords(
+      wordProgressRows,
+      allLessons,
+      strongMastery,
+      findSkippedLessonIds(allLessons, examByKey, resumedLessonIds)
+    );
 
     return allLessons.map((lesson) => {
       const counts = countsByLesson.get(lesson.id) ?? EMPTY_LESSON_WORD_COUNTS;
@@ -254,7 +252,7 @@ export class LessonRepository extends BaseRepository {
         needsRemediation,
         hasAttemptedExam,
         chapterState,
-        isResumed: resumedKeys.has(`${CHAPTER_RESUMED_MILESTONE_PREFIX}${lesson.id}`),
+        isResumed: resumedLessonIds.has(lesson.id),
       };
     });
   }

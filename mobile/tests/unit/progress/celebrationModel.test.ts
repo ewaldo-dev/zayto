@@ -1,9 +1,9 @@
 import {
   localDayNumber,
-  resolveOliveSize,
   resolveSessionCelebration,
   type SessionResult,
 } from "../../../src/core/progress/celebrationModel";
+import { resolveOliveSize } from "../../../src/theme/layout";
 
 const result = (overrides: Partial<SessionResult> = {}): SessionResult => ({
   finishedChapterWords: false,

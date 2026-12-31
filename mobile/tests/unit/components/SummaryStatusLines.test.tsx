@@ -34,7 +34,8 @@ function lessonSummary(isEntryShortcut: boolean) {
       resolution={resolveLessonCompletionState({ mode: "normal", snapshot, isEntryShortcut })}
       completionSnapshot={snapshot}
       wordCount={4}
-      accuracy={90}
+      correctCount={9}
+      totalCount={10}
       sessionXp={20}
       onPrimaryAction={noop}
       onSecondaryAction={noop}

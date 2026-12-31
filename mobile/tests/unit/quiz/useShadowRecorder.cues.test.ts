@@ -134,6 +134,23 @@ describe("recording and feedback cues", () => {
     expect(isVoiceActive()).toBe(false);
   });
 
+  test("leaving while the recorder hangs frees the cues after the longest wait", async () => {
+    const { result, unmount } = await openRecorder();
+    await act(async () => result.current.handlePressIn());
+    mocks.recorder.stop.mockReturnValueOnce(new Promise(() => {}));
+    await act(async () => void result.current.handlePressOut());
+    jest.useFakeTimers();
+    try {
+      await unmount();
+      await jest.advanceTimersByTimeAsync(1_400);
+      expect(isVoiceActive()).toBe(true);
+      await jest.advanceTimersByTimeAsync(100);
+      expect(isVoiceActive()).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   test("the learner's own clip stops a cue and blocks new ones until it ends", async () => {
     const stop = jest.fn();
     const { result } = await openRecorder();

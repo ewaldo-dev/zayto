@@ -2,9 +2,9 @@ import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
 import { OptionSheet, SuryoyeButton } from "@suryoye-ui";
-import { MASTERY_INFO_FOOTER_NL, MASTERY_STEPS } from "../../core/progress/masteryLabels";
-import { useSuryoyeTheme } from "../../theme/colors";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { MASTERY_INFO_FOOTER_NL, MASTERY_STEPS } from "../../../core/progress/masteryLabels";
+import { useSuryoyeTheme } from "../../../theme/colors";
+import { SURAYT_FONTS } from "../../../theme/typography";
 
 const MASTERY_INFO_TITLE_NL = "Wat betekenen deze stappen?";
 

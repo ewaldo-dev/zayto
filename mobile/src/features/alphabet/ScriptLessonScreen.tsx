@@ -215,6 +215,7 @@ export default function ScriptLessonScreen() {
                 silentMode={ctrl.silentMode || ctrl.sessionSpeakingMuted}
                 silentCheck={ctrl.activeSilentCheck}
                 spokenCountThisRun={ctrl.spokenCountThisRun}
+                onCheckAnswered={ctrl.handleCheckAnswered}
                 onComplete={ctrl.handleCompleteSpeakStep}
                 onMuteSpeakingSession={ctrl.handleMuteSpeakingSession}
                 onUnmuteSpeakingSession={ctrl.handleUnmuteSpeakingSession}
@@ -230,6 +231,7 @@ export default function ScriptLessonScreen() {
                 audioUrl={activeWritePrompt.audioUrl}
                 audioAltUrl={activeWritePrompt.audioAltUrl}
                 silentMode={ctrl.silentMode}
+                onCheckAnswered={ctrl.handleCheckAnswered}
                 onComplete={ctrl.handleCompleteWriteStep}
                 onSkipWritingSession={ctrl.handleSkipWritingSession}
                 onDrawingStateChange={setIsDrawing}

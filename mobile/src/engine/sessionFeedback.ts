@@ -4,8 +4,8 @@ import { suraytAudio } from "./audio";
 import { playCue } from "./feedbackSounds";
 
 /**
- * Closes a session with one signal. Call it after recording the result and before
- * `triggerPendingLevelUp`: a level-up brings its own sound and haptics.
+ * The one signal of a result. A waiting level-up brings its own sound and haptics, so practice
+ * calls `endSession` instead; only a failed exam keeps the level-up for later.
  */
 export function signalSessionEnd(passed: boolean): void {
   suraytAudio.stop();
@@ -17,4 +17,10 @@ export function signalSessionEnd(passed: boolean): void {
   if (useAppStore.getState().pendingLevelUp) return;
   triggerNotificationHaptic("success");
   playCue("complete");
+}
+
+/** Ends a session after its result was recorded. Celebrates only an earned one. */
+export function endSession(earned: boolean): void {
+  signalSessionEnd(earned);
+  useAppStore.getState().triggerPendingLevelUp();
 }

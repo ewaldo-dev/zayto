@@ -59,7 +59,8 @@ const OPEN_EXAM = { examKey: "exam_lesson_03_slomo", remainingSec: 600 };
 
 function lesson(
   overrides: Partial<LessonCompletionSnapshot> = {},
-  options: { isEntryShortcut?: boolean; mode?: LessonSessionMode } = {}
+  options: { isEntryShortcut?: boolean; mode?: LessonSessionMode } = {},
+  tries = { correct: 9, total: 10 }
 ) {
   const snapshot = { ...BASE_SNAPSHOT, ...overrides };
   const { isEntryShortcut, mode = "normal" } = options;
@@ -68,7 +69,8 @@ function lesson(
       resolution={resolveLessonCompletionState({ mode, snapshot, isEntryShortcut })}
       completionSnapshot={snapshot}
       wordCount={4}
-      accuracy={90}
+      correctCount={tries.correct}
+      totalCount={tries.total}
       sessionXp={20}
       onPrimaryAction={noop}
       onSecondaryAction={noop}
@@ -105,9 +107,9 @@ const script = (passed: boolean) => (
   />
 );
 
-const alphabet = (
+const alphabet = (correctCount = 8) => (
   <AlphabetPracticeSummary
-    correctCount={8}
+    correctCount={correctCount}
     totalCount={10}
     earnedXp={20}
     onRestart={noop}
@@ -115,11 +117,11 @@ const alphabet = (
   />
 );
 
-const story = (
+const story = (correctCount = 1) => (
   <StoryCompletionView
     storyTitleNl="Het gezin"
     totalCount={2}
-    correctCount={1}
+    correctCount={correctCount}
     completionResult={{ awardedXp: 20 } as never}
     onFinishToPath={noop}
     onOpenPostReview={noop}
@@ -165,8 +167,8 @@ describe("the olive on result screens", () => {
     ["lesson", lesson({ learnedWords: 8 }), 80],
     ["review", review(), 80],
     ["script lesson", script(true), 72],
-    ["alphabet", alphabet, 72],
-    ["story", story, 72],
+    ["alphabet", alphabet(), 72],
+    ["story", story(), 72],
     ["exam", exam(true), 80],
   ])("%s: passed shows the olive in a badge of the same size", async (_name, element, badge) => {
     const view = await render(element);
@@ -208,8 +210,8 @@ describe("the olive on result screens", () => {
   test.each([
     ["review", review()],
     ["script lesson", script(true)],
-    ["alphabet", alphabet],
-    ["story", story],
+    ["alphabet", alphabet()],
+    ["story", story()],
     ["lesson", lesson({ learnedWords: 8 })],
   ])("%s: reaching the daily goal makes it leap", async (_name, element) => {
     useAppStore.setState({ todayXp: 65 });
@@ -217,7 +219,7 @@ describe("the olive on result screens", () => {
   });
 
   test.each([
-    ["a story with a mistake", story],
+    ["a story with a mistake", story()],
     ["a round before remediation", lesson({ needsRemediation: true })],
     ["a round while an exam is open", lesson({ activeExamSession: OPEN_EXAM })],
   ])("%s: the olive stands on an olive disc", async (_name, element) => {
@@ -234,14 +236,25 @@ describe("the olive on result screens", () => {
   });
 
   test.each([
-    ["tall screen", 844, 1, true, 68],
-    ["small screen", 640, 1, true, 28],
-    ["large font", 844, 2, true, 28],
-    ["failed", 844, 1, false, 28],
-  ])("exam report, %s", async (_name, height, fontScale, passed, paddingTop) => {
-    mockUseWindowDimensions.mockReturnValue({ width: 390, height, fontScale, scale: 2 });
-    const view = await render(exam(passed));
-    const content = view.getByTestId("exam-report-scroll").props.contentContainerStyle;
-    expect(StyleSheet.flatten(content).paddingTop).toBe(paddingTop);
+    ["lesson", lesson({ learnedWords: 8 }, {}, { correct: 4, total: 10 }), "Ronde voltooid!"],
+    ["review", review(49), "Je fouten komen terug in de herhaling."],
+    ["alphabet", alphabet(0), "Met elke ronde worden de letters vertrouwder."],
+    ["story", story(0), /Lees het gerust nog eens rustig na/],
+  ])("%s: mostly wrong gets a calm leaf and honest words", async (_name, element, copy) => {
+    useAppStore.setState({ todayXp: 65 });
+    const view = await render(element);
+    expect(hasOlive(view)).toBe(false);
+    const leaf = view.getByTestId("icon-Leaf", hidden);
+    expect(StyleSheet.flatten(leaf.parent?.props.style).backgroundColor).toBe(
+      buildSuryoyeTheme("light").oliveSoft
+    );
+    expect(view.getByText(copy)).toBeTruthy();
+    expect(view.queryByText(/goed geoefend|goed begrepen|bijgewerkt/i)).toBeNull();
+  });
+
+  test("a round without graded questions is earned", async () => {
+    expect(hasOlive(await render(lesson({}, { mode: "speaking" }, { correct: 0, total: 0 })))).toBe(
+      true
+    );
   });
 });

@@ -15,7 +15,7 @@ jest.mock("../../../src/db/client", () => ({
 }));
 
 describe("recordPhaseExamActivity", () => {
-  test("books XP, questions and study time without touching any knowledge table", async () => {
+  test("books XP, correct answers and study time without touching any knowledge table", async () => {
     const db = await setupDb();
     db.insert(srsCards)
       .values({ itemId: "w1", itemType: "word", status: "learning", nextReviewAt: 5 })
@@ -29,7 +29,7 @@ describe("recordPhaseExamActivity", () => {
     const before = readKnowledge();
 
     await recordPhaseExamActivity({
-      answeredCount: 20,
+      correctCount: 17,
       correctWordCount: 15,
       responseTimeMs: 90_000,
     });
@@ -37,7 +37,7 @@ describe("recordPhaseExamActivity", () => {
     expect(db.select().from(dailyActivity).all()).toEqual([
       expect.objectContaining({
         dateIso: todayIso(),
-        reviewsCompleted: 20,
+        reviewsCompleted: 17,
         lessonsCompleted: 0,
         xpEarned: 120,
         studySeconds: 90,
@@ -47,17 +47,21 @@ describe("recordPhaseExamActivity", () => {
     expect(readKnowledge()).toEqual(before);
   });
 
-  test("an exam with only wrong answers still makes the day active", async () => {
+  test.each([
+    ["only wrong answers", 0, false],
+    ["one right dialogue answer", 1, true],
+  ])("an exam with %s: %i correct, active day %s", async (_label, correctCount, isActive) => {
     const db = await setupDb();
-    await recordPhaseExamActivity({ answeredCount: 3, correctWordCount: 0, responseTimeMs: 9000 });
+    await recordPhaseExamActivity({ correctCount, correctWordCount: 0, responseTimeMs: 9000 });
 
-    expect(useAppStore.getState().currentStreak).toBe(1);
-    expect(new ReminderRepository(db as any).hasPracticedOn(new Date())).toBe(true);
+    expect(db.select().from(dailyActivity).get()).toMatchObject({ studySeconds: 9, xpEarned: 0 });
+    expect(useAppStore.getState().currentStreak).toBe(isActive ? 1 : 0);
+    expect(new ReminderRepository(db as any).hasPracticedOn(new Date())).toBe(isActive);
   });
 
   test("an exam aborted before the first answer books nothing and keeps the reminder", async () => {
     const db = await setupDb();
-    await recordPhaseExamActivity({ answeredCount: 0, correctWordCount: 0, responseTimeMs: 0 });
+    await recordPhaseExamActivity({ correctCount: 0, correctWordCount: 0, responseTimeMs: 0 });
 
     expect(db.select().from(dailyActivity).all()).toEqual([]);
     expect(useAppStore.getState().currentStreak).toBe(0);

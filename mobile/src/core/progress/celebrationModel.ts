@@ -4,8 +4,6 @@ export type SessionTimeline = "wave" | "hop" | "sway" | "leap";
 
 const SMALL_TIMELINES = ["wave", "hop", "sway"] as const;
 const MS_PER_DAY = 86_400_000;
-const MAX_FONT_SCALE = 1.3;
-const SMALL_OLIVE_SIZE = 96;
 
 export interface SessionResult {
   /** The last new words of a chapter were learned in this session. */
@@ -15,7 +13,7 @@ export interface SessionResult {
   dailyGoalXp: number;
   /** Local day, so the first celebration differs from day to day. */
   dayNumber: number;
-  /** Number of passed sessions since the app started, with this one. */
+  /** Number of finished sessions since the app started, with this one. */
   sessionEndSeq: number;
 }
 
@@ -30,7 +28,7 @@ export function localDayNumber(date: Date): number {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MS_PER_DAY;
 }
 
-/** Only for a passed session. The celebration grows with the result: a bigger one needs a bigger achievement. */
+/** The celebration grows with the result: a bigger one needs a bigger achievement. */
 export function resolveSessionCelebration({
   finishedChapterWords,
   todayXp,
@@ -47,20 +45,4 @@ export function resolveSessionCelebration({
     timeline: finishedChapterWords || reachedGoal ? "leap" : variant,
     fromPct: formatDailyGoalProgressNl(xpBefore, dailyGoalXp).pct,
   };
-}
-
-function isTallScreen(windowHeight: number, fontScale: number): boolean {
-  return windowHeight >= 780 && fontScale <= MAX_FONT_SCALE;
-}
-
-/** Width of the olive in px on a session summary. */
-export function resolveOliveSize(windowHeight: number, fontScale: number): number {
-  if (isTallScreen(windowHeight, fontScale)) return 144;
-  return windowHeight >= 700 && fontScale <= MAX_FONT_SCALE ? 120 : SMALL_OLIVE_SIZE;
-}
-
-/** The exam report is long, so only a tall screen has room above the seal for a larger olive. */
-export function resolveExamOlive(windowHeight: number, fontScale: number) {
-  const hasRoomAbove = isTallScreen(windowHeight, fontScale);
-  return { size: hasRoomAbove ? 120 : SMALL_OLIVE_SIZE, hasRoomAbove };
 }

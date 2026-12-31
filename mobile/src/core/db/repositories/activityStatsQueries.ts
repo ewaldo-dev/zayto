@@ -5,14 +5,18 @@ import { toLocalIsoDate } from "../../utils/localDate";
 import type { SuraytDrizzleDb } from "./BaseRepository";
 
 /**
- * Any XP, correct answer, or finished round makes a day active for streaks and reminders. Until
- * ADR-025 `reviews_completed` also counted wrong answers; those days stay active.
+ * Any XP, correct answer, or finished round makes a day active for streaks, reminders, and the
+ * heatmap. Before ADR-026 `reviews_completed` also counted wrong answers; those days stay active.
  */
+const ACTIVE_DAY_COUNTERS = ["xpEarned", "reviewsCompleted", "lessonsCompleted"] as const;
+
 export const ACTIVE_DAY_WHERE = or(
-  gt(dailyActivity.xpEarned, 0),
-  gt(dailyActivity.reviewsCompleted, 0),
-  gt(dailyActivity.lessonsCompleted, 0)
+  ...ACTIVE_DAY_COUNTERS.map((counter) => gt(dailyActivity[counter], 0))
 );
+
+export function isActiveDay(day: typeof dailyActivity.$inferSelect): boolean {
+  return ACTIVE_DAY_COUNTERS.some((counter) => day[counter] > 0);
+}
 
 export interface TrackerStats extends StreakSummary {
   totalXp: number;

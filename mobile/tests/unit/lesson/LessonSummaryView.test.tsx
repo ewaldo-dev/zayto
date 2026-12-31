@@ -37,7 +37,8 @@ describe("LessonSummaryView", () => {
       <LessonSummaryView
         resolution={resolution}
         wordCount={4}
-        accuracy={92}
+        correctCount={92}
+        totalCount={100}
         sessionXp={55}
         onPrimaryAction={onPrimary}
         onSecondaryAction={onSecondary}
@@ -69,7 +70,8 @@ describe("LessonSummaryView", () => {
       <LessonSummaryView
         resolution={resolution}
         wordCount={4}
-        accuracy={100}
+        correctCount={100}
+        totalCount={100}
         sessionXp={30}
         onPrimaryAction={jest.fn()}
         onSecondaryAction={jest.fn()}
@@ -93,7 +95,8 @@ describe("LessonSummaryView", () => {
       <LessonSummaryView
         resolution={resolution}
         wordCount={4}
-        accuracy={100}
+        correctCount={100}
+        totalCount={100}
         sessionXp={0}
         onPrimaryAction={jest.fn()}
         onSecondaryAction={onSecondary}
@@ -119,7 +122,8 @@ describe("LessonSummaryView", () => {
       <LessonSummaryView
         resolution={resolution}
         wordCount={4}
-        accuracy={80}
+        correctCount={80}
+        totalCount={100}
         sessionXp={40}
         isTransitioning
         onPrimaryAction={onPrimary}
@@ -148,7 +152,8 @@ describe("LessonSummaryView", () => {
         resolution={resolution}
         completionSnapshot={midSnapshot}
         wordCount={4}
-        accuracy={100}
+        correctCount={100}
+        totalCount={100}
         sessionXp={45}
         onPrimaryAction={jest.fn()}
         onSecondaryAction={jest.fn()}

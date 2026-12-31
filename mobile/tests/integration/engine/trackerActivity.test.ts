@@ -9,6 +9,7 @@ import {
   syncUserStatsFromDb,
 } from "../../../src/engine/tracker";
 import { TrackerRepository } from "../../../src/core/db/repositories";
+import { ChapterStoryRepository } from "../../../src/core/db/repositories/ChapterStoryRepository";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 jest.mock("../../../src/db/client", () => ({
@@ -38,7 +39,7 @@ describe("study activity and streaks (in-memory sql.js)", () => {
     expect(useAppStore.getState().saveOfferArmed).toBe(false);
   });
 
-  test("a story levels up without an XP toast, because its own screen shows the XP", async () => {
+  test("a story queues its level-up for the screen, without an XP toast", async () => {
     const db = await setupDb();
     useAppStore.setState({ pendingLevelUp: null, showLevelUpModal: false, xpGainEvent: null });
     const bookStory = (xpEarned: number) =>
@@ -58,10 +59,24 @@ describe("study activity and streaks (in-memory sql.js)", () => {
     bookStory(90);
     recordStoryCompletionRewards();
     expect(useAppStore.getState()).toMatchObject({
-      showLevelUpModal: true,
+      showLevelUpModal: false,
+      xpGainEvent: null,
       pendingLevelUp: { fromLevel: 1, toLevel: 2 },
     });
     useAppStore.getState().dismissLevelUp();
+  });
+
+  test("reading a finished chapter story again keeps the streak", async () => {
+    const db = await setupDb();
+    const repo = new ChapterStoryRepository(db as never);
+    repo.recordStoryCompletionWithXp("s1", 100, 25, isoDaysAgo(1));
+    repo.recordStoryCompletionWithXp("s1", 100, 25);
+    recordStoryCompletionRewards();
+    expect(useAppStore.getState()).toMatchObject({
+      practicedToday: true,
+      currentStreak: 2,
+      totalXp: 25,
+    });
   });
 
   test("computes streaks with gaps, longest history and current day handling", async () => {

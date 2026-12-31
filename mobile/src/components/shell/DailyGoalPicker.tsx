@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { OliveTwig, type OliveTwigProps, SheetOptionRow } from "@suryoye-ui";
-import { buildDailyGoalOptions } from "@/core/config/dailyGoalOptions";
+import { DAILY_GOAL_OPTIONS } from "@/core/config/dailyGoalOptions";
 import type { DailyGoal } from "@/core/preferences/userPreferencesModel";
 
 interface DailyGoalPickerProps {
@@ -18,7 +18,7 @@ const OLIVES: Readonly<Record<DailyGoal, OliveTwigProps["olives"]>> = {
 export function DailyGoalPicker({ value, onChange }: DailyGoalPickerProps) {
   return (
     <View accessibilityRole="radiogroup" style={styles.list}>
-      {buildDailyGoalOptions().map((option) => (
+      {DAILY_GOAL_OPTIONS.map((option) => (
         <SheetOptionRow
           key={option.goal}
           icon={<OliveTwig olives={OLIVES[option.goal]} selected={value === option.goal} />}

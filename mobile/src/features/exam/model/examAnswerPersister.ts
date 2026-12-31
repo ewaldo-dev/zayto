@@ -43,7 +43,7 @@ export async function persistExamAnswers(
   if (examType === "phase") {
     try {
       await recordPhaseExamActivity({
-        answeredCount: pairs.length,
+        correctCount: pairs.filter((p) => p.isCorrect).length,
         correctWordCount: pairs.filter((p) => p.isCorrect && !isDialogueExamQuestion(p.question))
           .length,
         responseTimeMs: pairs.reduce((sum, p) => sum + p.responseTimeMs, 0),

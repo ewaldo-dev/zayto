@@ -138,23 +138,25 @@ function buildExerciseAttemptEntry(
 }
 
 export interface PhaseExamActivity {
-  answeredCount: number;
+  /** Right answers to every question, dialogues included. */
+  correctCount: number;
   correctWordCount: number;
   responseTimeMs: number;
 }
 
 /**
  * Books a finished phase exam as study activity only: no card, pillar, review log, or sentence
- * practice changes (ADR-025). An exam aborted before the first answer books nothing.
+ * practice changes (ADR-025). An exam aborted before the first answer has no response time and
+ * books nothing.
  */
 export async function recordPhaseExamActivity(activity: PhaseExamActivity): Promise<void> {
-  if (activity.answeredCount <= 0) return;
+  if (activity.responseTimeMs <= 0) return;
   const oldTotalXp = useAppStore.getState().totalXp;
 
   trackerRepository.applyDailyActivity({
     dateIso: toLocalIsoDate(),
     studySeconds: Math.round(activity.responseTimeMs / 1000),
-    reviewsCompleted: activity.answeredCount,
+    reviewsCompleted: activity.correctCount,
     lessonsCompleted: 0,
     xpEarned: activity.correctWordCount * HARDER_MODALITY_XP,
   });
@@ -291,14 +293,13 @@ export async function recordSpeakingPractice(xpEarned = 5): Promise<number> {
 }
 
 /**
- * Syncs XP, Level-Up modal, and deferred backup after a finished chapter story or library story,
- * whose repository already wrote the XP atomically. Their own screens show the XP.
+ * Syncs XP and the deferred backup after a finished chapter story or library story, whose
+ * repository already wrote the XP atomically. Their own screens show the XP and a queued level-up.
  */
 export function recordStoryCompletionRewards(): void {
   const oldTotalXp = useAppStore.getState().totalXp;
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
-  useAppStore.getState().triggerPendingLevelUp();
   sessionCompletedListener?.();
   markProgressBackupDirty();
   scheduleDeferredProgressBackupSync((syncedAtMs) => {

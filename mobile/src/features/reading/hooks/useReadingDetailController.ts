@@ -225,7 +225,9 @@ export function useReadingDetailController(
     if (next) {
       triggerNotificationHaptic("success");
       // The page stays open, so the story audio plays on. A level-up brings its own sound.
-      if (!useAppStore.getState().pendingLevelUp) playCue("completion-1");
+      const { pendingLevelUp, triggerPendingLevelUp } = useAppStore.getState();
+      if (pendingLevelUp) triggerPendingLevelUp();
+      else playCue("completion-1");
     } else {
       triggerSelectionHaptic();
     }

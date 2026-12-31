@@ -19,6 +19,7 @@ jest.mock("react-native-safe-area-context", () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
+const BAR_PARTS = ["growing", "almost_mastered", "mastered"];
 const LEARNED_STEPS = MASTERY_STEPS.filter((step) => step.status !== "new");
 
 function makeBreakdown(
@@ -48,7 +49,7 @@ function readPart(screen: Screen, status: string) {
 }
 
 const countOf = (screen: Screen, status: string, count: string) =>
-  within(screen.getByTestId(`vocab-legend-${status}`)).getByText(count);
+  within(screen.getByTestId(`legend-${status}`)).getByText(count);
 
 describe("PassportVocabOverview", () => {
   beforeEach(() => {
@@ -73,8 +74,8 @@ describe("PassportVocabOverview", () => {
 
   test("fills the bar towards the milestone and keeps the rest open", async () => {
     const screen = await renderOverview(makeBreakdown(30, 20, 6, 3));
-    const parts = LEARNED_STEPS.map(({ status }) => readPart(screen, status).flexGrow);
-    expect(parts).toEqual([30, 20, 6, 3]);
+    const parts = BAR_PARTS.map((part) => readPart(screen, part).flexGrow);
+    expect(parts).toEqual([50, 6, 3]);
     expect(readPart(screen, "open").flexGrow).toBe(41);
   });
 
@@ -87,15 +88,15 @@ describe("PassportVocabOverview", () => {
     const screen = await renderOverview(makeBreakdown(498, 0, 0, 1));
     expect(readPart(screen, "mastered").flexGrow).toBeGreaterThanOrEqual(3);
     expect(readPart(screen, "open").flexGrow).toBeGreaterThan(0);
-    expect(screen.queryByTestId("vocab-part-review")).toBeNull();
+    expect(screen.queryByTestId("vocab-part-almost_mastered")).toBeNull();
   });
 
   test("always lists all four steps, also without learned words", async () => {
     const screen = await renderOverview(makeBreakdown(0, 0, 0, 0));
     for (const { status } of LEARNED_STEPS) {
       expect(countOf(screen, status, "0")).toBeTruthy();
-      expect(screen.queryByTestId(`vocab-part-${status}`)).toBeNull();
     }
+    for (const part of BAR_PARTS) expect(screen.queryByTestId(`vocab-part-${part}`)).toBeNull();
   });
 
   test("closes the bar once every word is learned", async () => {
@@ -128,21 +129,29 @@ describe("PassportVocabOverview", () => {
     expect(screen.queryByText(MASTERY_STEPS[0].explanationNl)).toBeNull();
   });
 
-  test.each<ThemeMode>(["light", "dark"])("separates the parts on the %s card", async (mode) => {
-    useAppStore.setState({ themeMode: mode });
-    const screen = await renderOverview(makeBreakdown(10, 10, 10, 10));
-    const { surfaceElevated } = buildSuryoyeTheme(mode);
-    const colors = LEARNED_STEPS.map(({ status }) => {
-      const color = readPart(screen, status).backgroundColor as string;
-      const dot = StyleSheet.flatten(screen.getByTestId(`vocab-dot-${status}`).props.style);
-      expect(dot.backgroundColor).toBe(color);
-      expect(contrastRatio(color, surfaceElevated)).toBeGreaterThanOrEqual(3);
-      return color;
-    });
-    expect(new Set(colors).size).toBe(4);
-    const bar = StyleSheet.flatten(screen.getByRole("progressbar").props.style);
-    expect(bar.gap).toBeGreaterThanOrEqual(2);
-  });
+  test.each<ThemeMode>(["light", "dark"])(
+    "the parts are easy to tell apart in %s",
+    async (mode) => {
+      useAppStore.setState({ themeMode: mode });
+      const screen = await renderOverview(makeBreakdown(10, 10, 10, 10));
+      const theme = buildSuryoyeTheme(mode);
+      const fills = BAR_PARTS.map((part) => String(readPart(screen, part).backgroundColor));
+      for (const fill of fills) {
+        expect(contrastRatio(fill, theme.surfaceElevated)).toBeGreaterThanOrEqual(3);
+      }
+      const inOrder = [...fills, String(readPart(screen, "open").backgroundColor)];
+      inOrder.slice(1).forEach((fill, index) => {
+        expect(contrastRatio(fill, inOrder[index])).toBeGreaterThanOrEqual(1.5);
+      });
+      const dots = LEARNED_STEPS.map(({ status }) => {
+        const dot = within(screen.getByTestId(`legend-${status}`)).getByTestId("legend-dot");
+        return StyleSheet.flatten(dot.props.style).backgroundColor;
+      });
+      expect(dots).toEqual([fills[0], fills[0], fills[1], fills[2]]);
+      const bar = StyleSheet.flatten(screen.getByRole("progressbar").props.style);
+      expect(bar.gap).toBeGreaterThanOrEqual(2);
+    }
+  );
 
   test("explains an empty dictionary instead of a bar", async () => {
     const screen = await renderOverview({ ...makeBreakdown(0, 0, 0, 0), total: 0 }, 0);

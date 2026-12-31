@@ -5,7 +5,7 @@ import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconBu
 import { Pill, PILL_ICON_SIZE, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../../engine/audio";
-import { useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
+import type { AnsweredOptions } from "../../../hooks/useAnswerFeedback";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { useWritingController } from "../hooks/useWritingController";
@@ -37,6 +37,8 @@ interface WritingExerciseStepProps {
   audioAltUrl?: string | null;
   silentMode?: boolean;
   disabled?: boolean;
+  /** Gives the feedback on a failed drawing, so it ends the run of answers of the session. */
+  onCheckAnswered: (isCorrect: boolean, options: AnsweredOptions) => void;
   onComplete: (outcome: WritingExerciseOutcome) => void;
   onSkipWritingSession?: () => void;
   onDrawingStateChange?: (drawing: boolean) => void;
@@ -64,13 +66,13 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
   audioAltUrl,
   silentMode = false,
   disabled = false,
+  onCheckAnswered,
   onComplete,
   onSkipWritingSession,
   onDrawingStateChange,
 }) => {
   const theme = useSuryoyeTheme();
   const ctrl = useWritingController(target, stage);
-  const { answered } = useAnswerFeedback();
   const [attempts, setAttempts] = useState(0);
   const [finalized, setFinalized] = useState(false);
   const [hintRevealed, setHintRevealed] = useState(false);
@@ -102,7 +104,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
       });
     } else if (!ctrl.evaluation) {
       // Once per drawing. The session itself sounds the pass.
-      answered(false, { haptic: false });
+      onCheckAnswered(false, { haptic: false });
     }
   };
 

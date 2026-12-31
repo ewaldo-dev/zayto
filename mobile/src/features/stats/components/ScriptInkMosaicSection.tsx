@@ -4,11 +4,12 @@ import Svg, { Rect } from "react-native-svg";
 import { ArrowRight, ChevronRight } from "lucide-react-native";
 import { SectionHeader, SuryoyeButton } from "@suryoye-ui";
 import { triggerImpactHaptic } from "../../../core/utils/hapticsUtils";
+import { getMasteryLabelNl } from "../../../core/progress/masteryLabels";
 import { ScriptMasteryBreakdown } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { formatVowelCarrierSerto } from "../../alphabet/engine/alphabetQuiz";
-import { InkMosaicLegend } from "./InkMosaicLegend";
+import { MasteryLegend } from "./MasteryLegend";
 import { formatWeakItemsButtonLabel, InkMosaicGroup, InkMosaicItem } from "../model/statsModel";
 
 interface ScriptInkMosaicSectionProps {
@@ -111,6 +112,15 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
     return map;
   }, [groups]);
   const hasWeakItems = mastery.weakItems.length > 0;
+  const { olive, saffronIndicator, surface, border, primary } = theme;
+  const legend = [
+    { key: "mastered", label: getMasteryLabelNl("mastered"), fill: olive },
+    { key: "learned", label: "Geleerd, nog niet beheerst", fill: saffronIndicator },
+    { key: "new", label: getMasteryLabelNl("new"), fill: surface, border },
+    ...(hasWeakItems
+      ? [{ key: "weak", label: "Herhalen", fill: saffronIndicator, border: primary }]
+      : []),
+  ];
 
   return (
     <View style={styles.container}>
@@ -171,7 +181,7 @@ export const ScriptInkMosaicSection: React.FC<ScriptInkMosaicSectionProps> = ({
             ))}
           </View>
 
-          <InkMosaicLegend hasWeakItems={hasWeakItems} />
+          <MasteryLegend items={legend} />
         </>
       )}
 

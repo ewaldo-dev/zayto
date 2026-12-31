@@ -15,6 +15,7 @@ jest.mock("lucide-react-native", () => ({
   CheckCircle2: () => null,
   ChevronRight: () => null,
   Flame: () => null,
+  Leaf: () => null,
   Sparkles: () => null,
 }));
 
@@ -78,6 +79,7 @@ describe("ReviewSummaryView", () => {
 
   test.each([
     [0, 0, "Ronde voltooid!", "Je fouten komen terug in de herhaling."],
+    [49, 0, "Ronde voltooid!", "Je fouten komen terug in de herhaling."],
     [0, 3, "Ronde voltooid!", "Nog 3 woorden klaar voor vandaag"],
     [50, 0, "Helemaal bijgewerkt!", "Je geheugen is weer aangescherpt voor vandaag."],
   ])("with %i%% correct and %i words left it says %s", async (accuracy, left, title, subtitle) => {

@@ -20,8 +20,8 @@ interface CompleteLessonRoundParams {
   sessionMode: LessonSessionMode;
   examKey: string | undefined;
   roundData: LessonRoundData | null;
-  correctQuizAttempts: number;
-  totalQuizAttempts: number;
+  firstTryCorrect: number;
+  firstTryTotal: number;
   onXpEarned: (xp: number) => void;
 }
 
@@ -46,8 +46,8 @@ export async function completeLessonRound({
   sessionMode,
   examKey,
   roundData,
-  correctQuizAttempts,
-  totalQuizAttempts,
+  firstTryCorrect,
+  firstTryTotal,
   onXpEarned,
 }: CompleteLessonRoundParams): Promise<{
   snapshot: LessonCompletionSnapshot | null;
@@ -59,7 +59,7 @@ export async function completeLessonRound({
 
   if (sessionMode !== "speaking") {
     try {
-      const bonusXp = resolveRoundBonusXp(correctQuizAttempts, totalQuizAttempts);
+      const bonusXp = resolveRoundBonusXp(firstTryCorrect, firstTryTotal);
       await recordLessonCompletion(bonusXp);
       onXpEarned(bonusXp);
     } catch (err) {

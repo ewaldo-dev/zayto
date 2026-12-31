@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { alphabetRepository, studyContentRepository } from "../../../core/db/repositories";
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { suraytAudio } from "../../../engine/audio";
-import { signalSessionEnd } from "../../../engine/sessionFeedback";
+import { endSession } from "../../../engine/sessionFeedback";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
 import { useAppStore } from "../../../store/useAppStore";
@@ -153,8 +154,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
         } catch (err) {
           console.warn("Failed to record alphabet practice XP:", err);
         }
-        signalSessionEnd(true);
-        useAppStore.getState().triggerPendingLevelUp();
+        endSession(isEarnedResult(effectiveCorrect, questions.length));
         setIsFinished(true);
       } finally {
         finishingRef.current = false;
@@ -272,6 +272,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
     markManualPlay,
     handleSelect,
     handleNext,
+    handleCheckAnswered: answered,
     handleWriteComplete,
     handleSkipWriting,
     handleUnmuteWriting,

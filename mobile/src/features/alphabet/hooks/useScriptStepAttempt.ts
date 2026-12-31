@@ -125,6 +125,7 @@ export function useScriptStepAttempt({
   const getAnswerXp = () => answerXpRef.current;
 
   return {
+    handleCheckAnswered: answered,
     markManualPlay,
     recordQuizAttempt,
     recordWriteAttempt,

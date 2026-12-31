@@ -1,13 +1,9 @@
 import { useState } from "react";
 import { useWindowDimensions } from "react-native";
 import type { OlivePlayback } from "@suryoye-ui";
-import {
-  localDayNumber,
-  resolveExamOlive,
-  resolveOliveSize,
-  resolveSessionCelebration,
-} from "../../../core/progress/celebrationModel";
+import { localDayNumber, resolveSessionCelebration } from "../../../core/progress/celebrationModel";
 import { useAppStore } from "../../../store/useAppStore";
+import { resolveOliveSize } from "../../../theme/layout";
 
 interface SessionCelebrationParams {
   sessionXp: number;
@@ -15,7 +11,7 @@ interface SessionCelebrationParams {
 }
 
 /**
- * The celebration of a passed session on its summary, fixed at the first render. A level-up on top of the summary
+ * The celebration of an earned session on its summary, fixed at the first render. A level-up on top of the summary
  * is the one celebration of that session, so the olive below it only shows its end pose.
  */
 export function useSessionCelebration({
@@ -48,6 +44,6 @@ export function useExamCelebration() {
   const { height, fontScale } = useWindowDimensions();
   const isLevelUpOpen = useAppStore((s) => s.showLevelUpModal);
   const playback: OlivePlayback = isLevelUpOpen ? "parked" : "play";
-  const { size, hasRoomAbove } = resolveExamOlive(height, fontScale);
-  return { olive: { timeline: "stamp" as const, playback, size }, hasRoomAbove };
+  const size = resolveOliveSize(height, fontScale);
+  return { timeline: "stamp" as const, playback, size };
 }

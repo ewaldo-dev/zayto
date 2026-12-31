@@ -5,7 +5,7 @@ import {
 } from "../../../src/core/utils/hapticsUtils";
 import { suraytAudio } from "../../../src/engine/audio";
 import { playCue } from "../../../src/engine/feedbackSounds";
-import { signalSessionEnd } from "../../../src/engine/sessionFeedback";
+import { endSession } from "../../../src/engine/sessionFeedback";
 import type { SpeakingCompletionOutcome } from "../../../src/engine/speakingEngine";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../src/engine/tracker";
 import * as alphabetQuiz from "../../../src/features/alphabet/engine/alphabetQuiz";
@@ -17,7 +17,7 @@ import { useAppStore } from "../../../src/store/useAppStore";
 let mockDeck: unknown;
 
 jest.mock("../../../src/engine/feedbackSounds", () => ({ playCue: jest.fn() }));
-jest.mock("../../../src/engine/sessionFeedback", () => ({ signalSessionEnd: jest.fn() }));
+jest.mock("../../../src/engine/sessionFeedback", () => ({ endSession: jest.fn() }));
 jest.mock("../../../src/engine/tracker", () => ({
   recordExerciseAttempt: jest.fn(async () => ({ xpEarned: 8 })),
   recordLessonCompletion: jest.fn(async () => undefined),
@@ -75,22 +75,17 @@ const spoken = (outcomeKey: SpeakingCompletionOutcome) => ({
 const outcome = (passed: boolean) => ({ passed, score: 90, feedbackNl: "", wasAssisted: false });
 const cues = () => jest.mocked(playCue).mock.calls.map(([cue]) => cue);
 
-const originalTrigger = useAppStore.getState().triggerPendingLevelUp;
 let order: string[];
 
 beforeEach(() => {
   jest.clearAllMocks();
   order = [];
-  jest.mocked(signalSessionEnd).mockImplementation((passed) => order.push(`signal:${passed}`));
+  jest.mocked(endSession).mockImplementation((earned) => order.push(`end:${earned}`));
   jest.mocked(recordLessonCompletion).mockImplementation(async () => {
     order.push("record");
   });
-  useAppStore.setState({
-    reviewSilentMode: false,
-    triggerPendingLevelUp: () => order.push("level-up"),
-  });
+  useAppStore.setState({ reviewSilentMode: false });
 });
-afterAll(() => useAppStore.setState({ triggerPendingLevelUp: originalTrigger }));
 
 describe("script lesson feedback", () => {
   async function renderLesson(steps: unknown[], totalQuizQuestions = steps.length) {
@@ -134,7 +129,7 @@ describe("script lesson feedback", () => {
       await act(async () => result.current.handleSelectOption(optionId));
       await act(async () => result.current.handleAdvance());
     }
-    expect(order).toEqual(["record", `signal:${passed}`, "level-up"]);
+    expect(order).toEqual(["record", `end:${passed}`]);
   });
 
   test("the summary shows all XP of the run, and a restart counts again", async () => {
@@ -189,7 +184,7 @@ describe("script lesson feedback", () => {
     expect(cues()).toEqual(["completion-1", "completion-2", "correct-1", "completion-3"]);
     await act(async () => result.current.handleCompleteSpeakStep(spoken("confident")));
     expect(cues()).toHaveLength(4);
-    expect(signalSessionEnd).toHaveBeenCalledTimes(1);
+    expect(endSession).toHaveBeenCalledTimes(1);
 
     await act(async () => result.current.handleRestart());
     await act(async () => result.current.handleAdvance());
@@ -220,7 +215,7 @@ describe("script lesson feedback", () => {
     const { result } = await renderLesson([writeStep]);
     await act(async () => result.current.handleCompleteWriteStep(outcome(passed)));
     expect(cues()).toEqual([]);
-    expect(jest.mocked(signalSessionEnd).mock.calls).toEqual([[passed]]);
+    expect(jest.mocked(endSession).mock.calls).toEqual([[passed]]);
   });
 
   test("a restarted lesson starts the pitch from the bottom", async () => {
@@ -233,6 +228,17 @@ describe("script lesson feedback", () => {
     await act(async () => result.current.handleRestart());
     await act(async () => result.current.handleSelectOption(RIGHT));
     expect(cues()).toEqual(["correct-1", "correct-1", "correct-2", "correct-1"]);
+  });
+
+  test("the silent check and failed drawings share the run of the answers", async () => {
+    const { result } = await renderLesson([quizStep("q1"), speakStep("s1"), writeStep]);
+    await act(async () => result.current.handleSelectOption(RIGHT));
+    await act(async () => result.current.handleAdvance());
+    await act(async () => result.current.handleCheckAnswered(true));
+    await act(async () => result.current.handleCheckAnswered(true));
+    await act(async () => result.current.handleCheckAnswered(false, { haptic: false }));
+    await act(async () => result.current.handleCheckAnswered(true));
+    expect(cues()).toEqual(["correct-1", "correct-1", "correct-2", "wrong", "correct-1"]);
   });
 
   test("a clip that starts by itself gives no haptic, a replay does", async () => {
@@ -257,7 +263,7 @@ describe("alphabet practice feedback", () => {
       await act(async () => result.current.handleNext());
     }
     expect(cues()).toEqual(["correct-1", "correct-1", "correct-2"]);
-    expect(order).toEqual(["record", "signal:true", "level-up"]);
+    expect(order).toEqual(["record", "end:true"]);
 
     await act(async () => result.current.handleRestart());
     await act(async () => result.current.handleSelect("other"));
@@ -274,6 +280,7 @@ describe("alphabet practice feedback", () => {
     await act(async () => result.current.handleNext());
     expect(recordLessonCompletion).toHaveBeenCalledWith(0);
     expect(result.current.sessionXp).toBe(0);
+    expect(order).toEqual(["record", "end:false"]);
   });
 
   test("a restart resets the run", async () => {
@@ -296,7 +303,18 @@ describe("alphabet practice feedback", () => {
     await act(async () => result.current.handleWriteComplete(outcome(true)));
     expect(cues()).toEqual(["correct-1"]);
     expect(triggerNotificationHaptic).not.toHaveBeenCalled();
-    expect(order).toEqual(["record", "signal:true", "level-up"]);
+    expect(order).toEqual(["record", "end:true"]);
+  });
+
+  test("a failed drawing resets the run of the answers", async () => {
+    const { result } = await renderPractice(["q1", "q2", "q3", "q4"].map(question));
+    for (let i = 0; i < 2; i += 1) {
+      await act(async () => result.current.handleSelect(RIGHT));
+      await act(async () => result.current.handleNext());
+    }
+    await act(async () => result.current.handleCheckAnswered(false, { haptic: false }));
+    await act(async () => result.current.handleSelect(RIGHT));
+    expect(cues()).toEqual(["correct-1", "correct-1", "wrong", "correct-1"]);
   });
 
   test("the round still ends with its signal when the XP cannot be stored", async () => {
@@ -305,7 +323,7 @@ describe("alphabet practice feedback", () => {
     const { result } = await renderPractice([question("q1")]);
     await act(async () => result.current.handleSelect(RIGHT));
     await act(async () => result.current.handleNext());
-    expect(order).toEqual(["signal:true", "level-up"]);
+    expect(order).toEqual(["end:true"]);
     expect(result.current.isFinished).toBe(true);
     warnSpy.mockRestore();
   });

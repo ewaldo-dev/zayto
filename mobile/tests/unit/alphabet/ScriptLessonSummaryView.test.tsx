@@ -14,6 +14,7 @@ jest.mock("lucide-react-native", () => ({
   Award: () => null,
   ChevronRight: () => null,
   Flame: () => null,
+  Leaf: () => null,
   RotateCcw: () => null,
   Target: () => null,
 }));
@@ -91,6 +92,28 @@ describe("ScriptLessonSummaryView", () => {
 
     await fireEvent.press(getByText("Start Fasetoets 1: Het schrift"));
     expect(onStartPhaseExam).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    [20, 0],
+    [60, 1],
+  ])("weak-letter practice with %i%% right shows %i olives", async (accuracyPct, olives) => {
+    const { queryAllByTestId } = await render(
+      <ScriptLessonSummaryView
+        lessonTitleNl="Zwakke tekens"
+        summaryMeta={{ accuracyPct, passed: true, earnedXp: 0 }}
+        isRemediationMode={false}
+        isWeakMode
+        nextScriptLesson={null}
+        onStartPhaseExam={jest.fn()}
+        onOpenNextLesson={jest.fn()}
+        onRestart={jest.fn()}
+        onBack={jest.fn()}
+      />
+    );
+    expect(queryAllByTestId("olive-celebration", { includeHiddenElements: true })).toHaveLength(
+      olives
+    );
   });
 
   test("renders retry CTA when script lesson score is below pass threshold", async () => {

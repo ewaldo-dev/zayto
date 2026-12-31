@@ -32,7 +32,7 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
   const router = useRouter();
 
   const ctrl = useScriptExamController(mode);
-  const { olive, hasRoomAbove } = useExamCelebration();
+  const olive = useExamCelebration();
 
   useStoreReviewPrompt({
     eligible: mode === "phase" && Boolean(ctrl.evaluation?.passed),
@@ -116,7 +116,6 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
             size="md"
           />
         }
-        hasRoomAbove={ev.passed && hasRoomAbove}
         abortReason={ctrl.abortReason}
         pillarScoreCard={
           <PillarScoreCard

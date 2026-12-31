@@ -1,7 +1,6 @@
 import { Alert } from "react-native";
 import { act, renderHook } from "@testing-library/react-native";
-import { signalSessionEnd } from "../../../src/engine/sessionFeedback";
-import { useAppStore } from "../../../src/store/useAppStore";
+import { endSession, signalSessionEnd } from "../../../src/engine/sessionFeedback";
 import {
   InitialExamSessionState,
   PER_QUESTION_TIMEOUT_SEC,
@@ -27,7 +26,10 @@ jest.mock("../../../src/engine/audio", () => ({
   },
 }));
 
-jest.mock("../../../src/engine/sessionFeedback", () => ({ signalSessionEnd: jest.fn() }));
+jest.mock("../../../src/engine/sessionFeedback", () => ({
+  endSession: jest.fn(),
+  signalSessionEnd: jest.fn(),
+}));
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerSelectionHaptic: (...args: unknown[]) => mockSelectionHaptic(...args),
@@ -485,26 +487,21 @@ describe("useExamSession", () => {
   });
 
   it.each([
-    ["passed", true, ["record", "signal:true", "level-up"]],
+    ["passed", true, ["record", "end:true"]],
     ["failed", false, ["record", "signal:false"]],
   ])("signals a %s exam once, after recording it", async (_label, isCorrect, expected) => {
     const order: string[] = [];
     jest.mocked(signalSessionEnd).mockImplementation((passed) => order.push(`signal:${passed}`));
-    const original = useAppStore.getState().triggerPendingLevelUp;
-    useAppStore.setState({ triggerPendingLevelUp: () => order.push("level-up") });
-    try {
-      const persistOutcome = jest.fn(async () => {
-        await Promise.resolve();
-        order.push("record");
-      });
-      const { result } = await renderHook(() => useExamSession(makeConfig({ persistOutcome })));
-      await act(async () => result.current.submitAnswer(isCorrect));
-      expect(order).toEqual([]);
-      await act(async () => result.current.submitAnswer(isCorrect));
-      expect(order).toEqual(expected);
-    } finally {
-      useAppStore.setState({ triggerPendingLevelUp: original });
-    }
+    jest.mocked(endSession).mockImplementation((earned) => order.push(`end:${earned}`));
+    const persistOutcome = jest.fn(async () => {
+      await Promise.resolve();
+      order.push("record");
+    });
+    const { result } = await renderHook(() => useExamSession(makeConfig({ persistOutcome })));
+    await act(async () => result.current.submitAnswer(isCorrect));
+    expect(order).toEqual([]);
+    await act(async () => result.current.submitAnswer(isCorrect));
+    expect(order).toEqual(expected);
   });
 
   it("still signals the result when it cannot be stored", async () => {
@@ -513,7 +510,7 @@ describe("useExamSession", () => {
     const { result } = await renderHook(() => useExamSession(makeConfig({ persistOutcome })));
     await act(async () => result.current.submitAnswer(true));
     await act(async () => result.current.submitAnswer(true));
-    expect(jest.mocked(signalSessionEnd).mock.calls).toEqual([[true]]);
+    expect(jest.mocked(endSession).mock.calls).toEqual([[true]]);
     warnSpy.mockRestore();
   });
 });

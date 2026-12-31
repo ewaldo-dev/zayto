@@ -1,7 +1,7 @@
 const DAY_MS = 86_400_000;
 
 export const PRACTICE_DAYS_PER_REST_DAY = 5;
-export const MAX_REST_DAYS = 2;
+const MAX_REST_DAYS = 2;
 
 export interface StreakSummary {
   currentStreak: number;

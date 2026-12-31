@@ -290,13 +290,20 @@ describe("useReadingDetailController marking a story as read", () => {
     expect(mockState.status).toBe("playing");
   });
 
-  it("a level-up brings its own sound", async () => {
-    mockSetCompleted.mockReturnValue(25);
-    useAppStore.setState({ pendingLevelUp: { fromLevel: 1, toLevel: 2 } as never });
+  it.each([
+    ["a first read", 25],
+    ["marking again", 0],
+  ])("%s shows a waiting level-up, which brings its own sound", async (_label, awardedXp) => {
+    mockSetCompleted.mockReturnValue(awardedXp);
+    useAppStore.setState({
+      pendingLevelUp: { fromLevel: 1, toLevel: 2 } as never,
+      showLevelUpModal: false,
+    });
     const { result } = await renderController();
     await act(async () => result.current.handleToggleCompleted());
     expect(playCue).not.toHaveBeenCalled();
-    useAppStore.setState({ pendingLevelUp: null });
+    expect(useAppStore.getState().showLevelUpModal).toBe(true);
+    useAppStore.getState().dismissLevelUp();
   });
 
   it("does not show the story as read when saving fails", async () => {

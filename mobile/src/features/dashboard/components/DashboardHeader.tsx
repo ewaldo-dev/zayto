@@ -136,10 +136,10 @@ export function DashboardHeader({
           </Animated.View>
 
           <Pill
-            label={`Lvl ${levelProg.level}`}
+            label={`Niv. ${levelProg.level}`}
             tone="elevated"
             size="md"
-            accessibilityLabel={`Level ${levelProg.level}`}
+            accessibilityLabel={`Niveau ${levelProg.level}`}
             leadingIcon={<LevelBadge tier={levelProg.tier} size={20} />}
           />
         </View>

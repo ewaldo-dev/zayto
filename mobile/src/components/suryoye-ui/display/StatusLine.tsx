@@ -1,0 +1,40 @@
+import { StyleSheet, Text, View } from "react-native";
+import type { LucideIcon } from "lucide-react-native";
+import { useSuryoyeTheme } from "@/theme/colors";
+import { SURAYT_FONTS } from "@/theme/typography";
+
+export interface StatusLineProps {
+  icon: LucideIcon;
+  text: string;
+  /** Olive when reached, saffron while it is still open. */
+  reached: boolean;
+}
+
+/** One centered line under a result, such as today's streak or the daily goal. */
+export function StatusLine({ icon: Icon, text, reached }: StatusLineProps) {
+  const theme = useSuryoyeTheme();
+  return (
+    <View style={styles.row}>
+      <Icon size={14} color={reached ? theme.oliveText : theme.saffronText} strokeWidth={2.2} />
+      <Text style={[styles.text, { color: theme.textSecondary }]}>{text}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 4,
+  },
+  text: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 12,
+    lineHeight: 16,
+    flexShrink: 1,
+    textAlign: "center",
+  },
+});

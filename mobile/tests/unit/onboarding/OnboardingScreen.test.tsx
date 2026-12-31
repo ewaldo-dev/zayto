@@ -698,13 +698,13 @@ describe("OnboardingScreen", () => {
       expect(mockReplace).toHaveBeenCalledTimes(1);
     });
 
-    test("skipping stores the calm goal, also after picking another one", async () => {
+    test("skipping keeps the goal that was picked on the ready step", async () => {
       const view = await openReadyStep();
       await fireEvent.press(view.getByText("Intensief"));
       await fireEvent.press(view.getByLabelText("Vorige stap"));
       await fireEvent.press(view.getByText("Overslaan"));
       expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith(
-        expect.objectContaining({ dailyGoal: "calm" })
+        expect.objectContaining({ dailyGoal: "intensive" })
       );
     });
   });

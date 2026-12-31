@@ -1,5 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import React from "react";
+import { StyleSheet } from "react-native";
+import { render } from "@testing-library/react-native";
+import { ResultHero, ResultSummaryLayout } from "@suryoye-ui";
 import {
   GOAL_BURST,
   LEVEL_UP_TRACKS,
@@ -9,12 +13,15 @@ import {
   type OlivePose,
   type OliveTimelineName,
   pieceAt,
+  resolveBurstRise,
   resolveOliveTimeline,
   samplePose,
   sampleTrack,
   SEAL_TRACKS,
   WREATH_BURST,
 } from "../../../src/components/suryoye-ui/display/oliveTimelineModel";
+import { resolveOliveSize } from "../../../src/theme/layout";
+import { ExamReportLayout } from "../../../src/features/exam/components/ExamReportLayout";
 
 const NAMES = Object.keys(OLIVE_TIMELINES) as OliveTimelineName[];
 const STANDING = NAMES.filter((name) => name !== "peek");
@@ -108,21 +115,6 @@ describe("olive timelines", () => {
     });
   });
 
-  test.each(["wave", "hop", "sway", "leap", "stamp"] as const)(
-    "%s stays within the free space above a small disc",
-    (name) => {
-      const top = Math.min(
-        ...posesOf(name, 96).flatMap(({ pose }) => tipsOf(pose, 96).map((tip) => tip.y))
-      );
-      expect(Math.round(top)).toBeGreaterThanOrEqual(-71);
-    }
-  );
-
-  test("the small stamp stays clear of the top edge on the script exam", () => {
-    const tips = posesOf("stamp", 96, 1).flatMap(({ pose }) => tipsOf(pose, 96));
-    expect(Math.min(...tips.map((tip) => tip.y))).toBeGreaterThanOrEqual(-62);
-  });
-
   test("the crest of the small leap opens less wide on landing", () => {
     const perkAt = (size: number) =>
       samplePose(resolveOliveTimeline("leap", size).tracks, 555).perk;
@@ -142,11 +134,15 @@ describe("olive timelines", () => {
     }
   );
 
-  test.each([96, 120])("stamp stays inside a 320 px screen at size %i", (size) => {
+  test.each([
+    [96, 320],
+    [120, 320],
+    [144, 344],
+  ])("stamp at size %i stays inside a %i px screen", (size, width) => {
     const right = Math.max(
       ...posesOf("stamp", size).flatMap(({ pose }) => tipsOf(pose, size).map((tip) => tip.x))
     );
-    expect(right).toBeLessThanOrEqual(160);
+    expect(right).toBeLessThanOrEqual(width / 2);
   });
 
   test("the smile never changes with open eyes halfway a blink", () => {
@@ -191,7 +187,6 @@ describe("olive pieces", () => {
         )
       );
     expect(highest(0.5)).toBeGreaterThan(highest(1) + 15);
-    expect(highest(0.5)).toBeGreaterThanOrEqual(-71);
   });
 });
 
@@ -200,4 +195,64 @@ test("the animation data uses no randomness and no wall clock", () => {
   for (const file of ["oliveTimelines.ts", "oliveTimelineModel.ts"]) {
     expect(fs.readFileSync(path.join(display, file), "utf8")).not.toMatch(/Math\.random|Date/);
   }
+});
+
+const mockUseWindowDimensions = jest.fn();
+jest.mock("react-native/Libraries/Utilities/useWindowDimensions", () => ({
+  __esModule: true,
+  default: () => mockUseWindowDimensions(),
+}));
+
+const SESSION_TIMELINES = ["wave", "hop", "sway", "leap"] as const;
+
+/** Highest point of the olive and its burst in px above the center of the badge. */
+function heightAbove(
+  timelines: readonly ("stamp" | (typeof SESSION_TIMELINES)[number])[],
+  size: number
+) {
+  const tips = timelines.flatMap((name) =>
+    posesOf(name, size).flatMap(({ pose }) => tipsOf(pose, size).map((tip) => tip.y))
+  );
+  const pieces = GOAL_BURST.pieces.flatMap((piece, index) =>
+    posesOf("leap", size).map(
+      ({ at }) => pieceAt(GOAL_BURST, index, at, resolveBurstRise(size)).y - piece[3] / 2
+    )
+  );
+  return -Math.min(...tips, ...(timelines.includes("leap") ? pieces : []));
+}
+
+const hero = <ResultHero icon={null} title="Klaar" size="md" />;
+
+describe.each([
+  [844, 1, 144],
+  [780, 1.3, 144],
+  [720, 1, 120],
+  [640, 1, 96],
+  [844, 2, 96],
+])("a window %i high with font scale %d", (height, fontScale, size) => {
+  test.each([
+    [
+      "summary",
+      SESSION_TIMELINES,
+      "result-summary-scroll",
+      <ResultSummaryLayout key="summary" hero={hero} actions={null} />,
+    ],
+    [
+      "exam report",
+      ["stamp"] as const,
+      "exam-report-scroll",
+      <ExamReportLayout key="exam" hero={hero} pillarScoreCard={null} actions={null} />,
+    ],
+  ])(`%s has room for the olive of ${size} px`, async (_name, timelines, scrollId, layout) => {
+    mockUseWindowDimensions.mockReturnValue({ width: 390, height, fontScale, scale: 2 });
+    expect(resolveOliveSize(height, fontScale)).toBe(size);
+    const view = await render(layout);
+    const content = view.getByTestId(scrollId).props.contentContainerStyle;
+    const badge = view.getByText("Klaar").parent?.children[0];
+    const badgeHeight = StyleSheet.flatten(
+      typeof badge === "object" ? badge.props.style : undefined
+    ).height;
+    const room = StyleSheet.flatten(content).paddingTop + badgeHeight / 2;
+    expect(room).toBeGreaterThanOrEqual(heightAbove(timelines, size));
+  });
 });

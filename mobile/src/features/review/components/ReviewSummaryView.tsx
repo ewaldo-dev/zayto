@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { ArrowRight } from "lucide-react-native";
+import { ArrowRight, Leaf } from "lucide-react-native";
 import {
   GoalProgressCard,
   OliveCelebration,
@@ -10,9 +10,12 @@ import {
   SuryoyeButton,
 } from "@suryoye-ui";
 import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
+import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
+import { useSuryoyeTheme } from "../../../theme/colors";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
+import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 import { ReviewSessionMode } from "../model/reviewBatchBuilder";
 import { resolvePlannedReviewCounts } from "../model/reviewDueModel";
@@ -30,8 +33,6 @@ interface ReviewSummaryViewProps {
   onFinish: () => void;
 }
 
-const MOSTLY_WRONG_PCT = 50;
-
 export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   mode,
   cardCount,
@@ -44,6 +45,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   onNextRound,
   onFinish,
 }) => {
+  const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const activeToday = useAppStore(formatActiveTodayNl);
@@ -61,7 +63,8 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const { olive, fromPct } = useSessionCelebration({ sessionXp });
   const allDueFinished = mode === "due" && remainingDueCount === 0;
-  const mostlyWrong = accuracy < MOSTLY_WRONG_PCT;
+  // A round has at most a few dozen first tries, so rounding never moves it across the half.
+  const isEarned = isEarnedResult(accuracy, 100);
 
   useStoreReviewPrompt({
     eligible: allDueFinished && accuracy >= 80 && currentStreak >= 5,
@@ -77,12 +80,14 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
     <ResultSummaryLayout
       hero={
         <ResultHero
-          icon={<OliveCelebration {...olive} />}
-          title={allDueFinished && !mostlyWrong ? "Helemaal bijgewerkt!" : "Ronde voltooid!"}
+          icon={
+            isEarned ? <OliveCelebration {...olive} /> : <Leaf size={38} color={theme.oliveText} />
+          }
+          title={allDueFinished && isEarned ? "Helemaal bijgewerkt!" : "Ronde voltooid!"}
           subtitle={
             canContinueDue
               ? `Nog ${remainingLabel} klaar voor vandaag`
-              : mostlyWrong
+              : !isEarned
                 ? "Je fouten komen terug in de herhaling."
                 : mode === "struggle"
                   ? "Je moeilijke woorden zijn weer versterkt."
@@ -109,7 +114,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
           tone={daily.reached ? "olive" : "saffron"}
         />
       }
-      statusLines={{ activeToday }}
+      statusLines={buildSummaryStatusLines(activeToday)}
       actions={
         canContinueDue ? (
           <>

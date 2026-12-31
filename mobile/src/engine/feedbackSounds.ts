@@ -2,7 +2,7 @@ import { type AudioPlayer, createAudioPlayer } from "expo-audio";
 import { useAppStore } from "../store/useAppStore";
 import { ensurePlaybackAudioMode } from "./audioMode";
 import { disposeManagedAudioPlayer, isFailedAudioStatus } from "./audioPlayerAdapter";
-import { beginCue, endCue, getRemainingCueMs, isVoiceActive } from "./cueClock";
+import { beginCue, endCue, getRemainingCueMs, isVoiceActive, stopCue } from "./cueClock";
 import {
   canPlayCue,
   FEEDBACK_CUE_DURATION_MS,
@@ -107,6 +107,7 @@ async function startCue(cue: FeedbackCue): Promise<void> {
     if (cuePlayer.player.volume !== 1) cuePlayer.player.volume = 1;
     cuePlayer.player.play();
   } catch (error) {
+    if (isCancelled) return;
     endCue(stop);
     dropCuePlayer(cue);
     reportFailure(cue, error);
@@ -120,7 +121,7 @@ export function playCue(cue: FeedbackCue): void {
   if (canPlayCue(conditions)) void startCue(cue);
 }
 
-/** Loads the players ahead, so the first cue is not late. They live as long as the app. */
+/** Loads the players ahead, so the first cue is not late. */
 export function preloadFeedbackSounds(): void {
   if (!useAppStore.getState().soundEffects) return;
   void ensurePlaybackAudioMode();
@@ -131,4 +132,10 @@ export function preloadFeedbackSounds(): void {
       reportFailure(cue, error);
     }
   }
+}
+
+/** Frees all players once the sounds are switched off. A later cue or preload makes new ones. */
+export function releaseFeedbackSounds(): void {
+  stopCue();
+  for (const cue of cuePlayers.keys()) dropCuePlayer(cue);
 }

@@ -4,11 +4,12 @@ import {
   analyticsRepository,
   wordRepository,
 } from "../../../core/db/repositories";
+import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { convertWordWriteStepToFallback } from "../../../engine/lessonSession";
 import { suraytAudio } from "../../../engine/audio";
 import { resolveRoundBonusXp } from "../../../engine/levels";
-import { signalSessionEnd } from "../../../engine/sessionFeedback";
+import { endSession } from "../../../engine/sessionFeedback";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { FinalizeAnswerContext, useQuizStepState } from "../../quiz/hooks/useQuizStepState";
@@ -340,8 +341,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
       } catch {
         // Ignore transient XP bonus errors
       }
-      signalSessionEnd(true);
-      useAppStore.getState().triggerPendingLevelUp();
+      endSession(isEarnedResult(firstTryCorrect, firstTryTotal));
       try {
         setRemainingWordDueCount(analyticsRepository.countDueWords());
         setRemainingScriptDueCount(analyticsRepository.getDueScriptReviewCount());
@@ -391,6 +391,7 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
     handleSelectOption: quizState.handleSelectOption,
     handleTypingSubmit: quizState.handleTypingSubmit,
     handleTileSubmit: quizState.handleTileSubmit,
+    handleCheckAnswered: quizState.handleCheckAnswered,
     handleWritingComplete: quizState.handleWritingComplete,
     handleSkipWritingSession,
     handleUnmuteWritingSession,

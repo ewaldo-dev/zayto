@@ -4,6 +4,7 @@ import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import { deriveMasteryStatus } from "../../../engine/srsMastery";
 import { DAILY_GOAL_XP } from "../../config/dailyGoalOptions";
 import { toLocalIsoDate } from "../../utils/localDate";
+import { isActiveDay } from "./activityStatsQueries";
 import { BaseRepository } from "./BaseRepository";
 import {
   DUE_SCRIPT_CARD_WHERE,
@@ -195,7 +196,7 @@ export class AnalyticsRepository extends BaseRepository {
       if (reviews >= 35 || xp >= 300) intensity = 4;
       else if (reviews >= 20 || xp >= 150) intensity = 3;
       else if (reviews >= 8 || xp >= DAILY_GOAL_XP.calm) intensity = 2;
-      else if (reviews >= 1 || xp > 0) intensity = 1;
+      else if (entry && isActiveDay(entry)) intensity = 1;
 
       result.push({
         dateIso: iso,

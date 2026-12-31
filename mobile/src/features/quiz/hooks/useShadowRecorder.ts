@@ -17,7 +17,7 @@ const BLOCKED_HINT_NL =
 const MIC_START_FAILED_HINT_NL =
   "Kon microfoon niet starten. Probeer opnieuw of oefen stil verder.";
 const HOLD_LONGER_HINT_NL = "Houd de knop iets langer ingedrukt tijdens het spreken";
-/** Longest wait for a previous `recorder.stop()` before a new press gives up. */
+/** Longest wait for `recorder.stop()` before a new press, or the cues after leaving, go on. */
 const FINALIZE_WAIT_TIMEOUT_MS = 1500;
 
 interface PendingFinalize {
@@ -182,11 +182,15 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
 
   useEffect(() => {
     isMountedRef.current = true;
+    const recordingVoice = recordingVoiceRef.current;
     return () => {
       isMountedRef.current = false;
       isPressingRef.current = false;
       discardTrackedRecording();
       stopAndDiscardActiveRecording();
+      setTimeout(() => {
+        if (!isMountedRef.current) setVoiceActive(recordingVoice, false);
+      }, FINALIZE_WAIT_TIMEOUT_MS);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -365,12 +369,8 @@ export function useShadowRecorder(prompt: ShadowPrompt, options: UseShadowRecord
 
     const uri = stoppedUri ?? activeUri;
     const discardOwnFiles = () => {
-      if (uri) {
-        deleteTempRecordingFile(uri);
-      }
-      if (activeUri && activeUri !== uri) {
-        deleteTempRecordingFile(activeUri);
-      }
+      deleteTempRecordingFile(uri);
+      if (activeUri !== uri) deleteTempRecordingFile(activeUri);
     };
 
     if (!isAttemptActive(gen, attempt)) {

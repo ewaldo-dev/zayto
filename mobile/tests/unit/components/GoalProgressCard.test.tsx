@@ -44,6 +44,7 @@ describe("GoalProgressCard", () => {
       (n) => n.props?.accessibilityRole === "progressbar"
     );
     expect(bars).toHaveLength(1);
+    expect(bars[0].props?.accessibilityLabel).toBe("Dagdoel");
     expect(bars[0].props?.accessibilityValue).toEqual({
       min: 0,
       max: 100,

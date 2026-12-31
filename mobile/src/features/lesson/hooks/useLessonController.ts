@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { LessonRoundData, speakingProgressRepository } from "../../../core/db/repositories";
@@ -13,7 +14,7 @@ import {
 } from "../../../engine/speakingEngine";
 import { type PlayPronunciationOptions, suraytAudio } from "../../../engine/audio";
 import { markChapterResumedIfSkipped } from "../../../engine/chapterResume";
-import { signalSessionEnd } from "../../../engine/sessionFeedback";
+import { endSession } from "../../../engine/sessionFeedback";
 import { recordSpeakingPractice } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import {
@@ -74,8 +75,8 @@ export function useLessonController(
 
   const [introLatinStepKey, setIntroLatinStepKey] = useState<string | null>(null);
 
-  const [totalQuizAttempts, setTotalQuizAttempts] = useState(0);
-  const [correctQuizAttempts, setCorrectQuizAttempts] = useState(0);
+  const [firstTryTotal, setFirstTryTotal] = useState(0);
+  const [firstTryCorrect, setFirstTryCorrect] = useState(0);
   const [spokenCountThisRun, setSpokenCountThisRun] = useState(0);
   const [sessionSpeakingMuted, setSessionSpeakingMuted] = useState(false);
   const [isCompleted, setIsCompleted] = useState(initialLoaded.isCompleted);
@@ -109,9 +110,9 @@ export function useLessonController(
   const handleAnswerFinalized = useCallback(
     (ctx: FinalizeAnswerContext) => {
       if (!currentStep) return;
-      setTotalQuizAttempts((prev) => prev + 1);
-      if (ctx.isCorrect) {
-        setCorrectQuizAttempts((prev) => prev + 1);
+      if (!currentStep.isRetry) {
+        setFirstTryTotal((prev) => prev + 1);
+        if (ctx.isCorrect) setFirstTryCorrect((prev) => prev + 1);
       }
 
       if (
@@ -179,6 +180,7 @@ export function useLessonController(
       completingRef.current = false;
       startCheckedRef.current = false;
       speakingCompletingRef.current = false;
+      lastAdvancedStepRef.current = null;
       d1OutcomeBySentenceRef.current = {};
       setRoundData(loaded.roundData);
       setSteps(loaded.steps);
@@ -186,8 +188,8 @@ export function useLessonController(
       setResolvedStepCount(0);
       setCurrentIdx(0);
       resetSentenceBuild();
-      setTotalQuizAttempts(0);
-      setCorrectQuizAttempts(0);
+      setFirstTryTotal(0);
+      setFirstTryCorrect(0);
       setSpokenCountThisRun(0);
       setSessionSpeakingMuted(false);
       setCompletionResolution(loaded.completionResolution);
@@ -318,15 +320,14 @@ export function useLessonController(
         sessionMode,
         examKey,
         roundData,
-        correctQuizAttempts,
-        totalQuizAttempts,
+        firstTryCorrect,
+        firstTryTotal,
         onXpEarned: quizState.addSessionXp,
       });
       setCompletionSnapshot(snapshot);
       setCompletionResolution(resolution);
       setIsCompleted(true);
-      signalSessionEnd(true);
-      useAppStore.getState().triggerPendingLevelUp();
+      endSession(isEarnedResult(firstTryCorrect, firstTryTotal));
     } finally {
       completingRef.current = false;
     }
@@ -415,8 +416,8 @@ export function useLessonController(
     latinHintRevealed: quizState.latinHintRevealed,
     revealLatinHint: quizState.revealLatinHint,
     markManualPlay: quizState.markManualPlay,
-    totalQuizAttempts,
-    correctQuizAttempts,
+    firstTryTotal,
+    firstTryCorrect,
     sessionXp: quizState.sessionXp,
     spokenCountThisRun,
     sessionSpeakingMuted,
@@ -430,6 +431,7 @@ export function useLessonController(
     handleSelectOption: quizState.handleSelectOption,
     handleTileSubmit: quizState.handleTileSubmit,
     handleTypingSubmit: quizState.handleTypingSubmit,
+    handleCheckAnswered: quizState.handleCheckAnswered,
     handleWritingComplete: quizState.handleWritingComplete,
     handleSkipWritingSession,
     handleUnmuteWritingSession,
