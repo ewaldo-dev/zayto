@@ -64,6 +64,8 @@ These areas already provide strong starting momentum or clear proximity cues:
 
 ## 4. Recommended Priority Order (Biggest UX Impact First)
 
+> **Status (ZAY-9, ADR-026):** 1 and 2 are done, 4 is done for the vocabulary bar, and 5 is done with starter copy. The chosen daily goal replaces the fixed 100 XP.
+
 1. **Break up big denominators (true Goal Gradient):** Emphasize the nearest reachable milestone (current round, current chapter, remaining items in this tab) on `PassportVocabOverview` and `HeroLessonCards`.
 2. **Make the active position unmistakable:** Give the active chapter segment a subtle border in `CourseProgressStrip` (Part 2) and `PassportStageCard`, matching Part 1.
 3. **Unify active-session momentum:** Align `AlphabetPracticeScreen` (question 1) and `ScriptLessonScreen` (briefing) with the starting rhythm already used in `LessonScreen` and `ReviewSessionScreen`.

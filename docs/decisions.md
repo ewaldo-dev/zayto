@@ -28,6 +28,7 @@
 | ADR-023 | Local Practice Reminders as Dated Notifications | Accepted |
 | ADR-024 | FSRS-5 Scheduling, Derived Mastery & One Active SRS Registry | Accepted |
 | ADR-025 | Early Phase Exams & Derived Skipped Chapters | Accepted |
+| ADR-026 | Chosen Daily Goal, Derived Streak with Rest Days & Feedback for Finished Steps | Accepted |
 
 ---
 
@@ -311,3 +312,18 @@
   5. **Other questions each attempt:** without earlier practice the "weakest words" were the same every time. Each chapter now has an equal share and walks through its own words in a fixed mixed order.
   6. **Fasetoets 1 is one always-open exam** (replaces the separate placement exam of ADR-010). `ScriptExamEntryScreen.tsx` picks the version: with lessons left the 24-question one, after a start screen; with all lessons done the 20-question one. Failing early asks for no remediation and ticks off the lessons of every passed pillar (`SCRIPT_PILLAR_LESSON_IDS`). A repeat after passing also starts on that screen, and failing it keeps Part 2 open, also for older skipped progress without a result. Unlike the other phase exams it always books its answers on letter and vowel cards, and those cards come back in the review, also after passing early.
 - **Consequences:** No schema or backup version change, and older progress skips nothing on update. A chapter added later to a phase that was already passed shows as skipped. "Course completed" means every phase exam is passed, so screens show the counts instead of claiming that all chapters are done. If a phase exam is passed while a lesson round of that phase is still open, the restart is recorded in the next round.
+
+---
+
+## ADR-026: Chosen Daily Goal, Derived Streak with Rest Days & Feedback for Finished Steps
+- **Context:** Everyone had the same goal of 100 XP, one missed day ended a streak, and answers had no sound. ZAY-9 asks for retention and direct feedback without guilt, loss, or pressure (ADR-014).
+- **Decision:**
+  1. **The learner chooses the goal:** 30, 60, or 100 XP (`dailyGoalOptions.ts`), 30 by default, in onboarding and Settings. The goal and the streak are separate: one correct answer or one finished round keeps the streak, only wrong answers do not.
+  2. **The streak is derived, never stored:** `deriveStreak()` in `streakModel.ts` reads it from the active days. Every five practised days earn a rest day, at most two, and a rest day covers a missed day by itself. There is no migration or backup change, and no existing streak gets shorter.
+  3. **XP follows correct answers:** the round bonus is 15 XP times the share of correct answers (`resolveRoundBonusXp`), because a fixed bonus reached the calm goal without knowing anything. A library story gives 25 XP once.
+  4. **One cue per finished step (`feedbackCueModel.ts`):** `correct` rises at 3, 5, and 8 in a row, `wrong` is one soft low tone, and `completion-1` to `-4` closes a step the app did not judge, such as speaking. It must never sound like `correct`. The tap that ends a session gives only the session end. Skips, exam questions, and silent practice stay silent.
+  5. **A cue never sounds through a voice:** `playCue` refuses while a word, a recording, or the learner's own clip is active, and a word waits for the core of a cue. An answer stops the word that still plays. `useAnswerFeedback` is the only place with these rules for steps, `signalSessionEnd` for session ends.
+  6. **Sound effects start off on iPhone,** because an app cannot read the mute switch there. Sounds are made by `generate-feedback-sounds.py`; the README beside them holds the rules for new files.
+  7. **Animation only for something earned:** the olive figure (`OliveCelebration`, `LevelUpEmblem`) appears at a finished session, a passed exam, and a new level, never while the learner reads or answers. It takes at most about two seconds, never moves or blocks the button, plays its sound accents on the same times, and shows its end pose with reduced motion.
+  8. **Short finish lines are visual only:** a new lesson shows words known from earlier chapters, and a long phase shows blocks of at most four chapters. Locks and exams still follow the phase.
+- **Consequences:** The rules live in pure models with tests, and older progress needs no conversion. Trade-offs: 30 XP is close to what one short round gives, so it rewards showing up more than effort, which guardrail 8 warns about. Eleven short sounds are loaded at the start. How the sounds and animations feel needs a real phone: tests cover only their timing and overlap.
