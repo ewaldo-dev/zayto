@@ -10,13 +10,20 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { LevelBadge, PILL_ICON_SIZE, Pill, PressableScale, resolvePillColors } from "@suryoye-ui";
+import { LevelBadge, PressableScale } from "@suryoye-ui";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { formatStreakAccessibilityNl } from "../../../core/progress/dayStatusModel";
 import { getLevelProgress } from "../../../engine/levels";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
+
+/** Lowercases only the first character so proper nouns retain their capitalization. */
+export function lowerFirst(text: string): string {
+  if (!text) return text;
+  return text[0].toLowerCase() + text.slice(1);
+}
 
 function getTimeBasedSuraytGreeting() {
   const hour = new Date().getHours();
@@ -44,8 +51,8 @@ function getTimeBasedSuraytGreeting() {
 const PULSE_STEP = { duration: 120, easing: Easing.out(Easing.cubic) };
 
 /**
- * One pulse of the streak pill when today starts to count. That happens during a session, and the
- * way back can open a new Start screen, so the store remembers what the learner saw last.
+ * One pulse of the streak indicator when today starts to count. That happens during a session,
+ * and the way back can open a new Start screen, so the store remembers what the learner saw last.
  */
 function useStreakPulse(practicedToday: boolean) {
   const isFocused = useIsFocused();
@@ -72,7 +79,7 @@ interface DashboardHeaderProps {
   onOpenSettings: () => void;
 }
 
-/** Surayt greeting with the settings button and the streak and level pills. */
+/** Top utility bar (frameless streak, level, settings) above a full-width Surayt greeting. */
 export function DashboardHeader({
   totalXp,
   currentStreak,
@@ -81,113 +88,171 @@ export function DashboardHeader({
   onOpenSettings,
 }: DashboardHeaderProps) {
   const theme = useSuryoyeTheme();
+  const storeScriptMode = useAppStore((s) => s.scriptMode);
+  const activeMode = latinOnlyGreeting ? "latin_only" : storeScriptMode;
   const levelProg = getLevelProgress(totalXp);
   const greeting = getTimeBasedSuraytGreeting();
   const pulseStyle = useStreakPulse(practicedToday);
-  const tone = practicedToday ? "olive" : "gold";
-  const colors = resolvePillColors(tone, theme);
+
+  const streakColor = practicedToday ? theme.oliveText : theme.saffronText;
+  const flameFill = practicedToday
+    ? theme.oliveText
+    : currentStreak > 0
+      ? theme.saffronText
+      : "none";
 
   return (
     <View style={styles.heroHeader}>
-      <Text style={[styles.greetingNl, { color: theme.textMuted }]}>
-        {greeting.nl.toUpperCase()}
-      </Text>
-
-      <PressableScale
-        onPress={onOpenSettings}
-        accessibilityRole="button"
-        accessibilityLabel="Instellingen"
-        style={styles.settingsBtn}
-      >
-        <Settings size={21} color={theme.textSecondary} />
-      </PressableScale>
-
-      <View style={styles.greetingRow}>
-        <View style={styles.greetingWrap}>
-          <DualScriptText
-            serto={greeting.serto}
-            latin={greeting.latin}
-            variant="xl"
-            bold
-            forceMode={latinOnlyGreeting ? "latin_only" : undefined}
-          />
-        </View>
-
-        <View style={styles.headerPills}>
+      <View testID="dashboard-top-bar" style={styles.topBar}>
+        <View testID="dashboard-status-row" style={styles.statusRow}>
           <Animated.View style={pulseStyle}>
-            <Pill
-              label={`${currentStreak}`}
-              tone={tone}
-              size="md"
+            <View
+              style={styles.statusItem}
+              accessible
               accessibilityLabel={formatStreakAccessibilityNl({
                 practicedToday,
                 currentStreak,
               })}
-              leadingIcon={
-                <Flame
-                  size={PILL_ICON_SIZE.md}
-                  color={colors.text}
-                  fill={tone === "olive" ? theme.olive : colors.text}
-                />
-              }
-              trailingIcon={
-                practicedToday ? <Check size={PILL_ICON_SIZE.md} color={colors.text} /> : undefined
-              }
-            />
+            >
+              <Flame size={16} color={streakColor} fill={flameFill} />
+              <Text style={[styles.statusText, { color: streakColor }]}>{currentStreak}</Text>
+              {practicedToday ? <Check size={15} color={streakColor} /> : null}
+            </View>
           </Animated.View>
 
-          <Pill
-            label={`Niv. ${levelProg.level}`}
-            tone="elevated"
-            size="md"
+          <View
+            style={styles.statusItem}
+            accessible
             accessibilityLabel={`Niveau ${levelProg.level}`}
-            leadingIcon={<LevelBadge tier={levelProg.tier} size={20} />}
-          />
+          >
+            <LevelBadge tier={levelProg.tier} size={20} />
+            <Text style={[styles.statusText, { color: theme.textSecondary }]}>
+              {`Niv.\u00A0${levelProg.level}`}
+            </Text>
+          </View>
         </View>
+
+        <PressableScale
+          onPress={onOpenSettings}
+          accessibilityRole="button"
+          accessibilityLabel="Instellingen"
+          style={styles.settingsBtn}
+        >
+          <Settings size={21} color={theme.textSecondary} />
+        </PressableScale>
+      </View>
+
+      <View
+        style={styles.greetingBlock}
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={`${greeting.latin}, ${greeting.nl}`}
+      >
+        {activeMode === "latin_only" ? (
+          <>
+            <DualScriptText
+              latin={greeting.latin}
+              variant="xl"
+              bold
+              forceMode="latin_only"
+              align="left"
+            />
+            <Text style={[styles.nlStacked, { color: theme.textSecondary }]}>{greeting.nl}</Text>
+          </>
+        ) : (
+          <>
+            <DualScriptText
+              serto={greeting.serto}
+              variant="xl"
+              forceMode="serto_only"
+              align="left"
+              style={styles.sertoHeading}
+            />
+            {activeMode === "dual" ? (
+              <Text
+                testID="dashboard-greeting-subtitle"
+                style={[styles.subtitleDual, { color: theme.textSecondary }]}
+              >
+                {greeting.latin}{" "}
+                <Text style={[styles.nlInline, { color: theme.textMuted }]}>
+                  ({lowerFirst(greeting.nl)})
+                </Text>
+              </Text>
+            ) : (
+              <Text style={[styles.nlStacked, { color: theme.textSecondary }]}>{greeting.nl}</Text>
+            )}
+          </>
+        )}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  heroHeader: {
+    marginBottom: 12,
+  },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 8,
+    marginTop: -6,
+  },
+  statusRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    alignContent: "center",
+    minHeight: 44,
+    flex: 1,
+    minWidth: 0,
+    columnGap: 16,
+    rowGap: 6,
+  },
+  statusItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexShrink: 0,
+  },
+  statusText: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 13,
+    lineHeight: 18,
+    fontVariant: [...TABULAR_NUMS],
+  },
   settingsBtn: {
-    position: "absolute",
-    top: 0,
-    right: 0,
     width: 44,
     height: 44,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 10,
+    // Compensates the (44 - 21) / 2 inner hit padding so the gear aligns with the hero card edge.
+    marginRight: -11,
   },
-  heroHeader: {
-    marginBottom: 8,
+  greetingBlock: {
+    marginTop: -4,
   },
-  greetingRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
+  sertoHeading: {
+    width: "100%",
+    textAlign: "left",
   },
-  greetingWrap: {
-    flex: 1,
-    minWidth: 0,
+  subtitleDual: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 4,
   },
-  greetingNl: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    lineHeight: 15,
-    letterSpacing: 1.1,
-    // The whole width up to the settings button, so a long greeting never breaks inside a word.
-    marginRight: 54,
+  nlInline: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13,
+    lineHeight: 20,
   },
-  headerPills: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "flex-end",
-    flexWrap: "wrap",
-    flexShrink: 0,
-    gap: 8,
-    // Below the settings button, which starts at the top of the greeting.
-    marginTop: 37,
+  nlStacked: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 4,
   },
 });
