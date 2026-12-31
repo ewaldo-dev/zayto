@@ -8,7 +8,7 @@ import {
 } from "../../../core/progress/goalGradientModel";
 import { useSuryoyeTheme, withAlpha } from "../../../theme/colors";
 import { padSertoText } from "../../../theme/typography";
-import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { ScriptSplitRow } from "../../../components/typography/ScriptSplitRow";
 import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
 import { LearningNextAction } from "../../../engine/learningProgress";
 import {
@@ -129,13 +129,10 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
         <Text style={styles.heroKicker}>{isStarted ? "GA VERDER" : "VOLGENDE LES"}</Text>
       </View>
 
-      <DualScriptText
-        serto={lesson.titleSuraytSerto}
+      <ScriptSplitRow
         latin={lesson.titleSuraytLat}
-        variant="xl"
-        bold
+        serto={lesson.titleSuraytSerto}
         color={theme.onPrimary}
-        subtitleColor={theme.onPrimaryMuted}
       />
 
       <Text style={styles.heroTitleNl}>

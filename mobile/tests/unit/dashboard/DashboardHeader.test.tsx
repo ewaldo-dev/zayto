@@ -1,11 +1,8 @@
 import React from "react";
 import { StyleSheet, Text } from "react-native";
-import { render } from "@testing-library/react-native";
+import { render, within } from "@testing-library/react-native";
 import { useReducedMotion, withTiming } from "react-native-reanimated";
-import {
-  DashboardHeader,
-  lowerFirst,
-} from "../../../src/features/dashboard/components/DashboardHeader";
+import { DashboardHeader } from "../../../src/features/dashboard/components/DashboardHeader";
 import { ScriptDisplayMode, useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme, ThemeMode } from "../../../src/theme/colors";
 
@@ -50,14 +47,6 @@ function header({
 
 const renderHeader = (opts?: HeaderRenderOptions) => render(header(opts));
 
-describe("lowerFirst", () => {
-  test("lowercases only the first character and preserves proper nouns", () => {
-    expect(lowerFirst("Welkom terug")).toBe("welkom terug");
-    expect(lowerFirst("Welkom in Tur Abdin")).toBe("welkom in Tur Abdin");
-    expect(lowerFirst("")).toBe("");
-  });
-});
-
 describe.each<ThemeMode>(["light", "dark"])("DashboardHeader streak states (%s)", (mode) => {
   const theme = buildSuryoyeTheme(mode);
 
@@ -100,27 +89,39 @@ test("names the level in Dutch with a non-breaking space", async () => {
   expect(view.queryByText(/lvl|level/i)).toBeNull();
 });
 
-describe("DashboardHeader topBar geometry and pulse safety", () => {
-  test("keeps topBar and statusRow unclipped with aligned 44x44pt settings target", async () => {
+describe("DashboardHeader top bar", () => {
+  test("groups streak and level in one pill with a round 44x44pt settings button", async () => {
     const view = await renderHeader({ currentStreak: 2, practicedToday: true });
-    const topBarStyle = StyleSheet.flatten(view.getByTestId("dashboard-top-bar").props.style);
-    const statusRowStyle = StyleSheet.flatten(view.getByTestId("dashboard-status-row").props.style);
-    const settingsStyle = StyleSheet.flatten(view.getByLabelText("Instellingen").props.style);
+    const topBar = StyleSheet.flatten(view.getByTestId("dashboard-top-bar").props.style);
+    const pill = view.getByTestId("dashboard-status-row");
+    const pillStyle = StyleSheet.flatten(pill.props.style);
+    const settings = StyleSheet.flatten(view.getByLabelText("Instellingen").props.style);
 
-    expect(topBarStyle.overflow).not.toBe("hidden");
-    expect(statusRowStyle.overflow).not.toBe("hidden");
-    expect(topBarStyle.alignItems).toBe("flex-start");
-    expect(topBarStyle.minHeight).toBeGreaterThanOrEqual(44);
-    expect(statusRowStyle.alignItems).toBe("center");
-    expect(statusRowStyle.minHeight).toBe(44);
-    expect(settingsStyle.width).toBe(44);
-    expect(settingsStyle.height).toBe(44);
-    expect(settingsStyle.borderRadius).toBe(22);
-    expect(settingsStyle.marginRight).toBe(-11);
-    expect(topBarStyle.marginTop).toBeUndefined();
+    expect(topBar.alignItems).toBe("center");
+    expect(topBar.justifyContent).toBe("space-between");
+    expect(pillStyle.borderWidth).toBe(1);
+    expect(pillStyle.borderRadius).toBe(999);
+    expect(pillStyle.minHeight).toBe(44);
+    expect(settings.width).toBe(44);
+    expect(settings.height).toBe(44);
+    expect(settings.borderRadius).toBe(22);
+    expect(settings.borderWidth).toBe(1);
+    expect(settings.marginRight).toBeUndefined();
     expect(view.getByTestId("settings-icon").props.children).toBe(
       `22|${buildSuryoyeTheme("light").textSecondary}`
     );
+  });
+
+  test("keeps the greeting close under the top bar", async () => {
+    const view = await renderHeader();
+    expect(StyleSheet.flatten(view.getByTestId("dashboard-header").props.style).rowGap).toBe(6);
+  });
+
+  test("leaves streak and level as separate screen reader elements", async () => {
+    const view = await renderHeader({ currentStreak: 2, practicedToday: true });
+    expect(view.getByTestId("dashboard-status-row").props.accessible).toBeUndefined();
+    expect(view.getByLabelText("Reeks van 2 dagen, vandaag actief")).toBeTruthy();
+    expect(view.getByLabelText("Niveau 3")).toBeTruthy();
   });
 });
 
@@ -139,25 +140,20 @@ describe("DashboardHeader greeting modes and accessibility", () => {
     useAppStore.setState({ scriptMode: "dual" });
   });
 
-  test("dual mode renders full-width right-aligned Serto and single nested Latin + Dutch text", async () => {
+  test("dual mode puts Latin above Dutch on the left and Serto on the right", async () => {
     const view = await renderHeader({ latinOnlyGreeting: false });
 
-    const headerGroup = view.getByRole("header");
-    expect(headerGroup.props.accessibilityLabel).toBe("Šlomo ʻalux, Vrede zij met je");
-
-    const sertoNode = view.getByText(/\u072B\u0720\u0733\u0721\u0710/);
-    const sertoStyle = StyleSheet.flatten(sertoNode.props.style);
-    expect(sertoStyle.width).toBe("100%");
-    expect(sertoStyle.textAlign).toBe("right");
-
-    const subtitleNode = view.getByTestId("dashboard-greeting-subtitle");
-    expect(subtitleNode.type).toBe("Text");
-    expect(view.getByText("(vrede zij met je)")).toBeTruthy();
-    expect(view.queryByText("VREDE ZIJ MET JE")).toBeNull();
+    expect(view.getByRole("header").props.accessibilityLabel).toBe("Šlomo ʻalux, Vrede zij met je");
+    const left = within(view.getByTestId("script-split-left"));
+    expect(left.getByText("Šlomo ʻalux")).toBeTruthy();
+    expect(left.getByText("Vrede zij met je")).toBeTruthy();
+    const serto = within(view.getByTestId("script-split-serto"));
+    expect(serto.getByText(/\u072B\u0720\u0733\u0721\u0710/)).toBeTruthy();
+    expect(view.queryByText("(vrede zij met je)")).toBeNull();
   });
 
   test.each<ScriptDisplayMode>(["dual", "serto_only", "latin_only"])(
-    "latinOnlyGreeting forces stacked Latin + Dutch regardless of scriptMode (%s)",
+    "latinOnlyGreeting forces Latin + Dutch regardless of scriptMode (%s)",
     async (scriptMode) => {
       useAppStore.setState({ scriptMode });
       const view = await renderHeader({ latinOnlyGreeting: true });
@@ -168,11 +164,10 @@ describe("DashboardHeader greeting modes and accessibility", () => {
       expect(view.getByText("Šlomo ʻalux")).toBeTruthy();
       expect(view.getByText("Vrede zij met je")).toBeTruthy();
       expect(view.queryByText(/\u072B\u0720\u0733\u0721\u0710/)).toBeNull();
-      expect(view.queryByText("(vrede zij met je)")).toBeNull();
     }
   );
 
-  test("serto_only mode renders Serto above Dutch without Latin or parentheses", async () => {
+  test("serto_only mode puts Dutch left of Serto without Latin", async () => {
     useAppStore.setState({ scriptMode: "serto_only" });
     const view = await renderHeader({ latinOnlyGreeting: false });
 
@@ -180,7 +175,6 @@ describe("DashboardHeader greeting modes and accessibility", () => {
     expect(view.getByText(/\u072B\u0720\u0733\u0721\u0710/)).toBeTruthy();
     expect(view.getByText("Vrede zij met je")).toBeTruthy();
     expect(view.queryByText("Šlomo ʻalux")).toBeNull();
-    expect(view.queryByText("(vrede zij met je)")).toBeNull();
   });
 });
 

@@ -58,6 +58,7 @@ describe("@suryoye-ui public API", () => {
     expect(ui.OptionSheetSection).toBeDefined();
     expect(ui.Pill).toBeDefined();
     expect(ui.PressableScale).toBeDefined();
+    expect(ui.SettingsGearButton).toBeDefined();
     expect(ui.ResultHero).toBeDefined();
     expect(ui.ResultSummaryLayout).toBeDefined();
     expect(ui.ScreenTopBar).toBeDefined();

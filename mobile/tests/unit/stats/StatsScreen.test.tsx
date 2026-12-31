@@ -111,7 +111,7 @@ describe("StatsScreen shortcut script stage", () => {
     mockPush.mockClear();
   });
 
-  test("keeps a 44x44 settings button in the tab header that opens settings", async () => {
+  test("shows the same round settings button as Start and opens settings", async () => {
     const { getByLabelText, getByTestId } = await render(<StatsScreen />);
     const settingsBtn = getByLabelText("Instellingen");
     const style = StyleSheet.flatten(settingsBtn.props.style);
@@ -119,7 +119,10 @@ describe("StatsScreen shortcut script stage", () => {
     expect(style.width).toBe(44);
     expect(style.height).toBe(44);
     expect(style.borderRadius).toBe(22);
-    expect(style.marginRight).toBe(-11);
+    expect(style.marginRight).toBeUndefined();
+    expect(style.borderWidth).toBe(1);
+    expect(style.backgroundColor).toBe(buildSuryoyeTheme("light").surface);
+    expect(style.borderColor).toBe(buildSuryoyeTheme("light").border);
     expect(getByTestId("settings-icon").props.children).toBe(
       `22|${buildSuryoyeTheme("light").textSecondary}`
     );

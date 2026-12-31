@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "expo-router";
-import { Flame, Settings } from "lucide-react-native";
+import { Flame } from "lucide-react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -10,20 +10,14 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { LevelBadge, PressableScale } from "@suryoye-ui";
-import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { LevelBadge, SettingsGearButton } from "@suryoye-ui";
+import { ScriptSplitRow } from "../../../components/typography/ScriptSplitRow";
 import { formatStreakAccessibilityNl } from "../../../core/progress/dayStatusModel";
 import { getLevelProgress } from "../../../engine/levels";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { TABULAR_NUMS } from "../../../theme/tokens";
+import { RADII, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
-
-/** Lowercases only the first character so proper nouns retain their capitalization. */
-export function lowerFirst(text: string): string {
-  if (!text) return text;
-  return text[0].toLowerCase() + text.slice(1);
-}
 
 function getTimeBasedSuraytGreeting() {
   const hour = new Date().getHours();
@@ -79,7 +73,7 @@ interface DashboardHeaderProps {
   onOpenSettings: () => void;
 }
 
-/** Single-line top bar (frameless streak & level, Surayt greeting, settings) above its subtitle. */
+/** Utility bar (streak and level pill, settings) above the Surayt greeting. */
 export function DashboardHeader({
   totalXp,
   currentStreak,
@@ -88,8 +82,6 @@ export function DashboardHeader({
   onOpenSettings,
 }: DashboardHeaderProps) {
   const theme = useSuryoyeTheme();
-  const storeScriptMode = useAppStore((s) => s.scriptMode);
-  const activeMode = latinOnlyGreeting ? "latin_only" : storeScriptMode;
   const levelProg = getLevelProgress(totalXp);
   const greeting = getTimeBasedSuraytGreeting();
   const pulseStyle = useStreakPulse(practicedToday);
@@ -98,9 +90,16 @@ export function DashboardHeader({
   const flameFill = practicedToday ? theme.saffron : "none";
 
   return (
-    <View style={styles.heroHeader}>
+    <View testID="dashboard-header" style={styles.heroHeader}>
       <View testID="dashboard-top-bar" style={styles.topBar}>
-        <View testID="dashboard-status-row" style={styles.statusRow}>
+        {/* Not `accessible`: streak and level stay separate screen reader elements. */}
+        <View
+          testID="dashboard-status-row"
+          style={[
+            styles.statusPill,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
           <Animated.View style={pulseStyle}>
             <View
               style={styles.statusItem}
@@ -115,6 +114,8 @@ export function DashboardHeader({
             </View>
           </Animated.View>
 
+          <View style={[styles.statusDivider, { backgroundColor: theme.border }]} />
+
           <View
             style={styles.statusItem}
             accessible
@@ -127,55 +128,21 @@ export function DashboardHeader({
           </View>
         </View>
 
-        <View
-          style={styles.greetingPrimaryWrap}
-          accessible
-          accessibilityRole="header"
-          accessibilityLabel={`${greeting.latin}, ${greeting.nl}`}
-        >
-          {activeMode === "latin_only" ? (
-            <DualScriptText
-              latin={greeting.latin}
-              variant="xl"
-              bold
-              forceMode="latin_only"
-              align="right"
-            />
-          ) : (
-            <DualScriptText
-              serto={greeting.serto}
-              variant="lg"
-              forceMode="serto_only"
-              align="right"
-              style={styles.sertoHeading}
-            />
-          )}
-        </View>
-
-        <PressableScale
-          onPress={onOpenSettings}
-          activeScale={0.94}
-          accessibilityRole="button"
-          accessibilityLabel="Instellingen"
-          style={styles.settingsBtn}
-        >
-          <Settings size={22} color={theme.textSecondary} />
-        </PressableScale>
+        <SettingsGearButton onPress={onOpenSettings} />
       </View>
 
-      {activeMode === "dual" ? (
-        <Text
-          testID="dashboard-greeting-subtitle"
-          style={[styles.subtitleDual, { color: theme.textSecondary }]}
-        >
-          {greeting.latin}{" "}
-          <Text style={[styles.nlInline, { color: theme.textMuted }]}>
-            ({lowerFirst(greeting.nl)})
-          </Text>
-        </Text>
-      ) : (
-        <Text style={[styles.nlStacked, { color: theme.textSecondary }]}>{greeting.nl}</Text>
-      )}
+      <View
+        accessible
+        accessibilityRole="header"
+        accessibilityLabel={`${greeting.latin}, ${greeting.nl}`}
+      >
+        <ScriptSplitRow
+          latin={greeting.latin}
+          serto={greeting.serto}
+          caption={greeting.nl}
+          forceMode={latinOnlyGreeting ? "latin_only" : undefined}
+        />
+      </View>
     </View>
   );
 }
@@ -183,31 +150,27 @@ export function DashboardHeader({
 const styles = StyleSheet.create({
   heroHeader: {
     marginBottom: 12,
+    rowGap: 6,
   },
   topBar: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
-    minHeight: 44,
   },
-  greetingPrimaryWrap: {
-    flex: 1,
-    minWidth: 0,
-    minHeight: 44,
-    justifyContent: "center",
-    alignItems: "flex-end",
-  },
-  sertoHeading: {
-    width: "100%",
-    textAlign: "right",
-  },
-  statusRow: {
+  statusPill: {
     flexDirection: "row",
     alignItems: "center",
     minHeight: 44,
-    flexShrink: 0,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderRadius: RADII.pill,
     columnGap: 12,
+    flexShrink: 1,
+  },
+  statusDivider: {
+    width: 1,
+    height: 18,
   },
   statusItem: {
     flexDirection: "row",
@@ -220,34 +183,5 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
     fontVariant: [...TABULAR_NUMS],
-  },
-  settingsBtn: {
-    width: 44,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 22,
-    // Trims left hit-box slack and aligns the gear with the right card edge (matches StatsScreen).
-    marginLeft: -9,
-    marginRight: -11,
-  },
-  subtitleDual: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 2,
-    textAlign: "right",
-  },
-  nlInline: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 20,
-  },
-  nlStacked: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 2,
-    textAlign: "right",
   },
 });
