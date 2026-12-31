@@ -8,6 +8,7 @@ import {
   SmoothProgressBar,
 } from "@suryoye-ui";
 import { PillarScoreCard } from "../../../src/features/exam/components/PillarScoreCard";
+import { buildExamScoreRows } from "../../../src/features/exam/model/examResultModel";
 import { OnboardingProfileStep } from "../../../src/features/onboarding/components/OnboardingProfileStep";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme, type ThemeMode } from "../../../src/theme/colors";
@@ -65,14 +66,13 @@ describe.each<ThemeMode>(["light", "dark"])("progress and selection tokens (%s)"
   });
 
   test("exam pillar bars use indicator fills", async () => {
-    const base = { correct: 1, total: 2, pct: 50 };
     const view = await render(
       <PillarScoreCard
-        sectionLabel="SCORE PER PIJLER"
-        pillarScores={[
-          { ...base, pillar: "a", label: "Luisteren", passed: true },
-          { ...base, pillar: "b", label: "Lezen", passed: false },
-        ]}
+        total={{ correct: 4, total: 6, state: "neutral", noteNl: "" }}
+        rows={buildExamScoreRows([
+          { pillar: "a", label: "Luisteren", correct: 3, total: 3, pct: 100 },
+          { pillar: "b", label: "Lezen", correct: 1, total: 3, pct: 33 },
+        ])}
       />
     );
     expect(collectBars(view.toJSON()).map((bar) => bar.fill)).toEqual([

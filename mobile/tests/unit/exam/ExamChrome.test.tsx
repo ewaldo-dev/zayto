@@ -7,6 +7,7 @@ import { ExamReportLayout } from "../../../src/features/exam/components/ExamRepo
 import { ExamShieldOverlay } from "../../../src/features/exam/components/ExamShieldOverlay";
 import { ExamWarningBanner } from "../../../src/features/exam/components/ExamWarningBanner";
 import { PillarScoreCard } from "../../../src/features/exam/components/PillarScoreCard";
+import { buildExamScoreRows } from "../../../src/features/exam/model/examResultModel";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 jest.mock("lucide-react-native", () => ({
@@ -119,58 +120,93 @@ describe("ExamChrome components", () => {
   });
 
   describe("PillarScoreCard", () => {
-    it("renders tested pillars with progress bars and hides progress bar for total === 0", async () => {
-      const { getByText, getByLabelText, toJSON } = await render(
+    const pillar = (label: string, correct: number, total: number) => ({
+      pillar: label,
+      label,
+      correct,
+      total,
+      pct: total > 0 ? Math.round((correct / total) * 100) : 100,
+    });
+
+    const renderCard = () =>
+      render(
         <PillarScoreCard
-          sectionLabel="SCORE PER PIJLER"
-          headerSummary={{
-            label: "Eindscore",
-            value: "80% (8/10)",
-            note: "Gehaald op normaal",
-            passed: true,
+          total={{
+            correct: 9,
+            total: 12,
+            state: "passed",
+            noteNl: "75% goed, nodig op normaal: 9",
           }}
-          pillarScores={[
+          rows={[
+            ...buildExamScoreRows([
+              pillar("Serto lezen", 3, 3),
+              pillar("Luisteren", 1, 3),
+              pillar("Productie", 0, 0),
+            ]),
             {
-              pillar: "serto_reading",
-              label: "Serto lezen",
-              correct: 4,
-              total: 5,
-              pct: 80,
-              passed: true,
-            },
-            {
-              pillar: "listening",
-              label: "Luisteren",
-              correct: 0,
-              total: 0,
-              pct: 100,
-              passed: true,
+              ...pillar("Verbindingsvormen", 3, 6),
+              state: "neutral",
+              noteNl: "Nog niet afgevinkt",
+              accessibilityLabelNl: "Verbindingsvormen: 3 van de 6 goed, nog niet afgevinkt",
             },
           ]}
         />
       );
 
-      expect(getByText("Eindscore")).toBeTruthy();
-      expect(getByText("80% (8/10)")).toBeTruthy();
-      // Its own line below the score, so both survive 320dp with a large font.
-      const note = getByText("Gehaald op normaal");
-      expect(note.props.numberOfLines).toBeUndefined();
-      expect(note.parent).not.toBe(getByText("80% (8/10)").parent);
-      expect(getByText("Serto lezen").props.numberOfLines).toBeUndefined();
-      expect(getByLabelText("Serto lezen: 80%, 4 van 5 goed, gehaald")).toBeTruthy();
-      expect(getByLabelText("Luisteren: Niet getoetst")).toBeTruthy();
-      expect(getByText("Niet getoetst")).toBeTruthy();
+    const colorOf = (node: { props: { style?: unknown } }) =>
+      (StyleSheet.flatten(node.props.style as never) as { color?: string }).color;
 
-      const countProgressBars = (node: any): number => {
+    it("shows one line per section, with a percentage for the total only", async () => {
+      const view = await renderCard();
+      expect(view.getByText("9 van de 12")).toBeTruthy();
+      expect(view.getByText("75% goed, nodig op normaal: 9")).toBeTruthy();
+      expect(view.getAllByText(/%/)).toHaveLength(1);
+      expect(view.getAllByText(/^Nodig: /)).toHaveLength(1);
+      expect(view.getByText("Nodig: 2")).toBeTruthy();
+      expect(view.getByText("Nog niet afgevinkt")).toBeTruthy();
+      expect(view.getByText("Niet getoetst")).toBeTruthy();
+    });
+
+    it("colors every line by its own result", async () => {
+      const view = await renderCard();
+      expect(colorOf(view.getByText("9 van de 12"))).toBe(lightTheme.oliveText);
+      expect(colorOf(view.getByText("1 van de 3"))).toBe(lightTheme.errorText);
+      expect(colorOf(view.getByText("3 van de 6"))).toBe(lightTheme.textSecondary);
+    });
+
+    it("reads every line as one label", async () => {
+      const view = await renderCard();
+      for (const label of [
+        "Totaal: 9 van de 12 goed. 75% goed, nodig op normaal: 9",
+        "Serto lezen: 3 van de 3 goed, gehaald",
+        "Luisteren: 1 van de 3 goed, 2 nodig, niet gehaald",
+        "Productie: Niet getoetst",
+        "Verbindingsvormen: 3 van de 6 goed, nog niet afgevinkt",
+      ]) {
+        expect(view.getByLabelText(label)).toBeTruthy();
+      }
+    });
+
+    it("has a bar for every tested section only", async () => {
+      const view = await renderCard();
+      const countBars = (node: any): number => {
         if (!node || typeof node === "string") return 0;
-        let count = node.props?.accessibilityRole === "progressbar" ? 1 : 0;
-        for (const child of node.children ?? []) {
-          count += countProgressBars(child);
-        }
-        return count;
+        const own = node.props?.accessibilityRole === "progressbar" ? 1 : 0;
+        return (node.children ?? []).reduce(
+          (sum: number, child: any) => sum + countBars(child),
+          own
+        );
       };
-      // Only 1 progressbar (for Serto lezen), NOT for Luisteren (total === 0)
-      expect(countProgressBars(toJSON())).toBe(1);
+      expect(countBars(view.toJSON())).toBe(3);
+    });
+
+    it("moves the score below a long name instead of breaking the word", async () => {
+      const view = await renderCard();
+      const name = view.getByText("Verbindingsvormen");
+      expect(name.props.numberOfLines).toBeUndefined();
+      expect(StyleSheet.flatten(name.props.style)).toMatchObject({ flexBasis: "auto" });
+      expect(StyleSheet.flatten(name.props.style).flex).toBeUndefined();
+      expect(StyleSheet.flatten(name.parent?.props.style)).toMatchObject({ flexWrap: "wrap" });
     });
   });
 

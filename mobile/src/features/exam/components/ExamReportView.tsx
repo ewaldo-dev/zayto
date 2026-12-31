@@ -10,16 +10,17 @@ import {
   SuryoyeButton,
   WordListRow,
 } from "@suryoye-ui";
-import {
-  type ExamLevel,
-  formatExamLevelResultNl,
-  formatPillarSectionLabelNl,
-} from "../../../core/config/examLevelOptions";
+import type { ExamLevel } from "../../../core/config/examLevelOptions";
 import { ExamEvaluation, isDialogueExamQuestion } from "../../../engine/examEngine";
 import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { useExamCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
+import {
+  buildExamFailReasonNl,
+  buildExamScoreRows,
+  buildExamTotalRow,
+} from "../model/examResultModel";
 import { ExamLevelChangeButton } from "./ExamLevelChangeButton";
 import { ExamReportLayout } from "./ExamReportLayout";
 import { PillarScoreCard } from "./PillarScoreCard";
@@ -55,6 +56,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
   onBack,
 }) => {
   const theme = useSuryoyeTheme();
+  const isAborted = abortReason !== null;
   const olive = useExamCelebration(evaluation.passed && isOutcomeSaved);
 
   useStoreReviewPrompt({
@@ -81,7 +83,8 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
                   ? "Nog niet gehaald"
                   : "Deze keer niet gehaald"
             }
-            subtitle={examTitle}
+            kicker={examTitle}
+            subtitle={buildExamFailReasonNl(evaluation, examLevel, isAborted)}
             tone={evaluation.passed ? "olive" : "primary"}
             size="lg"
           />
@@ -95,18 +98,8 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
       abortReason={abortReason}
       pillarScoreCard={
         <PillarScoreCard
-          sectionLabel={formatPillarSectionLabelNl(
-            "Score per vaardigheid",
-            examLevel,
-            evaluation.passed
-          )}
-          headerSummary={{
-            label: "Eindscore",
-            value: `${evaluation.totalPct}% (${evaluation.totalCorrect}/${evaluation.totalQuestions})`,
-            note: formatExamLevelResultNl(examLevel, evaluation.totalQuestions, evaluation.passed),
-            passed: evaluation.passed,
-          }}
-          pillarScores={evaluation.pillarScores}
+          total={buildExamTotalRow(evaluation, examLevel, isAborted)}
+          rows={buildExamScoreRows(evaluation.pillarScores)}
         />
       }
       actions={

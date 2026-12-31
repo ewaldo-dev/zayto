@@ -42,6 +42,12 @@ function readExam(phaseId: number, attempt: number) {
   };
 }
 
+function countByPillar(questions: readonly { pillar: string }[]) {
+  const counts: Record<string, number> = {};
+  for (const { pillar } of questions) counts[pillar] = (counts[pillar] ?? 0) + 1;
+  return counts;
+}
+
 describe("phase exam rotation on the bundled course", () => {
   test.each(LEARNING_PHASES.map((phase) => [phase.id, phase] as const))(
     "phase %i spreads its questions evenly and repeats no word in four attempts",
@@ -82,12 +88,19 @@ describe("phase exam rotation on the bundled course", () => {
     expect(second.sentenceIds.filter((id) => first.sentenceIds.includes(id))).toEqual([]);
   });
 
+  test("a phase exam with two dialogues has 4 reading, 6 listening and 10 production", () => {
+    const questions = generatePhaseExam(1, 0)?.questions ?? [];
+    expect(questions.filter(isDialogueExamQuestion)).toHaveLength(2);
+    expect(countByPillar(questions)).toEqual({ serto_reading: 4, listening: 6, production: 10 });
+  });
+
   test("a chapter exam without learned earlier words keeps 12 questions from its own chapter", () => {
     const [, lesson] = lessonRepository.getByPhaseRange(5, 8);
     const ownIds = new Set(wordRepository.getForLesson(lesson.id).map((w) => w.id));
     const questions = generateChapterExam(lesson.id)?.questions ?? [];
 
     expect(questions).toHaveLength(12);
+    expect(countByPillar(questions)).toEqual({ serto_reading: 3, listening: 3, production: 6 });
     for (const q of questions) {
       expect(!isDialogueExamQuestion(q) && ownIds.has(q.word.id)).toBe(true);
     }

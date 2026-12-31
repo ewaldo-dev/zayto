@@ -4,12 +4,19 @@ import {
   formatExamEffortNl,
 } from "../../../core/config/examLevelOptions";
 import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
+import {
+  buildExamScoreRows,
+  type ExamScoreRow,
+  formatScoreNl,
+} from "../../exam/model/examResultModel";
 import type { ScriptPhaseSummary } from "../engine/scriptCurriculum";
 import {
   SCRIPT_PHASE_EXAM_QUESTIONS,
   SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC,
   SCRIPT_PLACEMENT_EXAM_QUESTIONS,
   SCRIPT_PLACEMENT_EXAM_TIME_LIMIT_SEC,
+  SCRIPT_PILLAR_LESSON_IDS,
+  type ScriptExamEvaluation,
   type ScriptExamMode,
 } from "../engine/scriptExamEngine";
 
@@ -95,15 +102,13 @@ interface ScriptExamResult {
   passed: boolean;
   /** Part 2 was already open before this attempt. */
   isRepeat: boolean;
-  /** Stopped before the last question; a banner on the result names the reason. */
-  isAborted: boolean;
+  /** Why it failed; absent when it was stopped early, because a banner explains that. */
+  reasonNl: string | undefined;
   /** Before this attempt, so without the lessons that it ticked off. */
   lessonsDoneBefore: number;
   lessonsTotal: number;
-  /** False explains the failure by the total, also when a section was too low as well. */
-  isTotalEnough: boolean;
-  /** Lessons ticked off, which has its own bar and says nothing about why it failed. */
-  hasCredit: boolean;
+  /** At least one section on the score card has a green tick. */
+  hasTickedSection: boolean;
   areAllLessonsDone: boolean;
 }
 
@@ -114,22 +119,51 @@ function buildPassedSubtitleNl(result: ScriptExamResult): string {
     : "Je kunt nu Serto lezen.";
 }
 
+/** Leaves out what the button below already says. */
 function buildFailedSubtitleNl(result: ScriptExamResult): string {
-  if (result.mode === "phase") return "Oefen eerst je fouten. Daarna kun je de toets opnieuw doen.";
-  if (result.areAllLessonsDone) {
-    return "Alle schriftlessen zijn afgevinkt. Haal Fasetoets 1 om Deel 2 te openen.";
+  const { reasonNl } = result;
+  if (result.isRepeat) {
+    return reasonNl
+      ? `${reasonNl} Deel 2 blijft open.`
+      : "Deel 2 blijft open. Je fouten komen terug in de herhaling.";
   }
-  const startNl =
-    result.lessonsDoneBefore > 0
-      ? "Je gaat verder in Deel 1: Het schrift"
-      : "Je begint bij Deel 1: Het schrift";
-  const reasonNl = result.isAborted
-    ? ""
-    : result.isTotalEnough
-      ? ", omdat nog niet elk onderdeel goed genoeg ging"
-      : ", omdat je nog niet genoeg vragen goed had";
-  const creditNl = result.hasCredit ? " Wat je al kunt, is afgevinkt." : "";
-  return `${startNl}${reasonNl}.${creditNl}`;
+  if (result.mode === "phase") {
+    return reasonNl ?? "Oefen eerst je fouten. Daarna kun je de toets opnieuw doen.";
+  }
+  if (!reasonNl) {
+    return result.lessonsDoneBefore > 0
+      ? "Je gaat verder in Deel 1: Het schrift."
+      : "Je begint bij Deel 1: Het schrift.";
+  }
+  if (result.areAllLessonsDone) return `${reasonNl} Alle schriftlessen zijn afgevinkt.`;
+  return result.hasTickedSection
+    ? `${reasonNl} Onderdelen met een vinkje zijn afgerond.`
+    : reasonNl;
+}
+
+/**
+ * On a failed early exam a green tick means that the lessons of that section are done. Ticking off
+ * asks more than half, so half right without finished lessons stays neutral. Too low is always red.
+ */
+export function buildEarlyFailScoreRows(
+  pillarScores: ScriptExamEvaluation["pillarScores"],
+  completedLessonIds: readonly string[],
+  isAborted: boolean
+): ExamScoreRow[] {
+  return buildExamScoreRows(pillarScores).map((row, idx) => {
+    if (row.state !== "passed") return row;
+    const lessonIds = SCRIPT_PILLAR_LESSON_IDS[pillarScores[idx].pillar];
+    if (lessonIds.every((id) => completedLessonIds.includes(id))) return row;
+    const scoreNl = `${row.label}: ${formatScoreNl(row.correct, row.total)} goed`;
+    return isAborted
+      ? { ...row, state: "neutral", accessibilityLabelNl: scoreNl }
+      : {
+          ...row,
+          state: "neutral",
+          noteNl: "Nog niet afgevinkt",
+          accessibilityLabelNl: `${scoreNl}, nog niet afgevinkt`,
+        };
+  });
 }
 
 export function buildScriptExamResultCopyNl(result: ScriptExamResult): {
@@ -139,13 +173,10 @@ export function buildScriptExamResultCopyNl(result: ScriptExamResult): {
   if (result.passed) {
     return { titleNl: "Fasetoets 1 gehaald", subtitleNl: buildPassedSubtitleNl(result) };
   }
-  if (result.isRepeat) {
-    return {
-      titleNl: "Deze keer niet gehaald",
-      subtitleNl: "Deel 2 blijft open. Je fouten komen terug in de herhaling.",
-    };
-  }
-  return { titleNl: "Fasetoets 1 nog niet gehaald", subtitleNl: buildFailedSubtitleNl(result) };
+  return {
+    titleNl: result.isRepeat ? "Deze keer niet gehaald" : "Fasetoets 1 nog niet gehaald",
+    subtitleNl: buildFailedSubtitleNl(result),
+  };
 }
 
 /** What passing Fasetoets 1 did to Part 1, for the eye and as one screen reader label. */

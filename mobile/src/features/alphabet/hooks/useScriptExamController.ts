@@ -284,14 +284,16 @@ export function useScriptExamController(mode: ScriptExamMode) {
   }, [currentQuestion]);
 
   const creditedLessonIds = evaluation?.creditedLessonIds ?? [];
-  const areAllLessonsDone = phaseAtStart.lessons.every(
-    ({ lesson, state }) => state === "completed" || creditedLessonIds.includes(lesson.id)
-  );
+  const completedLessonIds = phaseAtStart.lessons
+    .filter(({ lesson, state }) => state === "completed" || creditedLessonIds.includes(lesson.id))
+    .map(({ lesson }) => lesson.id);
 
   return {
     needsRemediationGate: session.needsRemediationGate,
     isRepeat,
-    areAllLessonsDone,
+    /** Done before this attempt or ticked off by it. */
+    completedLessonIds,
+    areAllLessonsDone: completedLessonIds.length === phaseAtStart.lessons.length,
     lessonsDoneBefore: phaseAtStart.completedCount,
     lessonsTotal: phaseAtStart.totalCount,
     examTitle: session.examTitle,

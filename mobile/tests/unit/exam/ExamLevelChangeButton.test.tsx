@@ -66,7 +66,7 @@ describe("changing the level from a failed result", () => {
 
     expect(useAppStore.getState().examLevel).toBe("normal");
     expect(view.queryByText("15 van de 20 goed")).toBeNull();
-    expect(view.getByText("Nodig op streng: 18 van de 20")).toBeTruthy();
+    expect(view.getByText("80% goed, nodig op streng: 18")).toBeTruthy();
     expect(view.getByText("Volgende poging: Normaal (wijzigen)")).toBeTruthy();
     expect(view.getByText("Oefen mijn fouten (5 vragen)")).toBeTruthy();
   });
@@ -95,7 +95,7 @@ describe("changing the level from a failed result", () => {
     await fireEvent(view.getByText("15 van de 20 goed"), "requestClose");
     expect(view.queryByText("15 van de 20 goed")).toBeNull();
     expect(mockBack).not.toHaveBeenCalled();
-    expect(view.getByText("Nodig op streng: 18 van de 20")).toBeTruthy();
+    expect(view.getByText("80% goed, nodig op streng: 18")).toBeTruthy();
   });
 
   test("the button is a full touch target", async () => {

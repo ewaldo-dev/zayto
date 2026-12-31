@@ -76,6 +76,7 @@ function makeCtrl(overrides: Record<string, unknown> = {}) {
     needsRemediationGate: false,
     isRepeat: false,
     areAllLessonsDone: false,
+    completedLessonIds: [],
     lessonsDoneBefore: 0,
     lessonsTotal: 6,
     outcomePersisted: true,
@@ -250,7 +251,7 @@ describe("ScriptExamScreen", () => {
     );
     expect(queryByTestId("olive-seal", hidden)).toBeTruthy();
     expect(getByText("Fasetoets 1 gehaald")).toBeTruthy();
-    expect(getByText("90% (18/20)")).toBeTruthy();
+    expect(getByText("18 van de 20")).toBeTruthy();
     expect(getByText("Start met Deel 2")).toBeTruthy();
 
     mockUseScriptExamController.mockReturnValue(
@@ -262,7 +263,7 @@ describe("ScriptExamScreen", () => {
     await rerender(<ScriptExamScreen mode="placement" />);
     expect(queryByTestId("olive-seal", hidden)).toBeNull();
     expect(getByText("Fasetoets 1 nog niet gehaald")).toBeTruthy();
-    expect(getByText(/Wat je al kunt, is afgevinkt/)).toBeTruthy();
+    expect(getByText("Je had 12 van de 24 goed. Je hebt er 18 nodig.")).toBeTruthy();
     expect(getByText("Start met Deel 1")).toBeTruthy();
     expect(queryByText("Terug naar leerpad")).toBeNull();
     expect(queryByText("Fouten oefenen voor herkansing")).toBeNull();
@@ -323,8 +324,7 @@ describe("ScriptExamScreen", () => {
 
       const tree = JSON.stringify(view.toJSON());
       expect(tree.indexOf("Hier begin je")).toBeLessThan(tree.indexOf("Start met Deel 2"));
-      expect(tree.indexOf("Start met Deel 2")).toBeLessThan(tree.indexOf("Eindscore"));
-      expect(view.getByText("Score per onderdeel")).toBeTruthy();
+      expect(tree.indexOf("Start met Deel 2")).toBeLessThan(tree.indexOf("Totaal"));
     }
   );
 
@@ -342,7 +342,30 @@ describe("ScriptExamScreen", () => {
     const view = await render(<ScriptExamScreen mode="placement" />);
     expect(view.queryByTestId(ROUTE_CARD)).toBeNull();
     const tree = JSON.stringify(view.toJSON());
-    expect(tree.indexOf(button)).toBeGreaterThan(tree.indexOf("Eindscore"));
+    expect(tree.indexOf(button)).toBeGreaterThan(tree.indexOf("Totaal"));
+  });
+
+  test.each([
+    ["6-6-3-2", [6, 6, 3, 2], ["script_04_joining_forms"], true],
+    ["3-3-3-3", [3, 3, 3, 3], [], false],
+  ])("failed early with %s names ticks only when the card has one", async (_l, c, done, has) => {
+    const labels = { joining_forms: "Verbindingsvormen", variants: "Klankvarianten" };
+    const pillarScores = [
+      { pillar: "joining_forms", label: labels.joining_forms, correct: c[0], total: 6, pct: 100 },
+      { pillar: "variants", label: labels.variants, correct: c[2], total: 6, pct: 50 },
+    ];
+    mockResult({ evaluation: { ...failedEvaluation, pillarScores }, completedLessonIds: done });
+    const view = await render(<ScriptExamScreen mode="placement" />);
+    expect(Boolean(view.queryByText(/Onderdelen met een vinkje zijn afgerond/))).toBe(has);
+    expect(view.getAllByText("Nog niet afgevinkt")).toHaveLength(has ? 1 : 2);
+  });
+
+  test("the short version keeps a half right section green", async () => {
+    const pillarScores = [{ pillar: "vowels", label: "Klinkers", correct: 3, total: 5, pct: 60 }];
+    mockResult({ evaluation: { ...failedEvaluation, pillarScores } });
+    const view = await render(<ScriptExamScreen mode="phase" />);
+    expect(view.getByLabelText("Klinkers: 3 van de 5 goed, gehaald")).toBeTruthy();
+    expect(view.queryByText("Nog niet afgevinkt")).toBeNull();
   });
 
   const PART_TWO = { kind: "lesson", lesson: { id: "lesson_03_slomo" } };
@@ -400,7 +423,7 @@ describe("ScriptExamScreen", () => {
     const evaluation = { ...failedEvaluation, totalCorrect: 14, totalQuestions: 20, totalPct: 70 };
     mockResult({ evaluation, canChangeExamLevel: true });
     const view = await render(<ScriptExamScreen mode="phase" />);
-    expect(view.getByText("Nodig op normaal: 15 van de 20")).toBeTruthy();
+    expect(view.getByText("70% goed, nodig op normaal: 15")).toBeTruthy();
     expect(view.getByText("Toetsnorm aanpassen")).toBeTruthy();
 
     mockResult({ evaluation });

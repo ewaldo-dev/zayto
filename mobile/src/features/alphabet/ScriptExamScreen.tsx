@@ -4,11 +4,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { ArrowRight, XCircle } from "lucide-react-native";
 import { EmptyStateView, OliveCelebration, ResultHero, SuryoyeButton } from "@suryoye-ui";
-import {
-  formatExamLevelResultNl,
-  formatPillarSectionLabelNl,
-  getRequiredCorrect,
-} from "../../core/config/examLevelOptions";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useRootBackFallback } from "../../hooks/useRootBackFallback";
@@ -22,6 +17,11 @@ import { ExamTopBar } from "../exam/components/ExamTopBar";
 import { ExamWarningBanner } from "../exam/components/ExamWarningBanner";
 import { PillarScoreCard } from "../exam/components/PillarScoreCard";
 import { useExamProctoring } from "../exam/hooks/useExamProctoring";
+import {
+  buildExamFailReasonNl,
+  buildExamScoreRows,
+  buildExamTotalRow,
+} from "../exam/model/examResultModel";
 import { useExamCelebration } from "../post-session/hooks/useSessionCelebration";
 import { ScriptQuizStage } from "../quiz/components/ScriptQuizStage";
 import { useStoreReviewPrompt } from "../store-review/hooks/useStoreReviewPrompt";
@@ -29,7 +29,7 @@ import { ScriptExamRouteCard } from "./components/ScriptExamRouteCard";
 import { SCRIPT_PHASE_EXAM_KEY, ScriptExamMode } from "./engine/scriptExamEngine";
 import { useScriptExamController } from "./hooks/useScriptExamController";
 import { useScriptExamResultNavigation } from "./hooks/useScriptExamResultNavigation";
-import { buildScriptExamResultCopyNl } from "./model/scriptExamEntryModel";
+import { buildEarlyFailScoreRows, buildScriptExamResultCopyNl } from "./model/scriptExamEntryModel";
 
 export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
   const theme = useSuryoyeTheme();
@@ -99,30 +99,27 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
     const ev = ctrl.evaluation;
     const isFirstPass = ev.passed && !ctrl.isRepeat;
     const isEarlyFail = !ev.passed && mode === "placement";
+    const isAborted = ctrl.abortReason !== null;
     const { lessonsDoneBefore, lessonsTotal } = ctrl;
+    const rows = isEarlyFail
+      ? buildEarlyFailScoreRows(ev.pillarScores, ctrl.completedLessonIds, isAborted)
+      : buildExamScoreRows(ev.pillarScores);
 
     const copy = buildScriptExamResultCopyNl({
       mode,
       passed: ev.passed,
       isRepeat: ctrl.isRepeat,
-      isAborted: ctrl.abortReason !== null,
+      reasonNl: buildExamFailReasonNl(ev, ctrl.examLevel, isAborted),
       lessonsDoneBefore,
       lessonsTotal,
-      isTotalEnough: ev.totalCorrect >= getRequiredCorrect(ctrl.examLevel, ev.totalQuestions),
-      hasCredit: ev.creditedLessonIds.length > 0,
+      hasTickedSection: rows.some((row) => row.state === "passed"),
       areAllLessonsDone: ctrl.areAllLessonsDone,
     });
 
     const scoreCard = (
       <PillarScoreCard
-        sectionLabel={formatPillarSectionLabelNl("Score per onderdeel", ctrl.examLevel, ev.passed)}
-        headerSummary={{
-          label: "Eindscore",
-          value: `${ev.totalPct}% (${ev.totalCorrect}/${ev.totalQuestions})`,
-          note: formatExamLevelResultNl(ctrl.examLevel, ev.totalQuestions, ev.passed),
-          passed: ev.passed,
-        }}
-        pillarScores={ev.pillarScores}
+        total={buildExamTotalRow(ev, ctrl.examLevel, isAborted)}
+        rows={rows}
       />
     );
 

@@ -12,11 +12,8 @@ const TOTAL_PASS_PCT: Readonly<Record<ExamLevel, number>> = {
   strict: 90,
 };
 
-const PILLAR_PASS_PCT: Readonly<Record<ExamLevel, number>> = {
-  lenient: 50,
-  normal: 60,
-  strict: 60,
-};
+/** The same on every level, so the rule fits in one sentence. */
+const PILLAR_PASS_PCT = 50;
 
 const TITLES_NL: Readonly<Record<ExamLevel, string>> = {
   lenient: "Soepel",
@@ -27,7 +24,7 @@ const TITLES_NL: Readonly<Record<ExamLevel, string>> = {
 export const EXAM_LEVEL_TITLE_NL = "Toetsnorm";
 export const EXAM_LEVEL_CHOICE_TITLE_NL = "Kies je toetsnorm";
 export const EXAM_LEVEL_HINT_NL =
-  "De vragen blijven gelijk. Je hebt ook genoeg goede antwoorden per onderdeel nodig.";
+  "De vragen blijven gelijk. Je hebt ook bij elk onderdeel minstens de helft goed nodig.";
 
 export const EXAM_LEVEL_SAVE_FAILED_NL =
   "Je toetsnorm kon niet worden opgeslagen. Probeer het opnieuw.";
@@ -49,8 +46,9 @@ export function getRequiredCorrect(level: ExamLevel, total: number): number {
   return getCorrectCountForPct(TOTAL_PASS_PCT[level], total);
 }
 
-export function getRequiredPillarCorrect(level: ExamLevel, total: number): number {
-  return getCorrectCountForPct(PILLAR_PASS_PCT[level], total);
+/** Half of the questions of one pillar, rounded up. */
+export function getRequiredPillarCorrect(total: number): number {
+  return getCorrectCountForPct(PILLAR_PASS_PCT, total);
 }
 
 /** For places without an exam at hand, such as "Normaal (75%)". */
@@ -63,15 +61,15 @@ export function formatRequiredCorrectNl(level: ExamLevel, total: number): string
   return `${getRequiredCorrect(level, total)} van de ${total} goed`;
 }
 
-/** Such as "9 van de 12 goed nodig en genoeg per onderdeel", for a card without a start screen. */
+/** Such as "9 van de 12 goed nodig", short enough for a card. */
 export function formatExamRequirementNl(level: ExamLevel, total: number): string {
-  return `${formatRequiredCorrectNl(level, total)} nodig en genoeg per onderdeel`;
+  return `${formatRequiredCorrectNl(level, total)} nodig`;
 }
 
 /** First line of a start screen: the effort and what it takes to pass. */
 export function formatExamEffortNl(level: ExamLevel, total: number, timeLimitSec: number): string {
   const required = getRequiredCorrect(level, total);
-  return `${total} vragen in ${timeLimitSec / 60} minuten, ${required} goed nodig en genoeg per onderdeel`;
+  return `${total} vragen in ${timeLimitSec / 60} minuten. Je hebt ${required} goede antwoorden nodig, en minstens de helft per onderdeel.`;
 }
 
 /** `passedLevel` is null for exams passed before levels existed. */
@@ -81,21 +79,12 @@ export function formatBestScoreNl(bestScore: number, passedLevel: ExamLevel | nu
     : `Je beste score is ${bestScore}%`;
 }
 
-/** Below the final score of an attempt; `level` is the level of that attempt. */
+/** Below the total of an attempt; `level` is the level of that attempt. */
 export function formatExamLevelResultNl(level: ExamLevel, total: number, passed: boolean): string {
   const levelNl = TITLES_NL[level].toLowerCase();
   return passed
-    ? `Gehaald op ${levelNl}`
-    : `Nodig op ${levelNl}: ${getRequiredCorrect(level, total)} van de ${total}`;
-}
-
-/** The minimum only explains a failed exam. */
-export function formatPillarSectionLabelNl(
-  labelNl: string,
-  level: ExamLevel,
-  passed: boolean
-): string {
-  return passed ? labelNl : `${labelNl} (minstens ${PILLAR_PASS_PCT[level]}% per onderdeel)`;
+    ? `gehaald op ${levelNl}`
+    : `nodig op ${levelNl}: ${getRequiredCorrect(level, total)}`;
 }
 
 /** The button on a failed result, which also confirms a new choice. */

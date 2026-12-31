@@ -35,7 +35,7 @@ export const SCRIPT_PILLAR_LABELS_NL: Record<ScriptExamPillar, string> = {
   base_letters: "Basisletters",
   joining_forms: "Verbindingsvormen",
   variants: "Klankvarianten",
-  vowels: "Klinkers & lezen",
+  vowels: "Klinkers en lezen",
 };
 
 /** The lessons each pillar proves, together covering every script lesson exactly once. */
@@ -438,7 +438,7 @@ export function evaluateScriptExam(
       correct,
       total,
       pct,
-      passed: correct >= getRequiredPillarCorrect(level, total),
+      passed: correct >= getRequiredPillarCorrect(total),
     };
   });
 

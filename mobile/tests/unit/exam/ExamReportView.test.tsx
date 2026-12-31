@@ -94,31 +94,74 @@ describe("ExamReportView", () => {
     expect(text.indexOf("Oefen mijn fouten")).toBeLessThan(text.indexOf("bayto"));
   });
 
-  test("score and pass mark are two lines, and the title does not repeat the score", async () => {
-    const view = await render(
-      <ExamReportView
-        examTitle="Fasetoets 2"
-        evaluation={{
-          totalCorrect: 13,
-          totalQuestions: 20,
-          totalPct: 65,
-          passed: false,
-          pillarScores: [],
-          missedWordIds: [],
-          missedQuestions: [],
-        }}
-        examLevel="lenient"
-        canChangeExamLevel={false}
-        isOutcomeSaved
-        abortReason={null}
-        onStartRemediation={jest.fn()}
-        onBack={jest.fn()}
-      />
-    );
-    expect(view.getByText("Fasetoets 2")).toBeTruthy();
-    expect(view.getByText("65% (13/20)")).toBeTruthy();
-    expect(view.getByText("Nodig op soepel: 13 van de 20")).toBeTruthy();
-    expect(view.getByText(/minstens 50% per onderdeel/)).toBeTruthy();
-    expect(view.queryByText("Toetsnorm aanpassen")).toBeNull();
+  describe("a chapter exam", () => {
+    const score = (label: string, correct: number, total: number) => ({
+      pillar: label,
+      label,
+      correct,
+      total,
+      pct: Math.round((correct / total) * 100),
+      passed: correct * 2 >= total,
+    });
+
+    const renderChapter = (
+      correct: [number, number, number],
+      overrides: { passed?: boolean; abortReason?: string } = {}
+    ) => {
+      const totalCorrect = correct[0] + correct[1] + correct[2];
+      return render(
+        <ExamReportView
+          examTitle="Hoofdstuktoets: les 3"
+          evaluation={{
+            totalCorrect,
+            totalQuestions: 12,
+            totalPct: Math.round((totalCorrect / 12) * 100),
+            passed: overrides.passed ?? false,
+            pillarScores: [
+              score("Serto lezen", correct[0], 3),
+              score("Luisteren", correct[1], 3),
+              score("Productie", correct[2], 6),
+            ] as never,
+            missedWordIds: [],
+            missedQuestions: [],
+          }}
+          examLevel="normal"
+          canChangeExamLevel={false}
+          isOutcomeSaved
+          abortReason={overrides.abortReason ?? null}
+          onStartRemediation={jest.fn()}
+          onBack={jest.fn()}
+        />
+      );
+    };
+
+    const REASON =
+      "Je totaal is goed, maar bij luisteren had je 1 van de 3 goed. Je hebt er 2 nodig.";
+
+    test("failed: the name comes first, then the result, then the reason", async () => {
+      const view = await renderChapter([3, 1, 5]);
+      const text = JSON.stringify(view.toJSON());
+      const order = ["Hoofdstuktoets: les 3", "Nog niet gehaald", REASON, "Totaal"];
+      const positions = order.map((part) => text.indexOf(part));
+      expect(positions).not.toContain(-1);
+      expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+      expect(view.getByText("75% goed, nodig op normaal: 9")).toBeTruthy();
+      expect(view.queryByText("Toetsnorm aanpassen")).toBeNull();
+    });
+
+    test("passed: the name keeps its place and nothing is asked anymore", async () => {
+      const view = await renderChapter([3, 3, 3], { passed: true });
+      const text = JSON.stringify(view.toJSON());
+      expect(text.indexOf("Hoofdstuktoets: les 3")).toBeLessThan(text.indexOf("Toets gehaald!"));
+      expect(view.getAllByText("Hoofdstuktoets: les 3")).toHaveLength(1);
+      expect(view.getByText("75% goed, gehaald op normaal")).toBeTruthy();
+      expect(view.queryByText(/nodig/i)).toBeNull();
+    });
+
+    test("stopped early: the banner explains it, not the score", async () => {
+      const view = await renderChapter([1, 0, 0], { abortReason: "De tijd is om." });
+      expect(view.getByText("De tijd is om.")).toBeTruthy();
+      expect(view.queryByText(/^Je had|^Je totaal/)).toBeNull();
+    });
   });
 });
