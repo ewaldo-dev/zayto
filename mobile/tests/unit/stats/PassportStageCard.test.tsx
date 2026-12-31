@@ -7,6 +7,7 @@ import type {
 import { PassportStageCard } from "../../../src/features/stats/components/PassportStageCard";
 import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
 import type { PassportStageItem } from "../../../src/features/stats/model/statsModel";
+import { SURYOYE_PALETTE } from "../../../src/theme/colors";
 
 jest.mock("lucide-react-native", () => ({
   ChevronDown: () => null,
@@ -125,5 +126,25 @@ describe("PassportStageCard", () => {
       ({ id }) => StyleSheet.flatten(getByTestId(`chapter-segment-${id}`).props.style).borderWidth
     );
     expect(borders).toEqual([undefined, 1.5, undefined]);
+  });
+
+  test("keeps the active and locked states on the shared card shell", async () => {
+    const theme = SURYOYE_PALETTE.light;
+    const { toJSON, rerender } = await render(
+      <PassportStageCard {...PROPS} stage={makeStage({ status: "active" })} />
+    );
+    const card = () => StyleSheet.flatten(toJSON()?.props.style);
+    expect(card()).toMatchObject({
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: theme.activeCardBorder,
+    });
+    expect(card().shadowColor).toBeUndefined();
+
+    await rerender(<PassportStageCard {...PROPS} stage={makeStage({ status: "upcoming" })} />);
+    expect(card()).toMatchObject({
+      backgroundColor: theme.disabledSurface,
+      borderColor: theme.border,
+    });
   });
 });

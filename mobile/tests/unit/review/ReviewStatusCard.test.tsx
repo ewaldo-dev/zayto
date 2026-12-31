@@ -10,6 +10,9 @@ const StatusIcon = ((props: { size: number; color: string }) => (
   <View testID="status-icon" {...props} />
 )) as unknown as LucideIcon;
 
+// The hero badge is decorative and hidden from screen readers.
+const HIDDEN = { includeHiddenElements: true };
+
 describe("ReviewStatusCard", () => {
   const theme = buildSuryoyeTheme("light");
 
@@ -30,20 +33,21 @@ describe("ReviewStatusCard", () => {
       </ReviewStatusCard>
     );
     const { getByTestId, getByText, rerender } = await render(card(false));
-    const circle = () => StyleSheet.flatten(getByTestId("status-icon").parent?.props.style);
+    const circle = () => StyleSheet.flatten(getByTestId("status-icon", HIDDEN).parent?.props.style);
 
     expect(StyleSheet.flatten(getByTestId("status-card").props.style).padding).toBe(20);
-    expect(circle()).toMatchObject({ width: 64, height: 64 });
-    expect(getByTestId("status-icon").props.size).toBe(30);
-    expect(StyleSheet.flatten(getByText("Titel").props.style).fontSize).toBe(19);
+    expect(circle()).toMatchObject({ width: 60, height: 60 });
+    expect(getByTestId("status-icon", HIDDEN).props.size).toBe(30);
+    expect(StyleSheet.flatten(getByText("Titel").props.style).fontSize).toBe(18);
+    expect(getByText("Titel").props.accessibilityRole).toBe("header");
     expect(getByText("Actie")).toBeTruthy();
 
     await rerender(card(true));
 
     expect(StyleSheet.flatten(getByTestId("status-card").props.style).padding).toBe(16);
-    expect(circle()).toMatchObject({ width: 52, height: 52 });
-    expect(getByTestId("status-icon").props.size).toBe(26);
-    expect(StyleSheet.flatten(getByText("Titel").props.style).fontSize).toBe(17);
+    expect(circle()).toMatchObject({ width: 60, height: 60 });
+    expect(getByTestId("status-icon", HIDDEN).props.size).toBe(26);
+    expect(StyleSheet.flatten(getByText("Titel").props.style).fontSize).toBe(18);
   });
 
   test.each([
@@ -56,7 +60,7 @@ describe("ReviewStatusCard", () => {
       </ReviewStatusCard>
     );
 
-    const icon = getByTestId("status-icon");
+    const icon = getByTestId("status-icon", HIDDEN);
     expect(icon.props.color).toBe(ink);
     expect(StyleSheet.flatten(icon.parent?.props.style).backgroundColor).toBe(soft);
   });

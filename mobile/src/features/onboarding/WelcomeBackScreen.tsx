@@ -2,6 +2,7 @@ import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AlertCircle, ArrowRight, BookOpen, RotateCcw } from "lucide-react-native";
 import {
+  BottomDock,
   BottomSheet,
   LevelBadge,
   NoticeBox,
@@ -149,13 +150,12 @@ export default function WelcomeBackScreen() {
         </SurfaceCard>
       </ScrollView>
 
-      <View style={[styles.bottomDock, { backgroundColor: theme.background }]}>
+      <BottomDock testID="welcome-back-bottom-dock">
         {ctrl.errorMessage ? (
           <NoticeBox
             tone="error"
             live
             icon={<AlertCircle size={17} color={theme.errorText} />}
-            style={styles.errorNotice}
           >
             {ctrl.errorMessage}
           </NoticeBox>
@@ -177,9 +177,8 @@ export default function WelcomeBackScreen() {
           variant="ghost"
           size="sm"
           icon={RotateCcw}
-          style={styles.resetBtn}
         />
-      </View>
+      </BottomDock>
 
       <BottomSheet
         visible={ctrl.resetSheetOpen}
@@ -331,23 +330,7 @@ const styles = StyleSheet.create({
     gap: 8,
     width: "100%",
   },
-  bottomDock: {
-    paddingHorizontal: 22,
-    paddingTop: 20,
-    paddingBottom: 18,
-    width: "100%",
-    maxWidth: 520,
-    alignSelf: "center",
-    alignItems: "center",
-  },
-  errorNotice: {
-    width: "100%",
-    marginBottom: 8,
-  },
   primaryBtn: { width: "100%" },
-  resetBtn: {
-    marginTop: 10,
-  },
   previousProgress: { gap: 10, marginTop: 14 },
   sheetActions: {
     gap: 10,

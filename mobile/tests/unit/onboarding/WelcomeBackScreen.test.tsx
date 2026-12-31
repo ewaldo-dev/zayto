@@ -1,5 +1,6 @@
 import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import WelcomeBackScreen from "../../../src/features/onboarding/WelcomeBackScreen";
 import { useAppStore } from "../../../src/store/useAppStore";
 
@@ -333,5 +334,14 @@ describe("WelcomeBackScreen", () => {
     await fireEvent.press(getByTestId("welcome-back-reset-confirm"));
     expect(mockReleaseFile).toHaveBeenCalledWith("content://drive/1");
     expect(mockReplace).toHaveBeenCalledWith("/onboarding");
+  });
+
+  test("uses the shared bottom dock with a quiet reset action", async () => {
+    const { getByTestId } = await render(<WelcomeBackScreen />);
+
+    const dock = StyleSheet.flatten(getByTestId("welcome-back-bottom-dock").props.style);
+    expect(dock.borderTopWidth).toBe(StyleSheet.hairlineWidth);
+    const reset = StyleSheet.flatten(getByTestId("welcome-back-reset-trigger").props.style);
+    expect(reset).toMatchObject({ backgroundColor: "transparent", borderWidth: 0 });
   });
 });

@@ -1,5 +1,8 @@
 # Shared UI Components Audit: Zayto Mobile (Round 2 Follow-Up)
 
+**Status:** Done (archived 2026-12-31). All prioritized follow-ups in section 5 are completed. One
+manual check is still open: the migrated cards and the welcome-back dock on a device.
+
 Date: 2026-12-29
 Scope: Read-only audit of shared UI adoption, remaining duplications, and primitive API health across
 `mobile/src/` (React Native / Expo). No application code was changed.
@@ -132,8 +135,8 @@ error tokens).
 | 1 | [COMPLETED] **Tighten `BottomSheet` and `SheetHeader` APIs** (remove snowflake `maxHeight` percentages, `contentPaddingHorizontal`, `showHandle={false}`, and `closeVariant="plain"`; split `BottomSheet.tsx` below 500 LOC; stop exporting `ScrollOverflowHint` from `@suryoye-ui`). | High | Medium | Medium | Preserve `useKeyboardHeight({ insideModal: true })`, modal-local `<SafeAreaProvider>`, and 4-sided safe-area insets (ADR-019). |
 | 2 | [COMPLETED] **Remove `SuryoyeButton.labelStyle` and `Pill.textStyle` escape hatches** (drop 1-2px font/color overrides in `ShadowComparePanel`, `ShadowSpeakStage`, `ShadowWebFallback`, `LevelUpModal`, and `ScriptQuizStage`; keep `ExamTopBar` timer tabular without opening arbitrary `textStyle`). | High | Low | Low | Do not touch proctoring logic in `ExamTopBar`; verify WCAG AA contrast tokens on `LevelUpModal` and disabled buttons. |
 | 3 | [COMPLETED] **Promote `SettingsActionRow` / `SettingsToggleRow` to `@suryoye-ui` and migrate duplicates** (`OnboardingReadyStep.tsx`, `AboutScreen.tsx`, and `SaveOfferScreen.tsx`). | Medium | Medium | Low | Preserve `>= 44pt` (`52dp`) touch targets and web/native `Switch` accessibility semantics. |
-| 4 | [PARTLY COMPLETED] **Migrate remaining hand-rolled docks and cards** (`OnboardingScreen.tsx` dock -> `BottomDock`; `OliveBranchWeekCard.tsx`, `WordOfTheDayCard.tsx`, `PassportStageCard.tsx` -> `SurfaceCard`; `ReviewStatusCard.tsx` -> `ResultHero` + `SurfaceCard`). | Medium | Low | Low | Check compact-height onboarding layout and 320dp wrap safety; drop 2-4px radius/padding snowflakes. |
-| 5 | [PARTLY COMPLETED] **Clean up remaining hand-rolled buttons and minor token drift** (`WordDetailPracticeBar.tsx` `writeBtn`, `ShadowComparePanel.tsx` `shadow-rerecord-btn`, `DictionaryListChrome.tsx` `DictionaryQuickLinksBar` -> `SuryoyeButton`/`NavRowCard`; `AlphabetIndexRail.tsx` `#000000` -> `CARD_SHADOW`; `AudioErrorBanner.tsx` icon background token). | Low-Med | Low | Low | Keep `DictionaryListChrome` aligned with `DICT_LAYOUT_HEIGHTS` (`FlatList` `getItemLayout`). |
+| 4 | [COMPLETED] **Migrate remaining hand-rolled docks and cards** (`OnboardingScreen.tsx` dock -> `BottomDock`; `OliveBranchWeekCard.tsx`, `WordOfTheDayCard.tsx`, `PassportStageCard.tsx` -> `SurfaceCard`; `ReviewStatusCard.tsx` -> `ResultHero` + `SurfaceCard`). | Medium | Low | Low | Check compact-height onboarding layout and 320dp wrap safety; drop 2-4px radius/padding snowflakes. |
+| 5 | [COMPLETED] **Clean up remaining hand-rolled buttons and minor token drift** (`WordDetailPracticeBar.tsx` `writeBtn`, `ShadowComparePanel.tsx` `shadow-rerecord-btn`, `DictionaryListChrome.tsx` `DictionaryQuickLinksBar` -> `SuryoyeButton`/`NavRowCard`; `AlphabetIndexRail.tsx` `#000000` -> `CARD_SHADOW`; `AudioErrorBanner.tsx` icon background token). | Low-Med | Low | Low | Keep `DictionaryListChrome` aligned with `DICT_LAYOUT_HEIGHTS` (`FlatList` `getItemLayout`). |
 | 6 | [COMPLETED] **Align `OnboardingProfileStep` radio cards with `SheetOptionRow`** (share one radio-row visual contract across onboarding and option sheets). | Low | Low | Low | Keep `accessibilityRole="radio"` and `accessibilityState={{ selected }}` intact. |
 
 ### Completion notes
@@ -152,8 +155,13 @@ Sections 1 to 4 describe the state at audit time. Deviations for the completed p
   `Switch` only shows state), and `icon` is optional. `SaveOfferScreen` already used the row. Also
   migrated: the feedback link in `AboutScreen` and both toggles in `FeedbackSheetModal`.
   Later, `SettingsRowGroup` took over the dividers and `SettingsTextRow` replaced the last local row.
-- **Priority 4:** done for the onboarding dock. Open: the `SurfaceCard` cards and `ReviewStatusCard`.
-- **Priority 5:** done for `writeBtn` and `shadow-rerecord-btn`. Open: `DictionaryQuickLinksBar` and
-  both color tokens.
+- **Priority 4:** the onboarding dock, the three stats and dashboard cards, and `ReviewStatusCard`
+  (now `ResultHero size="sm"` in a `SurfaceCard`) are done. The cards take the shared 16 radius and
+  no shadow, and the active passport stage has a 1px border. Also migrated: the `WelcomeBackScreen`
+  dock and the extra shadow on `StruggleWordsCard`.
+- **Priority 5:** `writeBtn` and `shadow-rerecord-btn` are done, and `DictionaryQuickLinksBar` no
+  longer exists. The rail callout keeps its own elevation (`CARD_SHADOW` would flatten a floating
+  bubble) and only shares the shadow color. `AudioErrorBanner` is unchanged: the theme has no
+  `errorSoft`, and `primarySoft` is what the `NoticeBox` error tone uses.
 - **Priority 6:** `SheetOptionRow` with role `radio` now sets `checked` as well as `selected`.
 - **Button icons:** `SuryoyeButton` takes icon components and owns their color and size.
