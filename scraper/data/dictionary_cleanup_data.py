@@ -44,7 +44,7 @@ WORD_FIELD_FIXES: dict[str, dict[str, str | None]] = {
         "translation_nl": "bij ons (lange vorm)",
     },
     "w_u08_sidan_3ca5fe": {
-        "translation_nl": "bij ons (ander woord)",
+        "translation_nl": "bij ons (uit les 8)",
     },
     "w_u04_mied_a0b3da": {
         "translation_nl": "omdat (gewone vorm)",
