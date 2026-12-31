@@ -2,7 +2,8 @@ import { useCallback } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { EmptyStateView, SessionTopBar, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
+import { ArrowRight } from "lucide-react-native";
+import { BottomDock, EmptyStateView, SessionTopBar, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientModel";
 import { BoundAudioPlaybackControls } from "../../components/audio/AudioPlaybackControls";
 import { suraytAudio } from "../../engine/audio";
@@ -173,32 +174,28 @@ export default function AlphabetPracticeScreen() {
                 correctOptionId={current.correctOptionId}
                 onSelect={ctrl.handleSelect}
               />
-
-              {isAnswered && (
-                <View style={styles.feedback}>
-                  <AnswerVerdict
-                    isCorrect={isCorrect}
-                    detail={
-                      !isCorrect && current.explanationNl
-                        ? { latin: current.explanationNl, mode: "latin_only" }
-                        : null
-                    }
-                  />
-                  <SuryoyeButton
-                    label={
-                      ctrl.currentIndex + 1 >= ctrl.questions.length
-                        ? "Bekijk resultaat"
-                        : "Volgende"
-                    }
-                    variant={isCorrect ? "growth" : "primary"}
-                    onPress={() => ctrl.handleNext()}
-                    style={styles.nextBtn}
-                  />
-                </View>
-              )}
             </>
           )}
         </ScrollView>
+      )}
+
+      {isAnswered && current && current.type !== "write_letter" && (
+        <BottomDock>
+          <AnswerVerdict
+            isCorrect={isCorrect}
+            detail={
+              !isCorrect && current.explanationNl
+                ? { latin: current.explanationNl, mode: "latin_only" }
+                : null
+            }
+          />
+          <SuryoyeButton
+            label={ctrl.currentIndex + 1 >= ctrl.questions.length ? "Bekijk resultaat" : "Volgende"}
+            variant={isCorrect ? "growth" : "primary"}
+            trailingIcon={ArrowRight}
+            onPress={() => ctrl.handleNext()}
+          />
+        </BottomDock>
       )}
     </SafeAreaView>
   );
@@ -248,12 +245,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     includeFontPadding: true,
     writingDirection: "rtl",
-  },
-  feedback: {
-    marginTop: 18,
-    gap: 10,
-  },
-  nextBtn: {
-    width: "100%",
   },
 });
