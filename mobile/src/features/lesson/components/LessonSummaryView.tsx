@@ -1,6 +1,14 @@
 import React from "react";
 import { StyleSheet } from "react-native";
-import { ArrowRight, Award, ClipboardCheck, Leaf, RotateCcw, Sparkles } from "lucide-react-native";
+import {
+  ArrowRight,
+  Award,
+  CircleCheck,
+  ClipboardCheck,
+  Leaf,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react-native";
 import {
   GoalProgressCard,
   OliveCelebration,
@@ -22,6 +30,8 @@ import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
+import { formatMistakesNl, formatPracticeMistakesNl } from "../../review/model/reviewDueModel";
+import type { MissedWordsPractice } from "../hooks/useMissedWordsPractice";
 import {
   LessonCompletionResolution,
   LessonCompletionSnapshot,
@@ -38,6 +48,7 @@ interface LessonSummaryViewProps {
   isEarned: boolean;
   sessionXp: number;
   isTransitioning?: boolean;
+  missedWords?: MissedWordsPractice;
   onPrimaryAction: () => void;
   onSecondaryAction: () => void;
 }
@@ -52,6 +63,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   isEarned,
   sessionXp,
   isTransitioning = false,
+  missedWords,
   onPrimaryAction,
   onSecondaryAction,
 }) => {
@@ -138,6 +150,16 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
     return <Sparkles size={38} color={theme.oliveText} />;
   };
 
+  const offersMissedWords = Boolean(missedWords?.openCount);
+  // The confirmation takes the place of the daily goal, so the summary never grows.
+  const buildStatusLines = () => {
+    if (!missedWords?.practicedCount) {
+      return buildSummaryStatusLines(activeToday, showChapterProgress ? daily : undefined);
+    }
+    const text = `${formatMistakesNl(missedWords.practicedCount)} geoefend`;
+    return [...buildSummaryStatusLines(activeToday), { icon: CircleCheck, text, reached: true }];
+  };
+
   const showStatsRow = resolution.showStats && (!isSpeakingCatchUp || sessionXp > 0);
 
   return (
@@ -186,11 +208,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
           )
         ) : undefined
       }
-      statusLines={
-        resolution.showStats
-          ? buildSummaryStatusLines(activeToday, showChapterProgress ? daily : undefined)
-          : undefined
-      }
+      statusLines={resolution.showStats ? buildStatusLines() : undefined}
       actions={
         <>
           <SuryoyeButton
@@ -203,10 +221,21 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
             style={styles.fullWidthBtn}
           />
 
+          {offersMissedWords && (
+            <SuryoyeButton
+              label={formatPracticeMistakesNl(missedWords!.openCount)}
+              variant="secondary"
+              disabled={isTransitioning}
+              accessibilityLabel={formatPracticeMistakesNl(missedWords!.openCount)}
+              onPress={missedWords!.openPractice}
+              style={styles.fullWidthBtn}
+            />
+          )}
+
           {secondaryAction && (
             <SuryoyeButton
               label={secondaryAction.labelNl}
-              variant="secondary"
+              variant={offersMissedWords ? "ghost" : "secondary"}
               disabled={isTransitioning}
               accessibilityLabel={secondaryAction.labelNl}
               onPress={onSecondaryAction}

@@ -19,19 +19,23 @@ import {
 } from "../backup/model/backupCopy";
 import { isBackupNoticeOnHold } from "../backup/model/saveOfferPolicy";
 import type { LessonRouteParams } from "../lesson/model/lessonCompletionModel";
+import { buildDueReviewHref, buildMissedWordsHref } from "../review/model/reviewSessionRoute";
 import { WordOfTheDayCard } from "./components/WordOfTheDayCard";
 import { CourseProgressStrip } from "./components/CourseProgressStrip";
 import { DailyGoalStrip } from "./components/DailyGoalStrip";
 import { DashboardBackupNoticeCard } from "./components/DashboardBackupNoticeCard";
 import { DashboardHeader } from "./components/DashboardHeader";
 import { DashboardHeroCard } from "./components/DashboardHeroCard";
-import { DashboardQuickTiles } from "./components/DashboardQuickTiles";
+import { PracticeSuggestionRow } from "./components/PracticeSuggestionRow";
+import { useOpenOnce } from "../../hooks/useOpenOnce";
 import { useDashboardSnapshot } from "./hooks/useDashboardSnapshot";
+import { resolvePracticeSuggestion } from "./model/practiceSuggestionModel";
 import { countLearnedWords } from "../../engine/srsMastery";
 
 export default function DashboardScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
+  const openOnce = useOpenOnce();
 
   const totalXp = useAppStore((s) => s.totalXp);
   const todayXp = useAppStore((s) => s.todayXp);
@@ -53,23 +57,22 @@ export default function DashboardScreen() {
     progress,
     firstRoundNewWords,
     breakdown,
-    scriptDueCount,
-    scriptLearnedCount,
-    dictionaryWordCount,
+    practice,
     wordOfTheDay,
     scriptPhase,
     onboardingPrefs,
     refreshSnapshot,
   } = useDashboardSnapshot({ enabled: !welcomeBackPending });
-  const wordDueCount = breakdown.dueNowCount;
-  const totalDueCount = wordDueCount + scriptDueCount;
   const totalLearned = countLearnedWords(breakdown);
-  const hasReviewActivity = totalLearned > 0 || scriptLearnedCount > 0 || totalDueCount > 0;
   const showWordOfTheDay =
     Boolean(wordOfTheDay) &&
     (totalLearned > 0 || scriptPhase.completedCount > 0 || scriptPhase.isSkipped);
   const isBrandNewScriptLearner =
     scriptPhase.completedCount === 0 && !scriptPhase.isSkipped && totalLearned === 0;
+  // Unlocked after the first lesson to avoid day-1 choice overload.
+  const practiceSuggestion = isBrandNewScriptLearner
+    ? null
+    : resolvePracticeSuggestion(progress.primaryAction, practice);
   const showEarlyExamShortcut =
     scriptPhase.isPhaseExamEarly &&
     (!onboardingPrefs.completed || onboardingPrefs.learnerProfile === "reader");
@@ -152,36 +155,40 @@ export default function DashboardScreen() {
     router.push("/alphabet");
   };
 
-  const openLesson = (lessonId: string, params?: LessonRouteParams) => {
-    triggerImpactHaptic("light");
-    router.push({
-      pathname: "/lesson/[id]",
-      params: {
-        id: lessonId,
-        ...(params?.mode ? { mode: params.mode } : {}),
-        ...(params?.examKey ? { examKey: params.examKey } : {}),
-      },
+  const openLesson = (lessonId: string, params?: LessonRouteParams) =>
+    openOnce(() => {
+      triggerImpactHaptic("light");
+      router.push({
+        pathname: "/lesson/[id]",
+        params: {
+          id: lessonId,
+          ...(params?.mode ? { mode: params.mode } : {}),
+          ...(params?.examKey ? { examKey: params.examKey } : {}),
+        },
+      });
     });
-  };
 
-  const openScriptLesson = (lessonId: ScriptLessonId) => {
-    triggerImpactHaptic("light");
-    router.push({ pathname: "/alphabet/lesson/[id]", params: { id: lessonId } });
-  };
+  const openScriptLesson = (lessonId: ScriptLessonId) =>
+    openOnce(() => {
+      triggerImpactHaptic("light");
+      router.push({ pathname: "/alphabet/lesson/[id]", params: { id: lessonId } });
+    });
 
-  const openScriptExam = () => {
-    triggerImpactHaptic("light");
-    router.push("/alphabet/exam");
-  };
-
-  const openExam = (examKey: string) => {
-    triggerImpactHaptic("medium");
-    if (examKey === "phase_script") {
+  const openScriptExam = () =>
+    openOnce(() => {
+      triggerImpactHaptic("light");
       router.push("/alphabet/exam");
-      return;
-    }
-    router.push({ pathname: "/exam/[key]", params: { key: examKey } });
-  };
+    });
+
+  const openExam = (examKey: string) =>
+    openOnce(() => {
+      triggerImpactHaptic("medium");
+      if (examKey === "phase_script") {
+        router.push("/alphabet/exam");
+        return;
+      }
+      router.push({ pathname: "/exam/[key]", params: { key: examKey } });
+    });
 
   const openLearnPath = () => {
     triggerImpactHaptic("light");
@@ -193,9 +200,16 @@ export default function DashboardScreen() {
     router.push("/(tabs)/review");
   };
 
-  const openDictionary = () => {
-    triggerImpactHaptic("light");
-    router.push("/(tabs)/dictionary");
+  const startSuggestedPractice = () => {
+    if (!practiceSuggestion) return;
+    openOnce(() => {
+      triggerImpactHaptic("light");
+      router.push(
+        practiceSuggestion.kind === "missed"
+          ? buildMissedWordsHref(practiceSuggestion.wordIds)
+          : buildDueReviewHref()
+      );
+    });
   };
 
   const openStats = () => {
@@ -277,16 +291,9 @@ export default function DashboardScreen() {
           </View>
         )}
 
-        {/* 4. 2-Column Bento Grid (unlocked after first lesson to avoid day-1 choice overload) */}
-        {!isBrandNewScriptLearner && (
-          <DashboardQuickTiles
-            wordDueCount={wordDueCount}
-            scriptDueCount={scriptDueCount}
-            hasReviewActivity={hasReviewActivity}
-            dictionaryWordCount={dictionaryWordCount}
-            onOpenReview={openReview}
-            onOpenDictionary={openDictionary}
-          />
+        {/* The one practice round that needs the most work now */}
+        {practiceSuggestion && (
+          <PracticeSuggestionRow suggestion={practiceSuggestion} onPress={startSuggestedPractice} />
         )}
 
         {/* 5. Word of the Day: Audio Spotlight Card (unlocked after first milestone) */}

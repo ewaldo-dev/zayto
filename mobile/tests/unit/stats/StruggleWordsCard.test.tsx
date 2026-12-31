@@ -1,4 +1,5 @@
 import { fireEvent, render } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import type { StruggleWordItem } from "../../../src/core/db/repositories";
 import type { AudioPlaybackSnapshot } from "../../../src/engine/audio";
 import { StruggleWordsCard } from "../../../src/features/stats/components/StruggleWordsCard";
@@ -107,5 +108,12 @@ describe("StruggleWordsCard audio buttons", () => {
 
     expect(getByLabelText("Stop audio")).toBeTruthy();
     expect(getByLabelText("Beluister uitspraak van slomo")).toBeTruthy();
+  });
+
+  test("adds no shadow on top of the shared card", async () => {
+    const { toJSON } = await render(
+      <StruggleWordsCard struggleWords={ITEMS} onPracticeStruggles={jest.fn()} />
+    );
+    expect(StyleSheet.flatten(toJSON()?.props.style).shadowColor).toBeUndefined();
   });
 });

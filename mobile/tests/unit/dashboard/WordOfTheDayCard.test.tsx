@@ -1,8 +1,10 @@
 import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { triggerImpactHaptic } from "../../../src/core/utils/hapticsUtils";
 import { WordOfTheDayCard } from "../../../src/features/dashboard/components/WordOfTheDayCard";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
+import { SURYOYE_PALETTE } from "../../../src/theme/colors";
 
 const mockTogglePronunciation = jest.fn();
 
@@ -59,5 +61,14 @@ describe("WordOfTheDayCard", () => {
     expect(btn.props.accessibilityState).toMatchObject({ disabled: true });
     await fireEvent.press(btn);
     expect(mockTogglePronunciation).not.toHaveBeenCalled();
+  });
+
+  test("keeps the terracotta accent on the shared card shell", async () => {
+    const { toJSON } = await render(<WordOfTheDayCard word={SAMPLE_WORDS[0]} />);
+    expect(StyleSheet.flatten(toJSON()?.props.style)).toMatchObject({
+      borderRadius: 16,
+      borderLeftWidth: 4,
+      borderLeftColor: SURYOYE_PALETTE.light.terracotta,
+    });
   });
 });

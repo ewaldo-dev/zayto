@@ -299,11 +299,13 @@ describe("resolveDevExperienceConfig", () => {
     expect(reviewDue.reviewDue).toEqual({
       dueWordCount: 8,
       struggleWordCount: 2,
+      missedTodayCount: 0,
       listeningPassed: true,
     });
     expect(midPhase1.reviewDue).toEqual({
       dueWordCount: 0,
       struggleWordCount: 0,
+      missedTodayCount: 0,
       listeningPassed: false,
     });
     expect(computeProfileFingerprint(reviewDue)).not.toBe(computeProfileFingerprint(midPhase1));
@@ -348,6 +350,7 @@ describe("resolveDevExperienceConfig", () => {
     expect(profile.reviewDue).toEqual({
       dueWordCount: 4,
       struggleWordCount: 4,
+      missedTodayCount: 0,
       listeningPassed: false,
     });
   });

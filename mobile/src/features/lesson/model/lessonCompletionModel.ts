@@ -82,6 +82,15 @@ export function resolveLessonSessionMode(
   return "normal";
 }
 
+/** Not beside a main action that already asks to practise mistakes or to finish an exam. */
+export function offersMissedWordsPractice(
+  mode: LessonSessionMode,
+  primaryKind: LessonCompletionActionKind
+): boolean {
+  if (mode !== "normal" && mode !== "refresh") return false;
+  return !["start_remediation", "resume_exam", "view_expired_exam"].includes(primaryKind);
+}
+
 export function buildLessonExamRoute(examKey: string): Href {
   return { pathname: "/exam/[key]", params: { key: examKey } };
 }

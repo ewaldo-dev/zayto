@@ -16,6 +16,8 @@ import { LessonSummaryView } from "./components/LessonSummaryView";
 import { LessonStageView } from "./components/LessonStageView";
 import { LessonFooterBar } from "./components/LessonFooterBar";
 import { useLessonController } from "./hooks/useLessonController";
+import { useMissedWordsPractice } from "./hooks/useMissedWordsPractice";
+import { offersMissedWordsPractice, resolveLessonSessionMode } from "./model/lessonCompletionModel";
 
 export default function LessonScreen() {
   const theme = useSuryoyeTheme();
@@ -27,6 +29,14 @@ export default function LessonScreen() {
   }>();
 
   const ctrl = useLessonController(id, mode, examKey);
+  const offersMissedWords =
+    ctrl.isCompleted &&
+    Boolean(ctrl.completionResolution) &&
+    offersMissedWordsPractice(
+      resolveLessonSessionMode(mode, examKey),
+      ctrl.completionResolution!.primaryAction.kind
+    );
+  const missedWords = useMissedWordsPractice(offersMissedWords ? ctrl.missedWords : null);
   const [isDrawing, setIsDrawing] = useState(false);
   const [navigatingKey, setNavigatingKey] = useState<string | null>(null);
   const navigatingRef = useRef(false);
@@ -120,6 +130,7 @@ export default function LessonScreen() {
         isEarned={ctrl.isEarned}
         sessionXp={ctrl.sessionXp}
         isTransitioning={isNavigating}
+        missedWords={missedWords}
         onPrimaryAction={handlePrimaryAction}
         onSecondaryAction={handleSecondaryAction}
       />

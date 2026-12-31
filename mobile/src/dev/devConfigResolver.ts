@@ -84,12 +84,13 @@ function toSafeCount(value: number | undefined): number {
 
 function normalizeReviewDue(config: DevReviewDueConfig | undefined): ResolvedReviewDueConfig {
   if (!config) {
-    return { dueWordCount: 0, struggleWordCount: 0, listeningPassed: false };
+    return { dueWordCount: 0, struggleWordCount: 0, missedTodayCount: 0, listeningPassed: false };
   }
   const dueWordCount = toSafeCount(config.dueWordCount);
   return {
     dueWordCount,
     struggleWordCount: Math.min(dueWordCount, toSafeCount(config.struggleWordCount)),
+    missedTodayCount: toSafeCount(config.missedTodayCount),
     listeningPassed: Boolean(config.listeningPassed),
   };
 }
@@ -110,7 +111,12 @@ function buildDisabledProfile(
     onboardingMicMode: "system",
     onboardingCompleted: false,
     welcomeBackPending: false,
-    reviewDue: { dueWordCount: 0, struggleWordCount: 0, listeningPassed: false },
+    reviewDue: {
+      dueWordCount: 0,
+      struggleWordCount: 0,
+      missedTodayCount: 0,
+      listeningPassed: false,
+    },
     srsWordGroups: [],
     reminder: null,
   };

@@ -3,6 +3,7 @@ import {
   buildLessonRefreshRoute,
   buildLessonRemediationRoute,
   LessonCompletionSnapshot,
+  offersMissedWordsPractice,
   resolveLessonCompletionState,
   resolveLessonSessionMode,
 } from "../../../src/features/lesson/model/lessonCompletionModel";
@@ -25,6 +26,21 @@ function makeSnapshot(overrides: Partial<LessonCompletionSnapshot> = {}): Lesson
 }
 
 describe("lessonCompletionModel", () => {
+  test.each([
+    ["normal", "next_round", true],
+    ["normal", "start_exam", true],
+    ["normal", "go_to_learn_path", true],
+    ["refresh", "repeat_refresh", true],
+    ["normal", "start_remediation", false],
+    ["normal", "resume_exam", false],
+    ["normal", "view_expired_exam", false],
+    ["remediation", "return_to_exam", false],
+    ["speaking", "go_back", false],
+    ["write", "repeat_write", false],
+  ] as const)("%s with %s offers the mistakes: %s", (mode, kind, isOffered) => {
+    expect(offersMissedWordsPractice(mode, kind)).toBe(isOffered);
+  });
+
   test("resolves session mode strictly", () => {
     expect(resolveLessonSessionMode(undefined, undefined)).toBe("normal");
     expect(resolveLessonSessionMode("refresh", undefined)).toBe("refresh");

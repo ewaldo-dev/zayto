@@ -11,11 +11,14 @@ const mockPush = jest.fn();
 const mockReplace = jest.fn();
 let mockLearnerProfile = "beginner";
 let mockPrimaryKind = "script_lesson";
+const NO_PRACTICE = { missedWordIds: [] as string[], reviewCount: 0, reviewLoad: 0 };
+let mockPractice = NO_PRACTICE;
 const mockIsBackupNoticeSeen = jest.fn(() => false);
 const mockIsWelcomeBackPending = jest.fn(() => false);
 
 jest.mock("expo-router", () => ({
   useIsFocused: () => true,
+  useFocusEffect: () => undefined,
   useRouter: () => ({ push: mockPush, replace: mockReplace }),
 }));
 
@@ -60,9 +63,7 @@ jest.mock("../../../src/features/dashboard/hooks/useDashboardSnapshot", () => ({
       masteredCount: 0,
       dueNowCount: 0,
     },
-    scriptDueCount: 0,
-    scriptLearnedCount: 4,
-    dictionaryWordCount: 100,
+    practice: mockPractice,
     wordOfTheDay: null,
     scriptPhase: {
       completedCount: 1,
@@ -95,6 +96,8 @@ jest.mock("../../../src/features/dashboard/components/WordOfTheDayCard", () => (
 describe("DashboardScreen visual hierarchy & header geometry", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockPrimaryKind = "script_lesson";
+    mockPractice = NO_PRACTICE;
     mockIsBackupNoticeSeen.mockReturnValue(false);
     mockIsWelcomeBackPending.mockReturnValue(false);
     useAppStore.setState({
@@ -127,6 +130,46 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     expect(goalIdx).toBeGreaterThan(bentoIdx);
     expect(courseIdx).toBeGreaterThan(goalIdx);
     expect(alphabetIdx).toBeGreaterThan(courseIdx);
+  });
+
+  test("one practice row starts the mistakes round, without a dictionary tile", async () => {
+    mockPrimaryKind = "lesson";
+    mockPractice = { missedWordIds: ["w_1", "w_2"], reviewCount: 12, reviewLoad: 1.2 };
+    const { getByText, queryByText, toJSON } = await render(<DashboardScreen />);
+    expect(queryByText("Woordenboek")).toBeNull();
+    expect(queryByText("Herhaal 12 kaarten")).toBeNull();
+    const serialized = JSON.stringify(toJSON());
+    expect(serialized.indexOf("Oefen je 2 fouten")).toBeGreaterThan(
+      serialized.indexOf("dashboard-progress-bento")
+    );
+    await fireEvent.press(getByText("Oefen je 2 fouten"));
+    expect(mockPush.mock.calls).toEqual([
+      [{ pathname: "/review-session", params: { mode: "missed", words: "w_1,w_2" } }],
+    ]);
+  });
+
+  test("a fast double tap on the practice row opens one round", async () => {
+    mockPrimaryKind = "lesson";
+    mockPractice = { missedWordIds: ["w_1"], reviewCount: 0, reviewLoad: 0 };
+    const { getByText } = await render(<DashboardScreen />);
+    await fireEvent.press(getByText("Oefen je fout"));
+    await fireEvent.press(getByText("Oefen je fout"));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+  });
+
+  test("a heavier planned round takes the same row", async () => {
+    mockPractice = { missedWordIds: ["w_1"], reviewCount: 12, reviewLoad: 6 };
+    const { getByText, queryByText } = await render(<DashboardScreen />);
+    expect(queryByText(/fout/)).toBeNull();
+    await fireEvent.press(getByText("Herhaal 12 kaarten"));
+    expect(mockPush.mock.calls).toEqual([
+      [{ pathname: "/review-session", params: { mode: "due" } }],
+    ]);
+  });
+
+  test("nothing to practise leaves no row", async () => {
+    const { queryByText } = await render(<DashboardScreen />);
+    expect(queryByText(/^(Oefen|Herhaal)/)).toBeNull();
   });
 
   test("a completed course drops the phase strip, which would only show the last phase", async () => {

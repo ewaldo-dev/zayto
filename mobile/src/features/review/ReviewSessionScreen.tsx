@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -34,15 +34,20 @@ import { getWordQuizPromptLabel } from "../quiz/model/quizPromptLabels";
 import { ReviewSummaryView } from "./components/ReviewSummaryView";
 import { ScriptReviewPromptCard } from "./components/ScriptReviewPromptCard";
 import { isScriptReviewStep } from "./model/reviewBatchBuilder";
-import { ReviewSessionMode, useReviewSessionController } from "./hooks/useReviewSessionController";
+import { parseMissedWordIds, parseReviewSessionMode } from "./model/reviewSessionRoute";
+import { useReviewSessionController } from "./hooks/useReviewSessionController";
 
 export default function ReviewSessionScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const params = useLocalSearchParams<{ mode?: string; silent?: string }>();
+  const params = useLocalSearchParams<{
+    mode?: string;
+    silent?: string;
+    words?: string;
+    from?: string;
+  }>();
 
-  const mode: ReviewSessionMode =
-    params.mode === "struggle" ? "struggle" : params.mode === "early" ? "early" : "due";
+  const mode = parseReviewSessionMode(params.mode);
   const persistedSilentMode = useAppStore((s) => s.reviewSilentMode);
   const scriptMode = useAppStore((s) => s.scriptMode);
   const silentMode =
@@ -52,7 +57,19 @@ export default function ReviewSessionScreen() {
     navigateBackOrReplace(router, "/(tabs)/review");
   }, [router]);
 
-  const ctrl = useReviewSessionController(mode, silentMode);
+  const missedWordIds = useMemo(() => parseMissedWordIds(params.words), [params.words]);
+  const ctrl = useReviewSessionController(mode, silentMode, missedWordIds);
+
+  // The lesson summary confirms the result itself. A new level is celebrated here first.
+  const returnsToLesson = params.from === "lesson" && ctrl.isCompleted;
+  const isLevelUpOpen = useAppStore((s) => s.showLevelUpModal);
+  const hasReturnedRef = useRef(false);
+  useEffect(() => {
+    if (!returnsToLesson || isLevelUpOpen || hasReturnedRef.current) return;
+    hasReturnedRef.current = true;
+    handleBack();
+  }, [returnsToLesson, isLevelUpOpen, handleBack]);
+
   const exitGuard = useSessionExitGuard({
     enabled: ctrl.hasSessionProgress,
     title: "Oefening stoppen?",
@@ -72,6 +89,10 @@ export default function ReviewSessionScreen() {
   );
   const { keyboardLiftStyle, isKeyboardVisible, onContainerLayout, containerRef } =
     useKeyboardHeight();
+
+  if (returnsToLesson) {
+    return <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} />;
+  }
 
   if (ctrl.isCompleted) {
     return (
@@ -101,7 +122,11 @@ export default function ReviewSessionScreen() {
         edges={["top", "bottom"]}
       >
         <EmptyStateView
-          message="Geen woorden klaar om te oefenen."
+          message={
+            mode === "missed"
+              ? "Er zijn geen fouten om te oefenen."
+              : "Geen woorden klaar om te oefenen."
+          }
           actionVariant="growth"
           onAction={handleBack}
         />

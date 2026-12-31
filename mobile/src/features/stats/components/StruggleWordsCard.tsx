@@ -4,7 +4,6 @@ import { Play } from "lucide-react-native";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import { EmptyStateView, Pill, SectionHeader, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { CARD_SHADOW } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { StruggleWordItem } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
@@ -109,7 +108,6 @@ export const StruggleWordsCard: React.FC<StruggleWordsCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    ...CARD_SHADOW,
     marginBottom: 14,
   },
   embeddedWrap: {

@@ -4,10 +4,10 @@ import Svg, { Circle, Ellipse, Path } from "react-native-svg";
 import { ChevronRight } from "lucide-react-native";
 import { formatInactiveDayNl } from "../../../core/progress/dayStatusModel";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
-import { PressableScale } from "@suryoye-ui";
+import { PressableScale, SurfaceCard } from "@suryoye-ui";
 import { HeatmapDayCell } from "../../../core/db/repositories";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { CARD_SHADOW, RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";
+import { RADII, SPACING, TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import {
   formatStudyMinutes,
@@ -142,13 +142,7 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
   const isEmptyWeek = summary.activeDays === 0;
 
   return (
-    <View
-      style={[
-        styles.card,
-        CARD_SHADOW,
-        { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
-      ]}
-    >
+    <SurfaceCard style={styles.card}>
       <View style={styles.cardHeader}>
         <Text style={[styles.cardTitle, { color: theme.textPrimary }]}>Deze week</Text>
         <Text style={[styles.cardMeta, { color: theme.oliveText }]}>{headerMeta}</Text>
@@ -271,15 +265,12 @@ export const OliveBranchWeekCard: React.FC<OliveBranchWeekCardProps> = ({
           </View>
         )
       )}
-    </View>
+    </SurfaceCard>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: RADII.card,
-    borderWidth: 1,
-    padding: SPACING.cardPadding,
     marginBottom: SPACING.cardGap,
   },
   cardHeader: {

@@ -207,6 +207,59 @@ describe("due from the start of the local day", () => {
   });
 });
 
+describe("cards for a mistakes round", () => {
+  test("loads exactly the given words in order, also before they count as learned", () => {
+    db.insert(words)
+      .values(["w_1", "w_unlearned", "w_archived"].map((id) => makeWord(id)))
+      .run();
+    db.insert(srsCards)
+      .values([
+        makeCard("w_1"),
+        makeCard("w_unlearned", "word", { repetitions: 0, meaningQualified: 0 }),
+        makeCard("w_archived", "word", { archivedAt: NOW }),
+      ])
+      .run();
+    const ids = ["w_unlearned", "w_archived", "w_without_card", "w_1"];
+    expect(repo.getReviewCardsByIds(ids).map(({ word }) => word.id)).toEqual([
+      "w_unlearned",
+      "w_1",
+    ]);
+    expect(repo.getReviewCardsByIds([])).toEqual([]);
+  });
+});
+
+describe("forgetting load of the next planned round", () => {
+  const insertDue = (count: number, elapsedDays: number, stability: number) => {
+    const ids = Array.from({ length: count }, (_, i) => `w_${i}`);
+    db.insert(words)
+      .values(ids.map((id) => makeWord(id)))
+      .run();
+    db.insert(srsCards)
+      .values(
+        ids.map((id) =>
+          makeCard(id, "word", { stability, lastReviewedAt: NOW - elapsedDays * DAY_MS })
+        )
+      )
+      .run();
+  };
+
+  test("a long backlog weighs no more than the cards of one round", () => {
+    insertDue(60, 5, 5);
+    insertLetter("letter_1", 1);
+    db.insert(srsCards)
+      .values(makeCard("letter_1", "letter", { lastReviewedAt: NOW - 5 * DAY_MS }))
+      .run();
+    // FSRS: the recall chance is 90% once the elapsed days equal the stability.
+    expect(repo.getForgettingLoad(10, 2, NOW)).toBeCloseTo(1.1, 5);
+  });
+
+  test("weaker memories weigh more, and nothing planned weighs nothing", () => {
+    insertDue(10, 400, 1);
+    expect(repo.getForgettingLoad(10, 0, NOW)).toBeGreaterThan(5);
+    expect(repo.getForgettingLoad(0, 0, NOW)).toBe(0);
+  });
+});
+
 describe("practice rounds", () => {
   test("early practice takes the weakest words and leaves out words answered today", () => {
     jest.useFakeTimers({ now: NOW });

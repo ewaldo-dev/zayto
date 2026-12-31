@@ -18,6 +18,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { CARD_SHADOW } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import {
   type AlphabetIndexEntry,
@@ -331,7 +332,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#000000",
+    shadowColor: CARD_SHADOW.shadowColor,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.22,
     shadowRadius: 6,

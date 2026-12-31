@@ -6,7 +6,7 @@ import { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { Pill } from "@suryoye-ui";
+import { Pill, SurfaceCard } from "@suryoye-ui";
 
 interface WordOfTheDayCardProps {
   word: WordRow;
@@ -16,16 +16,7 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
   const theme = useSuryoyeTheme();
 
   return (
-    <View
-      style={[
-        styles.wotdCard,
-        {
-          backgroundColor: theme.surfaceElevated,
-          borderColor: theme.border,
-          borderLeftColor: theme.terracotta,
-        },
-      ]}
-    >
+    <SurfaceCard padding="none" style={[styles.wotdCard, { borderLeftColor: theme.terracotta }]}>
       <View style={styles.wotdTopRow}>
         <View style={styles.wotdKickerRow}>
           <Text style={[styles.wotdKicker, { color: theme.terracottaText }]}>WOORD VAN DE DAG</Text>
@@ -65,16 +56,13 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
           </Text>
         )}
       </View>
-    </View>
+    </SurfaceCard>
   );
 };
 
 const styles = StyleSheet.create({
   wotdCard: {
-    borderRadius: 20,
-    borderWidth: 1,
     borderLeftWidth: 4,
-    overflow: "hidden",
     marginTop: 4,
   },
   wotdTopRow: {

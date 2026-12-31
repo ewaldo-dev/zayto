@@ -14,7 +14,11 @@ import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptIte
 import { getElapsedDays } from "../../../engine/srs";
 import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import { deriveMasteryStatus, MasteryStatus } from "../../../engine/srsMastery";
-import { selectDueItems, selectEarlyPracticeItems } from "../../../engine/srsQueue";
+import {
+  selectDueItems,
+  selectEarlyPracticeItems,
+  sumForgettingLoad,
+} from "../../../engine/srsQueue";
 import { STRUGGLE_EXIT_STREAK } from "../../../engine/srsStruggle";
 import { mapLetterRow, mapVowelRow } from "./AlphabetRepository";
 import type { AlphabetLetterItem, AlphabetVowelItem } from "./AlphabetRepository";
@@ -22,6 +26,7 @@ import type { SuraytDrizzleDb } from "./BaseRepository";
 import {
   ACTIVE_LEARNED_WORD_WHERE,
   ACTIVE_SCRIPT_CARD_WHERE,
+  ACTIVE_WORD_CARD_WHERE,
   dueOn,
   queryPillarsByItem,
 } from "./srsCardQueries";
@@ -34,6 +39,8 @@ export interface DueReviewCard {
   repetitions: number;
   correctStreak: number;
   passedPillars: SkillPillar[];
+  /** Asks this skill first, set for a mistakes round. */
+  preferredPillar?: SkillPillar;
 }
 
 export interface DueScriptReviewCard {
@@ -85,7 +92,8 @@ function queryWordCandidates(db: ReadDb, where: SQL | undefined, nowMs: number) 
 function loadWordCards(
   db: ReadDb,
   selected: readonly { itemId: string }[],
-  nowMs: number
+  nowMs: number,
+  filter?: SQL
 ): DueReviewCard[] {
   if (!selected.length) return [];
   const itemIds = selected.map(({ itemId }) => itemId);
@@ -93,7 +101,7 @@ function loadWordCards(
     .select({ word: words, card: srsCards })
     .from(srsCards)
     .innerJoin(words, eq(words.id, srsCards.itemId))
-    .where(inArray(srsCards.itemId, itemIds))
+    .where(and(filter, inArray(srsCards.itemId, itemIds)))
     .all();
   const rowById = new Map(rows.map((row) => [row.word.id, row]));
   return hydrateWordCards(
@@ -125,9 +133,23 @@ function hydrateWordCards(
   });
 }
 
-export function queryDueWordCards(db: ReadDb, limit: number, nowMs: number): DueReviewCard[] {
+function selectDueWords(db: ReadDb, limit: number, nowMs: number) {
   const due = queryWordCandidates(db, and(ACTIVE_LEARNED_WORD_WHERE, dueOn(nowMs)), nowMs);
-  return loadWordCards(db, selectDueItems(due, limit), nowMs);
+  return selectDueItems(due, limit);
+}
+
+export function queryDueWordCards(db: ReadDb, limit: number, nowMs: number): DueReviewCard[] {
+  return loadWordCards(db, selectDueWords(db, limit, nowMs), nowMs);
+}
+
+/** The given words in the same order; words without an active card are left out. */
+export function queryReviewCardsByIds(
+  db: ReadDb,
+  wordIds: readonly string[],
+  nowMs: number
+): DueReviewCard[] {
+  const selected = wordIds.map((itemId) => ({ itemId }));
+  return loadWordCards(db, selected, nowMs, ACTIVE_WORD_CARD_WHERE);
 }
 
 export function queryLearnedPracticeCards(
@@ -163,11 +185,7 @@ export function queryStruggleReviewCards(
   return hydrateWordCards(db, queryStruggleRows(db, limit), nowMs);
 }
 
-export function queryDueScriptCards(
-  db: ReadDb,
-  limit: number,
-  nowMs: number
-): DueScriptReviewCard[] {
+function selectDueScriptItems(db: ReadDb, limit: number, nowMs: number) {
   const candidates = db
     .select()
     .from(srsCards)
@@ -180,7 +198,28 @@ export function queryDueScriptCards(
       stability: card.stability,
       elapsedDays: getElapsedDays(card, nowMs),
     }));
-  const cards = selectDueItems(candidates, limit).map(({ card }) => card);
+  return selectDueItems(candidates, limit);
+}
+
+/** Forgetting load of exactly the items that the next planned round of this size holds. */
+export function queryForgettingLoad(
+  db: ReadDb,
+  wordCount: number,
+  scriptCount: number,
+  nowMs: number
+): number {
+  return sumForgettingLoad([
+    ...selectDueWords(db, wordCount, nowMs),
+    ...selectDueScriptItems(db, scriptCount, nowMs),
+  ]);
+}
+
+export function queryDueScriptCards(
+  db: ReadDb,
+  limit: number,
+  nowMs: number
+): DueScriptReviewCard[] {
+  const cards = selectDueScriptItems(db, limit, nowMs).map(({ card }) => card);
   if (!cards.length) return [];
 
   const itemIds = cards.map((card) => card.itemId);

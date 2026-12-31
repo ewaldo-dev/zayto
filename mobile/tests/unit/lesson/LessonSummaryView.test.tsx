@@ -6,6 +6,7 @@ jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
   Award: () => null,
   ChevronRight: () => null,
+  CircleCheck: () => null,
   ClipboardCheck: () => null,
   Flame: () => null,
   RotateCcw: () => null,
@@ -59,6 +60,57 @@ describe("LessonSummaryView", () => {
 
     await fireEvent.press(getByText("Terug naar leerpad"));
     expect(onSecondary).toHaveBeenCalledTimes(1);
+  });
+
+  describe("mistakes of this lesson", () => {
+    const renderWith = (missedWords?: { openCount: number; practicedCount: number }) => {
+      const openPractice = jest.fn();
+      const snapshot = { ...baseSnapshot, roundNumber: 1, learnedWords: 4 };
+      const view = render(
+        <LessonSummaryView
+          resolution={resolveLessonCompletionState({ mode: "normal", snapshot })}
+          completionSnapshot={snapshot}
+          wordCount={4}
+          correctCount={3}
+          totalCount={4}
+          isEarned
+          sessionXp={40}
+          missedWords={missedWords && { ...missedWords, openPractice }}
+          onPrimaryAction={jest.fn()}
+          onSecondaryAction={jest.fn()}
+        />
+      );
+      return { view, openPractice };
+    };
+
+    test.each([
+      [1, "Oefen je fout"],
+      [3, "Oefen je 3 fouten"],
+    ])("%i open: one button between the main action and the way out", async (openCount, label) => {
+      const { view, openPractice } = renderWith({ openCount, practicedCount: 0 });
+      const { getAllByRole, getByText } = await view;
+      expect(getAllByRole("button").map((button) => button.props.accessibilityLabel)).toEqual([
+        "Volgende ronde",
+        label,
+        "Terug naar leerpad",
+      ]);
+      await fireEvent.press(getByText(label));
+      expect(openPractice).toHaveBeenCalledTimes(1);
+    });
+
+    test.each([
+      [1, "1 fout geoefend"],
+      [3, "3 fouten geoefend"],
+    ])("%i practised: a line confirms it and the button is gone", async (practicedCount, text) => {
+      const { getByText, queryByText } = await renderWith({ openCount: 0, practicedCount }).view;
+      expect(getByText(text)).toBeTruthy();
+      expect(queryByText(/^Oefen/)).toBeNull();
+    });
+
+    test("a lesson without mistakes looks as before", async () => {
+      const { queryByText } = await renderWith({ openCount: 0, practicedCount: 0 }).view;
+      expect(queryByText(/fout/)).toBeNull();
+    });
   });
 
   test("hides duplicate exit button when chapter exam is already passed", async () => {

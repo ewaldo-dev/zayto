@@ -33,6 +33,8 @@ export interface DevReviewDueConfig {
   dueWordCount: number;
   /** Subset of due cards marked with lapses and a failed log ("Moeilijke woorden"). */
   struggleWordCount?: number;
+  /** Other learned words answered wrong a few minutes ago, and not due (ZAY-105). */
+  missedTodayCount?: number;
   /** Seed a passed listening log on due cards so reviews start with Serto reading. */
   listeningPassed?: boolean;
 }
@@ -40,6 +42,7 @@ export interface DevReviewDueConfig {
 export interface ResolvedReviewDueConfig {
   dueWordCount: number;
   struggleWordCount: number;
+  missedTodayCount: number;
   listeningPassed: boolean;
 }
 

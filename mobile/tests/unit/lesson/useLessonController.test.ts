@@ -1,5 +1,6 @@
 import { act, renderHook } from "@testing-library/react-native";
 import { useLessonController } from "../../../src/features/lesson/hooks/useLessonController";
+import { readLiveCompletionSnapshot } from "../../../src/features/lesson/model/lessonRoundLoader";
 import { suraytAudio } from "../../../src/engine/audio";
 import { playCue } from "../../../src/engine/feedbackSounds";
 import { endSession } from "../../../src/engine/sessionFeedback";
@@ -133,6 +134,40 @@ describe("useLessonController writing session lifecycle", () => {
     expect(play).toHaveBeenCalledTimes(1);
   });
 
+  test("collects each word missed on its first try once, and starts empty every round", async () => {
+    mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 0 });
+    const step = (stepKey: string, id: string, extra = {}) => ({
+      stepKey,
+      type: "nl_to_surayt",
+      skillPillar: "vocabulary",
+      options: [],
+      word: { id, audioUrl: "u" },
+      ...extra,
+    });
+    mockLoadRound.mockReturnValue({
+      roundData: { batchWords: [], distractorPool: [], lesson: { titleNl: "Les" } },
+      steps: [
+        step("a", "w1"),
+        step("b", "w1"),
+        step("c", "w2"),
+        step("d", "w3", { isRetry: true }),
+      ],
+      isCompleted: false,
+      completionResolution: null,
+    });
+    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+    expect(result.current.missedWords.wordIds).toEqual([]);
+    for (const isCorrect of [false, false, true, false]) {
+      await act(async () => result.current.handleTileSubmit(isCorrect));
+      await act(async () => result.current.handleContinue());
+    }
+    expect(result.current.missedWords.wordIds).toEqual(["w1"]);
+    expect(result.current.missedWords.missedAtMs).toBeGreaterThan(0);
+
+    await act(async () => result.current.loadRound());
+    expect(result.current.missedWords.wordIds).toEqual([]);
+  });
+
   test("keeps writing muted across next-round loads within the same lesson session", async () => {
     const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
     expect(mockLoadRound).toHaveBeenLastCalledWith("lesson_1", "normal", undefined, false);
@@ -227,6 +262,43 @@ describe("useLessonController writing session lifecycle", () => {
     expect(result.current.isCompleted).toBe(true);
     expect(result.current.completionResolution).not.toBeNull();
     expect(jest.mocked(endSession).mock.calls).toEqual([[true]]);
+    warnSpy.mockRestore();
+  });
+
+  const oneStepRound = () =>
+    mockLoadRound.mockReturnValue({
+      roundData: { batchWords: [], lesson: { titleNl: "Les" } },
+      steps: [{ stepKey: "one", type: "audio_only", options: [], word: { id: "w" } }],
+      isCompleted: false,
+      completionResolution: null,
+    });
+
+  test("a failed save is logged, gives no XP and leaves the lesson finishable", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    mockRecordExerciseAttempt.mockRejectedValueOnce(new Error("SQLITE_BUSY"));
+    oneStepRound();
+    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+
+    await act(async () => result.current.handleTileSubmit(true));
+    expect(warnSpy).toHaveBeenCalledWith("Failed to persist quiz answer:", expect.any(Error));
+    expect(result.current.lastEarnedXp).toBe(0);
+    await act(async () => result.current.handleContinue());
+    expect(result.current.isCompleted).toBe(true);
+    warnSpy.mockRestore();
+  });
+
+  test("an unreadable end state still shows the summary and books the bonus once", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    jest.mocked(readLiveCompletionSnapshot).mockImplementationOnce(() => {
+      throw new Error("SQLITE_BUSY");
+    });
+    oneStepRound();
+    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+
+    await act(async () => result.current.handleContinue());
+    expect(result.current.isCompleted).toBe(true);
+    expect(result.current.completionResolution).not.toBeNull();
+    expect(mockRecordLessonCompletion).toHaveBeenCalledTimes(1);
     warnSpy.mockRestore();
   });
 

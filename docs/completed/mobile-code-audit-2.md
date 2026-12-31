@@ -2,7 +2,7 @@
 
 **Status:** Done (archived 2026-12-29). All Priority Matrix items are completed. One manual check is
 still open: keyboard and safe-area behavior of `BottomDock` (3.10) on a device. Follow-up UI cleanup
-continues in [mobile-code-audit-3.md](../mobile-code-audit-3.md).
+continues in [mobile-code-audit-3.md](mobile-code-audit-3.md).
 
 Date: 2026-12-26 (second research round)
 Scope: Shared UI components in `mobile/src/` (React Native / Expo). Read-only audit. No application

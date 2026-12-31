@@ -190,4 +190,17 @@ describe("OliveBranchWeekCard", () => {
     await fireEvent.press(getByLabelText("Dinsdag, 30 XP"));
     expect(queryByText(/vragen/)).toBeNull();
   });
+
+  test("uses the flat shared card shell", async () => {
+    const { toJSON } = await render(
+      <OliveBranchWeekCard
+        cells={SAMPLE_CELLS}
+        coveredDates={[]}
+        summary={{ totalXp: 110, totalStudySeconds: 240, activeDays: 2, defaultSelectedIndex: 1 }}
+      />
+    );
+    const style = StyleSheet.flatten(toJSON()?.props.style);
+    expect(style.borderRadius).toBe(16);
+    expect(style.shadowColor).toBeUndefined();
+  });
 });

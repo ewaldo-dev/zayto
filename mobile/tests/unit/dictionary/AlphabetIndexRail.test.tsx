@@ -1,9 +1,11 @@
 import { fireEvent, render } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { AlphabetIndexRail } from "../../../src/features/dictionary/components/AlphabetIndexRail";
 import {
   type AlphabetIndexEntry,
   resolveRailLetterCenterY,
 } from "../../../src/features/dictionary/dictionaryModel";
+import { CARD_SHADOW } from "../../../src/theme/tokens";
 
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({ triggerSelectionHaptic: jest.fn() }));
 
@@ -67,7 +69,7 @@ async function renderRail(height: number) {
   await fireEvent(rail, "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 36, height } } });
   const visibleLetters = LETTERS.filter((letter) => view.queryByText(letter) !== null);
   const selected = () => onSelectEntry.mock.calls.map(([entry]) => entry.letter);
-  return { rail, visibleLetters, selected };
+  return { view, rail, visibleLetters, selected };
 }
 
 describe("AlphabetIndexRail", () => {
@@ -99,5 +101,14 @@ describe("AlphabetIndexRail", () => {
     const reached = new Set(selected());
     const hidden = LETTERS.filter((letter) => !visibleLetters.includes(letter));
     expect(hidden.filter((letter) => !reached.has(letter) && letter !== "B")).toEqual([]);
+  });
+
+  it("shades the drag callout with the shared shadow color", async () => {
+    const { view, rail } = await renderRail(600);
+    await fireEvent(rail, "responderGrant", touchEvent(8));
+
+    // The entry count is only printed inside the callout.
+    const callout = StyleSheet.flatten(view.getByText("1").parent?.props.style);
+    expect(callout.shadowColor).toBe(CARD_SHADOW.shadowColor);
   });
 });

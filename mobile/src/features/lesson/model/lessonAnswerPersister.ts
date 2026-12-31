@@ -16,7 +16,8 @@ export interface PersistLessonStepParams {
 
 /**
  * Persists a single lesson step attempt (word, Block D1 dialogue listen, or Block D2
- * sentence build with composite D1+D2 SRS update) and returns earned XP.
+ * sentence build with composite D1+D2 SRS update) and returns earned XP. A failed save rejects,
+ * so `useQuizStepState` can log it.
  */
 export async function persistLessonStepAttempt({
   step,
@@ -26,34 +27,26 @@ export async function persistLessonStepAttempt({
   d1OutcomesBySentence,
 }: PersistLessonStepParams): Promise<number> {
   if (!isSentenceLessonStep(step)) {
-    try {
-      const result = await recordExerciseAttempt({
-        itemId: step.word.id,
-        skillPillar: step.skillPillar,
-        isCorrect,
-        responseTimeMs,
-        wasAssisted,
-        isRetry: step.isRetry,
-      });
-      return result.xpEarned;
-    } catch {
-      return 0;
-    }
+    const result = await recordExerciseAttempt({
+      itemId: step.word.id,
+      skillPillar: step.skillPillar,
+      isCorrect,
+      responseTimeMs,
+      wasAssisted,
+      isRetry: step.isRetry,
+    });
+    return result.xpEarned;
   }
 
   if (step.type === "dialogue_listen") {
     d1OutcomesBySentence[step.sentence.id] = isCorrect;
-    try {
-      return await recordDialogueAttempt(isCorrect, {
-        sentenceId: step.sentence.id,
-        responseTimeMs,
-        skillPillar: "listening",
-        skipSentencePractice: Boolean(step.defersSentencePractice),
-        xpReward: step.defersSentencePractice ? 0 : undefined,
-      });
-    } catch {
-      return 0;
-    }
+    return recordDialogueAttempt(isCorrect, {
+      sentenceId: step.sentence.id,
+      responseTimeMs,
+      skillPillar: "listening",
+      skipSentencePractice: Boolean(step.defersSentencePractice),
+      xpReward: step.defersSentencePractice ? 0 : undefined,
+    });
   }
 
   // Block D2 (sentence_build): log grammar_roots and apply composite D1+D2 SRS card update once.
@@ -69,16 +62,12 @@ export async function persistLessonStepAttempt({
       d1Passed = recordedD1;
     }
   }
-  try {
-    return await recordDialogueAttempt(isCorrect, {
-      sentenceId: step.sentence.id,
-      responseTimeMs,
-      skillPillar: "grammar_roots",
-      dialogueIsCorrect: d1Passed && isCorrect,
-    });
-  } catch {
-    return 0;
-  }
+  return recordDialogueAttempt(isCorrect, {
+    sentenceId: step.sentence.id,
+    responseTimeMs,
+    skillPillar: "grammar_roots",
+    dialogueIsCorrect: d1Passed && isCorrect,
+  });
 }
 
 /**
