@@ -163,7 +163,7 @@ export default function WelcomeBackScreen() {
 
         <SuryoyeButton
           testID="welcome-back-continue-btn"
-          label="Verder leren"
+          label={ctrl.summary.canResumeOnPath ? "Ga verder waar je gebleven was" : "Verder leren"}
           onPress={ctrl.handleContinue}
           variant="primary"
           trailingIcon={ArrowRight}

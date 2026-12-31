@@ -30,6 +30,8 @@ export interface WelcomeBackSummary {
   completedLessonsCount: number;
   completedLessonsLabel: string;
   resumeLabel: string;
+  /** The learning path has an active card to go on with; a finished course has none. */
+  canResumeOnPath: boolean;
 }
 
 function buildFallbackSummary(totalXp: number, currentStreak: number): WelcomeBackSummary {
@@ -42,6 +44,7 @@ function buildFallbackSummary(totalXp: number, currentStreak: number): WelcomeBa
     completedLessonsCount: 0,
     completedLessonsLabel: "Schriftlessen",
     resumeLabel: "Klaar om verder te leren.",
+    canResumeOnPath: false,
   };
 }
 
@@ -122,6 +125,7 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
       completedLessonsCount,
       completedLessonsLabel,
       resumeLabel,
+      canResumeOnPath: primary !== null && primary.kind !== "completed",
     };
   } catch (err) {
     console.warn("Failed to build welcome-back summary:", err);
@@ -178,7 +182,7 @@ export function useWelcomeBackController() {
     }
     // A reinstall drops the file link, so offer it again once the learner reaches the tabs.
     useAppStore.getState().setSaveOfferArmed(true);
-    router.replace("/(tabs)");
+    router.replace(summary.canResumeOnPath ? "/(tabs)/learn" : "/(tabs)");
   };
 
   const openResetSheet = () => {

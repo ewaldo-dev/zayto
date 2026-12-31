@@ -25,7 +25,9 @@ jest.mock("lucide-react-native", () => ({
   ClipboardCheck: () => null,
   CheckCircle2: () => null,
   HardDrive: () => null,
-  GraduationCap: () => null,
+  FileUp: () => null,
+  History: () => null,
+  Info: () => null,
   Leaf: () => null,
   Mic: () => null,
   MoveLeft: () => null,
@@ -67,6 +69,7 @@ jest.mock("expo-audio", () => ({
 }));
 
 jest.mock("../../../src/core/db/repositories", () => ({
+  progressBackupRepository: { getRestoreIssue: () => null },
   studyContentRepository: {
     getOnboardingPreferences: (...args: unknown[]) => mockGetOnboardingPreferences(...args),
     saveOnboardingPreferences: (...args: unknown[]) => mockSaveOnboardingPreferences(...args),
@@ -83,9 +86,8 @@ jest.mock("../../../src/features/feedback/engine/sentrySetup", () => ({
   syncSentryActivation: (...args: unknown[]) => mockSyncSentryActivation(...args),
 }));
 
-jest.mock("../../../src/features/backup/components/OnboardingRestoreSection", () => ({
-  OnboardingRestoreSection: () => null,
-}));
+jest.mock("../../../src/core/backup/progressBackupTransfer", () => ({}));
+jest.mock("../../../src/features/backup/engine/hydrateStoreFlags", () => ({}));
 
 describe("OnboardingScreen", () => {
   beforeEach(() => {

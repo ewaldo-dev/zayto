@@ -1,7 +1,7 @@
 import { ComponentRef, useEffect, useRef } from "react";
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { AlertCircle, ArrowLeft, ArrowRight, Mic } from "lucide-react-native";
+import { AlertCircle, ArrowLeft, ArrowRight, FileUp, Mic } from "lucide-react-native";
 import {
   BottomDock,
   NoticeBox,
@@ -14,12 +14,14 @@ import { computeOnboardingProgressPct } from "../../core/progress/goalGradientMo
 import { useSuryoyeTheme } from "../../theme/colors";
 import { COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
-import { OnboardingRestoreSection } from "../backup/components/OnboardingRestoreSection";
+import { RestorePreviewSheet } from "../backup/components/RestorePreviewSheet";
+import { NO_FILE_LABEL_NL, RESTORE_FILE_LABEL_NL } from "../backup/model/backupCopy";
 import { OnboardingExamLevelStep } from "./components/OnboardingExamLevelStep";
 import { OnboardingGoalStep } from "./components/OnboardingGoalStep";
 import { OnboardingMicStep } from "./components/OnboardingMicStep";
 import { OnboardingProfileStep } from "./components/OnboardingProfileStep";
 import { OnboardingReadyStep } from "./components/OnboardingReadyStep";
+import { OnboardingRestoreStep } from "./components/OnboardingRestoreStep";
 import { OnboardingWelcomeStep } from "./components/OnboardingWelcomeStep";
 import {
   ONBOARDING_SAVE_ERROR_MESSAGES,
@@ -37,6 +39,20 @@ export default function OnboardingScreen() {
     scrollViewRef.current?.scrollTo({ y: 0, animated: false });
   }, [ctrl.stepIndex]);
 
+  // Only after the new message has been laid out, so the scroll reaches its real bottom.
+  const { message: transferMessage } = ctrl.transfer;
+  const shownMessageRef = useRef<typeof transferMessage>(null);
+  const handleContentSizeChange = () => {
+    if (transferMessage && transferMessage !== shownMessageRef.current) {
+      scrollViewRef.current?.scrollToEnd({ animated: true });
+    }
+    shownMessageRef.current = transferMessage;
+  };
+
+  const isRestoreStep = ctrl.currentStep === "restore";
+  const isTransferBusy = ctrl.transfer.busy !== null;
+  const isBackDisabled = ctrl.micRequesting || isTransferBusy;
+
   const isPrimaryDisabled =
     (ctrl.currentStep === "welcome" && !ctrl.legalAccepted) ||
     (ctrl.currentStep === "microphone" && ctrl.micStatus === "requesting");
@@ -50,6 +66,7 @@ export default function OnboardingScreen() {
       if (ctrl.micStatus === "denied") return "Doorgaan zonder microfoon";
       return "Microfoon inschakelen";
     }
+    if (isRestoreStep) return RESTORE_FILE_LABEL_NL;
     if (ctrl.currentStep === "exam_level") return "Naar Fasetoets 1";
     return ctrl.currentStep === "ready" ? "Start mijn eerste les" : "Volgende";
   })();
@@ -71,14 +88,14 @@ export default function OnboardingScreen() {
           {ctrl.stepIndex > 0 && (
             <PressableScale
               onPress={ctrl.handleBack}
-              disabled={ctrl.micRequesting}
+              disabled={isBackDisabled}
               accessibilityRole="button"
               accessibilityLabel="Vorige stap"
               style={styles.topActionBtn}
             >
               <ArrowLeft
                 size={22}
-                color={ctrl.micRequesting ? theme.disabledText : theme.textPrimary}
+                color={isBackDisabled ? theme.disabledText : theme.textPrimary}
               />
             </PressableScale>
           )}
@@ -104,7 +121,7 @@ export default function OnboardingScreen() {
         )}
 
         <View style={styles.topSideRight}>
-          {ctrl.currentStep === "profile" && (
+          {ctrl.currentStep === "profile" && ctrl.startPoint !== "returning" && (
             <PressableScale
               onPress={ctrl.handleSkip}
               disabled={ctrl.micRequesting}
@@ -127,6 +144,8 @@ export default function OnboardingScreen() {
 
       <ScrollView
         ref={scrollViewRef}
+        testID="onboarding-scroll"
+        onContentSizeChange={handleContentSizeChange}
         contentContainerStyle={[
           styles.scrollContent,
           isCompactHeight && styles.scrollContentCompact,
@@ -155,15 +174,22 @@ export default function OnboardingScreen() {
         )}
 
         {ctrl.currentStep === "profile" && (
-          <>
-            <OnboardingProfileStep
-              theme={theme}
-              compact={isCompactHeight}
-              profile={ctrl.profile}
-              onSelectProfile={ctrl.selectProfile}
-            />
-            <OnboardingRestoreSection />
-          </>
+          <OnboardingProfileStep
+            theme={theme}
+            compact={isCompactHeight}
+            startPoint={ctrl.startPoint}
+            hasRestoreIssue={ctrl.restoreIssue !== null}
+            onSelect={ctrl.selectStartPoint}
+          />
+        )}
+
+        {isRestoreStep && (
+          <OnboardingRestoreStep
+            theme={theme}
+            compact={isCompactHeight}
+            restoreIssue={ctrl.restoreIssue}
+            message={transferMessage}
+          />
         )}
 
         {ctrl.currentStep === "goal" && (
@@ -197,12 +223,14 @@ export default function OnboardingScreen() {
         ) : null}
 
         <SuryoyeButton
+          testID={isRestoreStep ? "onboarding-restore-file" : undefined}
           label={ctaLabel}
           onPress={ctrl.handlePrimaryAction}
           variant="primary"
           disabled={isPrimaryDisabled}
-          icon={isMicRequestStep ? Mic : undefined}
-          trailingIcon={isMicRequestStep ? undefined : ArrowRight}
+          loading={isTransferBusy}
+          icon={isMicRequestStep ? Mic : isRestoreStep ? FileUp : undefined}
+          trailingIcon={isMicRequestStep || isRestoreStep ? undefined : ArrowRight}
           style={styles.primaryBtn}
         />
 
@@ -217,7 +245,24 @@ export default function OnboardingScreen() {
             style={styles.secondaryBtn}
           />
         )}
+
+        {isRestoreStep && (
+          <SuryoyeButton
+            label={NO_FILE_LABEL_NL}
+            onPress={ctrl.handleNoFile}
+            disabled={isTransferBusy}
+            variant="ghost"
+            size="sm"
+            style={styles.secondaryBtn}
+          />
+        )}
       </BottomDock>
+
+      <RestorePreviewSheet
+        preview={ctrl.transfer.preview}
+        onConfirm={ctrl.transfer.confirmRestore}
+        onClose={ctrl.transfer.cancelRestore}
+      />
     </SafeAreaView>
   );
 }

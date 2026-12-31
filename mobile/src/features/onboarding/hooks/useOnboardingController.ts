@@ -2,7 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { LEGAL_VERSION } from "../../../core/config/legalUrls";
-import { LearnerProfile, studyContentRepository } from "../../../core/db/repositories";
+import {
+  LearnerProfile,
+  progressBackupRepository,
+  studyContentRepository,
+} from "../../../core/db/repositories";
 import { completeOnboardingWithPreferences } from "../../../core/preferences/userPreferencesActions";
 import {
   triggerImpactHaptic,
@@ -14,8 +18,11 @@ import type { DevOnboardingMicMode } from "../../../dev/devProfileTypes";
 import { MicPermissionState, useMicPermission } from "../../../hooks/useMicPermission";
 import { useAppStore } from "../../../store/useAppStore";
 import { SuryoyeTheme } from "../../../theme/colors";
+import { useExclusiveTask } from "../../backup/hooks/useExclusiveTask";
+import { useProgressTransferController } from "../../backup/hooks/useProgressTransferController";
 import { syncSentryActivation } from "../../feedback/engine/sentrySetup";
 import { OnboardingMicStatus } from "../components/OnboardingMicStep";
+import type { StartPoint } from "../components/OnboardingProfileStep";
 import {
   resolveOnboardingDraft,
   resolveOnboardingMicChoice,
@@ -23,17 +30,13 @@ import {
 } from "../model/onboardingPreferencesModel";
 
 export type OnboardingStepKey =
-  | "welcome"
-  | "microphone"
-  | "profile"
-  | "goal"
-  | "ready"
-  | "exam_level";
+  "welcome" | "microphone" | "profile" | "goal" | "restore" | "ready" | "exam_level";
 export type OnboardingSaveError = "legal" | "complete";
 
-/** Every profile has the same number of steps, so choosing another one never moves the bar. */
+/** Every start has the same number of steps, so choosing another one never moves the bar. */
 function resolveOnboardingSteps(
   profile: LearnerProfile,
+  isReturning: boolean,
   isLegalOnlyUpgrade: boolean
 ): OnboardingStepKey[] {
   if (isLegalOnlyUpgrade) return ["welcome"];
@@ -41,7 +44,7 @@ function resolveOnboardingSteps(
     "welcome",
     ...(Platform.OS === "web" ? [] : (["microphone"] as const)),
     "profile",
-    "goal",
+    isReturning ? "restore" : "goal",
     profile === "reader" ? "exam_level" : "ready",
   ];
 }
@@ -93,9 +96,14 @@ export function useOnboardingController(theme: SuryoyeTheme) {
   const [draft] = useState(() => {
     const { onboardingDraft, dailyGoal, examLevel } = useAppStore.getState();
     const isUnfinished = existingPrefs.legalAcceptedAt && !existingPrefs.completed;
+    const flow = resolveOnboardingSteps("beginner", false, isLegalOnlyUpgrade);
     return resolveOnboardingDraft(
       isUnfinished ? onboardingDraft : null,
-      resolveOnboardingSteps("beginner", isLegalOnlyUpgrade).length,
+      {
+        stepCount: flow.length,
+        profileStepIndex: flow.indexOf("profile"),
+        isWeb: Platform.OS === "web",
+      },
       { dailyGoal, examLevel }
     );
   });
@@ -111,7 +119,14 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     mic.state
   );
   const [profile, setProfile] = useState(draft.profile);
-  const steps = resolveOnboardingSteps(profile, isLegalOnlyUpgrade);
+  const [restoreIssue] = useState(() =>
+    Platform.OS === "web" ? null : progressBackupRepository.getRestoreIssue()
+  );
+  const [returningChoice, setReturningChoice] = useState(draft.isReturning);
+  const isReturning = returningChoice ?? restoreIssue !== null;
+  const transferTask = useExclusiveTask();
+  const transfer = useProgressTransferController(transferTask);
+  const steps = resolveOnboardingSteps(profile, isReturning, isLegalOnlyUpgrade);
   const [dailyGoal, setDailyGoal] = useState(draft.dailyGoal);
   const [examLevel, setExamLevel] = useState(draft.examLevel);
   const [optedSilentOnMicStep, setOptedSilentOnMicStep] = useState(draft.optedSilentOnMicStep);
@@ -135,11 +150,20 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     useAppStore.getState().setOnboardingDraft({
       stepIndex,
       profile,
+      isReturning: returningChoice,
       dailyGoal,
       examLevel,
       optedSilentOnMicStep,
     });
-  }, [isLegalOnlyUpgrade, stepIndex, profile, dailyGoal, examLevel, optedSilentOnMicStep]);
+  }, [
+    isLegalOnlyUpgrade,
+    stepIndex,
+    profile,
+    returningChoice,
+    dailyGoal,
+    examLevel,
+    optedSilentOnMicStep,
+  ]);
 
   const currentStep = steps[stepIndex];
 
@@ -210,25 +234,38 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     router.replace("/(tabs)");
   };
 
-  const handleBack = useCallback(() => {
+  const handleBack = () => {
     if (stepIndexRef.current <= 0 || micRequesting || submittingRef.current) return;
+    if (transferTask.isRunning()) return;
+    if (transfer.preview) {
+      transfer.cancelRestore();
+      return;
+    }
     triggerSelectionHaptic();
+    transfer.clearMessage();
     advanceToStep(stepIndexRef.current - 1);
-  }, [advanceToStep, micRequesting]);
+  };
 
+  // Subscribes again after every render, so the listener always sees the current step and task.
   useEffect(() => {
     if (Platform.OS !== "android" || stepIndex <= 0) return;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (micRequesting || submittingRef.current) return true;
       handleBack();
       return true;
     });
     return () => sub.remove();
-  }, [handleBack, micRequesting, stepIndex]);
+  });
+
+  const handleNoFile = () => {
+    if (transferTask.isRunning()) return;
+    setReturningChoice(false);
+    handleBack();
+  };
 
   const handleSkip = () => {
     if (micRequesting || submittingRef.current) return;
-    if (currentStep !== "profile") return;
+    // Skipping starts new progress, which is not what a returning learner asked for.
+    if (currentStep !== "profile" || isReturning) return;
     saveAndNavigate("dashboard");
   };
 
@@ -288,8 +325,16 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       return;
     }
 
+    if (currentStep === "restore") {
+      triggerSelectionHaptic();
+      void transfer.pickImport();
+      return;
+    }
+
     if (currentStep === "profile" || currentStep === "goal") {
       triggerSelectionHaptic();
+      // Going on confirms a preselected start, so a rebuilt screen keeps the same next step.
+      setReturningChoice(isReturning);
       advanceToStep(stepIndex + 1);
       return;
     }
@@ -306,6 +351,9 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     micRequesting,
     micStatus,
     profile,
+    startPoint: isReturning ? ("returning" as const) : profile,
+    restoreIssue,
+    transfer,
     dailyGoal,
     examLevel,
     saveError,
@@ -315,13 +363,15 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       setSaveError(null);
       setLegalAccepted((prev) => !prev);
     },
-    selectProfile: (nextProfile: LearnerProfile) => {
+    selectStartPoint: (startPoint: StartPoint) => {
       triggerSelectionHaptic();
-      setProfile(nextProfile);
+      setReturningChoice(startPoint === "returning");
+      if (startPoint !== "returning") setProfile(startPoint);
     },
     setDailyGoal,
     setExamLevel,
     handleBack,
+    handleNoFile,
     handleSkip,
     handleOptSilentOnMicStep,
     handlePrimaryAction,

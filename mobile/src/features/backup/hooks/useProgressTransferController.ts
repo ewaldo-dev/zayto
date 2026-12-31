@@ -30,7 +30,7 @@ export interface RestorePreview {
 
 /**
  * Coordinates saving progress to a file and restoring it after an explicit preview.
- * Shared by the backup screen and the onboarding restore entry.
+ * Shared by the backup screen and the onboarding restore step.
  */
 export function useProgressTransferController(task: ExclusiveTask) {
   const router = useRouter();
@@ -103,5 +103,6 @@ export function useProgressTransferController(task: ExclusiveTask) {
     openWaitingSnapshot: () => openLocalCopy(getWaitingSnapshotCandidate),
     confirmRestore,
     cancelRestore: () => setPreview(null),
+    clearMessage: () => setMessage(null),
   };
 }

@@ -235,17 +235,58 @@ describe("WelcomeBackScreen", () => {
     );
   });
 
-  test("Verder leren clears welcome_back_pending without marking backup dirty and navigates to tabs", async () => {
-    const { getByTestId } = await render(<WelcomeBackScreen />);
+  test("continuing clears welcome_back_pending without marking backup dirty and opens the path", async () => {
+    const { getByTestId, getByText } = await render(<WelcomeBackScreen />);
+    expect(getByText("Ga verder waar je gebleven was").props.numberOfLines).toBeUndefined();
 
     await fireEvent.press(getByTestId("welcome-back-continue-btn"));
 
     expect(mockSetWelcomeBackPending).toHaveBeenCalledWith(false);
     expect(mockMarkProgressBackupDirty).not.toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith("/(tabs)/learn");
+  });
+
+  test("XP without a finished lesson goes on at the first script lesson on the path", async () => {
+    mockResolveLearningProgress.mockReturnValue({
+      primaryAction: {
+        kind: "script_lesson",
+        lesson: { id: "script_01_letters_a", order: 1, titleNl: "Letters" },
+      },
+    });
+    const { getByTestId, getByText } = await render(<WelcomeBackScreen />);
+    expect(getByText("Verder bij: Deel 1, schriftles 1 van 6")).toBeTruthy();
+    await fireEvent.press(getByTestId("welcome-back-continue-btn"));
+    expect(mockReplace).toHaveBeenCalledWith("/(tabs)/learn");
+  });
+
+  test.each([
+    ["a finished course", () => ({ primaryAction: { kind: "completed" } })],
+    ["no next step", () => ({ primaryAction: null })],
+    [
+      "an unreadable summary",
+      () => {
+        throw new Error("database locked");
+      },
+    ],
+  ])("%s has no active card on the path, so it opens the start tab", async (_name, resolve) => {
+    jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    mockResolveLearningProgress.mockImplementation(resolve);
+    const { getByTestId, getByText, queryByText } = await render(<WelcomeBackScreen />);
+    expect(getByText("Verder leren")).toBeTruthy();
+    expect(queryByText("Ga verder waar je gebleven was")).toBeNull();
+    await fireEvent.press(getByTestId("welcome-back-continue-btn"));
     expect(mockReplace).toHaveBeenCalledWith("/(tabs)");
   });
 
   test("Opnieuw beginnen opens confirmation sheet and resets progress + Zustand cleanly on confirm", async () => {
+    useAppStore.getState().setOnboardingDraft({
+      stepIndex: 3,
+      profile: "reader",
+      isReturning: true,
+      dailyGoal: "calm",
+      examLevel: "normal",
+      optedSilentOnMicStep: false,
+    });
     const { getByTestId } = await render(<WelcomeBackScreen />);
 
     await fireEvent.press(getByTestId("welcome-back-reset-trigger"));
@@ -256,6 +297,7 @@ describe("WelcomeBackScreen", () => {
     expect(mockSyncUserStatsFromDb).toHaveBeenCalledTimes(1);
     const state = useAppStore.getState();
     expect(state.legalAccepted).toBe(false);
+    expect(state.onboardingDraft).toBeNull();
     expect(state.cloudBackupEnabled).toBe(true);
     expect(state.cloudBackupLastSyncedAtMs).toBeNull();
     expect(mockReplace).toHaveBeenCalledWith("/onboarding");

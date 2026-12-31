@@ -35,6 +35,8 @@ let nextXpGainId = 1;
 export interface OnboardingDraft {
   stepIndex: number;
   profile: LearnerProfile;
+  /** Wants to restore a saved file; `undefined` until the learner has chosen a starting point. */
+  isReturning?: boolean;
   dailyGoal: DailyGoal;
   examLevel: ExamLevel;
   optedSilentOnMicStep: boolean;

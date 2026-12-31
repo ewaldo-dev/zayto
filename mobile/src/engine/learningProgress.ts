@@ -325,6 +325,12 @@ export function resolveLearningProgress(
         } else if (primaryAction.phase) {
           activePhaseExamKey = primaryAction.session.examKey;
           targetPhaseId = primaryAction.phase.id;
+        } else if (
+          primaryAction.session.examKey === scriptPhase?.phaseExamKey &&
+          scriptPhase.isPhaseExamReady
+        ) {
+          // With script lessons left, the next lesson stays the active card.
+          activePhaseExamKey = primaryAction.session.examKey;
         }
         break;
       case "phase_exam":
