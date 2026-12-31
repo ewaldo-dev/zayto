@@ -11,6 +11,8 @@ export async function requestReminderDelivery(): Promise<ReminderDelivery> {
 
 export async function replaceScheduledReminders(): Promise<void> {}
 
+export async function dismissDeliveredReminders(): Promise<void> {}
+
 export function subscribeToReminderTaps(): () => void {
   return () => {};
 }

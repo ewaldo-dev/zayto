@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { AppState } from "react-native";
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 import { getDb } from "../../../src/db/client";
-import { appMeta, dailyActivity, studyMilestones } from "../../../src/db/schema";
+import { appMeta, dailyActivity } from "../../../src/db/schema";
 import { BACKUP_META_ALLOWLIST_KEYS } from "../../../src/core/backup/progressBackupModel";
 import {
   progressBackupRepository,
@@ -15,7 +15,6 @@ import { toLocalIsoDate } from "../../../src/core/utils/localDate";
 import { USER_META_KEYS_TO_CLEAR } from "../../../src/dev/DevSeedRepository";
 import {
   recordDialogueAttempt,
-  recordExerciseAttempt,
   recordExerciseAttemptsBatch,
   recordLessonCompletion,
   syncUserStatsFromDb,
@@ -35,6 +34,7 @@ jest.mock("../../../src/core/utils/localTimeZone", () => ({
   resetLocalTimeZoneCache: () => mockResetTimeZone(),
 }));
 let mockDelivery = "allowed";
+const mockDismiss = jest.fn(async () => {});
 let mockSchedule: readonly PlannedReminder[] = [];
 const mockReplace = jest.fn(async (plan: readonly PlannedReminder[]) => {
   mockSchedule = plan;
@@ -42,6 +42,7 @@ const mockReplace = jest.fn(async (plan: readonly PlannedReminder[]) => {
 jest.mock("../../../src/features/reminders/engine/reminderService", () => ({
   readReminderDelivery: async () => mockDelivery,
   replaceScheduledReminders: (plan: readonly PlannedReminder[]) => mockReplace(plan),
+  dismissDeliveredReminders: () => mockDismiss(),
 }));
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -60,6 +61,8 @@ beforeEach(async () => {
   mockDelivery = "allowed";
   mockSchedule = [];
   mockReplace.mockClear();
+  mockDismiss.mockClear();
+  useAppStore.getState().applyUserPreferences({ dailyGoal: "calm" });
   useAppStore.setState({
     reminder: reminderRepository.getState(),
     saveOffer: { shownCount: 0, lastShownAtMs: null },
@@ -206,7 +209,7 @@ describe("reminder schedule", () => {
     let stop = () => {};
     expect(await runs(() => (stop = startReminderSync()))).toBe(1);
     expect(await runs(() => saveReminderPreset("evening"))).toBe(1);
-    expect(await runs(() => recordLessonCompletion(0))).toBe(1);
+    expect(await runs(() => recordLessonCompletion(30))).toBe(1);
     const today = new Date().toDateString();
     expect(mockSchedule.some(({ date }) => date.toDateString() === today)).toBe(false);
     expect(await runs(() => useAppStore.setState({ scriptSpeakingMode: "silent" }))).toBe(1);
@@ -217,20 +220,51 @@ describe("reminder schedule", () => {
     expect(await runs(() => saveReminderPreset("off"))).toBe(0);
   });
 
-  test("counts a finished chapter story as practice today", () => {
-    const now = new Date(NOW);
-    expect(reminderRepository.hasPracticedOn(now)).toBe(false);
-    const milestone = { key: "story_x", status: "completed" as const, bestScore: 1 };
-    db.insert(studyMilestones)
-      .values({ ...milestone, completedAt: NOW - DAY_MS })
+  test("plans again when the daily goal changes, and reads XP of the local day only", async () => {
+    const today = new Date();
+    const plansToday = () =>
+      mockSchedule.some(({ date }) => date.toDateString() === today.toDateString());
+    db.insert(dailyActivity)
+      .values({ dateIso: toLocalIsoDate(today), xpEarned: 40 })
       .run();
-    expect(reminderRepository.hasPracticedOn(now)).toBe(false);
-    db.update(studyMilestones).set({ completedAt: NOW }).run();
-    expect(reminderRepository.hasPracticedOn(now)).toBe(true);
+    expect(reminderRepository.getXpOn(today)).toBe(40);
+    expect(reminderRepository.getXpOn(new Date(today.getTime() + DAY_MS))).toBe(0);
+
+    const stop = startReminderSync();
+    saveReminderPreset("evening");
+    await syncReminders();
+    expect(plansToday()).toBe(false);
+    useAppStore.getState().applyUserPreferences({ dailyGoal: "regular" });
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(mockSchedule[0]?.title).toBe("Nog 20 XP tot je dagdoel.");
+    expect(plansToday()).toBe(true);
+    stop();
+  });
+
+  test("clears delivered reminders at start and on return, and still plans when that fails", async () => {
+    let onAppState: ((state: string) => void) | undefined;
+    jest.spyOn(AppState, "addEventListener").mockImplementation((_type, handler) => {
+      onAppState = handler as (state: string) => void;
+      return { remove: jest.fn() };
+    });
+    const settle = () => new Promise((resolve) => setImmediate(resolve));
+    jest.spyOn(console, "warn").mockImplementationOnce(() => {});
+    mockDismiss.mockRejectedValueOnce(new Error("native"));
+    const stop = startReminderSync();
+    await settle();
+    expect(mockDismiss).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    onAppState?.("background");
+    await settle();
+    expect(mockDismiss).toHaveBeenCalledTimes(1);
+    onAppState?.("active");
+    await settle();
+    expect(mockDismiss).toHaveBeenCalledTimes(2);
+    stop();
   });
 });
 
-describe("practice that keeps today quiet", () => {
+describe("practice without XP keeps the reminder", () => {
   const wrongAnswer = {
     itemId: "word_x",
     skillPillar: "listening" as const,
@@ -244,32 +278,13 @@ describe("practice that keeps today quiet", () => {
       "an exam with only dialogue answers",
       () => recordDialogueAttempt(false, { sentenceId: "sentence_x", xpReward: 0 }),
     ],
-    ["an unfinished review", () => recordExerciseAttempt(wrongAnswer)],
-    [
-      "separate writing practice",
-      () => recordExerciseAttempt({ ...wrongAnswer, itemType: "letter", isCorrect: true }),
-    ],
     [
       "speaking from the dictionary",
       () => speakingProgressRepository.recordOutcome("word_x", "word", "needs_practice"),
     ],
-  ])("counts %s", async (_label, practice) => {
-    expect(reminderRepository.hasPracticedOn(new Date())).toBe(false);
+  ])("%s", async (_label, practice) => {
     await practice();
-    expect(reminderRepository.hasPracticedOn(new Date())).toBe(true);
-    expect(reminderRepository.hasPracticedOn(new Date(Date.now() + DAY_MS))).toBe(false);
-  });
-
-  test("ignores an empty day and a pin without speaking", () => {
-    speakingProgressRepository.togglePinned("word_x", "word");
-    trackerRepository.applyDailyActivity({
-      dateIso: toLocalIsoDate(),
-      studySeconds: 5,
-      reviewsCompleted: 0,
-      lessonsCompleted: 0,
-      xpEarned: 0,
-    });
-    expect(reminderRepository.hasPracticedOn(new Date())).toBe(false);
+    expect(reminderRepository.getXpOn(new Date())).toBe(0);
   });
 });
 

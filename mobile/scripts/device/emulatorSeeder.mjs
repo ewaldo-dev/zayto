@@ -17,7 +17,7 @@ function sleep(ms) {
 }
 
 /**
- * Runs `presetSql.seed.ts` once for all `specs` (`{ name, preset, nowMs?, practice? }`) and returns
+ * Runs `presetSql.seed.ts` once for all `specs` (`{ name, preset, nowMs? }`) and returns
  * per name the SQL file and the XP it results in. `timeZone` decides on which local day `nowMs` is.
  */
 export function generateSeeds({ mobileRoot, seedDir, specs, timeZone }) {

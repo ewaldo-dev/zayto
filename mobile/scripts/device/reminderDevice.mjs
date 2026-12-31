@@ -113,6 +113,18 @@ export function createReminderDevice({ adb, serial, seeds, flowDir, outDir, apkP
       );
     },
 
+    /**
+     * Reopens the app from a new task. Android 15 sends BOOT_COMPLETED again whenever the task of
+     * the first start after a forced stop returns, and Expo then drops reminders that are due.
+     */
+    async leaveFirstStart() {
+      await t.closeApp();
+      const tasks = device.shell("am stack list").matchAll(/taskId=(\d+): com\.zayto\.app/g);
+      for (const [, taskId] of tasks) device.shell(`am stack remove ${taskId}`);
+      await t.openApp();
+      await t.closeApp();
+    },
+
     openLink(url) {
       device.shell(`am start -a android.intent.action.VIEW -d '${url}' ${APP_ID} >/dev/null`);
     },
@@ -205,6 +217,15 @@ export function createReminderDevice({ adb, serial, seeds, flowDir, outDir, apkP
       throw new Error("The practice round did not end within 30 steps.");
     },
 
+    /** Sets the XP of one local day. Only while the app is closed: it does not see the change. */
+    setXp(dateIso, xp) {
+      if (pid() !== "") throw new Error("Close the app before changing its XP.");
+      device.query(
+        `INSERT INTO daily_activity (date_iso, xp_earned) VALUES ('${dateIso}', ${xp}) ` +
+          "ON CONFLICT(date_iso) DO UPDATE SET xp_earned = excluded.xp_earned"
+      );
+    },
+
     readReminderState() {
       const json = device.query("SELECT value FROM app_meta WHERE key = 'practice_reminder_state'");
       return json === "" ? null : JSON.parse(json);
@@ -283,7 +304,7 @@ export function createReminderDevice({ adb, serial, seeds, flowDir, outDir, apkP
       }
     },
 
-    /** Opens the shade and taps the only reminder in it. */
+    /** Opens the shade and taps the reminder with this title. */
     tapReminder(title, expect) {
       device.shell("cmd statusbar expand-notifications");
       t.maestro("tap-reminder", { TITLE: title.replace(/[.?+*()]/g, "."), EXPECT: expect });

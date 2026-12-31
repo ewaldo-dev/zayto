@@ -1,13 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
-import { buildPresetSeed, type SeedPractice } from "./presetSeedSql";
+import { buildPresetSeed } from "./presetSeedSql";
 
 /** One seed file; `nowMs` is the moment on the emulator clock at which the preset was reached. */
 interface SeedSpec {
   name: string;
   preset: string;
   nowMs?: number;
-  practice?: SeedPractice;
 }
 
 /**
@@ -20,9 +19,9 @@ test("writes the emulator seeds", async () => {
   if (!outDir) throw new Error("ZAYTO_SEED_DIR is not set.");
 
   fs.mkdirSync(outDir, { recursive: true });
-  for (const { name, preset, nowMs, practice } of specs) {
+  for (const { name, preset, nowMs } of specs) {
     const now = nowMs === undefined ? new Date() : new Date(nowMs);
-    const { sql, totalXp } = await buildPresetSeed(preset, now, practice);
+    const { sql, totalXp } = await buildPresetSeed(preset, now);
     fs.writeFileSync(path.join(outDir, `${name}.sql`), sql, "utf8");
     fs.writeFileSync(path.join(outDir, `${name}.json`), JSON.stringify({ totalXp }), "utf8");
   }

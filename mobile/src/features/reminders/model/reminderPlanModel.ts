@@ -1,5 +1,10 @@
 import type { ReminderPreset } from "../../../core/db/repositories/ReminderRepository";
-import { SCRIPT_REMINDERS_NL, WORD_REMINDERS_NL } from "./reminderMessages";
+import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
+import {
+  GOAL_REMINDER_BODIES_NL,
+  SCRIPT_REMINDERS_NL,
+  WORD_REMINDERS_NL,
+} from "./reminderMessages";
 import { REMINDER_PRESETS } from "./reminderPresets";
 
 /** Reminders stop by themselves when the app is not opened for this long. */
@@ -11,7 +16,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export interface ReminderPlanInput {
   preset: ReminderPreset;
   now: Date;
-  hasPracticedToday: boolean;
+  todayXp: number;
+  dailyGoalXp: number;
   hasLearnedWords: boolean;
   isSpeakingEnabled: boolean;
 }
@@ -31,7 +37,8 @@ function toDayNumber(date: Date): number {
 
 /**
  * Lists the separate reminders for the coming two weeks in local time. Separate dates let the
- * text rotate and let today drop out once the learner has practiced.
+ * text rotate and let today drop out once the daily goal is reached. Until then today stays in the
+ * plan, also after its time: Android may still have to deliver it.
  */
 export function buildReminderPlan(input: ReminderPlanInput): PlannedReminder[] {
   const { preset, now } = input;
@@ -43,14 +50,22 @@ export function buildReminderPlan(input: ReminderPlanInput): PlannedReminder[] {
   const horizon = new Date(now);
   horizon.setDate(horizon.getDate() + REMINDER_HORIZON_DAYS);
 
+  const goal = formatDailyGoalProgressNl(input.todayXp, input.dailyGoalXp);
+
   const plan: PlannedReminder[] = [];
-  for (let offset = input.hasPracticedToday ? 1 : 0; offset <= REMINDER_HORIZON_DAYS; offset++) {
+  for (let offset = goal.reached ? 1 : 0; offset <= REMINDER_HORIZON_DAYS; offset++) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hour, minute);
-    if (date <= now || date > horizon || (sundayOnly && date.getDay() !== 0)) continue;
+    if (date > horizon || (sundayOnly && date.getDay() !== 0)) continue;
     const dayNumber = toDayNumber(date);
     // Seven texts would repeat the same one every Sunday when counting days.
     const turn = sundayOnly ? Math.floor(dayNumber / 7) : dayNumber;
-    const { title, body } = messages[turn % messages.length];
+    const { title, body } =
+      offset === 0 && goal.hintNl
+        ? {
+            title: `${goal.hintNl}.`,
+            body: GOAL_REMINDER_BODIES_NL[turn % GOAL_REMINDER_BODIES_NL.length],
+          }
+        : messages[turn % messages.length];
     plan.push({ id: `${REMINDER_ID_PREFIX}${date.getTime()}`, date, title, body });
   }
   return plan;

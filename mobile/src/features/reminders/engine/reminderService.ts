@@ -59,6 +59,8 @@ let appliedPlanKey: string | null = null;
 /**
  * Makes the OS schedule equal to `plan`. Only removes reminders that are not in the plan, and
  * scheduling an existing id replaces it, so an interrupted run never leaves an empty schedule.
+ * A planned time that has passed is left as it is: Android may still deliver it, and scheduling it
+ * again, for example with a new text, would remove it.
  */
 export async function replaceScheduledReminders(plan: readonly PlannedReminder[]): Promise<void> {
   const planKey = JSON.stringify(plan);
@@ -74,6 +76,7 @@ export async function replaceScheduledReminders(plan: readonly PlannedReminder[]
   }
   if (plan.length > 0) await ensureChannel();
   for (const { id, date, title, body } of plan) {
+    if (date.getTime() <= Date.now()) continue;
     await Notifications.scheduleNotificationAsync({
       identifier: id,
       content: { title, body },
@@ -85,6 +88,16 @@ export async function replaceScheduledReminders(plan: readonly PlannedReminder[]
     });
   }
   appliedPlanKey = planKey;
+}
+
+/** Clears reminders that are still in the notification shade; the learner is in the app now. */
+export async function dismissDeliveredReminders(): Promise<void> {
+  const delivered = await Notifications.getPresentedNotificationsAsync();
+  for (const { request } of delivered) {
+    if (request.identifier.startsWith(REMINDER_ID_PREFIX)) {
+      await Notifications.dismissNotificationAsync(request.identifier);
+    }
+  }
 }
 
 let lastHandledTapId: string | null = null;

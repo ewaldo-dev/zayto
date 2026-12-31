@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
 import {
+  dismissDeliveredReminders,
   readReminderDelivery,
   replaceScheduledReminders,
   requestReminderDelivery,
@@ -27,10 +28,12 @@ function tap(identifier: string, actionIdentifier = "default") {
 
 describe("reminderService", () => {
   beforeEach(() => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 29, 10, 0), doNotFake: ["nextTick"] });
     jest.clearAllMocks();
     Platform.OS = "android";
   });
   afterAll(() => {
+    jest.useRealTimers();
     Platform.OS = originalOs;
   });
 
@@ -128,6 +131,50 @@ describe("reminderService", () => {
       expect(api.scheduleNotificationAsync).toHaveBeenCalledTimes(2);
     });
 
+    describe("at 20:35, before Android delivered the reminder of 20:30", () => {
+      const [today, tomorrow] = [reminder(1), reminder(2)];
+      const lateNow = new Date(2027, 0, 1, 20, 35);
+
+      beforeEach(async () => {
+        await replaceScheduledReminders([today, tomorrow]);
+        jest.clearAllMocks();
+        jest.setSystemTime(lateNow);
+      });
+
+      test("keeps it with its old text when 40 of 60 XP changes the plan", async () => {
+        scheduledIds(today.id, tomorrow.id);
+        await replaceScheduledReminders([
+          { ...today, title: "Nog 20 XP tot je dagdoel." },
+          tomorrow,
+        ]);
+        expect(api.getAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
+        expect(api.cancelScheduledNotificationAsync).not.toHaveBeenCalled();
+        expect(api.scheduleNotificationAsync.mock.calls.map(([r]) => r.identifier)).toEqual([
+          tomorrow.id,
+        ]);
+      });
+
+      test("cancels it once its id leaves the plan", async () => {
+        scheduledIds(today.id, tomorrow.id);
+        await replaceScheduledReminders([tomorrow]);
+        expect(api.cancelScheduledNotificationAsync.mock.calls).toEqual([[today.id]]);
+      });
+
+      test("cancels everything when reminders are turned off", async () => {
+        scheduledIds(today.id, tomorrow.id);
+        await replaceScheduledReminders([]);
+        expect(api.cancelScheduledNotificationAsync).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    test("never schedules a past time when reminders are turned on at 21:00", async () => {
+      jest.setSystemTime(new Date(2027, 0, 1, 21, 0));
+      await replaceScheduledReminders([reminder(1), reminder(2)]);
+      expect(api.scheduleNotificationAsync.mock.calls.map(([r]) => r.identifier)).toEqual([
+        reminder(2).id,
+      ]);
+    });
+
     test("schedules everything again after a failure halfway", async () => {
       const plan = Array.from({ length: 14 }, (_, index) => reminder(index + 1));
       for (let index = 0; index < 7; index++) {
@@ -140,6 +187,19 @@ describe("reminderService", () => {
       await replaceScheduledReminders(plan);
       expect(api.scheduleNotificationAsync).toHaveBeenCalledTimes(14);
     });
+  });
+
+  test("clears only delivered practice reminders", async () => {
+    api.getPresentedNotificationsAsync.mockResolvedValueOnce(
+      ["practice-reminder-1", "other-app-feature", "practice-reminder-2"].map((identifier) => ({
+        request: { identifier },
+      })) as Notifications.Notification[]
+    );
+    await dismissDeliveredReminders();
+    expect(api.dismissNotificationAsync.mock.calls).toEqual([
+      ["practice-reminder-1"],
+      ["practice-reminder-2"],
+    ]);
   });
 
   test("reports a tap once, also after a cold start and a remount", () => {
@@ -162,6 +222,7 @@ describe("reminderService", () => {
   test("does nothing on web", async () => {
     await expect(webService.requestReminderDelivery()).resolves.toBe("blocked");
     await webService.replaceScheduledReminders();
+    await webService.dismissDeliveredReminders();
     webService.subscribeToReminderTaps()();
     expect(api.scheduleNotificationAsync).not.toHaveBeenCalled();
   });

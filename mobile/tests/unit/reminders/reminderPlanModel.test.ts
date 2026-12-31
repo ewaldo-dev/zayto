@@ -3,6 +3,7 @@ import {
   ReminderPlanInput,
 } from "../../../src/features/reminders/model/reminderPlanModel";
 import {
+  GOAL_REMINDER_BODIES_NL,
   SCRIPT_REMINDERS_NL,
   WORD_REMINDERS_NL,
 } from "../../../src/features/reminders/model/reminderMessages";
@@ -14,7 +15,8 @@ function plan(overrides: Partial<ReminderPlanInput> = {}) {
   return buildReminderPlan({
     preset: "evening",
     now: new Date(2026, 11, 29, 10, 0),
-    hasPracticedToday: false,
+    todayXp: 0,
+    dailyGoalXp: 30,
     hasLearnedWords: true,
     isSpeakingEnabled: true,
     ...overrides,
@@ -47,12 +49,54 @@ describe("reminderPlanModel", () => {
     expect(afternoon.id).not.toBe(evening.id);
   });
 
-  test("skips today after practice or once the time has passed", () => {
-    expect(plan()[0].date.getDate()).toBe(29);
-    expect(plan({ hasPracticedToday: true })[0].date.getDate()).toBe(30);
-    const late = plan({ now: new Date(2026, 11, 29, 20, 30) });
-    expect(late[0].date.getDate()).toBe(30);
-    expect(late.at(-1)?.date).toEqual(new Date(2027, 0, 12, 20, 30));
+  test.each([
+    [0, 30, 29],
+    [29, 30, 29],
+    [30, 30, 30],
+    [30, 60, 29],
+    [75, 60, 30],
+  ])("%i of %i XP today: the first reminder is on day %i", (todayXp, dailyGoalXp, day) => {
+    expect(plan({ todayXp, dailyGoalXp })[0].date.getDate()).toBe(day);
+  });
+
+  test("keeps today after its time until the goal is reached, plus 14 coming days", () => {
+    const now = new Date(2026, 11, 29, 20, 35);
+    const open = plan({ now });
+    expect(open).toHaveLength(15);
+    expect(open[0].id).toBe(plan()[0].id);
+    expect(open.at(-1)?.date).toEqual(new Date(2027, 0, 12, 20, 30));
+    const reached = plan({ now, todayXp: 30 });
+    expect(reached).toHaveLength(14);
+    expect(reached[0].date.getDate()).toBe(30);
+  });
+
+  test.each([
+    [15, 30, "Nog 15 XP tot je dagdoel."],
+    [20, 30, "Nog 10 XP tot je dagdoel."],
+    [30, 60, "Nog 30 XP tot je dagdoel."],
+    [40, 60, "Nog 20 XP tot je dagdoel."],
+    [50, 100, "Nog 50 XP tot je dagdoel."],
+  ])("from half the goal, %i of %i XP, only today says what is left", (todayXp, goal, title) => {
+    const [today, ...later] = plan({ todayXp, dailyGoalXp: goal });
+    expect(today.title).toBe(title);
+    expect(GOAL_REMINDER_BODIES_NL).toContain(today.body);
+    expect(later).toEqual(plan().slice(1));
+  });
+
+  test.each([
+    [14, 30],
+    [29, 60],
+    [49, 100],
+  ])("below half the goal, %i of %i XP, keeps the usual text", (todayXp, dailyGoalXp) => {
+    expect(plan({ todayXp, dailyGoalXp })).toEqual(plan());
+  });
+
+  test("rotates the goal text per day, and per week on Sundays", () => {
+    const bodyOn = (day: number, preset: "evening" | "sunday" = "evening") =>
+      plan({ preset, now: new Date(2027, 0, day, 10, 0), todayXp: 20 })[0].body;
+    expect(new Set([4, 5, 6].map((day) => bodyOn(day)))).toEqual(new Set(GOAL_REMINDER_BODIES_NL));
+    expect(bodyOn(4)).toBe(bodyOn(4));
+    expect(new Set([3, 10, 17].map((day) => bodyOn(day, "sunday"))).size).toBe(3);
   });
 
   test("keeps the local time and one reminder per day across the clock change", () => {
@@ -81,6 +125,7 @@ describe("reminderPlanModel", () => {
   test("offers 12 texts without em dashes or middle dots", () => {
     const all = [...SCRIPT_REMINDERS_NL, ...WORD_REMINDERS_NL];
     expect(all).toHaveLength(12);
-    for (const { title, body } of all) expect(`${title}${body}`).not.toMatch(/[\u2014\u00b7]/);
+    const texts = [...all.map(({ title, body }) => title + body), ...GOAL_REMINDER_BODIES_NL];
+    for (const text of texts) expect(text).not.toMatch(/[\u2014\u00b7]/);
   });
 });
