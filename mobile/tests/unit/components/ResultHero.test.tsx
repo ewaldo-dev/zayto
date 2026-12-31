@@ -16,7 +16,6 @@ describe("ResultHero", () => {
         subtitle="2 van 2 begripsvragen goed"
         tone="olive"
         size="lg"
-        bordered
       >
         <View testID="hero-child" />
       </ResultHero>
@@ -37,13 +36,11 @@ describe("ResultHero", () => {
       height?: number;
       backgroundColor?: string;
       borderWidth?: number;
-      borderColor?: string;
     };
     expect(badgeStyle.width).toBe(80);
     expect(badgeStyle.height).toBe(80);
     expect(badgeStyle.backgroundColor).toBe(theme.oliveSoft);
-    expect(badgeStyle.borderWidth).toBe(1.5);
-    expect(badgeStyle.borderColor).toBe(theme.olive);
+    expect(badgeStyle.borderWidth).toBeUndefined();
   });
 
   test.each([

@@ -102,6 +102,7 @@ export function useReadingDetailController(
   const [isCompleted, setIsCompleted] = useState<boolean>(() =>
     id ? readingProgressRepository.getCompletedReadingIds().has(id) : false
   );
+  const [rewardXp, setRewardXp] = useState(0);
 
   const audioIndex = useMemo(() => {
     if (!glossaryOpen || !story || story.glossary.length === 0) return new Map();
@@ -213,8 +214,9 @@ export function useReadingDetailController(
     const next = !isCompleted;
     const awardedXp = readingProgressRepository.setReadingCompleted(story.id, next);
     setIsCompleted(next);
+    setRewardXp((prev) => (next ? prev + awardedXp : 0));
     if (awardedXp > 0) {
-      recordStoryCompletionRewards(awardedXp);
+      recordStoryCompletionRewards();
     } else {
       markProgressBackupDirty();
     }
@@ -277,6 +279,7 @@ export function useReadingDetailController(
     selectedGlossary,
     activeParaNums,
     isCompleted,
+    rewardXp,
     playbackSnapshot,
     hasAnyNlTranslation,
     updateScriptMode,

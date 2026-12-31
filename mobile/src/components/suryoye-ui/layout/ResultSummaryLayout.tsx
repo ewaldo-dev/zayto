@@ -9,7 +9,7 @@ import { SURAYT_FONTS } from "@/theme/typography";
 export interface ResultStatusLines {
   /** Today counts for the streak. */
   activeToday?: string;
-  dailyGoal?: string;
+  dailyGoal?: { text: string; reached: boolean };
 }
 
 export interface ResultSummaryLayoutProps {
@@ -22,11 +22,17 @@ export interface ResultSummaryLayoutProps {
   testID?: string;
 }
 
-function StatusLine({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
+interface StatusLineProps {
+  icon: LucideIcon;
+  text: string;
+  reached: boolean;
+}
+
+function StatusLine({ icon: Icon, text, reached }: StatusLineProps) {
   const theme = useSuryoyeTheme();
   return (
     <View style={styles.statusRow}>
-      <Icon size={14} color={theme.saffronText} strokeWidth={2.2} />
+      <Icon size={14} color={reached ? theme.oliveText : theme.saffronText} strokeWidth={2.2} />
       <Text style={[styles.statusText, { color: theme.textSecondary }]}>{text}</Text>
     </View>
   );
@@ -57,9 +63,9 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
       {statusLines?.activeToday || statusLines?.dailyGoal ? (
         <View style={styles.statusWrap}>
           {statusLines.activeToday ? (
-            <StatusLine icon={Flame} text={statusLines.activeToday} />
+            <StatusLine icon={Flame} text={statusLines.activeToday} reached />
           ) : null}
-          {statusLines.dailyGoal ? <StatusLine icon={Target} text={statusLines.dailyGoal} /> : null}
+          {statusLines.dailyGoal ? <StatusLine icon={Target} {...statusLines.dailyGoal} /> : null}
         </View>
       ) : null}
       <View style={styles.actionsWrap}>{actions}</View>

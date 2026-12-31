@@ -62,7 +62,6 @@ export const StoryCompletionView: React.FC<StoryCompletionViewProps> = ({
           subtitle={`${correctCount} van ${totalCount} begripsvragen goed`}
           tone={allRight ? "olive" : "primary"}
           size="md"
-          bordered
         >
           {awardedXp > 0 && (
             <Pill

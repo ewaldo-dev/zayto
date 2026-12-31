@@ -171,7 +171,9 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
           ? {
               activeToday,
               dailyGoal:
-                showChapterProgress && daily.todayXp > 0 ? daily.compactInlineNl : undefined,
+                showChapterProgress && daily.todayXp > 0
+                  ? { text: daily.compactInlineNl, reached: daily.reached }
+                  : undefined,
             }
           : undefined
       }

@@ -6,7 +6,7 @@ import {
 import { suraytAudio } from "../../../src/engine/audio";
 import { playCue } from "../../../src/engine/feedbackSounds";
 import { signalSessionEnd } from "../../../src/engine/sessionFeedback";
-import { recordLessonCompletion } from "../../../src/engine/tracker";
+import { recordExerciseAttempt, recordLessonCompletion } from "../../../src/engine/tracker";
 import * as alphabetQuiz from "../../../src/features/alphabet/engine/alphabetQuiz";
 import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import { useAlphabetPracticeController } from "../../../src/features/alphabet/hooks/useAlphabetPracticeController";
@@ -140,6 +140,18 @@ describe("script lesson feedback", () => {
     expect(result.current.summaryMeta?.earnedXp).toBe(32);
   });
 
+  test("a lesson without a correct answer gives no XP", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    const { result } = await renderLesson([quizStep("q1")]);
+    for (let i = 0; i < 2; i += 1) {
+      jest.mocked(recordExerciseAttempt).mockResolvedValueOnce({ xpEarned: 0 } as never);
+      await act(async () => result.current.handleSelectOption("other"));
+      await act(async () => result.current.handleAdvance());
+    }
+    expect(recordLessonCompletion).toHaveBeenCalledWith(0, false);
+    expect(result.current.summaryMeta?.earnedXp).toBe(0);
+  });
+
   test("a restarted lesson starts the pitch from the bottom", async () => {
     const steps = ["q1", "q2", "q3"].map(quizStep);
     const { result } = await renderLesson(steps);
@@ -182,6 +194,15 @@ describe("alphabet practice feedback", () => {
     await act(async () => result.current.handleSelect(RIGHT));
     expect(cues().slice(3)).toEqual(["wrong", "correct-1"]);
     expect(triggerNotificationHaptic).not.toHaveBeenCalledWith("error");
+  });
+
+  test("a round without a correct answer gives no XP", async () => {
+    jest.mocked(recordExerciseAttempt).mockResolvedValueOnce({ xpEarned: 0 } as never);
+    const { result } = await renderPractice([question("q1")]);
+    await act(async () => result.current.handleSelect("other"));
+    await act(async () => result.current.handleNext());
+    expect(recordLessonCompletion).toHaveBeenCalledWith(0);
+    expect(result.current.sessionXp).toBe(0);
   });
 
   test("a restart resets the run", async () => {

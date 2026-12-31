@@ -3,6 +3,7 @@ import {
   markProgressBackupDirty,
   scheduleDeferredProgressBackupSync,
 } from "../../../core/backup/progressBackupService";
+import { resolveRoundBonusXp } from "../../../engine/levels";
 import { recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
 import { doesLessonMatchExamKey } from "../../exam/examAccessGuard";
@@ -14,13 +15,13 @@ import {
 } from "./lessonCompletionModel";
 import { readLiveCompletionSnapshot } from "./lessonRoundLoader";
 
-const LESSON_COMPLETION_XP = 15;
-
 interface CompleteLessonRoundParams {
   id: string | undefined;
   sessionMode: LessonSessionMode;
   examKey: string | undefined;
   roundData: LessonRoundData | null;
+  correctQuizAttempts: number;
+  totalQuizAttempts: number;
   onXpEarned: (xp: number) => void;
 }
 
@@ -45,6 +46,8 @@ export async function completeLessonRound({
   sessionMode,
   examKey,
   roundData,
+  correctQuizAttempts,
+  totalQuizAttempts,
   onXpEarned,
 }: CompleteLessonRoundParams): Promise<{
   snapshot: LessonCompletionSnapshot | null;
@@ -56,8 +59,9 @@ export async function completeLessonRound({
 
   if (sessionMode !== "speaking") {
     try {
-      await recordLessonCompletion(LESSON_COMPLETION_XP);
-      onXpEarned(LESSON_COMPLETION_XP);
+      const bonusXp = resolveRoundBonusXp(correctQuizAttempts, totalQuizAttempts);
+      await recordLessonCompletion(bonusXp);
+      onXpEarned(bonusXp);
     } catch (err) {
       console.warn("Failed to record lesson completion XP:", err);
     }

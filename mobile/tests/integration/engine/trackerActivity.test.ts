@@ -5,6 +5,7 @@ import {
   recordExerciseAttempt,
   recordLessonCompletion,
   recordSpeakingPractice,
+  recordStoryCompletionRewards,
   syncUserStatsFromDb,
 } from "../../../src/engine/tracker";
 import { TrackerRepository } from "../../../src/core/db/repositories";
@@ -35,6 +36,32 @@ describe("study activity and streaks (in-memory sql.js)", () => {
     // A failed session also drops an offer that was still waiting.
     await recordLessonCompletion(0, false);
     expect(useAppStore.getState().saveOfferArmed).toBe(false);
+  });
+
+  test("a story levels up without an XP toast, because its own screen shows the XP", async () => {
+    const db = await setupDb();
+    useAppStore.setState({ pendingLevelUp: null, showLevelUpModal: false, xpGainEvent: null });
+    const bookStory = (xpEarned: number) =>
+      db
+        .insert(dailyActivity)
+        .values({ dateIso: isoDaysAgo(xpEarned), studySeconds: 0, xpEarned })
+        .run();
+
+    bookStory(25);
+    recordStoryCompletionRewards();
+    expect(useAppStore.getState()).toMatchObject({
+      totalXp: 25,
+      xpGainEvent: null,
+      showLevelUpModal: false,
+    });
+
+    bookStory(90);
+    recordStoryCompletionRewards();
+    expect(useAppStore.getState()).toMatchObject({
+      showLevelUpModal: true,
+      pendingLevelUp: { fromLevel: 1, toLevel: 2 },
+    });
+    useAppStore.getState().dismissLevelUp();
   });
 
   test("computes streaks with gaps, longest history and current day handling", async () => {

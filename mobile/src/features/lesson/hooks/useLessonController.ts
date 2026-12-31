@@ -306,6 +306,8 @@ export function useLessonController(
         sessionMode,
         examKey,
         roundData,
+        correctQuizAttempts,
+        totalQuizAttempts,
         onXpEarned: quizState.addSessionXp,
       });
       setCompletionSnapshot(snapshot);

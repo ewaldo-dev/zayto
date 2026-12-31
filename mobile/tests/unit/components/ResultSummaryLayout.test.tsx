@@ -1,7 +1,14 @@
 import React from "react";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 import { render } from "@testing-library/react-native";
 import { ResultSummaryLayout } from "@suryoye-ui";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
+
+const mockIcon = (props: object) => <View {...props} />;
+jest.mock("lucide-react-native", () => ({
+  Flame: (props: object) => mockIcon({ testID: "flame", ...props }),
+  Target: (props: object) => mockIcon({ testID: "target", ...props }),
+}));
 
 describe("ResultSummaryLayout", () => {
   test("renders hero, optional slots, and actions in fullscreen mode", async () => {
@@ -13,7 +20,7 @@ describe("ResultSummaryLayout", () => {
         progress={<Text>Progress inhoud</Text>}
         statusLines={{
           activeToday: "Vandaag actief, reeks van 5 dagen",
-          dailyGoal: "Dagdoel bijna bereikt",
+          dailyGoal: { text: "Dagdoel bijna bereikt", reached: false },
         }}
         actions={<Text>Actie knop</Text>}
       />
@@ -31,6 +38,22 @@ describe("ResultSummaryLayout", () => {
     expect(positions[1]).toBeGreaterThan(positions[0]);
     expect(positions[2]).toBeGreaterThan(positions[1]);
     expect(getByText("Actie knop")).toBeTruthy();
+  });
+
+  test.each([
+    [false, "saffronText"],
+    [true, "oliveText"],
+  ] as const)("an active day is olive, a goal with reached %s is %s", async (reached, token) => {
+    const theme = buildSuryoyeTheme("light");
+    const view = await render(
+      <ResultSummaryLayout
+        hero={null}
+        statusLines={{ activeToday: "Vandaag actief", dailyGoal: { text: "Dagdoel", reached } }}
+        actions={null}
+      />
+    );
+    expect(view.getByTestId("flame").props.color).toBe(theme.oliveText);
+    expect(view.getByTestId("target").props.color).toBe(theme[token]);
   });
 
   test("renders compact View without SafeAreaView or ScrollView when embedded", async () => {

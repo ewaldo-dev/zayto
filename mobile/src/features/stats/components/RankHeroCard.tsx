@@ -129,7 +129,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
                 cx={CENTER}
                 cy={CENTER}
                 r={INNER_R}
-                stroke={dailyGoalReached ? theme.primaryIndicator : theme.saffronIndicator}
+                stroke={dailyGoalReached ? theme.oliveIndicator : theme.saffronIndicator}
                 strokeWidth={3.5}
                 strokeLinecap="round"
                 strokeDasharray={`${INNER_CIRCUMFERENCE} ${INNER_CIRCUMFERENCE}`}
@@ -172,7 +172,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
               <View style={styles.dailyRow}>
                 <Target
                   size={13}
-                  color={dailyGoalReached ? theme.primaryText : theme.saffronText}
+                  color={dailyGoalReached ? theme.oliveText : theme.saffronText}
                   style={styles.dailyIcon}
                 />
                 <Text style={[styles.dailyText, { color: theme.textSecondary }]}>
@@ -183,7 +183,7 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
                 fullWidth
                 progressPct={daily.pct}
                 trackColor={dailyGoalReached ? theme.borderStrong : theme.surface}
-                fillColor={dailyGoalReached ? theme.primaryIndicator : theme.saffronIndicator}
+                fillColor={dailyGoalReached ? theme.oliveIndicator : theme.saffronIndicator}
                 height={4}
               />
             </View>

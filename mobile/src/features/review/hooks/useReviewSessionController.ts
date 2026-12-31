@@ -8,6 +8,7 @@ import {
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { convertWordWriteStepToFallback } from "../../../engine/lessonSession";
 import { suraytAudio } from "../../../engine/audio";
+import { resolveRoundBonusXp } from "../../../engine/levels";
 import { signalSessionEnd } from "../../../engine/sessionFeedback";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
@@ -26,8 +27,6 @@ import {
 import { resolvePlannedReviewCounts } from "../model/reviewDueModel";
 
 export type { ReviewSessionMode } from "../model/reviewBatchBuilder";
-
-const ROUND_COMPLETION_BONUS_XP = 15;
 
 interface InitialReviewBatch {
   steps: ReviewStep[];
@@ -339,8 +338,9 @@ export function useReviewSessionController(mode: ReviewSessionMode, silentModePa
 
       // Complete round cleanly with bonus XP and summary view (never infinite loop)
       try {
-        await recordLessonCompletion(ROUND_COMPLETION_BONUS_XP);
-        quizState.addSessionXp(ROUND_COMPLETION_BONUS_XP);
+        const bonusXp = resolveRoundBonusXp(firstTryCorrect, firstTryTotal);
+        await recordLessonCompletion(bonusXp);
+        quizState.addSessionXp(bonusXp);
       } catch {
         // Ignore transient XP bonus errors
       }

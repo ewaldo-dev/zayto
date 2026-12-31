@@ -257,17 +257,14 @@ export async function recordSpeakingPractice(xpEarned = 5): Promise<number> {
 }
 
 /**
- * Syncs XP, Level-Up modal, toast, and deferred backup after a finished chapter story or
- * library story, whose repository already wrote the XP atomically.
+ * Syncs XP, Level-Up modal, and deferred backup after a finished chapter story or library story,
+ * whose repository already wrote the XP atomically. Their own screens show the XP.
  */
-export function recordStoryCompletionRewards(xpAwarded: number): void {
+export function recordStoryCompletionRewards(): void {
   const oldTotalXp = useAppStore.getState().totalXp;
   const synced = refreshStatsAfterActivity();
   checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
   useAppStore.getState().triggerPendingLevelUp();
-  if (xpAwarded > 0) {
-    useAppStore.getState().emitXpGain(xpAwarded);
-  }
   sessionCompletedListener?.();
   markProgressBackupDirty();
   scheduleDeferredProgressBackupSync((syncedAtMs) => {
@@ -276,11 +273,12 @@ export function recordStoryCompletionRewards(xpAwarded: number): void {
 }
 
 /**
- * Records a completed lesson round or exam and awards a balanced XP bonus (+15 XP default).
+ * Records a completed lesson round or exam with its XP bonus. The day counts as active, also
+ * without XP.
  * Pass `armOffers = false` for a failed session, so the reminder and save offers only follow a
  * success and an offer that was still waiting is dropped.
  */
-export async function recordLessonCompletion(bonusXp = 15, armOffers = true): Promise<void> {
+export async function recordLessonCompletion(bonusXp: number, armOffers = true): Promise<void> {
   const oldTotalXp = useAppStore.getState().totalXp;
 
   trackerRepository.applyDailyActivity({

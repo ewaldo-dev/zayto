@@ -140,7 +140,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
       if (finishingRef.current) return;
       finishingRef.current = true;
       const accuracyPct = Math.round((effectiveCorrect / questions.length) * 100);
-      const bonusXp = Math.max(5, effectiveCorrect * 2);
+      const bonusXp = effectiveCorrect * 2;
       try {
         try {
           studyContentRepository.recordAlphabetQuizScore(accuracyPct);

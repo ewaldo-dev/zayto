@@ -86,6 +86,7 @@ const SUMMARIES: [string, React.ReactElement][] = [
       key="alphabet"
       correctCount={4}
       totalCount={5}
+      earnedXp={20}
       onRestart={noop}
       onBack={noop}
     />,

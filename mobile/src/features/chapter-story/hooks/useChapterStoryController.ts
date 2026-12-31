@@ -288,7 +288,7 @@ export function useChapterStoryController(
 
     try {
       const result = chapterStoryRepository.recordStoryCompletionWithXp(story.id, scorePct, 25);
-      recordStoryCompletionRewards(result.awardedXp);
+      recordStoryCompletionRewards();
       setCompletionResult(result);
       signalSessionEnd(true);
       setPhase("complete");

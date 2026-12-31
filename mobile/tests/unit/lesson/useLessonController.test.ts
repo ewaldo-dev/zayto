@@ -223,6 +223,29 @@ describe("useLessonController writing session lifecycle", () => {
   });
 
   test.each([
+    [[true, true], 15],
+    [[true, false, true], 10],
+    [[false, false, true, true], 8],
+  ])("two questions answered %j give a round bonus of %i XP", async (answers, bonusXp) => {
+    mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 0 });
+    const word = { id: "w", audioUrl: null, audioAltUrl: null };
+    mockLoadRound.mockReturnValue({
+      roundData: { batchWords: [], lesson: { titleNl: "Les" } },
+      steps: ["one", "two"].map((stepKey) => ({ stepKey, type: "audio_only", options: [], word })),
+      isCompleted: false,
+      completionResolution: null,
+    });
+    const { result } = await renderHook(() => useLessonController("lesson_1", "normal", undefined));
+    for (const isCorrect of answers) {
+      await act(async () => result.current.handleTileSubmit(isCorrect));
+      await act(async () => result.current.handleContinue());
+    }
+    expect(result.current.isCompleted).toBe(true);
+    expect(mockRecordLessonCompletion.mock.calls).toEqual([[bonusXp]]);
+    expect(result.current.sessionXp).toBe(bonusXp);
+  });
+
+  test.each([
     ["autoplay only", false, 0, false],
     ["replay after autoplay", false, 1, true],
     ["first play in silent mode", true, 1, false],

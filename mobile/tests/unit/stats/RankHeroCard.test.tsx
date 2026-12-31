@@ -1,19 +1,22 @@
 import { render } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { LEVEL_TIERS, LevelProgress } from "../../../src/engine/levels";
 import { RankHeroCard } from "../../../src/features/stats/components/RankHeroCard";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
+
+const mockView = (props: object) => <View {...props} />;
 
 jest.mock("lucide-react-native", () => ({
   BookCheck: () => null,
   Flame: () => null,
   Moon: () => null,
-  Target: () => null,
+  Target: (props: object) => mockView({ testID: "goal-icon", ...props }),
 }));
 
 jest.mock("react-native-svg", () => ({
   __esModule: true,
-  default: () => null,
-  Circle: () => null,
+  default: (props: object) => mockView(props),
+  Circle: (props: object) => mockView({ testID: "ring", ...props }),
 }));
 
 jest.mock("../../../src/components/suryoye-ui/display/LevelBadge", () => ({
@@ -129,6 +132,28 @@ describe("RankHeroCard", () => {
     );
 
     expect(getByText("Vandaag: 75/100 XP (nog 25 XP)")).toBeTruthy();
+  });
+
+  test.each([
+    [29, "saffronIndicator", "saffronText"],
+    [30, "oliveIndicator", "oliveText"],
+  ] as const)("at %i of 30 XP ring and bar are %s", async (todayXp, indicator, iconToken) => {
+    const theme = buildSuryoyeTheme("light");
+    const view = await render(
+      <RankHeroCard
+        levelProgress={makeLevelProgress(5, 1)}
+        todayXp={todayXp}
+        dailyGoalXp={30}
+        currentStreak={3}
+        longestStreak={3}
+        practicedToday
+        restDays={0}
+        learnedKpi={{ shortLabelNl: "", valueLabel: "40", captionNl: "Woorden geleerd" }}
+      />
+    );
+    expect(view.getAllByTestId("ring").at(-1)?.props.stroke).toBe(theme[indicator]);
+    expect(view.getByTestId("goal-icon").props.color).toBe(theme[iconToken]);
+    expect(JSON.stringify(view.getByRole("progressbar"))).toContain(theme[indicator]);
   });
 
   describe("streak details", () => {

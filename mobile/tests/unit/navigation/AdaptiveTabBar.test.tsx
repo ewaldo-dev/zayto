@@ -133,6 +133,16 @@ describe("AdaptiveTabBar", () => {
     expect(voortgangLabel.props.numberOfLines).toBe(1);
   });
 
+  it.each([
+    [320, 1],
+    [359, 1],
+    [360, 1.15],
+  ])("a bottom bar of %idp scales its labels up to %f", async (width, maxScale) => {
+    Dimensions.set({ window: { width, height: 640, scale: 2, fontScale: 1.3 } });
+    const view = await render(<AdaptiveTabBar {...buildBarProps(1)} mode="bottom" />);
+    expect(view.getByText("Voortgang").props.maxFontSizeMultiplier).toBe(maxScale);
+  });
+
   it("renders standard rail with 56x32 pill (radius 16) and compact landscape rail with 52x28 pill (radius 14)", async () => {
     Dimensions.set({ window: { width: 768, height: 1024, scale: 2, fontScale: 1 } });
     const standardView = await render(<AdaptiveTabBar {...buildBarProps(1)} mode="rail" />);

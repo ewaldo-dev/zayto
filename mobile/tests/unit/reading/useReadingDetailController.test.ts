@@ -34,7 +34,7 @@ jest.mock("../../../src/core/backup/progressBackupService", () => ({
   markProgressBackupDirty: () => mockMarkBackupDirty(),
 }));
 jest.mock("../../../src/engine/tracker", () => ({
-  recordStoryCompletionRewards: (xp: number) => mockRecordRewards(xp),
+  recordStoryCompletionRewards: () => mockRecordRewards(),
 }));
 jest.mock("../../../src/engine/audio", () => ({
   suraytAudio: {
@@ -212,7 +212,7 @@ describe("useReadingDetailController marking a story as read", () => {
 
     expect(mockSetCompleted).toHaveBeenCalledWith("reading_1", true);
     expect(mockRecordRewards).toHaveBeenCalledTimes(1);
-    expect(mockRecordRewards).toHaveBeenCalledWith(25);
+    expect(mockMarkBackupDirty).not.toHaveBeenCalled();
     expect(triggerNotificationHaptic).toHaveBeenCalledWith("success");
     expect(result.current.isCompleted).toBe(true);
   });
@@ -241,6 +241,22 @@ describe("useReadingDetailController marking a story as read", () => {
     expect(result.current.isCompleted).toBe(true);
   });
 
+  it("shows the reward of the first time until an undo, and not when marking again", async () => {
+    mockSetCompleted.mockReturnValueOnce(25).mockReturnValue(0);
+    const { result } = await renderController();
+    expect(result.current.rewardXp).toBe(0);
+    const rewards = [];
+    for (let i = 0; i < 3; i += 1) {
+      await act(async () => result.current.handleToggleCompleted());
+      rewards.push([result.current.isCompleted, result.current.rewardXp]);
+    }
+    expect(rewards).toEqual([
+      [true, 25],
+      [false, 0],
+      [true, 0],
+    ]);
+  });
+
   it("a double tap in one frame completes once and does not undo", async () => {
     mockSetCompleted.mockReturnValueOnce(25).mockReturnValue(0);
     const { result } = await renderController();
@@ -252,6 +268,7 @@ describe("useReadingDetailController marking a story as read", () => {
     expect(mockSetCompleted.mock.calls.map(([, completed]) => completed)).toEqual([true, true]);
     expect(mockRecordRewards).toHaveBeenCalledTimes(1);
     expect(result.current.isCompleted).toBe(true);
+    expect(result.current.rewardXp).toBe(25);
   });
 
   it("does not show the story as read when saving fails", async () => {

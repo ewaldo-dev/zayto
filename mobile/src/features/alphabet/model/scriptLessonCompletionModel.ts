@@ -76,11 +76,7 @@ export async function completeScriptLessonSession({
 
   const totalBase = Math.max(1, deck.totalQuizQuestions);
   const accuracyPct = Math.round((finalCorrect / totalBase) * 100);
-  const earnedXp = Math.max(
-    10,
-    finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0) + finalSpeakBonusXp
-  );
-  const remainingLessonXp = Math.max(0, earnedXp - finalSpeakBonusXp);
+  const lessonXp = finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0);
   let passed = isRemediationMode || isWeakMode ? true : accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT;
   let scriptProgress: ScriptLessonSummaryMeta["scriptProgress"];
 
@@ -105,11 +101,11 @@ export async function completeScriptLessonSession({
     console.warn("Failed to record script lesson completion state:", err);
   }
 
-  await persistAfterPendingSpeak(remainingLessonXp, "Failed to record script lesson XP:", passed);
+  await persistAfterPendingSpeak(lessonXp, "Failed to record script lesson XP:", passed);
   return {
     accuracyPct,
     passed,
-    earnedXp,
+    earnedXp: lessonXp + finalSpeakBonusXp,
     scriptProgress,
   };
 }

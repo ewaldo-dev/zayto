@@ -17,7 +17,7 @@ import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebr
 interface AlphabetPracticeSummaryProps {
   correctCount: number;
   totalCount: number;
-  earnedXp?: number;
+  earnedXp: number;
   onRestart: () => void;
   onBack: () => void;
 }
@@ -34,8 +34,7 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
   const activeToday = useAppStore(formatActiveTodayNl);
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const accuracyPct = Math.round((correctCount / Math.max(1, totalCount)) * 100);
-  const displayXp = earnedXp !== undefined ? earnedXp : Math.max(5, correctCount * 2);
-  const { olive, fromPct } = useSessionCelebration({ sessionXp: displayXp });
+  const { olive, fromPct } = useSessionCelebration({ sessionXp: earnedXp });
 
   return (
     <ResultSummaryLayout
@@ -57,7 +56,7 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
             compact
           />
           <SummaryStatTile value={`${accuracyPct}%`} label="Score" tone="olive" compact />
-          <SummaryStatTile value={`+${displayXp} XP`} label="Beloning" tone="primary" compact />
+          <SummaryStatTile value={`+${earnedXp} XP`} label="Beloning" tone="primary" compact />
         </>
       }
       progress={

@@ -155,7 +155,10 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
       }
       statusLines={{
         activeToday,
-        dailyGoal: showScriptProgress && daily.todayXp > 0 ? daily.compactInlineNl : undefined,
+        dailyGoal:
+          showScriptProgress && daily.todayXp > 0
+            ? { text: daily.compactInlineNl, reached: daily.reached }
+            : undefined,
       }}
       actions={
         <>

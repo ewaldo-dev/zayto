@@ -152,6 +152,23 @@ describe("useReviewSessionController final-card completion guard", () => {
     expect(result.current.isCompleted).toBe(true);
   });
 
+  test.each([
+    [true, 15, 25],
+    [false, 0, 0],
+  ])("a round answered %s first gives a bonus of %i XP", async (isCorrect, bonusXp, sessionXp) => {
+    mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: isCorrect ? 10 : 0 });
+    const { result } = await renderHook(() => useReviewSessionController("struggle", true));
+    await act(async () => result.current.handleTileSubmit(isCorrect));
+    await act(async () => result.current.handleNext());
+    if (!isCorrect) {
+      await act(async () => result.current.handleTileSubmit(true));
+      await act(async () => result.current.handleNext());
+    }
+    expect(result.current.isCompleted).toBe(true);
+    expect(mockRecordLessonCompletion.mock.calls).toEqual([[bonusXp]]);
+    expect(result.current.sessionXp).toBe(sessionXp);
+  });
+
   test("unmutes writing through its own session state", async () => {
     const { result } = await renderHook(() => useReviewSessionController("struggle", false));
 
