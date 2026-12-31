@@ -92,7 +92,8 @@ export interface CompleteOnboardingPreferencesInput {
   scriptAutoPlayAudio: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
   dailyGoal: DailyGoal;
-  examLevel: ExamLevel;
+  /** Left out when the learner did not get to choose it. */
+  examLevel?: ExamLevel;
 }
 
 /**

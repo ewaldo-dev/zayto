@@ -1,13 +1,10 @@
-import { OptionSheet, OptionSheetSection, SheetOptionRow } from "@suryoye-ui";
+import { OptionSheet } from "@suryoye-ui";
 import {
   EXAM_LEVEL_HINT_NL,
   EXAM_LEVEL_TITLE_NL,
-  EXAM_LEVELS,
   type ExamLevel,
-  formatRequiredCorrectNl,
-  getExamLevelSummaryNl,
 } from "@/core/config/examLevelOptions";
-import { CHAPTER_EXAM_QUESTION_COUNT } from "@/engine/examEngine";
+import { ExamLevelPicker } from "./ExamLevelPicker";
 
 interface ExamLevelSheetProps {
   visible: boolean;
@@ -18,7 +15,7 @@ interface ExamLevelSheetProps {
   onClose: () => void;
 }
 
-/** The one place to choose the pass mark, for onboarding, Settings, and a failed result. */
+/** Sheet to change the pass mark, for Settings and a failed result. */
 export function ExamLevelSheet({
   visible,
   value,
@@ -26,28 +23,14 @@ export function ExamLevelSheet({
   onSelect,
   onClose,
 }: ExamLevelSheetProps) {
-  const total = questionCount ?? CHAPTER_EXAM_QUESTION_COUNT;
-  const exampleNl = ` Voorbeeld: een hoofdstuktoets van ${total} vragen.`;
-
   return (
     <OptionSheet
       visible={visible}
       title={EXAM_LEVEL_TITLE_NL}
-      hint={`${EXAM_LEVEL_HINT_NL}${questionCount === undefined ? exampleNl : ""}`}
+      hint={EXAM_LEVEL_HINT_NL}
       onClose={onClose}
     >
-      <OptionSheetSection>
-        {EXAM_LEVELS.map((level) => (
-          <SheetOptionRow
-            key={level}
-            title={getExamLevelSummaryNl(level)}
-            subtitle={formatRequiredCorrectNl(level, total)}
-            selected={value === level}
-            accessibilityRole="radio"
-            onPress={() => onSelect(level)}
-          />
-        ))}
-      </OptionSheetSection>
+      <ExamLevelPicker value={value} questionCount={questionCount} onChange={onSelect} />
     </OptionSheet>
   );
 }

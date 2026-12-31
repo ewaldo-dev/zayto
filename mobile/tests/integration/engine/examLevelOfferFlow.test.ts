@@ -1,0 +1,220 @@
+import { Platform } from "react-native";
+import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
+import { getDb } from "../../../src/db/client";
+import {
+  examLevelOfferRepository,
+  examRepository,
+  progressBackupRepository,
+  reminderRepository,
+  studyContentRepository,
+} from "../../../src/core/db/repositories";
+import {
+  completeOnboardingWithPreferences,
+  updateUserPreferences,
+} from "../../../src/core/preferences/userPreferencesActions";
+import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
+import { completeScriptLessonSession } from "../../../src/features/alphabet/model/scriptLessonCompletionModel";
+import { hydrateStoreFromReplacedProgress } from "../../../src/features/backup/engine/hydrateStoreFlags";
+import { isExamLevelOfferDue } from "../../../src/features/post-session/engine/examLevelOfferEngine";
+import { claimPostSessionOffer } from "../../../src/features/post-session/engine/postSessionOfferEngine";
+import {
+  claimReminderOffer,
+  isReminderOfferDue,
+} from "../../../src/features/reminders/engine/reminderOfferEngine";
+import { type ReminderDelivery, useAppStore } from "../../../src/store/useAppStore";
+
+jest.mock("../../../src/db/client", () => ({ getDb: jest.fn() }));
+jest.mock("../../../src/features/feedback/engine/sentrySetup", () => ({
+  syncSentryActivation: jest.fn(),
+}));
+
+const NOW = new Date(2026, 11, 31, 10, 0).getTime();
+
+const finishLesson = (index = 0, finalCorrect = 10) =>
+  completeScriptLessonSession({
+    deck: { lesson: SCRIPT_LESSONS[index], steps: [], totalQuizQuestions: 10 } as never,
+    finalCorrect,
+    finalSpeakBonusXp: 0,
+    finalSpokenCount: 0,
+    isSpeakingCatchUpMode: false,
+    isRemediationMode: false,
+    isWeakMode: false,
+    allScriptItemIds: [],
+    pendingSpeakPersist: Promise.resolve(),
+  });
+const closeLevelUp = () => useAppStore.setState({ pendingLevelUp: null, showLevelUpModal: false });
+
+beforeEach(async () => {
+  const { db } = await createTestDrizzleDb();
+  (getDb as unknown as jest.Mock).mockReturnValue(db);
+  useAppStore.getState().setPostSessionOffersArmed(false);
+  useAppStore.setState({
+    examLevel: "normal",
+    reminder: reminderRepository.getState(),
+    reminderDelivery: "askable",
+    saveOffer: { shownCount: 0, lastShownAtMs: null },
+    linkedProgressFile: null,
+    lastManualExportAtMs: null,
+    onboardingDraft: null,
+  });
+  closeLevelUp();
+});
+
+// Lets the deferred device copy finish before Jest tears down.
+afterAll(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+describe("the exam level after the first lesson", () => {
+  test("comes before the reminder, and the save step waits for a next lesson", async () => {
+    await finishLesson();
+    closeLevelUp();
+    expect(claimPostSessionOffer(NOW)).toBe("exam_level");
+    expect(examLevelOfferRepository.isClosed()).toBe(true);
+    expect(claimPostSessionOffer(NOW)).toBe("reminder");
+    expect(claimPostSessionOffer(NOW)).toBeNull();
+    await finishLesson(1);
+    closeLevelUp();
+    expect(claimPostSessionOffer(NOW)).toBe("save");
+  });
+
+  test("waits for a level-up", async () => {
+    await finishLesson();
+    useAppStore.setState({ showLevelUpModal: true });
+    expect(claimPostSessionOffer(NOW)).toBeNull();
+    closeLevelUp();
+    expect(claimPostSessionOffer(NOW)).toBe("exam_level");
+  });
+
+  test("never comes for a learner who already passed a lesson, nor on a repeat", async () => {
+    studyContentRepository.recordScriptLessonCompletion(SCRIPT_LESSONS[0].id, 100, 80);
+    await finishLesson(0);
+    expect(isExamLevelOfferDue()).toBe(false);
+    await finishLesson(1);
+    expect(isExamLevelOfferDue()).toBe(false);
+  });
+
+  test("a failed first try comes to nothing, the passed second try does", async () => {
+    await finishLesson(0, 2);
+    expect(isExamLevelOfferDue()).toBe(false);
+    await finishLesson(0);
+    expect(isExamLevelOfferDue()).toBe(true);
+  });
+
+  test("lapses when another session ends before it opened", async () => {
+    await finishLesson(0);
+    await finishLesson(1);
+    expect(isExamLevelOfferDue()).toBe(false);
+  });
+
+  test("not with an exam result or another level", async () => {
+    await finishLesson();
+    useAppStore.setState({ examLevel: "strict" });
+    expect(isExamLevelOfferDue()).toBe(false);
+    useAppStore.setState({ examLevel: "normal" });
+    expect(isExamLevelOfferDue()).toBe(true);
+    examRepository.recordOutcome({
+      examKey: "phase_script",
+      examType: "script_phase",
+      passed: false,
+      level: "normal",
+      scorePct: 40,
+      missedWordIds: [],
+    });
+    expect(isExamLevelOfferDue()).toBe(false);
+  });
+
+  test.each([
+    ["a reader who kept Normaal is not asked again", "normal", false],
+    ["everyone else is asked", undefined, true],
+  ] as const)("%s", async (_name, examLevel, isDue) => {
+    completeOnboardingWithPreferences({
+      learnerProfile: "reader",
+      scriptAutoPlayAudio: true,
+      scriptSpeakingMode: "all",
+      dailyGoal: "calm",
+      examLevel,
+    });
+    await finishLesson();
+    expect(isExamLevelOfferDue()).toBe(isDue);
+  });
+
+  test("a failed key skips to the reminder", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => undefined);
+    const close = jest.spyOn(examLevelOfferRepository, "close").mockImplementation(() => {
+      throw new Error("disk full");
+    });
+    await finishLesson();
+    closeLevelUp();
+    expect(claimPostSessionOffer(NOW)).toBe("reminder");
+    close.mockRestore();
+    warn.mockRestore();
+  });
+
+  test("after closing the app on the choice, the next lesson only brings the reminder", async () => {
+    await finishLesson();
+    closeLevelUp();
+    expect(claimPostSessionOffer(NOW)).toBe("exam_level");
+    useAppStore.getState().setPostSessionOffersArmed(false);
+    await finishLesson(1);
+    closeLevelUp();
+    expect(isExamLevelOfferDue()).toBe(false);
+    expect(claimPostSessionOffer(NOW)).toBe("reminder");
+  });
+
+  test("erasing everything also clears what waits in memory, and a new start asks again", async () => {
+    await finishLesson();
+    closeLevelUp();
+    claimPostSessionOffer(NOW);
+    updateUserPreferences({ examLevel: "strict" });
+    useAppStore.getState().setSaveOfferArmed(true);
+    useAppStore.getState().setExamLevelOfferArmed(true);
+    useAppStore.getState().setOnboardingDraft({
+      stepIndex: 3,
+      profile: "reader",
+      dailyGoal: "calm",
+      examLevel: "strict",
+      optedSilentOnMicStep: false,
+    });
+    progressBackupRepository.resetAllUserProgress();
+    hydrateStoreFromReplacedProgress();
+    expect(useAppStore.getState()).toMatchObject({
+      examLevelOfferArmed: false,
+      reminderOfferArmed: false,
+      saveOfferArmed: false,
+      onboardingDraft: null,
+      examLevel: "normal",
+    });
+    expect(examLevelOfferRepository.isClosed()).toBe(false);
+    await finishLesson();
+    expect(isExamLevelOfferDue()).toBe(true);
+  });
+});
+
+describe("looking at the reminder offer and claiming it agree", () => {
+  const originalOs = Platform.OS;
+  afterEach(() =>
+    Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs })
+  );
+
+  test.each<[string, ReminderDelivery | null, boolean]>([
+    ["android", "allowed", true],
+    ["android", "askable", true],
+    ["android", null, true],
+    ["android", "blocked", false],
+    ["web", "askable", false],
+  ])("%s with permission %s: %s", (os, delivery, expected) => {
+    Object.defineProperty(Platform, "OS", { configurable: true, value: os });
+    useAppStore.setState({ reminderDelivery: delivery, reminderOfferArmed: true });
+    expect(isReminderOfferDue(NOW)).toBe(expected);
+    expect(reminderRepository.getState().offerCount).toBe(0);
+    expect(claimReminderOffer(NOW)).toBe(expected);
+    expect(reminderRepository.getState().offerCount).toBe(expected ? 1 : 0);
+  });
+
+  test("not without a passed session, nor after a choice in Settings", () => {
+    expect(isReminderOfferDue(NOW)).toBe(false);
+    useAppStore.setState({ reminderOfferArmed: true });
+    reminderRepository.savePreset("off");
+    expect(isReminderOfferDue(NOW)).toBe(false);
+    expect(claimReminderOffer(NOW)).toBe(false);
+  });
+});

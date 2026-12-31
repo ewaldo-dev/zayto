@@ -25,6 +25,7 @@ const TITLES_NL: Readonly<Record<ExamLevel, string>> = {
 };
 
 export const EXAM_LEVEL_TITLE_NL = "Toetsnorm";
+export const EXAM_LEVEL_CHOICE_TITLE_NL = "Kies je toetsnorm";
 export const EXAM_LEVEL_HINT_NL =
   "De vragen blijven gelijk. Je hebt ook genoeg goede antwoorden per onderdeel nodig.";
 

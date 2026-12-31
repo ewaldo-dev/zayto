@@ -17,13 +17,15 @@ import {
   UserPreferences,
 } from "../../preferences/userPreferencesModel";
 import { BaseRepository } from "./BaseRepository";
+import { EXAM_LEVEL_OFFER_CLOSED_ROW } from "./ExamLevelOfferRepository";
 
 export interface CompleteOnboardingInput {
   learnerProfile: LearnerProfile;
   scriptAutoPlayAudio: boolean;
   scriptSpeakingMode: ScriptSpeakingMode;
   dailyGoal: DailyGoal;
-  examLevel: ExamLevel;
+  /** Only when the learner chose it, which also closes the offer after the first lesson. */
+  examLevel?: ExamLevel;
 }
 
 export interface CompleteOnboardingResult {
@@ -72,7 +74,7 @@ export class UserPreferencesRepository extends BaseRepository {
 
   /**
    * Atomically marks onboarding completed and persists the chosen script preferences.
-   * Runs strictly synchronously; a failure rolls back both `app_meta` rows.
+   * Runs strictly synchronously; a failure rolls back every `app_meta` row.
    */
   public completeOnboarding(input: CompleteOnboardingInput): CompleteOnboardingResult {
     return this.db.transaction((tx) => {
@@ -96,7 +98,7 @@ export class UserPreferencesRepository extends BaseRepository {
           scriptAutoPlayAudio: input.scriptAutoPlayAudio,
           scriptSpeakingMode: input.scriptSpeakingMode,
           dailyGoal: input.dailyGoal,
-          examLevel: input.examLevel,
+          ...(input.examLevel && { examLevel: input.examLevel }),
         })
       );
       const mergedOnboarding = buildMergedOnboardingPreferencesJson(onboardingRow?.value, {
@@ -119,6 +121,10 @@ export class UserPreferencesRepository extends BaseRepository {
           set: { value: preferencesJson },
         })
         .run();
+
+      if (input.examLevel) {
+        tx.insert(appMeta).values(EXAM_LEVEL_OFFER_CLOSED_ROW).onConflictDoNothing().run();
+      }
 
       return {
         onboarding: mergedOnboarding.preferences,

@@ -5,6 +5,7 @@ import {
   readScriptPhaseSummary,
 } from "../../../engine/learningProgressReader";
 import { claimPostSessionOffer } from "../../post-session/engine/postSessionOfferEngine";
+import { buildPostSessionOfferHref } from "../../post-session/engine/postSessionOfferRoute";
 
 export type ScriptExamResultTarget = "part_one" | "part_two" | "learn_path";
 
@@ -18,11 +19,7 @@ function wrapWithOfferIfDue(
 ): Href {
   if (!allowOffer) return directHref;
   const offer = claimPostSessionOffer();
-  if (!offer) return directHref;
-  return {
-    pathname: offer === "reminder" ? "/reminder-offer" : "/save-progress",
-    params: { [paramKey]: lessonId },
-  };
+  return offer ? buildPostSessionOfferHref(offer, { [paramKey]: lessonId }) : directHref;
 }
 
 /** Reads the progress as it is now, so lessons that this exam ticked off are passed over. */

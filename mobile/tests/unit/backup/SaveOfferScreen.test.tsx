@@ -206,7 +206,7 @@ describe("save offer", () => {
     expect(useAppStore.getState().saveOfferArmed).toBe(true);
     await act(async () => useAppStore.setState({ showLevelUpModal: false }));
     expect(mockRouter.push).toHaveBeenCalledTimes(1);
-    expect(mockRouter.push).toHaveBeenCalledWith("/save-progress");
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/save-progress", params: {} });
   });
 
   test("a refused offer lapses instead of appearing on a later return to the tabs", () => {

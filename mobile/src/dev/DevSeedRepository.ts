@@ -13,6 +13,7 @@ import {
   WELCOME_BACK_PENDING_META_KEY,
 } from "../core/backup/progressBackupModel";
 import { BaseRepository } from "../core/db/repositories/BaseRepository";
+import { EXAM_LEVEL_OFFER_META_KEY } from "../core/db/repositories/ExamLevelOfferRepository";
 import { REMINDER_META_KEY, ReminderState } from "../core/db/repositories/ReminderRepository";
 import { STORE_REVIEW_META_KEY } from "../core/db/repositories/StoreReviewRepository";
 import { isMeaningQualifyingPillar } from "../core/db/repositories/wordQualification";
@@ -89,6 +90,7 @@ export const USER_META_KEYS_TO_CLEAR = [
   BACKUP_RESTORE_ISSUE_META_KEY,
   RESTORED_SNAPSHOT_AT_META_KEY,
   REMINDER_META_KEY,
+  EXAM_LEVEL_OFFER_META_KEY,
 ];
 
 export interface DevSeedApplySummary {

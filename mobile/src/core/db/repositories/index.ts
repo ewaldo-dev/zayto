@@ -9,6 +9,7 @@ import { ScriptSpeakingRepository } from "./ScriptSpeakingRepository";
 import { SpeakingProgressRepository } from "./SpeakingProgressRepository";
 import { ReadingProgressRepository } from "./ReadingProgressRepository";
 import { ReminderRepository } from "./ReminderRepository";
+import { ExamLevelOfferRepository } from "./ExamLevelOfferRepository";
 import { SaveOfferRepository } from "./SaveOfferRepository";
 import { StoreReviewRepository } from "./StoreReviewRepository";
 import { StudyContentRepository } from "./StudyContentRepository";
@@ -121,6 +122,7 @@ export {
   ReminderState,
 } from "./ReminderRepository";
 export { ReadingProgressRepository } from "./ReadingProgressRepository";
+export { EXAM_LEVEL_OFFER_META_KEY, ExamLevelOfferRepository } from "./ExamLevelOfferRepository";
 export { SaveOfferRepository, SaveOfferState } from "./SaveOfferRepository";
 export {
   StoreReviewRepository,
@@ -152,6 +154,7 @@ export const chapterStoryRepository = new ChapterStoryRepository();
 export const speakingProgressRepository = new SpeakingProgressRepository();
 export const scriptSpeakingRepository = new ScriptSpeakingRepository();
 export const reminderRepository = new ReminderRepository();
+export const examLevelOfferRepository = new ExamLevelOfferRepository();
 export const saveOfferRepository = new SaveOfferRepository();
 export const storeReviewRepository = new StoreReviewRepository();
 export const trackerRepository = new TrackerRepository();

@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { useSuryoyeTheme } from "@/theme/colors";
 import { centeredContentStyle, resolveOliveRoom } from "@/theme/layout";
+import { clampProgressPct, SmoothProgressBar } from "../display/SmoothProgressBar";
 import { StatusLine, type StatusLineProps } from "../display/StatusLine";
 
 const FALLBACK_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -14,6 +15,8 @@ export interface ResultSummaryLayoutProps {
   statusLines?: readonly StatusLineProps[];
   actions: React.ReactNode;
   embedded?: boolean;
+  /** Bar at the top while more screens follow, such as after the first lesson. */
+  flowProgressPct?: number;
   testID?: string;
 }
 
@@ -32,6 +35,7 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
   statusLines = [],
   actions,
   embedded = false,
+  flowProgressPct,
   testID,
 }) => {
   const theme = useSuryoyeTheme();
@@ -74,6 +78,20 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
         },
       ]}
     >
+      {flowProgressPct === undefined ? null : (
+        <View style={styles.flowProgress}>
+          <SmoothProgressBar
+            fullWidth
+            progressPct={flowProgressPct}
+            trackColor={theme.borderStrong}
+            fillColor={theme.primaryIndicator}
+            height={6}
+            accessibilityLabel="Voortgang"
+            accessibilityValue={{ min: 0, max: 100, now: clampProgressPct(flowProgressPct) }}
+            style={styles.flowProgressBar}
+          />
+        </View>
+      )}
       <ScrollView
         testID="result-summary-scroll"
         contentContainerStyle={[
@@ -93,6 +111,9 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
   },
+  // The same place and size as the bar of the onboarding.
+  flowProgress: { alignItems: "center", paddingTop: 32, paddingBottom: 27, paddingHorizontal: 20 },
+  flowProgressBar: { maxWidth: 168 },
   embeddedWrap: {
     width: "100%",
     alignItems: "center",

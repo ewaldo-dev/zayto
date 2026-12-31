@@ -15,6 +15,8 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { OnboardingRestoreSection } from "../backup/components/OnboardingRestoreSection";
+import { OnboardingExamLevelStep } from "./components/OnboardingExamLevelStep";
+import { OnboardingGoalStep } from "./components/OnboardingGoalStep";
 import { OnboardingMicStep } from "./components/OnboardingMicStep";
 import { OnboardingProfileStep } from "./components/OnboardingProfileStep";
 import { OnboardingReadyStep } from "./components/OnboardingReadyStep";
@@ -48,8 +50,8 @@ export default function OnboardingScreen() {
       if (ctrl.micStatus === "denied") return "Doorgaan zonder microfoon";
       return "Microfoon inschakelen";
     }
-    if (ctrl.currentStep === "profile") return "Volgende";
-    return ctrl.profile === "reader" ? "Naar Fasetoets 1" : "Start mijn eerste les";
+    if (ctrl.currentStep === "exam_level") return "Naar Fasetoets 1";
+    return ctrl.currentStep === "ready" ? "Start mijn eerste les" : "Volgende";
   })();
 
   const showMicSecondarySkip =
@@ -164,18 +166,26 @@ export default function OnboardingScreen() {
           </>
         )}
 
-        {ctrl.currentStep === "ready" && (
-          <OnboardingReadyStep
+        {ctrl.currentStep === "goal" && (
+          <OnboardingGoalStep
             theme={theme}
             compact={isCompactHeight}
-            profile={ctrl.profile}
-            autoPlay={ctrl.autoPlay}
-            onAutoPlayChange={ctrl.setAutoPlay}
             dailyGoal={ctrl.dailyGoal}
             onDailyGoalChange={ctrl.setDailyGoal}
+          />
+        )}
+
+        {ctrl.currentStep === "exam_level" && (
+          <OnboardingExamLevelStep
+            theme={theme}
+            compact={isCompactHeight}
             examLevel={ctrl.examLevel}
             onExamLevelChange={ctrl.setExamLevel}
           />
+        )}
+
+        {ctrl.currentStep === "ready" && (
+          <OnboardingReadyStep theme={theme} compact={isCompactHeight} profile={ctrl.profile} />
         )}
       </ScrollView>
 

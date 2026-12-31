@@ -5,8 +5,8 @@ import ReminderOfferScreen from "../../../src/features/reminders/ReminderOfferSc
 import { ReminderSettingsRow } from "../../../src/features/reminders/components/ReminderSettingsRow";
 import { useAppStore } from "../../../src/store/useAppStore";
 
-const mockRouter = { back: jest.fn(), canGoBack: () => true, replace: jest.fn() };
-let mockParams: { nextScriptLessonId?: string } = {};
+const mockRouter = { back: jest.fn(), canGoBack: jest.fn(() => true), replace: jest.fn() };
+let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
@@ -89,6 +89,27 @@ describe("ReminderOfferScreen", () => {
     expect(view.queryByTestId("reminder-offer-later")).toBeNull();
     await fireEvent.press(view.getByText("Doorgaan"));
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
+  });
+
+  test("shows the bar only as the last screen after the first lesson", async () => {
+    mockRequest.mockResolvedValue("allowed");
+    const alone = await render(<ReminderOfferScreen />);
+    expect(alone.queryByRole("progressbar")).toBeNull();
+    await alone.unmount();
+
+    mockParams = { series: "first_lesson", exitTo: "learn" };
+    const view = await render(<ReminderOfferScreen />);
+    expect(view.getByRole("progressbar").props.accessibilityValue.now).toBe(90);
+    await fireEvent.press(view.getByTestId("reminder-offer-accept"));
+    expect(view.getByRole("progressbar").props.accessibilityValue.now).toBe(100);
+  });
+
+  test("goes to the learning path when no screen lies below", async () => {
+    mockParams = { exitTo: "learn" };
+    mockRouter.canGoBack.mockReturnValueOnce(false);
+    const view = await render(<ReminderOfferScreen />);
+    await fireEvent.press(view.getByTestId("reminder-offer-later"));
+    expect(mockRouter.replace).toHaveBeenCalledWith("/(tabs)/learn");
   });
 
   test("stores no time after a refusal and stays calm", async () => {

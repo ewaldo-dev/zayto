@@ -63,7 +63,7 @@ function isScriptSpeakingMode(value: unknown): value is ScriptSpeakingMode {
   return value === "all" || value === "focus" || value === "silent";
 }
 
-function isDailyGoal(value: unknown): value is DailyGoal {
+export function isDailyGoal(value: unknown): value is DailyGoal {
   return value === "calm" || value === "regular" || value === "intensive";
 }
 

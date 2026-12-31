@@ -1,5 +1,8 @@
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
-import { UserPreferencesRepository } from "../../../src/core/db/repositories";
+import {
+  EXAM_LEVEL_OFFER_META_KEY,
+  UserPreferencesRepository,
+} from "../../../src/core/db/repositories";
 import {
   DEFAULT_USER_PREFERENCES,
   ONBOARDING_PREFS_META_KEY,
@@ -348,6 +351,41 @@ describe("UserPreferencesRepository", () => {
 
     expect(result.preferences.reviewSilentMode).toBe(true);
     expect(result.preferences.scriptSpeakingMode).toBe("silent");
+  });
+
+  test.each([
+    ["normal", "normal", "1"],
+    ["strict", "strict", "1"],
+    [undefined, "normal", undefined],
+  ] as const)("chosen level %s stores %s and closes the offer: %s", async (chosen, level, key) => {
+    const { db } = await createTestDrizzleDb();
+    const result = new UserPreferencesRepository(db as any).completeOnboarding({
+      learnerProfile: "reader",
+      scriptAutoPlayAudio: true,
+      scriptSpeakingMode: "all",
+      dailyGoal: "calm",
+      examLevel: chosen,
+    });
+    expect(result.preferences.examLevel).toBe(level);
+    expect(readMetaMap(db)[EXAM_LEVEL_OFFER_META_KEY]).toBe(key);
+  });
+
+  test("a failed key rolls back the level and the onboarding", async () => {
+    const { db, sqlDb } = await createTestDrizzleDb();
+    sqlDb.run(`CREATE TRIGGER abort_offer BEFORE INSERT ON app_meta
+      WHEN NEW.key = '${EXAM_LEVEL_OFFER_META_KEY}' BEGIN SELECT RAISE(ABORT, 'blocked'); END;`);
+    expect(() =>
+      new UserPreferencesRepository(db as any).completeOnboarding({
+        learnerProfile: "reader",
+        scriptAutoPlayAudio: true,
+        scriptSpeakingMode: "all",
+        dailyGoal: "calm",
+        examLevel: "strict",
+      })
+    ).toThrow();
+    const meta = readMetaMap(db);
+    expect(meta[USER_PREFERENCES_META_KEY]).toBeUndefined();
+    expect(meta[ONBOARDING_PREFS_META_KEY]).toBeUndefined();
   });
 
   test("completeOnboarding rolls back the onboarding row when user_preferences upsert fails on sql.js", async () => {

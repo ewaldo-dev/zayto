@@ -6,6 +6,7 @@ import {
 import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { readScriptPhaseSummary } from "../../../engine/learningProgressReader";
 import { recordLessonCompletion } from "../../../engine/tracker";
+import { useAppStore } from "../../../store/useAppStore";
 import {
   getNextScriptLesson,
   SCRIPT_PASS_THRESHOLD_PCT,
@@ -84,17 +85,21 @@ export async function completeScriptLessonSession({
   const lessonXp = finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0);
   let passed = isRemediationMode || isWeakMode ? true : accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT;
   let scriptProgress: ScriptLessonSummaryMeta["scriptProgress"];
+  let isFirstPassedLesson = false;
 
   try {
     if (isRemediationMode) {
       examRepository.clearRemediation(examKey || SCRIPT_PHASE_EXAM_KEY);
     } else if (!isWeakMode) {
+      const before = readScriptPhaseSummary();
       const res = studyContentRepository.recordScriptLessonCompletion(
         deck.lesson.id,
         accuracyPct,
         SCRIPT_PASS_THRESHOLD_PCT
       );
       passed = res.passed;
+      isFirstPassedLesson =
+        passed && before.completedCount === 0 && !before.isPhaseFullyPassed;
       const phaseSummary = readScriptPhaseSummary();
       scriptProgress = {
         completedLessons: phaseSummary.completedCount,
@@ -111,6 +116,8 @@ export async function completeScriptLessonSession({
   }
 
   await persistAfterPendingSpeak(lessonXp, "Failed to record script lesson XP:", passed);
+  // After the line above, which drops an exam level that still waited.
+  if (isFirstPassedLesson) useAppStore.getState().setExamLevelOfferArmed(true);
   return {
     accuracyPct,
     passed,

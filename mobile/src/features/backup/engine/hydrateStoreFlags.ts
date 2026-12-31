@@ -34,9 +34,15 @@ export function hydrateStoreFlagsFromDb(): { legalAccepted: boolean } {
   return { legalAccepted };
 }
 
-/** Refreshes everything the store holds after progress was restored or reset. */
+/**
+ * Refreshes everything the store holds after progress was restored or reset. What still waited
+ * for the old progress goes, such as an offer after a session.
+ */
 export function hydrateStoreFromReplacedProgress(): void {
   hydrateUserPreferencesFromDb();
   syncUserStatsFromDb();
   hydrateStoreFlagsFromDb();
+  const store = useAppStore.getState();
+  store.setPostSessionOffersArmed(false);
+  store.setOnboardingDraft(null);
 }

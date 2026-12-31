@@ -3,7 +3,6 @@ import { BackHandler, Platform } from "react-native";
 import { useRouter } from "expo-router";
 import { LEGAL_VERSION } from "../../../core/config/legalUrls";
 import { LearnerProfile, studyContentRepository } from "../../../core/db/repositories";
-import { type DailyGoal } from "../../../core/preferences/userPreferencesModel";
 import { completeOnboardingWithPreferences } from "../../../core/preferences/userPreferencesActions";
 import {
   triggerImpactHaptic,
@@ -18,15 +17,34 @@ import { SuryoyeTheme } from "../../../theme/colors";
 import { syncSentryActivation } from "../../feedback/engine/sentrySetup";
 import { OnboardingMicStatus } from "../components/OnboardingMicStep";
 import {
+  resolveOnboardingDraft,
   resolveOnboardingMicChoice,
   resolveOnboardingSpeakingMode,
 } from "../model/onboardingPreferencesModel";
 
-export type OnboardingStepKey = "welcome" | "microphone" | "profile" | "ready";
+export type OnboardingStepKey =
+  | "welcome"
+  | "microphone"
+  | "profile"
+  | "goal"
+  | "ready"
+  | "exam_level";
 export type OnboardingSaveError = "legal" | "complete";
 
-const NATIVE_STEPS: OnboardingStepKey[] = ["welcome", "microphone", "profile", "ready"];
-const WEB_STEPS: OnboardingStepKey[] = ["welcome", "profile", "ready"];
+/** Every profile has the same number of steps, so choosing another one never moves the bar. */
+function resolveOnboardingSteps(
+  profile: LearnerProfile,
+  isLegalOnlyUpgrade: boolean
+): OnboardingStepKey[] {
+  if (isLegalOnlyUpgrade) return ["welcome"];
+  return [
+    "welcome",
+    ...(Platform.OS === "web" ? [] : (["microphone"] as const)),
+    "profile",
+    "goal",
+    profile === "reader" ? "exam_level" : "ready",
+  ];
+}
 
 export const ONBOARDING_SAVE_ERROR_MESSAGES: Record<OnboardingSaveError, string> = {
   legal: "Je akkoord kon niet worden opgeslagen. Probeer het opnieuw.",
@@ -62,27 +80,26 @@ function resolveOnboardingMicStatus(
 }
 
 /**
- * Coordinates the 4-step onboarding flow, legal consent, microphone permission,
+ * Coordinates the onboarding flow, legal consent, microphone permission,
  * Android hardware back handling, and double-submit / async race guards.
  */
 export function useOnboardingController(theme: SuryoyeTheme) {
   const router = useRouter();
   const existingPrefs = useMemo(() => studyContentRepository.getOnboardingPreferences(), []);
   const isLegalOnlyUpgrade = existingPrefs.completed && !existingPrefs.legalAcceptedAt;
-  const steps: OnboardingStepKey[] = isLegalOnlyUpgrade
-    ? ["welcome"]
-    : Platform.OS === "web"
-      ? WEB_STEPS
-      : NATIVE_STEPS;
 
   const devMicMode = useMemo(() => resolveDevOnboardingMicMode(), []);
   // Without consent there is no draft to go on with, such as after erasing all data.
-  const [draft] = useState(() =>
-    existingPrefs.legalAcceptedAt && !existingPrefs.completed
-      ? useAppStore.getState().onboardingDraft
-      : null
-  );
-  const [stepIndex, setStepIndex] = useState(draft?.stepIndex ?? 0);
+  const [draft] = useState(() => {
+    const { onboardingDraft, dailyGoal, examLevel } = useAppStore.getState();
+    const isUnfinished = existingPrefs.legalAcceptedAt && !existingPrefs.completed;
+    return resolveOnboardingDraft(
+      isUnfinished ? onboardingDraft : null,
+      resolveOnboardingSteps("beginner", isLegalOnlyUpgrade).length,
+      { dailyGoal, examLevel }
+    );
+  });
+  const [stepIndex, setStepIndex] = useState(draft.stepIndex);
   const [legalAccepted, setLegalAccepted] = useState(Boolean(existingPrefs.legalAcceptedAt));
   const mic = useMicPermission({ enabled: !isLegalOnlyUpgrade });
   const [micRequesting, setMicRequesting] = useState(false);
@@ -93,17 +110,11 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     devMicMode,
     mic.state
   );
-  const [profile, setProfile] = useState<LearnerProfile>(draft?.profile ?? "beginner");
-  const [autoPlay, setAutoPlay] = useState(draft?.autoPlay ?? true);
-  const [dailyGoal, setDailyGoal] = useState(
-    () => draft?.dailyGoal ?? useAppStore.getState().dailyGoal
-  );
-  const [examLevel, setExamLevel] = useState(
-    () => draft?.examLevel ?? useAppStore.getState().examLevel
-  );
-  const [optedSilentOnMicStep, setOptedSilentOnMicStep] = useState(
-    draft?.optedSilentOnMicStep ?? false
-  );
+  const [profile, setProfile] = useState(draft.profile);
+  const steps = resolveOnboardingSteps(profile, isLegalOnlyUpgrade);
+  const [dailyGoal, setDailyGoal] = useState(draft.dailyGoal);
+  const [examLevel, setExamLevel] = useState(draft.examLevel);
+  const [optedSilentOnMicStep, setOptedSilentOnMicStep] = useState(draft.optedSilentOnMicStep);
   const [saveError, setSaveError] = useState<OnboardingSaveError | null>(null);
 
   const mountedRef = useRef(true);
@@ -124,22 +135,13 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     useAppStore.getState().setOnboardingDraft({
       stepIndex,
       profile,
-      autoPlay,
       dailyGoal,
       examLevel,
       optedSilentOnMicStep,
     });
-  }, [
-    isLegalOnlyUpgrade,
-    stepIndex,
-    profile,
-    autoPlay,
-    dailyGoal,
-    examLevel,
-    optedSilentOnMicStep,
-  ]);
+  }, [isLegalOnlyUpgrade, stepIndex, profile, dailyGoal, examLevel, optedSilentOnMicStep]);
 
-  const currentStep = steps[stepIndex] ?? "ready";
+  const currentStep = steps[stepIndex];
 
   const openLegalUrl = (url: string) => {
     void openThemedExternalUrl(url, theme);
@@ -169,12 +171,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     [steps.length]
   );
 
-  const saveAndNavigate = (
-    selectedProfile: LearnerProfile,
-    selectedAutoPlay: boolean,
-    selectedDailyGoal: DailyGoal,
-    destination: "lesson" | "script_exam" | "dashboard"
-  ) => {
+  const saveAndNavigate = (destination: "lesson" | "script_exam" | "dashboard") => {
     if (submittingRef.current) return;
     submittingRef.current = true;
     const micChoice = resolveOnboardingMicChoice({ micStatus, optedSilentOnMicStep });
@@ -183,11 +180,12 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       micChoice,
     });
     const completed = completeOnboardingWithPreferences({
-      learnerProfile: selectedProfile,
-      scriptAutoPlayAudio: selectedAutoPlay,
+      learnerProfile: profile,
+      scriptAutoPlayAudio: true,
       scriptSpeakingMode,
-      dailyGoal: selectedDailyGoal,
-      examLevel,
+      dailyGoal,
+      // Only a reader who finishes the last step has chosen; everyone else is asked after a lesson.
+      examLevel: destination === "script_exam" ? examLevel : undefined,
     });
     if (!completed) {
       submittingRef.current = false;
@@ -231,7 +229,7 @@ export function useOnboardingController(theme: SuryoyeTheme) {
   const handleSkip = () => {
     if (micRequesting || submittingRef.current) return;
     if (currentStep !== "profile") return;
-    saveAndNavigate(profile, true, dailyGoal, "dashboard");
+    saveAndNavigate("dashboard");
   };
 
   const handleOptSilentOnMicStep = () => {
@@ -290,13 +288,13 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       return;
     }
 
-    if (currentStep === "profile") {
+    if (currentStep === "profile" || currentStep === "goal") {
       triggerSelectionHaptic();
       advanceToStep(stepIndex + 1);
       return;
     }
 
-    saveAndNavigate(profile, autoPlay, dailyGoal, profile === "reader" ? "script_exam" : "lesson");
+    saveAndNavigate(currentStep === "exam_level" ? "script_exam" : "lesson");
   };
 
   return {
@@ -308,7 +306,6 @@ export function useOnboardingController(theme: SuryoyeTheme) {
     micRequesting,
     micStatus,
     profile,
-    autoPlay,
     dailyGoal,
     examLevel,
     saveError,
@@ -322,7 +319,6 @@ export function useOnboardingController(theme: SuryoyeTheme) {
       triggerSelectionHaptic();
       setProfile(nextProfile);
     },
-    setAutoPlay,
     setDailyGoal,
     setExamLevel,
     handleBack,
