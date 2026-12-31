@@ -30,6 +30,8 @@ interface ReviewSummaryViewProps {
   onFinish: () => void;
 }
 
+const MOSTLY_WRONG_PCT = 50;
+
 export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   mode,
   cardCount,
@@ -59,6 +61,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const { olive, fromPct } = useSessionCelebration({ sessionXp });
   const allDueFinished = mode === "due" && remainingDueCount === 0;
+  const mostlyWrong = accuracy < MOSTLY_WRONG_PCT;
 
   useStoreReviewPrompt({
     eligible: allDueFinished && accuracy >= 80 && currentStreak >= 5,
@@ -75,13 +78,15 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
       hero={
         <ResultHero
           icon={<OliveCelebration {...olive} />}
-          title={allDueFinished ? "Helemaal bijgewerkt!" : "Ronde voltooid!"}
+          title={allDueFinished && !mostlyWrong ? "Helemaal bijgewerkt!" : "Ronde voltooid!"}
           subtitle={
             canContinueDue
               ? `Nog ${remainingLabel} klaar voor vandaag`
-              : mode === "struggle"
-                ? "Je moeilijke woorden zijn weer versterkt."
-                : "Je geheugen is weer aangescherpt voor vandaag."
+              : mostlyWrong
+                ? "Je fouten komen terug in de herhaling."
+                : mode === "struggle"
+                  ? "Je moeilijke woorden zijn weer versterkt."
+                  : "Je geheugen is weer aangescherpt voor vandaag."
           }
           tone="olive"
           size="lg"

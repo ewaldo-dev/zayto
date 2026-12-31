@@ -309,7 +309,7 @@ describe("OnboardingScreen", () => {
     await fireEvent.press(getByText("Ik kan Serto al lezen"));
     await fireEvent.press(getByText("Volgende"));
     expect(getByText("Klaar voor Fasetoets 1")).toBeTruthy();
-    await fireEvent.press(getByText("Naar fasetoets 1"));
+    await fireEvent.press(getByText("Naar Fasetoets 1"));
 
     expect(mockCompleteOnboardingWithPreferences).toHaveBeenLastCalledWith({
       learnerProfile: "reader",

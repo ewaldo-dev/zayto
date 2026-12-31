@@ -181,7 +181,7 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     const { getByText } = await render(<DashboardScreen />);
     for (const [prompt, action] of [
       ["Alfabetoverzicht (22 letters)", "Bekijk"],
-      ["Kun je het schrift al lezen?", "Doe fasetoets 1"],
+      ["Kun je het schrift al lezen?", "Doe Fasetoets 1"],
     ]) {
       const column = getByText(prompt).parent;
       expect(getByText(action).parent).toBe(column);

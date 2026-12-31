@@ -47,9 +47,9 @@ export const ExamReportLayout: React.FC<ExamReportLayoutProps> = ({
 
         {pillarScoreCard}
 
-        {children}
-
         <View style={styles.reportActions}>{actions}</View>
+
+        {children}
       </ScrollView>
     </SafeAreaView>
   );
@@ -78,5 +78,6 @@ const styles = StyleSheet.create({
   reportActions: {
     width: "100%",
     gap: 10,
+    marginBottom: 20,
   },
 });

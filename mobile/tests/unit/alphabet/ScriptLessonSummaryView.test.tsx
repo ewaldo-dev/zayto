@@ -86,10 +86,10 @@ describe("ScriptLessonSummaryView", () => {
     );
 
     expect(getByText("6 van 6 lessen")).toBeTruthy();
-    expect(getByText("Start fasetoets 1: Het schrift")).toBeTruthy();
+    expect(getByText("Start Fasetoets 1: Het schrift")).toBeTruthy();
     expect(getByText("Terug naar leerpad")).toBeTruthy();
 
-    await fireEvent.press(getByText("Start fasetoets 1: Het schrift"));
+    await fireEvent.press(getByText("Start Fasetoets 1: Het schrift"));
     expect(onStartPhaseExam).toHaveBeenCalledTimes(1);
   });
 

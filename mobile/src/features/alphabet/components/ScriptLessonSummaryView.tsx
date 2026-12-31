@@ -172,7 +172,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             />
           ) : isRemediationMode ? (
             <SuryoyeButton
-              label="Start fasetoets 1: Het schrift"
+              label="Start Fasetoets 1: Het schrift"
               variant="saffron"
               trailingIcon={ArrowRight}
               onPress={onStartPhaseExam}
@@ -196,7 +196,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             />
           ) : passedThisRun ? (
             <SuryoyeButton
-              label="Start fasetoets 1: Het schrift"
+              label="Start Fasetoets 1: Het schrift"
               variant="saffron"
               trailingIcon={ArrowRight}
               onPress={onStartPhaseExam}

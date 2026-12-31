@@ -123,8 +123,8 @@ export default function ExamScreen({ entryProgress }: ExamScreenProps) {
       if (next?.kind === "phase_exam") {
         const displayPhaseNum = getDisplayPhaseNumber(next.phase.id);
         nextActionLabel = next.needsRemediation
-          ? `Oefen fouten → Fasetoets ${displayPhaseNum}`
-          : `Start fasetoets ${displayPhaseNum}`;
+          ? `Oefen fouten voor Fasetoets ${displayPhaseNum}`
+          : `Start Fasetoets ${displayPhaseNum}`;
         onNextAction = () =>
           router.replace(
             next.needsRemediation
@@ -140,12 +140,12 @@ export default function ExamScreen({ entryProgress }: ExamScreenProps) {
           );
       } else if (next?.kind === "chapter_exam") {
         const shortTitle = getShortLessonTitle(next.lesson.orderIndex, next.lesson.titleNl);
-        nextActionLabel = `Hoofdstuktoets → ${shortTitle}`;
+        nextActionLabel = `Hoofdstuktoets: ${shortTitle}`;
         onNextAction = () =>
           router.replace({ pathname: "/exam/[key]", params: { key: next.examKey } });
       } else if (next?.kind === "lesson") {
         const shortTitle = getShortLessonTitle(next.lesson.orderIndex, next.lesson.titleNl);
-        nextActionLabel = `Volgende les → ${shortTitle}`;
+        nextActionLabel = `Volgende les: ${shortTitle}`;
         onNextAction = () =>
           router.replace({ pathname: "/lesson/[id]", params: { id: next.lesson.id } });
       } else if (next?.kind === "completed") {

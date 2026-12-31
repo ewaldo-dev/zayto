@@ -62,7 +62,7 @@ describe("useLearnPathController lock messages", () => {
     const ctrl = await renderController();
     ctrl.handleTapChapter(findLesson(ctrl, lessonId));
 
-    expect(getButtons().map((b) => b.text)).toEqual(["Annuleren", "Naar fasetoets 2"]);
+    expect(getButtons().map((b) => b.text)).toEqual(["Annuleren", "Naar Fasetoets 2"]);
     getButtons()[1].onPress?.();
     expect(mockPush).toHaveBeenCalledWith({
       pathname: "/exam/[key]",
@@ -76,7 +76,7 @@ describe("useLearnPathController lock messages", () => {
     const ctrl = await renderController();
     ctrl.handleTapChapter(findLesson(ctrl, "lesson_2"));
 
-    expect(getButtons()[1].text).toBe("Oefen je fouten voor fasetoets 2");
+    expect(getButtons()[1].text).toBe("Oefen je fouten voor Fasetoets 2");
     getButtons()[1].onPress?.();
     expect(mockPush).toHaveBeenCalledWith({
       pathname: "/lesson/[id]",
@@ -95,7 +95,7 @@ describe("useLearnPathController lock messages", () => {
       false,
       "lesson_10"
     );
-    expect(getButtons().map((b) => b.text)).toEqual(["Annuleren", "Naar fasetoets 2"]);
+    expect(getButtons().map((b) => b.text)).toEqual(["Annuleren", "Naar Fasetoets 2"]);
   });
 
   test("a skipped chapter with every word learned never starts its exam by itself", async () => {
@@ -140,7 +140,7 @@ describe("useLearnPathController lock messages", () => {
     );
     expect(getButtons().map((b) => b.text)).toEqual([
       "Annuleren",
-      "Naar fasetoets 1",
+      "Naar Fasetoets 1",
       "Start het schrift",
     ]);
     getButtons()[1].onPress?.();

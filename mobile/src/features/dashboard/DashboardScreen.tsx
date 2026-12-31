@@ -280,7 +280,7 @@ export default function DashboardScreen() {
                   Kun je het schrift al lezen?
                 </Text>
                 <Text style={[styles.shortcutActionText, { color: theme.primaryText }]}>
-                  Doe fasetoets 1
+                  Doe Fasetoets 1
                 </Text>
               </NavRowCard>
             )}

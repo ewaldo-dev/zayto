@@ -157,7 +157,7 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
               />
             ) : null}
 
-            {(ev.passed || !isPlacement) && (
+            {!ev.passed && !isPlacement && (
               <SuryoyeButton
                 label="Terug naar leerpad"
                 variant="secondary"

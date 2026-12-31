@@ -191,7 +191,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
                 <Text style={[styles.stripText, { color: theme.textSecondary }]}>
                   Lees je al Serto?{" "}
                   <Text style={[styles.stripLink, { color: theme.primaryText }]}>
-                    Doe fasetoets 1
+                    Doe Fasetoets 1
                   </Text>
                 </Text>
               </NavRowCard>
@@ -248,10 +248,10 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
             triggerNotificationHaptic("warning");
             Alert.alert(
               "Les vergrendeld",
-              "Rond eerst de vorige schriftles af. Lees je al Serto? Doe dan fasetoets 1.",
+              "Rond eerst de vorige schriftles af. Lees je al Serto? Doe dan Fasetoets 1.",
               [
                 { text: "Annuleren", style: "cancel" },
-                { text: "Naar fasetoets 1", onPress: onOpenPhaseExam },
+                { text: "Naar Fasetoets 1", onPress: onOpenPhaseExam },
               ]
             );
             return;

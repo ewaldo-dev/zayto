@@ -75,4 +75,27 @@ describe("ReviewSummaryView", () => {
     expect(getByText("140 / 100 XP")).toBeTruthy();
     expect(getByText("Dagdoel behaald")).toBeTruthy();
   });
+
+  test.each([
+    [0, 0, "Ronde voltooid!", "Je fouten komen terug in de herhaling."],
+    [0, 3, "Ronde voltooid!", "Nog 3 woorden klaar voor vandaag"],
+    [50, 0, "Helemaal bijgewerkt!", "Je geheugen is weer aangescherpt voor vandaag."],
+  ])("with %i%% correct and %i words left it says %s", async (accuracy, left, title, subtitle) => {
+    const { getByText } = await render(
+      <ReviewSummaryView
+        mode="due"
+        cardCount={8}
+        wordCount={8}
+        scriptCount={0}
+        accuracy={accuracy}
+        sessionXp={0}
+        remainingWordDueCount={left}
+        remainingScriptDueCount={0}
+        onNextRound={jest.fn()}
+        onFinish={jest.fn()}
+      />
+    );
+    expect(getByText(title)).toBeTruthy();
+    expect(getByText(subtitle)).toBeTruthy();
+  });
 });

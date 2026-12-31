@@ -49,7 +49,7 @@ export default function OnboardingScreen() {
       return "Microfoon inschakelen";
     }
     if (ctrl.currentStep === "profile") return "Volgende";
-    return ctrl.profile === "reader" ? "Naar fasetoets 1" : "Start mijn eerste les";
+    return ctrl.profile === "reader" ? "Naar Fasetoets 1" : "Start mijn eerste les";
   })();
 
   const showMicSecondarySkip =
