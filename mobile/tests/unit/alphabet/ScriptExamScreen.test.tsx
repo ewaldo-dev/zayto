@@ -357,7 +357,7 @@ describe("ScriptExamScreen", () => {
     mockResult({ evaluation: { ...failedEvaluation, pillarScores }, completedLessonIds: done });
     const view = await render(<ScriptExamScreen mode="placement" />);
     expect(Boolean(view.queryByText(/Onderdelen met een vinkje zijn afgerond/))).toBe(has);
-    expect(view.getAllByText("Nog niet afgevinkt")).toHaveLength(has ? 1 : 2);
+    expect(view.getAllByText("Afvinken vanaf 4 van de 6 goed")).toHaveLength(has ? 1 : 2);
   });
 
   test("the short version keeps a half right section green", async () => {
@@ -365,7 +365,7 @@ describe("ScriptExamScreen", () => {
     mockResult({ evaluation: { ...failedEvaluation, pillarScores } });
     const view = await render(<ScriptExamScreen mode="phase" />);
     expect(view.getByLabelText("Klinkers: 3 van de 5 goed, gehaald")).toBeTruthy();
-    expect(view.queryByText("Nog niet afgevinkt")).toBeNull();
+    expect(view.queryByText(/^Afvinken vanaf/)).toBeNull();
   });
 
   const PART_TWO = { kind: "lesson", lesson: { id: "lesson_03_slomo" } };

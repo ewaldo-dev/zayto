@@ -1,4 +1,5 @@
 import {
+  getCorrectCountForPct,
   type ExamLevel,
   formatBestScoreNl,
   formatExamEffortNl,
@@ -11,6 +12,7 @@ import {
 } from "../../exam/model/examResultModel";
 import type { ScriptPhaseSummary } from "../engine/scriptCurriculum";
 import {
+  LESSON_CREDIT_PCT,
   SCRIPT_PHASE_EXAM_QUESTIONS,
   SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC,
   SCRIPT_PLACEMENT_EXAM_QUESTIONS,
@@ -155,13 +157,15 @@ export function buildEarlyFailScoreRows(
     const lessonIds = SCRIPT_PILLAR_LESSON_IDS[pillarScores[idx].pillar];
     if (lessonIds.every((id) => completedLessonIds.includes(id))) return row;
     const scoreNl = `${row.label}: ${formatScoreNl(row.correct, row.total)} goed`;
+    const needed = getCorrectCountForPct(LESSON_CREDIT_PCT, row.total);
+    const creditNl = `vanaf ${needed} van de ${row.total} goed`;
     return isAborted
       ? { ...row, state: "neutral", accessibilityLabelNl: scoreNl }
       : {
           ...row,
           state: "neutral",
-          noteNl: "Nog niet afgevinkt",
-          accessibilityLabelNl: `${scoreNl}, nog niet afgevinkt`,
+          noteNl: `Afvinken ${creditNl}`,
+          accessibilityLabelNl: `${scoreNl}, afvinken ${creditNl}`,
         };
   });
 }

@@ -9,12 +9,7 @@ import type { AnsweredOptions } from "../../../hooks/useAnswerFeedback";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { useWritingController } from "../hooks/useWritingController";
-import {
-  WRITING_PASS_THRESHOLD,
-  WritingEvaluationResult,
-  WritingStage,
-  WritingTarget,
-} from "../model/writingTypes";
+import { WritingEvaluationResult, WritingStage, WritingTarget } from "../model/writingTypes";
 import { WritingCanvas } from "./WritingCanvas";
 import { WritingFeedbackStrip } from "./WritingFeedbackStrip";
 
@@ -116,7 +111,7 @@ export const WritingExerciseStep: React.FC<WritingExerciseStepProps> = ({
     onComplete({
       passed: false,
       score,
-      feedbackNl: `Score ${score}% (nodig: ${WRITING_PASS_THRESHOLD}%). Bekijk de juiste vorm hierboven.`,
+      feedbackNl: "",
       wasAssisted: true,
     });
   };

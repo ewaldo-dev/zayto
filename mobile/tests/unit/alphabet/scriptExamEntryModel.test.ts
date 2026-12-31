@@ -191,7 +191,7 @@ describe("buildEarlyFailScoreRows", () => {
   const lessonsOf = (...pillars: ScriptExamPillar[]) =>
     pillars.flatMap((pillar): string[] => SCRIPT_PILLAR_LESSON_IDS[pillar]);
   const TICKED = ["passed", undefined];
-  const OPEN = ["neutral", "Nog niet afgevinkt"];
+  const OPEN = ["neutral", "Afvinken vanaf 4 van de 6 goed"];
   const LOW = ["failed", "Nodig: 3"];
 
   test.each([
@@ -202,12 +202,7 @@ describe("buildEarlyFailScoreRows", () => {
       [TICKED, TICKED, OPEN, LOW],
     ],
     ["3-3-3-3 without earlier lessons", [3, 3, 3, 3], [], [OPEN, OPEN, OPEN, OPEN]],
-    [
-      "lessons done before",
-      [6, 3, 3, 2],
-      lessonsOf(...PILLARS),
-      [TICKED, TICKED, TICKED, LOW],
-    ],
+    ["lessons done before", [6, 3, 3, 2], lessonsOf(...PILLARS), [TICKED, TICKED, TICKED, LOW]],
     [
       "only a part of the letter lessons done before",
       [3, 2, 2, 2],
@@ -221,7 +216,7 @@ describe("buildEarlyFailScoreRows", () => {
 
   test("an open section says so to a screen reader", () => {
     const [row] = buildEarlyFailScoreRows(toScores([3, 3, 3, 3]), [], false);
-    expect(row.accessibilityLabelNl).toBe("Basisletters: 3 van de 6 goed, nog niet afgevinkt");
+    expect(row.accessibilityLabelNl).toBe("Basisletters: 3 van de 6 goed, afvinken vanaf 4 van de 6 goed");
   });
 
   test("a stopped exam ticks nothing off and does not mention it", () => {
