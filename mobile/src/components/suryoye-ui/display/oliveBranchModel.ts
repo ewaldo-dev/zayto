@@ -7,7 +7,13 @@ import type {
 } from "./oliveTimelines";
 
 /** Plays the tracks of this model. */
-export { samplePose, sampleTrack } from "./oliveTimelineModel";
+export {
+  OLIVE_LEAVES,
+  oliveLeafAngle,
+  pieceAt,
+  samplePose,
+  sampleTrack,
+} from "./oliveTimelineModel";
 
 /** Same four kinds as `StreakMomentKind`; the UI map does not import from features. */
 export type StreakGrowthKind = "first" | "return" | "milestone" | "daily";
@@ -60,7 +66,7 @@ export interface BranchDrawing {
   tipAngle: number;
 }
 
-const YOUNG: Curve = [[112, 172], [116, 142], [150, 122], BRANCH_TIP];
+const YOUNG: Curve = [[112, 172], [108, 128], [150, 96], BRANCH_TIP];
 const FULL: Curve = [[74, 173], [0, 72], [102, -62], BRANCH_TIP];
 const OLD: Curve = [
   [6, 112],
@@ -72,10 +78,10 @@ const OLD: Curve = [
 const LEAF_TURNS = [4, -7, 9, -3, 6, -10, 2, 8, -5, 5, -8, 3, 7];
 const LEAF_SIZES = [0.94, 1.06, 0.98, 1.1, 0.92, 1.04, 1, 0.9, 1.08, 0.96, 1.05, 0.93, 1];
 /** Places on the stem, in the order in which the olives ripen. */
-const OLIVE_SPOTS = [0.5, 0.66, 0.34, 0.8, 0.57] as const;
-const OLIVE_DROPS = [16, 14, 17, 12, 38] as const;
+const OLIVE_SPOTS = [0.5, 0.66, 0.34, 0.8, 0.9] as const;
+const OLIVE_DROPS = [16, 14, 17, 12, 15] as const;
 /** Olives on the steep part of the stem hang free of it, on the side of the sun. */
-const OLIVE_LEANS = [2, -1, 13, -4, 0] as const;
+const OLIVE_LEANS = [2, -1, 13, -4, -7] as const;
 
 const round = (value: number) => Math.round(value * 100) / 100;
 const mix = (from: number, to: number, part: number) => from + (to - from) * part;
@@ -97,7 +103,7 @@ function directionOn(curve: Curve, t: number): number {
   return Math.atan2(toY - fromY, toX - fromX);
 }
 
-/** Outline of a stem that gets thinner towards the tip, which a stroke cannot do. */
+/** Outline with round ends that gets thinner towards the tip, which a stroke cannot do. */
 function taperedStem(curve: Curve, thickness: number, tipThickness: number): string {
   const steps = 28;
   const upper: string[] = [];
@@ -111,7 +117,11 @@ function taperedStem(curve: Curve, thickness: number, tipThickness: number): str
     upper.push(`${round(x + offsetX)} ${round(y + offsetY)}`);
     lower.unshift(`${round(x - offsetX)} ${round(y - offsetY)}`);
   }
-  return `M${[...upper, ...lower].join(" L")} Z`;
+  const end = (radius: number) => ` A${round(radius)} ${round(radius)} 0 0 0 `;
+  return (
+    `M${upper.join(" L")}${end(tipThickness / 2)}${lower.join(" L")}` +
+    `${end(thickness / 2)}${upper[0]} Z`
+  );
 }
 
 function leafOn(curve: Curve, t: number, index: number, length: number): BranchLeaf {
@@ -164,6 +174,13 @@ export function drawBranch(days: number): BranchDrawing {
     }),
     tipAngle: round(toDegrees(directionOn(curve, 1))),
   };
+}
+
+const YOUNG_DAYS = 7;
+
+/** Empty height above a young branch and its sun. A longer branch reaches up into it. */
+export function resolveBranchHeadroom(days: number): number {
+  return days <= YOUNG_DAYS ? 24 : 0;
 }
 
 /** The branch of before the break, calm and behind the new shoot. */
@@ -231,7 +248,10 @@ const FULL_TIMELINE: StreakTimeline = {
     burst: [[0, 1], [2450, 1], [2950, 0]],
     number: [[0, 0], [1700, 0], [2000, 1, "out"]],
     numberPop: [[0, 1], [1760, 1], [1920, 1.16, "out"], [2050, 1, "io"]],
-    bubble: [[0, 1], [2000, 1], [2130, 1.045, "out"], [2300, 1, "io"]],
+    bubble: [
+      [0, 0.6], [60, 0.6], [240, 1.06, "out"], [360, 1, "io"], [2000, 1], [2130, 1.045, "out"],
+      [2300, 1, "io"],
+    ],
     row: [[0, 0], [2200, 0], [2310, -4, "out"], [2420, 0, "io"]],
     check: [[0, 0], [2400, 0], [2520, 1.2, "out"], [2600, 1, "io"]],
     todayPop: [[0, 1], [2400, 1], [2510, 1.2, "out"], [2640, 1, "io"]],
@@ -255,10 +275,13 @@ const DAILY_TIMELINE: StreakTimeline = {
     ],
     mascot: [[0, 1]],
     leaf: [[0, 0], [600, 0], [800, 1.12, "rise"], [900, 1, "io"]],
-    burst: [[0, 1], [1400, 1], [1850, 0]],
+    burst: [[0, 1]],
     number: [[0, 0], [850, 0], [1100, 1, "out"]],
     numberPop: [[0, 1], [900, 1], [1040, 1.14, "out"], [1150, 1, "io"]],
-    bubble: [[0, 1], [1050, 1], [1160, 1.04, "out"], [1300, 1, "io"]],
+    bubble: [
+      [0, 0.6], [60, 0.6], [240, 1.06, "out"], [360, 1, "io"], [1050, 1], [1160, 1.04, "out"],
+      [1300, 1, "io"],
+    ],
     row: [[0, 0], [1250, 0], [1330, -3, "out"], [1410, 0, "io"]],
     check: [[0, 0], [1350, 0], [1470, 1.2, "out"], [1550, 1, "io"]],
     todayPop: [[0, 1], [1350, 1], [1460, 1.2, "out"], [1580, 1, "io"]],
@@ -269,9 +292,27 @@ export function resolveStreakTimeline(kind: StreakGrowthKind): StreakTimeline {
   return kind === "daily" ? DAILY_TIMELINE : FULL_TIMELINE;
 }
 
+const RIPPLE_STEP_MS = 40;
+const RIPPLE_MS = 180;
+
+/** The circles before today swell one after the other, so the eye arrives at today. */
+export function resolveRippleStart(kind: StreakGrowthKind, daysBeforeToday: number): number {
+  const checkStart = kind === "daily" ? 1350 : 2400;
+  return checkStart - daysBeforeToday * RIPPLE_STEP_MS;
+}
+
+export function sampleRipple(startMs: number, atMs: number): number {
+  "worklet";
+  const progress = Math.min(1, Math.max(0, (atMs - startMs) / RIPPLE_MS));
+  return 1 + 0.14 * Math.sin(Math.PI * progress);
+}
+
 type PoseTracks = OliveTimeline["tracks"];
 
-/** Hops in from the side, touches the bud, and lets go when the leaf springs open. */
+/** The arm lies against the bud: the pose that touches it is also the pose that stays. */
+const ARM_AT_BUD = 70;
+
+/** Hops in from the side, touches the bud, and holds the leaf that springs open. */
 // prettier-ignore
 const FULL_TOUCH = {
   x: [[0, 62], [900, 62], [1220, 0, "io"]],
@@ -290,7 +331,7 @@ const FULL_TOUCH = {
   ],
   raiseL: [
     [0, 0], [900, 0], [1060, 34, "out"], [1290, -6, "io"], [1400, 72, "io"], [1450, 74],
-    [1620, 44, "out"], [1960, 10, "spring"],
+    [1620, 44, "out"], [1960, ARM_AT_BUD, "spring"],
   ],
   raiseR: [[0, 0], [900, 0], [1060, 40, "out"], [1290, 4, "io"], [1960, 10, "io"]],
   look: [[0, 0], [1230, 0], [1290, -4, "io"], [2250, -4], [2330, 0, "io"]],
@@ -308,23 +349,23 @@ const DAILY_TOUCH = {
   perk: [[0, 0], [420, 6, "io"], [600, 2, "io"], [740, -14, "out"], [1120, 0, "spring"]],
   raiseL: [
     [0, 10], [380, 10], [490, -6, "io"], [600, 72, "io"], [640, 74], [800, 44, "out"],
-    [1120, 10, "spring"],
+    [1120, ARM_AT_BUD, "spring"],
   ],
   raiseR: [[0, 10], [1900, 10]],
   look: [[0, 0], [300, 0], [380, -4, "io"], [1300, -4], [1380, 0, "io"]],
   eyes: [[0, 1], [1620, 1], [1670, 0.08, "io"], [1760, 1, "out"]],
 } satisfies PoseTracks;
 
-/** Both arms up and the crest waving, as soon as the leaf is open. */
+/** Laughs from the open leaf to the end, with an arm up and the crest waving. */
 // prettier-ignore
 const FULL_JOY = {
-  joy: [[0, 0], [1500, 1, "step"], [2220, 0, "step"]],
+  joy: [[0, 0], [1500, 1, "step"]],
   sway: [
     [0, 0], [1540, 0], [1680, 12, "io"], [1840, -12, "io"], [2000, 8, "io"], [2260, 0, "io"],
   ],
   raiseL: [
     [0, 0], [900, 0], [1060, 34, "out"], [1290, -6, "io"], [1400, 72, "io"], [1450, 74],
-    [1600, 30, "io"], [1760, 52, "io"], [1920, 30, "io"], [2240, 10, "io"],
+    [1600, 30, "io"], [1760, 52, "io"], [1920, 30, "io"], [2240, ARM_AT_BUD, "io"],
   ],
   raiseR: [
     [0, 0], [900, 0], [1060, 40, "out"], [1290, 4, "io"], [1470, 4], [1620, 78, "back"],
@@ -334,7 +375,7 @@ const FULL_JOY = {
 
 // prettier-ignore
 const DAILY_JOY = {
-  joy: [[0, 0], [700, 1, "step"], [1320, 0, "step"]],
+  joy: [[0, 0], [700, 1, "step"]],
   sway: [[0, 0], [720, 0], [850, 10, "io"], [1000, -10, "io"], [1280, 0, "io"]],
   raiseR: [
     [0, 10], [660, 10], [800, 76, "back"], [930, 50, "io"], [1060, 74, "io"], [1320, 10, "io"],
@@ -354,8 +395,7 @@ const MILESTONE_JUMP = {
 
 // prettier-ignore
 const MILESTONE_JOY = {
-  joy: [...FULL_JOY.joy, [2600, 1, "step"]],
-  raiseL: [...FULL_JOY.raiseL, [2560, 0, "io"], [2730, 62, "back"], [3000, 54, "io"]],
+  raiseL: [...FULL_JOY.raiseL, [2560, 0, "io"], [2730, 62, "back"], [3000, ARM_AT_BUD, "io"]],
   raiseR: [...FULL_JOY.raiseR, [2560, 0, "io"], [2730, 74, "back"], [3000, 66, "io"]],
   sway: [...FULL_JOY.sway, [2620, 0], [2740, -12, "io"], [2880, 12, "io"], [3000, 0, "io"]],
 } satisfies PoseTracks;
@@ -400,14 +440,24 @@ const FLYING_LEAVES: readonly OlivePiece[] = [
   [-20, 54, 114, 13, -10, 300, 190, 3],
 ];
 
-export function resolveBranchBurst(kind: StreakGrowthKind): OliveBurstData {
+const RESTING_LEAVES = 6;
+
+/** A few leaves stay where they land, so the end pose keeps something of the party. */
+export function resolveBranchBurst(kind: StreakGrowthKind): {
+  resting: OliveBurstData;
+  passing: OliveBurstData | null;
+} {
   const count = { daily: 6, first: 12, return: 12, milestone: FLYING_LEAVES.length }[kind];
   const isDaily = kind === "daily";
-  return {
+  const fall = (pieces: readonly OlivePiece[]): OliveBurstData => ({
     path: "fall",
     at: isDaily ? 630 : 1440,
     life: isDaily ? 880 : 1050,
     startY: 0,
-    pieces: FLYING_LEAVES.slice(0, count),
+    pieces,
+  });
+  return {
+    resting: fall(FLYING_LEAVES.slice(0, RESTING_LEAVES)),
+    passing: count > RESTING_LEAVES ? fall(FLYING_LEAVES.slice(RESTING_LEAVES, count)) : null,
   };
 }

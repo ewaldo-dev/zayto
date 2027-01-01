@@ -3,7 +3,9 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { type SharedValue } from "react-native-reanimated";
 import {
+  BRANCH_STAGE,
   OliveBranchGrowth,
+  resolveBranchHeadroom,
   SuryoyeButton,
   useNumberRollStyle,
   useStreakGrowthMotion,
@@ -25,7 +27,6 @@ import {
 import { StreakWeekRow } from "./StreakWeekRow";
 
 const LARGE_TEXT_SCALE = 1.3;
-const NUMBER_HEIGHT = 76;
 const NUMBER_MAX_SCALE = 1.2;
 
 function resolveSceneHeight(width: number, height: number, fontScale: number): number {
@@ -46,11 +47,17 @@ function StreakNumber({ clock, kind, days }: StreakNumberProps) {
   const theme = useSuryoyeTheme();
   const { fontScale } = useWindowDimensions();
   const { from, to } = resolveNumberRoll(kind, days);
-  const lineHeight = NUMBER_HEIGHT * Math.min(fontScale, NUMBER_MAX_SCALE);
+  const size = fontScale < LARGE_TEXT_SCALE ? 88 : 72;
+  const lineHeight = (size + 4) * Math.min(fontScale, NUMBER_MAX_SCALE);
   const isRolling = from !== to;
   const leaving = useNumberRollStyle(clock, kind, { from: 0, to: -lineHeight });
   const coming = useNumberRollStyle(clock, kind, { from: isRolling ? lineHeight : 0, to: 0 });
-  const text = { ...styles.number, color: theme.saffronText };
+  const text = {
+    ...styles.number,
+    fontSize: size,
+    lineHeight: size + 4,
+    color: theme.saffronText,
+  };
 
   return (
     <View
@@ -99,11 +106,23 @@ export const StreakMomentView: React.FC<{ moment: StreakMoment; onLeave: () => v
   const sentence = message ? (
     <Text
       testID="streak-moment-message"
-      style={[styles.message, hasBubble && styles.fixedMessage, { color: theme.textPrimary }]}
+      style={[
+        styles.message,
+        hasBubble ? styles.bubbleMessage : styles.plainMessage,
+        { color: theme.textPrimary },
+      ]}
     >
       {message}
     </Text>
   ) : null;
+  const headroom = (resolveBranchHeadroom(currentStreak) * sceneHeight) / BRANCH_STAGE.height;
+  // The tail points at the olive, which stands right of the middle of the scene.
+  const bubbleWidth = Math.min(BUBBLE_MAX_WIDTH, width - sides.paddingLeft - sides.paddingRight);
+  const tailLeft = sceneHeight * 0.98 - TAIL_SIZE;
+  const bubbleArea = {
+    width: bubbleWidth,
+    transformOrigin: [(bubbleWidth + tailLeft) / 2, "100%", 0],
+  };
   const bubbleColors = { backgroundColor: theme.surfaceElevated, borderColor: theme.borderStrong };
 
   return (
@@ -115,30 +134,30 @@ export const StreakMomentView: React.FC<{ moment: StreakMoment; onLeave: () => v
 
       <ScrollView
         testID="streak-moment-scroll"
-        style={styles.scroll}
+        // Outside the scrolling part, so nothing slides under the status bar.
+        style={[styles.scroll, { marginTop: insets.top }]}
         bounces={false}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.content, sides, { paddingTop: insets.top + 8 }]}
+        contentContainerStyle={[styles.content, sides]}
       >
         {hasBubble && sentence ? (
-          <Animated.View style={[styles.bubbleArea, motion.bubbleStyle]}>
+          <Animated.View style={[styles.bubbleArea, bubbleArea, motion.bubbleStyle]}>
             <View testID="streak-moment-bubble" style={[styles.bubble, bubbleColors]}>
               {sentence}
             </View>
-            {/* Points at the olive, which stands right of the middle of the scene. */}
-            <View
-              style={[styles.tail, bubbleColors, { marginLeft: sceneHeight * 0.98 - TAIL_SIZE }]}
-            />
+            <View style={[styles.tail, bubbleColors, { marginLeft: tailLeft }]} />
           </Animated.View>
         ) : null}
 
-        <OliveBranchGrowth
-          clock={motion.clock}
-          kind={kind}
-          days={currentStreak}
-          isEarned={isEarned}
-          height={sceneHeight}
-        />
+        <View testID="streak-moment-scene" style={{ marginTop: -headroom }}>
+          <OliveBranchGrowth
+            clock={motion.clock}
+            kind={kind}
+            days={currentStreak}
+            isEarned={isEarned}
+            height={sceneHeight}
+          />
+        </View>
 
         <View
           accessible
@@ -159,15 +178,16 @@ export const StreakMomentView: React.FC<{ moment: StreakMoment; onLeave: () => v
             {formatStreakCaptionNl(currentStreak)}
           </Text>
         </View>
-        {hasBubble ? null : sentence}
-
         <Animated.View style={[styles.week, motion.rowStyle]}>
           <StreakWeekRow
             days={buildStreakWeek(moment)}
+            clock={motion.clock}
+            kind={kind}
             todayStyle={motion.todayStyle}
             checkStyle={motion.checkStyle}
           />
         </Animated.View>
+        {hasBubble ? null : sentence}
       </ScrollView>
 
       <View style={[styles.footer, sides, { paddingBottom: insets.bottom + 16 }]}>
@@ -184,12 +204,13 @@ export const StreakMomentView: React.FC<{ moment: StreakMoment; onLeave: () => v
 };
 
 const TAIL_SIZE = 14;
+const BUBBLE_MAX_WIDTH = 340;
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1 },
   scroll: { flex: 1 },
-  content: { flexGrow: 1, alignItems: "center", justifyContent: "center", paddingBottom: 16 },
-  bubbleArea: { alignItems: "center", maxWidth: 340, paddingBottom: TAIL_SIZE / 2 + 3 },
+  content: { flexGrow: 1, alignItems: "center", justifyContent: "center", paddingTop: 8, paddingBottom: 16 },
+  bubbleArea: { alignItems: "center", paddingBottom: TAIL_SIZE / 2 + 3 },
   bubble: {
     minHeight: 44,
     justifyContent: "center",
@@ -208,13 +229,10 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 3,
     transform: [{ rotate: "45deg" }],
   },
-  message: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
-    textAlign: "center",
-  },
+  message: { fontSize: 15, textAlign: "center" },
   /** Android cuts off descenders when a fixed line height meets enlarged text. */
-  fixedMessage: { lineHeight: 21 },
+  bubbleMessage: { fontFamily: SURAYT_FONTS.latinBold, lineHeight: 21 },
+  plainMessage: { fontFamily: SURAYT_FONTS.latinRegular, marginTop: 12 },
   fixedCaption: { lineHeight: 26 },
   heading: { width: "100%", alignItems: "center", marginTop: 4 },
   /** Grows upwards, away from the caption. */
@@ -222,8 +240,6 @@ const styles = StyleSheet.create({
   numberWindow: { overflow: "hidden", alignItems: "center", paddingHorizontal: 12 },
   number: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 72,
-    lineHeight: NUMBER_HEIGHT,
     includeFontPadding: false,
     fontVariant: [...TABULAR_NUMS],
     textAlign: "center",

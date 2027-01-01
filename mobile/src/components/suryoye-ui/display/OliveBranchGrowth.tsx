@@ -15,10 +15,13 @@ import {
   OLD_BRANCH,
   resolveBranchBurst,
   resolveMascotTimeline,
+  resolveRippleStart,
   resolveStreakTimeline,
+  sampleRipple,
   type StreakGrowthKind,
   type StreakTimeline,
 } from "./oliveBranchModel";
+import { type OliveBurstData } from "./oliveTimelines";
 import { OliveBurst } from "./OliveBurst";
 import { leafPaths, OliveFigure, useOliveClock } from "./OliveFigure";
 import { type OliveTrack, sampleTrack } from "./oliveTimelineModel";
@@ -64,6 +67,18 @@ export function useNumberRollStyle(
   const { from, to } = line;
   return useAnimatedStyle(() => ({
     transform: [{ translateY: from + (to - from) * sampleTrack(number, clock.value) }],
+  }));
+}
+
+/** Swells a circle of an earlier day, in turn from left to right. */
+export function useDayRippleStyle(
+  clock: SharedValue<number>,
+  kind: StreakGrowthKind,
+  daysBeforeToday: number
+) {
+  const start = resolveRippleStart(kind, daysBeforeToday);
+  return useAnimatedStyle(() => ({
+    transform: [{ scale: daysBeforeToday > 0 ? sampleRipple(start, clock.value) : 1 }],
   }));
 }
 
@@ -216,7 +231,7 @@ function LeafGroup({
 }
 
 const OldBranch = memo(function OldBranch({ scale }: { scale: number }) {
-  const { archStroke } = useSuryoyeTheme();
+  const { archStroke, railCompleted } = useSuryoyeTheme();
   return (
     <View testID="branch-old" style={StyleSheet.absoluteFill}>
       <Stage scale={scale}>
@@ -226,8 +241,8 @@ const OldBranch = memo(function OldBranch({ scale }: { scale: number }) {
             key={leaf.angle}
             testID="branch-old-leaf"
             leaf={leaf}
-            fill={archStroke}
-            lowerFill={archStroke}
+            fill={railCompleted}
+            lowerFill={railCompleted}
           />
         ))}
       </Stage>
@@ -315,14 +330,41 @@ function Spot({
   clock,
   track,
   place,
+  testID,
   children,
 }: React.PropsWithChildren<{
   clock: SharedValue<number>;
   track: OliveTrack;
   place: { left: number; top: number };
+  testID?: string;
 }>) {
   const fade = useAnimatedStyle(() => ({ opacity: sampleTrack(track, clock.value) }));
-  return <Animated.View style={[styles.spot, place, fade]}>{children}</Animated.View>;
+  return (
+    <Animated.View testID={testID} style={[styles.spot, place, fade]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+const ALWAYS_SEEN: OliveTrack = [[0, 1]];
+
+/** Leaves that fly up from the tip of the branch. */
+function FlyingLeaves({
+  burst,
+  clock,
+  track,
+  scale,
+  theme,
+  testID,
+}: Omit<LayerProps, "tracks"> & { burst: OliveBurstData; track: OliveTrack; testID: string }) {
+  const tip = { left: BRANCH_TIP[0] * scale, top: BRANCH_TIP[1] * scale };
+  return (
+    <Spot clock={clock} track={track} place={tip} testID={testID}>
+      <View style={[styles.spot, { transform: [{ scale }] }]}>
+        <OliveBurst burst={burst} clock={clock} theme={theme} pieceTestID="branch-flying-leaf" />
+      </View>
+    </Spot>
+  );
 }
 
 export interface OliveBranchGrowthProps {
@@ -348,7 +390,7 @@ export const OliveBranchGrowth: React.FC<OliveBranchGrowthProps> = ({
   const { tracks } = resolveStreakTimeline(kind);
   const mascot = useMemo(() => resolveMascotTimeline(kind, isEarned), [kind, isEarned]);
   const layer = { clock, tracks, scale, theme };
-  const tip = { left: BRANCH_TIP[0] * scale, top: BRANCH_TIP[1] * scale };
+  const { resting, passing } = resolveBranchBurst(kind);
   const ground = {
     left: BRANCH_MASCOT.x * scale,
     top: BRANCH_MASCOT.groundY * scale - FIGURE_GROUND,
@@ -375,16 +417,22 @@ export const OliveBranchGrowth: React.FC<OliveBranchGrowthProps> = ({
         />
       </Spot>
       {isEarned ? (
-        <Spot clock={clock} track={tracks.burst} place={tip}>
-          <View style={[styles.spot, { transform: [{ scale }] }]}>
-            <OliveBurst
-              burst={resolveBranchBurst(kind)}
-              clock={clock}
-              theme={theme}
-              pieceTestID="branch-flying-leaf"
+        <>
+          <FlyingLeaves
+            {...layer}
+            burst={resting}
+            track={ALWAYS_SEEN}
+            testID="branch-resting-leaves"
+          />
+          {passing ? (
+            <FlyingLeaves
+              {...layer}
+              burst={passing}
+              track={tracks.burst}
+              testID="branch-passing-leaves"
             />
-          </View>
-        </Spot>
+          ) : null}
+        </>
       ) : null}
     </View>
   );

@@ -12,6 +12,7 @@ import {
 import type { StreakMoment } from "../../../src/features/streak-moment/model/streakMomentModel";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
+import { SURAYT_FONTS } from "../../../src/theme/typography";
 import { contrastRatio, parseColorOver } from "../../helpers/contrast";
 import { FIRST_DAY, makeStreakMoment, WEEK, YEAR } from "../../helpers/streakMomentFixture";
 import {
@@ -146,26 +147,24 @@ describe("what the streak screen says", () => {
     }
   });
 
-  test("the week row tells each day to a screen reader, the drawing stays silent", async () => {
+  test("the week row is one sentence for a screen reader, the drawing stays silent", async () => {
     const view = await openModal({
       currentStreak: 6,
       coveredDates: ["2027-01-19"],
     });
-    const row = within(view.getByTestId("streak-week-row"));
-    const labelOf = (iso: string) =>
-      row.getByTestId(`streak-day-${iso}`).props.accessibilityLabel as string;
-    expect(labelOf("2027-01-14")).toBe("Donderdag, geoefend");
-    expect(labelOf("2027-01-19")).toBe("Dinsdag, rustdag");
-    expect(labelOf("2027-01-20")).toBe("Woensdag, vandaag geoefend");
+    const row = view.getByTestId("streak-week-row");
+    expect(row.props).toMatchObject({
+      accessible: true,
+      accessibilityLabel: "Laatste 7 dagen: 6 geoefend, 1 rustdag",
+    });
+    expect(view.getByTestId("streak-day-2027-01-19").props.accessible).toBeUndefined();
     expect(view.queryByTestId("olive-branch")).toBeNull();
     expect(view.getByTestId("olive-branch", HIDDEN)).toBeTruthy();
   });
 
   test("coming days are announced as coming, not as missed", async () => {
     const view = await openModal(FIRST_DAY);
-    expect(view.getByTestId("streak-day-2027-01-21").props.accessibilityLabel).toBe(
-      "Donderdag, komt nog"
-    );
+    expect(view.getByLabelText("Deze 7 dagen: 1 geoefend, 6 komen nog")).toBeTruthy();
   });
 
   test("text and button are readable from the first frame", async () => {
@@ -426,6 +425,51 @@ describe("small screens and large text", () => {
     }
   });
 
+  test.each([
+    [1, 88],
+    [1.29, 88],
+    [1.3, 72],
+    [2, 72],
+  ])("at %d the number is %i and its window is high enough", async (fontScale, size) => {
+    setWindow(360, 640, fontScale);
+    const view = await openModal(YEAR);
+    const number = StyleSheet.flatten(
+      view.getByTestId("streak-moment-number", HIDDEN).props.style
+    );
+    expect(number.fontSize).toBe(size);
+    expect(number.lineHeight).toBe(size + 4);
+  });
+
+  test("large text reads number, caption, week, and only then the sentence", async () => {
+    setWindow(320, 568, 2);
+    const view = await openModal({ currentStreak: 6 });
+    const drawn = JSON.stringify(view.toJSON());
+    const order = ["dagen in je reeks", "streak-week-row", "streak-moment-message"];
+    const places = order.map((part) => drawn.indexOf(part));
+    expect(places[0]).toBeGreaterThan(-1);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    const message = StyleSheet.flatten(view.getByTestId("streak-moment-message").props.style);
+    expect(message).toMatchObject({ fontFamily: SURAYT_FONTS.latinRegular, marginTop: 12 });
+  });
+
+  test("scrolled content never runs under the status bar", async () => {
+    setWindow(320, 568, 2);
+    const view = await openModal(YEAR);
+    const scroll = view.getByTestId("streak-moment-scroll");
+    expect(StyleSheet.flatten(scroll.props.style).marginTop).toBe(24);
+    const content = StyleSheet.flatten(scroll.props.contentContainerStyle);
+    expect(content.paddingTop).toBeLessThan(24);
+  });
+
+  test.each([
+    [5, -24],
+    [30, 0],
+  ])("on day %i the scene moves up by %i", async (currentStreak, marginTop) => {
+    const view = await openModal({ currentStreak });
+    const area = StyleSheet.flatten(view.getByTestId("streak-moment-scene").props.style);
+    expect(area.marginTop).toBeCloseTo(marginTop, 5);
+  });
+
   test("the button stays below the scrolling part, above the navigation bar", async () => {
     setWindow(320, 568, 2);
     const view = await openModal(YEAR);
@@ -462,7 +506,7 @@ describe.each(["light", "dark"] as const)("contrast of what is drawn (%s)", (mod
     expect(mockStatusBar.mock.lastCall?.[0].style).toBe(mode === "dark" ? "light" : "dark");
     expect(styleOf("streak-moment-number")).toMatchObject({
       color: theme.saffronText,
-      fontSize: 72,
+      fontSize: 88,
     });
     const caption = StyleSheet.flatten(view.getByText("dagen in je reeks").props.style);
     for (const ink of [styleOf("streak-moment-number").color, caption.color]) {
@@ -499,6 +543,13 @@ describe.each(["light", "dark"] as const)("contrast of what is drawn (%s)", (mod
     for (const [iso, id, ink] of marks) {
       expect(iconOf(iso, id)).toBe(ink);
       expect(contrastRatio(ink, colorOf(iso))).toBeGreaterThanOrEqual(3);
+    }
+    const earlier = styleOf("streak-day-dot-2027-01-15");
+    if (mode === "dark") {
+      expect(earlier).toMatchObject({ borderWidth: 2, borderColor: theme.oliveIndicator });
+      expect(contrastRatio(theme.oliveIndicator, page)).toBeGreaterThanOrEqual(3);
+    } else {
+      expect(earlier.borderWidth).toBeUndefined();
     }
     const today = styleOf("streak-day-dot-2027-01-20");
     expect(today).toMatchObject({ borderWidth: 2, borderColor: theme.goldBorder });

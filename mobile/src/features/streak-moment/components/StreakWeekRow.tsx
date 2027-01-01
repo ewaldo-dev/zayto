@@ -1,52 +1,53 @@
 import React from "react";
 import { StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from "react-native";
-import Animated, { type AnimatedStyle } from "react-native-reanimated";
+import Animated, { type AnimatedStyle, type SharedValue } from "react-native-reanimated";
 import { Check, Moon } from "lucide-react-native";
+import { useDayRippleStyle } from "@suryoye-ui";
 import { useSuryoyeTheme } from "@/theme/colors";
 import { SURAYT_FONTS } from "@/theme/typography";
-import { getFullDayLabelNl, getShortDayLabelNl } from "../../stats/model/statsModel";
-import type { StreakWeekDay } from "../model/streakMomentModel";
+import { getShortDayLabelNl } from "../../stats/model/statsModel";
+import {
+  formatStreakWeekNl,
+  type StreakMomentKind,
+  type StreakWeekDay,
+} from "../model/streakMomentModel";
 
-interface TodayMotion {
+interface WeekMotion {
+  clock: SharedValue<number>;
+  kind: StreakMomentKind;
   /** The circle of today swells while its check appears. */
   todayStyle: AnimatedStyle<ViewStyle>;
   checkStyle: AnimatedStyle<ViewStyle>;
 }
 
-function describeDay({ dateIso, status, isToday }: StreakWeekDay): string {
-  const state = {
-    practiced: isToday ? "vandaag geoefend" : "geoefend",
-    rest: "rustdag",
-    upcoming: "komt nog",
-  }[status];
-  return `${getFullDayLabelNl(dateIso)}, ${state}`;
-}
-
 function DayColumn({
   day,
   size,
+  daysBeforeToday,
+  clock,
+  kind,
   todayStyle,
   checkStyle,
-}: TodayMotion & { day: StreakWeekDay; size: number }) {
+}: WeekMotion & { day: StreakWeekDay; size: number; daysBeforeToday: number }) {
   const theme = useSuryoyeTheme();
   const { dateIso, status, isToday } = day;
+  const rippleStyle = useDayRippleStyle(clock, kind, daysBeforeToday);
   const isDoneToday = isToday && status === "practiced";
   const look = isDoneToday
     ? { backgroundColor: theme.saffron, borderWidth: 2, borderColor: theme.goldBorder }
     : {
-        practiced: { backgroundColor: theme.olive },
+        practiced: {
+          backgroundColor: theme.olive,
+          // The dark page is close to this green, so the circle needs an edge there.
+          ...(theme.isDark ? { borderWidth: 2, borderColor: theme.oliveIndicator } : null),
+        },
         rest: { backgroundColor: theme.oliveSoft },
         upcoming: { borderWidth: 2, borderColor: theme.railCompleted },
       }[status];
   const iconSize = Math.round(size * 0.56);
 
   return (
-    <View
-      testID={`streak-day-${dateIso}`}
-      accessible
-      accessibilityLabel={describeDay(day)}
-      style={styles.column}
-    >
+    <View testID={`streak-day-${dateIso}`} style={styles.column}>
       <Text
         maxFontSizeMultiplier={1.5}
         style={[styles.label, { color: isToday ? theme.saffronText : theme.textMuted }]}
@@ -59,7 +60,7 @@ function DayColumn({
           styles.dot,
           { width: size, height: size, borderRadius: size / 2 },
           look,
-          isDoneToday && todayStyle,
+          isDoneToday ? todayStyle : rippleStyle,
         ]}
       >
         {status === "practiced" ? (
@@ -80,16 +81,28 @@ function DayColumn({
 }
 
 /** Seven days of the streak: practised, rest day, today, or still to come. */
-export const StreakWeekRow: React.FC<TodayMotion & { days: readonly StreakWeekDay[] }> = ({
+export const StreakWeekRow: React.FC<WeekMotion & { days: readonly StreakWeekDay[] }> = ({
   days,
   ...motion
 }) => {
   const { width } = useWindowDimensions();
   const size = width < 360 ? 32 : 36;
+  const todayIndex = days.findIndex(({ isToday }) => isToday);
   return (
-    <View testID="streak-week-row" style={styles.row}>
-      {days.map((day) => (
-        <DayColumn key={day.dateIso} day={day} size={size} {...motion} />
+    <View
+      testID="streak-week-row"
+      accessible
+      accessibilityLabel={formatStreakWeekNl(days)}
+      style={styles.row}
+    >
+      {days.map((day, index) => (
+        <DayColumn
+          key={day.dateIso}
+          day={day}
+          size={size}
+          daysBeforeToday={todayIndex - index}
+          {...motion}
+        />
       ))}
     </View>
   );

@@ -23,6 +23,7 @@ export * from "./display/LavaBackground";
 export * from "./display/LevelBadge";
 export * from "./display/LevelUpEmblem";
 export * from "./display/OliveBranchGrowth";
+export { BRANCH_STAGE, resolveBranchHeadroom } from "./display/oliveBranchModel";
 export * from "./display/OliveCelebration";
 export * from "./display/OliveTwig";
 export * from "./display/StarCluster";

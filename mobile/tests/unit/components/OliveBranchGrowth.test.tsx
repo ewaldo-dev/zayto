@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { StyleSheet } from "react-native";
-import { render } from "@testing-library/react-native";
+import { render, within } from "@testing-library/react-native";
 import { useSharedValue } from "react-native-reanimated";
 import { OliveBranchGrowth, type OliveBranchGrowthProps } from "@suryoye-ui";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
@@ -77,6 +77,26 @@ describe("OliveBranchGrowth", () => {
     const normal = await piecesOf({ at: 1600 });
     expect(normal).toBeGreaterThan(0);
     expect(await piecesOf({ at: 1600, kind: "milestone", days: 7 })).toBeGreaterThan(normal);
+  });
+
+  test("six leaves of a milestone are still there at the end", async () => {
+    const { view, styleOf } = await drawScene({ at: 3000, kind: "milestone", days: 7 });
+    expect(styleOf("branch-resting-leaves").opacity ?? 1).toBe(1);
+    expect(styleOf("branch-passing-leaves").opacity).toBe(0);
+    const resting = within(view.getByTestId("branch-resting-leaves", HIDDEN));
+    expect(resting.getAllByTestId("branch-flying-leaf", HIDDEN)).toHaveLength(6);
+  });
+
+  test("the branch of before the break keeps green leaves on its bare stem", async () => {
+    const { view } = await drawScene({ kind: "return", at: 3000 });
+    const theme = buildSuryoyeTheme("light");
+    const leaf = JSON.stringify(
+      view
+        .getAllByTestId("branch-old-leaf", HIDDEN)[0]
+        .children.map((child) => (typeof child === "string" ? child : child.props))
+    );
+    expect(leaf).toContain(theme.railCompleted);
+    expect(leaf).not.toContain(theme.archStroke);
   });
 
   test.each([184, 148, 120])("keeps to its height of %i", async (height) => {
