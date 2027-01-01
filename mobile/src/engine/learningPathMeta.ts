@@ -54,62 +54,8 @@ export function findPhaseExamKeyForOrder(orderIndex: number): string | null {
   return phase ? phaseExamKey(phase.id) : null;
 }
 
-export const SHORT_LESSON_TITLES: Record<number, string> = {
-  1: "Hallo & bedankt",
-  2: "Ouders, oom & opa",
-  3: "Water, brood & gastvrijheid",
-  4: "Een huis bouwen",
-  5: "Voorstellen & hoe gaat het?",
-  6: "Over je familie vertellen",
-  7: "Boodschappen & aan tafel",
-  8: "Klokkijken & dagdelen",
-  9: "Op straat & kennismaken",
-  10: "Familie in de diaspora",
-  11: "Bouwen & wonen",
-  12: "Koken & ingrediënten",
-  13: "Afspreken & dagindeling",
-  14: "Hoe voel je je?",
-  15: "Hoofd & zintuigen",
-  16: "Bellen met familie",
-  17: "In de klas",
-  18: "Kalender & seizoenen",
-  19: "Kleding & kleuren",
-  20: "Het lichaam & bewegen",
-  21: "Bij de dokter",
-  22: "Leren & taalcursus",
-  23: "Kleding passen & kopen",
-  24: "Op bezoek op het dorp",
-  25: "Feestdagen & Kerstmis",
-  26: "Tijd & planning",
-  27: "Pijn & klachten",
-  28: "School & vakken",
-  29: "In de kledingkast",
-  30: "Sport & vrije tijd",
-  31: "Gezond & fit blijven",
-  32: "Praten over studie",
-  33: "Complimenten & stijl",
-  34: "Liefde & huwelijk",
-  35: "Reis naar Tur Abdin",
-  36: "Klimaat & water",
-  37: "Van Tur Abdin naar Berlijn",
-  38: "Studie & opleiding",
-  39: "Rijbewijs & verkeer",
-  40: "Vrije tijd II",
-  41: "Eten & drinken II",
-  42: "Media & nieuws",
-  43: "Apps & berichten",
-  44: "Contact & gesprekken",
-  45: "Moderne communicatie",
-};
-
-export function getShortLessonTitle(orderIndex: number, fallbackTitleNl: string): string {
-  return SHORT_LESSON_TITLES[orderIndex] ?? getCleanLessonTitle(fallbackTitleNl);
-}
-
-/**
- * Removes an optional duplicate prefix like "Les 3: " from the Dutch lesson title.
- */
-function getCleanLessonTitle(titleNl: string): string {
+/** The chapter title without an optional duplicate prefix like "Les 3: ". */
+export function getShortLessonTitle(titleNl: string): string {
   return titleNl.replace(/^Les\s+\d+\s*:\s*/i, "").trim();
 }
 

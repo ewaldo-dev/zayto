@@ -21,12 +21,18 @@ jest.mock("lucide-react-native", () => ({
   Lock: () => null,
 }));
 
+const CHAPTER_TITLES: Record<number, string> = {
+  11: "Bouwen & wonen",
+  12: "Koken & ingrediënten",
+  14: "Hoe voel je je?",
+};
+
 function makePassedLesson(orderIndex: number): PhaseChapter {
   return {
     id: `lesson_${orderIndex}`,
     slug: `lesson-${orderIndex}`,
     orderIndex,
-    titleNl: `Les ${orderIndex}`,
+    titleNl: CHAPTER_TITLES[orderIndex] ?? `Les ${orderIndex}`,
     titleSuraytSerto: "ܫܠܳܡܳܐ",
     titleSuraytLat: "shlomo",
     locationTheme: "Midyat",
@@ -98,7 +104,7 @@ describe("LearnPathPhaseSection (collapsed)", () => {
     const phase = LEARNING_PHASES[1];
     const longChapter = {
       ...makePassedLesson(5),
-      titleNl: "Over je familie vertellen en groeten",
+      titleNl: "Voorstellen & hoe gaat het?",
       bestExamScore: 95,
     };
     const activeChapter = {

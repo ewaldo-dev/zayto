@@ -146,12 +146,12 @@ export default function ExamScreen({ entryProgress }: ExamScreenProps) {
               : { pathname: "/exam/[key]", params: { key: next.examKey } }
           );
       } else if (next?.kind === "chapter_exam") {
-        const shortTitle = getShortLessonTitle(next.lesson.orderIndex, next.lesson.titleNl);
+        const shortTitle = getShortLessonTitle(next.lesson.titleNl);
         nextActionLabel = `Hoofdstuktoets: ${shortTitle}`;
         onNextAction = () =>
           router.replace({ pathname: "/exam/[key]", params: { key: next.examKey } });
       } else if (next?.kind === "lesson") {
-        const shortTitle = getShortLessonTitle(next.lesson.orderIndex, next.lesson.titleNl);
+        const shortTitle = getShortLessonTitle(next.lesson.titleNl);
         nextActionLabel = `Volgende les: ${shortTitle}`;
         onNextAction = () =>
           router.replace({ pathname: "/lesson/[id]", params: { id: next.lesson.id } });

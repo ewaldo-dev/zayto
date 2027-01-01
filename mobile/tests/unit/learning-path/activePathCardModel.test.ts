@@ -3,15 +3,14 @@ import {
   buildPhaseExamActiveCardModel,
   buildScriptLessonActiveCardModel,
 } from "../../../src/features/learning-path/components/activePathCardModel";
-import { LEARNING_PHASES, SHORT_LESSON_TITLES } from "../../../src/engine/learningPathMeta";
-
-const FORBIDDEN_UI_CHARS = /[\u00B7\u2014]/;
+import { findIllegalTitleCaps } from "../../helpers/dutchTitleCase";
+import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
 
 describe("activePathCardModel", () => {
   it("separates task type and chapter number into kicker so chapter exam title never gets a prefix", () => {
     const model = buildChapterActiveCardModel({
       orderIndex: 13,
-      shortTitle: SHORT_LESSON_TITLES[13],
+      shortTitle: "Afspreken & dagindeling",
       titleSuraytSerto: "ܥܺܐܕ݂ܶܐ",
       titleSuraytLat: "ide",
       learnedWords: 16,
@@ -34,7 +33,7 @@ describe("activePathCardModel", () => {
   it("builds terracotta remediation card with chapter number in kicker", () => {
     const model = buildChapterActiveCardModel({
       orderIndex: 18,
-      shortTitle: SHORT_LESSON_TITLES[18],
+      shortTitle: "Kalender & seizoenen",
       titleSuraytSerto: "ܡܰܝ̈ܶܐ",
       titleSuraytLat: "maye",
       learnedWords: 16,
@@ -55,7 +54,7 @@ describe("activePathCardModel", () => {
   it("omits duplicate chapter-number kicker on regular in-progress lessons", () => {
     const model = buildChapterActiveCardModel({
       orderIndex: 1,
-      shortTitle: SHORT_LESSON_TITLES[1],
+      shortTitle: "Hallo & bedankt",
       titleSuraytSerto: "ܐܳܠܰܦܒܶܝܬ ܐ (ܐܬܹ)",
       titleSuraytLat: "Olafbet I",
       learnedWords: 8,
@@ -79,7 +78,7 @@ describe("activePathCardModel", () => {
   it("uses Small-Area Laatste ronde copy on the final round of a multi-round chapter", () => {
     const model = buildChapterActiveCardModel({
       orderIndex: 1,
-      shortTitle: SHORT_LESSON_TITLES[1],
+      shortTitle: "Hallo & bedankt",
       titleSuraytSerto: "ܫܠܳܡܳܐ",
       titleSuraytLat: "shlomo",
       learnedWords: 12,
@@ -96,7 +95,7 @@ describe("activePathCardModel", () => {
   it("keeps upcoming lesson card minimal with no kicker or progress line", () => {
     const model = buildChapterActiveCardModel({
       orderIndex: 2,
-      shortTitle: SHORT_LESSON_TITLES[2],
+      shortTitle: "Ouders, oom & opa",
       titleSuraytSerto: "ܫܠܳܡܳܐ",
       titleSuraytLat: "shlomo",
       learnedWords: 0,
@@ -116,7 +115,7 @@ describe("activePathCardModel", () => {
   it("shows words known from earlier lessons on a card that still says Start les", () => {
     const model = buildChapterActiveCardModel({
       orderIndex: 3,
-      shortTitle: SHORT_LESSON_TITLES[3],
+      shortTitle: "Water, brood & gastvrijheid",
       titleSuraytSerto: "ܡܘܟܠܐ",
       titleSuraytLat: "muklo",
       learnedWords: 2,
@@ -170,60 +169,12 @@ describe("activePathCardModel", () => {
     expect(model.accessibilityActionNl).toBe("Start schriftles S2");
   });
 
-  it("enforces Dutch sentence case across all phase and lesson titles", () => {
-    const ALLOWED_PROPER_NOUNS = new Set(["Tur", "Abdin", "Berlijn", "Kerstmis", "II"]);
-    const allTitles = [
-      ...LEARNING_PHASES.map((p) => p.title),
-      ...Object.values(SHORT_LESSON_TITLES),
-    ];
-    for (const title of allTitles) {
-      const words = title.split(/\s+/).map((w) => w.replace(/[.,!?:;()&]/g, ""));
-      const illegalCaps = words
-        .slice(1)
-        .filter((w) => w.length >= 2 && /^[A-Z]/.test(w) && !ALLOWED_PROPER_NOUNS.has(w));
-      expect({ title, illegalCaps }).toEqual({ title, illegalCaps: [] });
-    }
-  });
-
-  it("never emits forbidden UI punctuation across all 24 chapters and all states", () => {
-    for (const [orderStr, shortTitle] of Object.entries(SHORT_LESSON_TITLES)) {
-      const orderIndex = Number(orderStr);
-      for (const state of [
-        { isReadyForExam: false, isNeedsRemediation: false, learnedWords: 0 },
-        { isReadyForExam: false, isNeedsRemediation: false, learnedWords: 4 },
-        { isReadyForExam: true, isNeedsRemediation: false, learnedWords: 16 },
-        { isReadyForExam: true, isNeedsRemediation: true, learnedWords: 16 },
-      ]) {
-        const model = buildChapterActiveCardModel({
-          orderIndex,
-          shortTitle,
-          titleSuraytSerto: "ܫܠܳܡܳܐ",
-          titleSuraytLat: "shlomo",
-          learnedWords: state.learnedWords,
-          totalWords: 16,
-          progressPercent: Math.round((state.learnedWords / 16) * 100),
-          roundMeta: { totalRounds: 4, completedRounds: 1, currentRound: 2 },
-          isReadyForExam: state.isReadyForExam,
-          isNeedsRemediation: state.isNeedsRemediation,
-        });
-
-        expect(model.titleNl).toBe(shortTitle);
-        if (state.isReadyForExam) {
-          expect(model.kickerNl).toContain(String(orderIndex));
-        } else {
-          expect(model.kickerNl).toBeUndefined();
-        }
-
-        for (const text of [
-          model.kickerNl ?? "",
-          model.titleNl,
-          model.subtitleNl ?? "",
-          model.metaNl ?? "",
-          model.accessibilityActionNl,
-        ]) {
-          expect(text).not.toMatch(FORBIDDEN_UI_CHARS);
-        }
-      }
+  it("enforces Dutch sentence case across all phase titles", () => {
+    for (const { title } of LEARNING_PHASES) {
+      expect({ title, illegalCaps: findIllegalTitleCaps(title) }).toEqual({
+        title,
+        illegalCaps: [],
+      });
     }
   });
 });

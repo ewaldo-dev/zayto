@@ -65,7 +65,7 @@ export function resolveChapterLock(
           messageNl: "Je hebt al 2 openstaande toetsen. Haal eerst een toets om verder te gaan.",
         };
   }
-  const previousTitle = getShortLessonTitle(previous.orderIndex, previous.titleNl);
+  const previousTitle = getShortLessonTitle(previous.titleNl);
   return {
     isLocked: true,
     reason: "previous_chapter_incomplete",

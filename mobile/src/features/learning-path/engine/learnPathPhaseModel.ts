@@ -88,7 +88,7 @@ export function buildChapterNodeModel(input: ChapterNodeModelInput): ChapterNode
 
   return {
     lesson,
-    shortTitle: getShortLessonTitle(lesson.orderIndex, lesson.titleNl),
+    shortTitle: getShortLessonTitle(lesson.titleNl),
     roundMeta: getLessonRoundMeta(lesson.learnedWords, lesson.totalWords),
     statusNoteNl: isSkipped
       ? lesson.isRecommended

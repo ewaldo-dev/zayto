@@ -111,7 +111,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
   const { lesson } = action;
   const { isStarted, headStartNl } = describeLessonStart(lesson);
   const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords);
-  const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
+  const shortTitle = getShortLessonTitle(lesson.titleNl);
   const estMinutes = estimateRoundMinutes(lesson.totalWords, lesson.learnedWords);
   const firstRoundNl =
     firstRoundNewWords && showsFirstRound(lesson)
@@ -191,12 +191,12 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
 
   const secondary = refreshLesson
     ? {
-        label: `Fris ${getShortLessonTitle(refreshLesson.orderIndex, refreshLesson.titleNl)} op`,
+        label: `Fris ${getShortLessonTitle(refreshLesson.titleNl)} op`,
         onPress: () => onOpenLesson(refreshLesson.id, { mode: "refresh" }),
       }
     : firstSkippedLesson
       ? {
-          label: `Begin met ${getShortLessonTitle(firstSkippedLesson.orderIndex, firstSkippedLesson.titleNl)}`,
+          label: `Begin met ${getShortLessonTitle(firstSkippedLesson.titleNl)}`,
           onPress: () => onOpenLesson(firstSkippedLesson.id),
         }
       : { label: "Naar leerpad", onPress: onOpenLearnPath };

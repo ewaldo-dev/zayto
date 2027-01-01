@@ -40,7 +40,7 @@ function buildExamTitleNl({ examType, targetId }: ParsedExamKey): string {
   }
   const lesson = lessonRepository.getById(targetId);
   return lesson
-    ? `Hoofdstuktoets: ${getShortLessonTitle(lesson.orderIndex, lesson.titleNl)}`
+    ? `Hoofdstuktoets: ${getShortLessonTitle(lesson.titleNl)}`
     : "Hoofdstuktoets";
 }
 

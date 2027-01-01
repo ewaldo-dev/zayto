@@ -210,7 +210,7 @@ export function resolveSessionMeta(
     const lessonId = session.examKey.slice("chapter_".length);
     const lesson = lessons.find((l) => l.id === lessonId);
     if (lesson) {
-      const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
+      const shortTitle = getShortLessonTitle(lesson.titleNl);
       return {
         titleNl: `Hoofdstuktoets: ${shortTitle}`,
         subtitleNl: `Hoofdstuk ${lesson.orderIndex}`,

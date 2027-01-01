@@ -93,10 +93,10 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
           ? "Verder bij: Fouten oefenen voor Fasetoets 1: Het schrift"
           : "Verder bij: Deel 1 (Fasetoets 1: Het schrift)";
       } else if (primary.kind === "lesson") {
-        const shortTitle = getShortLessonTitle(primary.lesson.orderIndex, primary.lesson.titleNl);
+        const shortTitle = getShortLessonTitle(primary.lesson.titleNl);
         resumeLabel = `Verder bij: Les ${primary.lesson.orderIndex}: ${shortTitle}`;
       } else if (primary.kind === "chapter_exam") {
-        const shortTitle = getShortLessonTitle(primary.lesson.orderIndex, primary.lesson.titleNl);
+        const shortTitle = getShortLessonTitle(primary.lesson.titleNl);
         resumeLabel = `Verder bij: Hoofdstuktoets ${shortTitle}`;
       } else if (primary.kind === "phase_exam") {
         const phaseNum = getDisplayPhaseNumber(primary.phase.id);
@@ -104,7 +104,7 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
           ? `Verder bij: Fouten oefenen voor Fasetoets ${phaseNum}: ${primary.phase.title}`
           : `Verder bij: Fasetoets ${phaseNum}: ${primary.phase.title}`;
       } else if (primary.kind === "remediate_exam") {
-        const shortTitle = getShortLessonTitle(primary.lesson.orderIndex, primary.lesson.titleNl);
+        const shortTitle = getShortLessonTitle(primary.lesson.titleNl);
         resumeLabel = `Verder bij: Fouten oefenen voor ${shortTitle}`;
       } else if (primary.kind === "resume_exam" || primary.kind === "expired_exam") {
         resumeLabel = "Verder bij: Openstaande toets";

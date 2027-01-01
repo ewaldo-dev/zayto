@@ -55,7 +55,7 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
         </View>
 
         <HeroTitleBlock
-          titleNl={getShortLessonTitle(lesson.orderIndex, lesson.titleNl)}
+          titleNl={getShortLessonTitle(lesson.titleNl)}
           lesson={lesson}
           ink={theme.onTerracotta}
         />
@@ -127,7 +127,7 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
         </View>
 
         <HeroTitleBlock
-          titleNl={getShortLessonTitle(lesson.orderIndex, lesson.titleNl)}
+          titleNl={getShortLessonTitle(lesson.titleNl)}
           lesson={lesson}
           ink={theme.onPrimary}
         />

@@ -40,7 +40,7 @@ function makeLesson(
   return {
     id: `lesson_${orderIndex}`,
     slug: `lesson-${orderIndex}`,
-    titleNl: LONG_TITLE,
+    titleNl: "Het lichaam & bewegen",
     titleSuraytLat: "shlomo",
     titleSuraytSerto: "ܫܠܳܡܳܐ",
     locationTheme: "Midyat",
@@ -163,7 +163,7 @@ describe("DashboardHeroCard truncation elimination", () => {
       examKey: `phase_${phase.id}`,
       needsRemediation: false,
       remediationTargetLessonId: "lesson_20",
-      secondaryLesson: makeLesson(20, { titleNl: LONG_LOCK_NOTE }),
+      secondaryLesson: makeLesson(20),
     };
     await expectFullTexts(phaseExam, [
       `Fase 2: ${LONG_TITLE}`,
