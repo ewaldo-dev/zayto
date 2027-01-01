@@ -553,6 +553,22 @@ describe("small screens and large text", () => {
     expect(StyleSheet.flatten(caption.props.style).fontSize).toBe(size);
   });
 
+  test.each([
+    [412, 915],
+    [360, 640],
+  ])("at %i x %i the tail stays under a short bubble", async (width, height) => {
+    setWindow(width, height);
+    const view = await openModal({ currentStreak: 13 });
+    const styleOf = (id: string) => StyleSheet.flatten(view.getByTestId(id).props.style);
+    const tail = styleOf("streak-moment-bubble-tail");
+    const bubble = styleOf("streak-moment-bubble");
+    // The tail is centered with a left margin, so it stands half that margin right of the middle.
+    const tailEnd = Number(tail.marginLeft) / 2 + Number(tail.width) / Math.SQRT2;
+    const straightEdge = Number(bubble.minWidth) / 2 - Number(bubble.borderRadius);
+    expect(straightEdge).toBeGreaterThanOrEqual(tailEnd);
+    expect(Number(bubble.minWidth)).toBeLessThanOrEqual(width - 32);
+  });
+
   test("large text reads number, caption, week, and only then the sentence", async () => {
     setWindow(320, 568, 2);
     const view = await openModal({ currentStreak: 6 });

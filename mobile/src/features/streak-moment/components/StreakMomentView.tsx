@@ -121,6 +121,7 @@ export const StreakMomentView: React.FC<{
   // The tail points at the olive, which stands right of the middle of the scene.
   const bubbleWidth = Math.min(BUBBLE_MAX_WIDTH, width - sides.paddingLeft - sides.paddingRight);
   const tailLeft = sceneHeight * 0.98 - TAIL_SIZE;
+  const bubbleMinWidth = Math.min(bubbleWidth, tailLeft + 2 * (TAIL_SIZE + RADII.surfaceCard));
   const bubbleArea = {
     width: bubbleWidth,
     transformOrigin: [(bubbleWidth + tailLeft) / 2, "100%", 0],
@@ -144,10 +145,16 @@ export const StreakMomentView: React.FC<{
       >
         {hasBubble && sentence ? (
           <Animated.View style={[styles.bubbleArea, bubbleArea, motion.bubbleStyle]}>
-            <View testID="streak-moment-bubble" style={[styles.bubble, bubbleColors]}>
+            <View
+              testID="streak-moment-bubble"
+              style={[styles.bubble, bubbleColors, { minWidth: bubbleMinWidth }]}
+            >
               {sentence}
             </View>
-            <View style={[styles.tail, bubbleColors, { marginLeft: tailLeft }]} />
+            <View
+              testID="streak-moment-bubble-tail"
+              style={[styles.tail, bubbleColors, { marginLeft: tailLeft }]}
+            />
           </Animated.View>
         ) : null}
 
@@ -211,7 +218,13 @@ const BUBBLE_MAX_WIDTH = 340;
 const styles = StyleSheet.create({
   backdrop: { flex: 1 },
   scroll: { flex: 1 },
-  content: { flexGrow: 1, alignItems: "center", justifyContent: "center", paddingTop: 8, paddingBottom: 16 },
+  content: {
+    flexGrow: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingTop: 8,
+    paddingBottom: 16,
+  },
   /** Above the scene: leaves fly behind the text. */
   bubbleArea: { zIndex: 1, alignItems: "center", paddingBottom: TAIL_SIZE / 2 + 3 },
   bubble: {
