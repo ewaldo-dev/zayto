@@ -1,10 +1,11 @@
 import { StyleSheet, Text, View } from "react-native";
-import type { LucideIcon } from "lucide-react-native";
+import type { ComponentType } from "react";
 import { useSuryoyeTheme } from "@/theme/colors";
 import { SURAYT_FONTS } from "@/theme/typography";
 
 export interface StatusLineProps {
-  icon: LucideIcon;
+  /** A Lucide icon, or an own drawing such as `StreakTwigIcon` that brings its own colors. */
+  icon: ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
   text: string;
   /** Olive when reached, saffron while it is still open. */
   reached: boolean;

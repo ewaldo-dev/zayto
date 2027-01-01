@@ -29,6 +29,7 @@ const UI_GROUP_DIRS = new Set(["controls", "display", "feedback", "layout", "ove
 /** Not exported from the barrel (ADR-021); only the own unit test may import them. */
 const INTERNAL_UI_MODULES = [
   "layout/ScrollOverflowHint",
+  "display/oliveBranchModel",
   "display/OliveFigure",
   "display/oliveTimelineModel",
 ];
