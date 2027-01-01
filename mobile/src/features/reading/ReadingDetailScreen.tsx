@@ -3,13 +3,14 @@ import { useRef } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { BookOpen, CheckCircle2, Circle, ClipboardList, Flame } from "lucide-react-native";
+import { BookOpen, CheckCircle2, Circle, ClipboardList } from "lucide-react-native";
 import {
   EmptyStateView,
   Pill,
   PILL_ROW_HIT_SLOP,
   ScreenTopBar,
   StatusLine,
+  StreakTwigIcon,
   SurfaceCard,
   SuryoyeButton,
 } from "@suryoye-ui";
@@ -261,7 +262,7 @@ function ReadingDetailContent({ id }: { id: string }) {
                     tone="olive"
                     size="md"
                   />
-                  {activeToday && <StatusLine icon={Flame} text={activeToday} reached />}
+                  {activeToday && <StatusLine icon={StreakTwigIcon} text={activeToday} reached />}
                 </View>
               )}
             </View>

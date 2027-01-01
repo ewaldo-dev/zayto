@@ -11,6 +11,9 @@ import {
 } from "../../../src/features/learning-path/engine/learnPathLayoutModel";
 import { makeCourse16, makeExamResult } from "../engine/learningProgressFixtures";
 
+// The active card draws lava, which pauses when its screen is out of view.
+jest.mock("expo-router", () => ({ useIsFocused: () => true }));
+
 jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
   Award: () => null,

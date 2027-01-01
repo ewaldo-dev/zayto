@@ -16,7 +16,7 @@ export interface SrsTransitionInput {
   card: SrsCardRow;
   policy: SrsItemPolicy;
   rating: ReviewRating;
-  attemptType: Exclude<SrsAttemptType, "contextual_practice">;
+  attemptType: Exclude<SrsAttemptType, "contextual_practice" | "skipped_check">;
   responseTimeMs: number;
   nowMs: number;
 }

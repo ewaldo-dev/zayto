@@ -19,6 +19,10 @@ export interface WordQuizPromptLabelOptions {
   isRefresher?: boolean;
   /** Use the advanced unvocalized Serto label for `serto_only_to_nl`. */
   useUnvocalizedSerto?: boolean;
+  /** A word of a skipped chapter, asked in an ordinary lesson. */
+  isCheck?: boolean;
+  /** The card that explains a missed check. */
+  isExplanation?: boolean;
   /** Exam presentation override (suppresses retry/refresher prefixes and uses exam wording). */
   examMode?: boolean;
 }
@@ -58,10 +62,15 @@ export function getWordQuizPromptLabel({
   isRefresher = false,
   useUnvocalizedSerto = false,
   examMode = false,
+  isCheck = false,
+  isExplanation = false,
 }: WordQuizPromptLabelOptions): string {
   if (!examMode && overrideWithRetryLabel) {
     return "Nog een keer proberen";
   }
+
+  if (isExplanation) return "Even uitleg";
+  if (isCheck) return "Controle: kies de vertaling";
 
   let baseLabel = BASE_PROMPT_LABELS[type];
   if (type === "serto_only_to_nl" && useUnvocalizedSerto) {

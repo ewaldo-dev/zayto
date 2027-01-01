@@ -4,7 +4,7 @@ import { join } from "path";
 const srcDir = join(__dirname, "../../../src");
 /** The only screens that may celebrate: every one of them comes after the work is done. */
 const RESULT_SCREENS = [
-  "components/shell/LevelUpModal.tsx",
+  "components/shell/LevelUpView.tsx",
   "features/alphabet/ScriptExamScreen.tsx",
   "features/alphabet/components/AlphabetPracticeSummary.tsx",
   "features/alphabet/components/ScriptLessonSummaryView.tsx",

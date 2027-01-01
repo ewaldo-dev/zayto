@@ -461,6 +461,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
       examLevel: "strict" as const,
       soundEffects: true,
       haptics: false,
+      skippedWordCheck: true,
     };
 
     studyRepo.saveOnboardingPreferences({

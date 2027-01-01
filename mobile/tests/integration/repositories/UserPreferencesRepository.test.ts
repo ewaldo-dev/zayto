@@ -197,6 +197,7 @@ describe("UserPreferencesRepository", () => {
       examLevel: "strict",
       soundEffects: true,
       haptics: false,
+      skippedWordCheck: true,
     };
     expect(repo.saveUserPreferences(first)).toEqual(first);
     expect(repo.resolveInitialUserPreferences()).toEqual({

@@ -8,7 +8,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { useRootAppBootstrap } from "../hooks/useRootAppBootstrap";
 import { useSuryoyeTheme } from "../theme/colors";
 import { AudioErrorBanner } from "../components/shell/AudioErrorBanner";
-import { LevelUpModal } from "../components/shell/LevelUpModal";
+import { CelebrationModal } from "../components/shell/CelebrationModal";
 import { XpGainToast } from "../components/shell/XpGainToast";
 import { AppErrorView } from "../components/errors/AppErrorView";
 import { RootErrorCatcher } from "../components/errors/RootErrorBoundary";
@@ -116,7 +116,7 @@ function RootLayout() {
             </Stack>
             <AudioErrorBanner />
             <XpGainToast />
-            <LevelUpModal />
+            <CelebrationModal />
             <ReminderTapHandler isReady={storeHydrated} />
           </FeedbackHost>
         </KeyboardProvider>

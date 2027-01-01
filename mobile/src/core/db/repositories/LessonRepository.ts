@@ -46,6 +46,8 @@ import {
 } from "../../../engine/dialogueSelector";
 import { deriveChapterState, type ChapterState } from "../../../engine/chapterStateModel";
 import { findLearningPhaseForOrder, LESSON_ROUND_WORDS } from "../../../engine/learningPathMeta";
+import { SkippedCheckRepository } from "./SkippedCheckRepository";
+import { findRecommendedLessonIds } from "../../../engine/skippedCheckModel";
 
 export type { ChapterState } from "../../../engine/chapterStateModel";
 
@@ -62,6 +64,8 @@ export interface LessonWithProgress extends LessonRow {
   chapterState: ChapterState;
   /** Started again after its phase exam skipped it. Only has meaning in a passed phase. */
   isResumed: boolean;
+  /** Many of its checked words were missed (ADR-025). Only has meaning while it is skipped. */
+  isRecommended?: boolean;
 }
 
 export interface LessonRoundData {
@@ -214,11 +218,15 @@ export class LessonRepository extends BaseRepository {
     const examByKey = new Map(allExams.map((e) => [e.examKey, e]));
     const resumedLessonIds = queryResumedLessonIds(this.db);
 
+    const skippedCheck = new SkippedCheckRepository(this.db).readState();
+    const recommendedLessonIds = new Set(findRecommendedLessonIds(skippedCheck));
+
     const countsByLesson = countLessonWords(
       wordProgressRows,
       allLessons,
       strongMastery,
-      findSkippedLessonIds(allLessons, examByKey, resumedLessonIds)
+      findSkippedLessonIds(allLessons, examByKey, resumedLessonIds),
+      new Set(Object.keys(skippedCheck.checked))
     );
 
     return allLessons.map((lesson) => {
@@ -251,6 +259,7 @@ export class LessonRepository extends BaseRepository {
         hasAttemptedExam,
         chapterState,
         isResumed: resumedLessonIds.has(lesson.id),
+        isRecommended: recommendedLessonIds.has(lesson.id),
       };
     });
   }

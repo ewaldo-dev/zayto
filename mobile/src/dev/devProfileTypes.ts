@@ -58,6 +58,14 @@ export interface DevSrsWordGroup {
   pillars: ["vocabulary", ...SkillPillar[]];
 }
 
+/** Answers of yesterday on skipped words (ADR-025), all in one skipped chapter. */
+export interface DevSkippedCheckConfig {
+  /** Words answered right once, so today's round asks for the second proof. */
+  waitingCount: number;
+  /** Words answered wrong and then right in the retry. */
+  wrongCount: number;
+}
+
 export interface DevReminderConfig {
   /** Stored reminder choice; the OS permission is a separate fact that a seed cannot set. */
   preset: ReminderPreset;
@@ -81,6 +89,11 @@ export interface DevPresetConfig {
   todayXp?: number;
   /** Consecutive active days ending today (>= 0). */
   streakDays?: number;
+  /**
+   * Days between the last active day of the streak and today (>= 1, default 1). Only for a streak
+   * without XP today: 2 leaves a rest day yesterday when enough days came before it.
+   */
+  streakEndedDaysAgo?: number;
   /** Alphabet / script phase state (lessons 1..6). */
   scriptPhase?: DevScriptPhaseConfig;
   /** Shorthand: marks chapters 1..N as "passed" (0..45). */
@@ -107,8 +120,12 @@ export interface DevPresetConfig {
   reviewDue?: DevReviewDueConfig;
   /** Optional word groups with an exact memory state, to test planning and mastery. */
   srsWordGroups?: DevSrsWordGroup[];
+  /** Optional earlier checks of skipped words; needs a passed phase exam. */
+  skippedCheck?: DevSkippedCheckConfig;
   /** Optional practice reminder choice and offer history (ADR-023). */
   reminder?: DevReminderConfig;
+  /** Counts every question after a session, and the store review, as already answered. */
+  offersClosed?: boolean;
 }
 
 export interface DevExperienceConfig<TPreset extends string = string> extends DevPresetConfig {
@@ -132,6 +149,7 @@ export interface ResolvedDevExperienceProfile<TPreset extends string = string> {
   totalXp: number;
   todayXp: number;
   streakDays: number;
+  streakEndedDaysAgo: number;
   scriptPhase: ResolvedScriptPhase;
   chapters: Record<number, DevChapterTargetState>;
   passedPhaseExams: number[];
@@ -140,5 +158,7 @@ export interface ResolvedDevExperienceProfile<TPreset extends string = string> {
   welcomeBackPending: boolean;
   reviewDue: ResolvedReviewDueConfig;
   srsWordGroups: DevSrsWordGroup[];
+  skippedCheck: DevSkippedCheckConfig | null;
   reminder: DevReminderConfig | null;
+  offersClosed: boolean;
 }

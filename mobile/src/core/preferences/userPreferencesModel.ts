@@ -20,6 +20,8 @@ export interface UserPreferences {
   /** Short tones for answers and finished sessions; never the pronunciation audio. */
   soundEffects: boolean;
   haptics: boolean;
+  /** Ordinary lessons may ask up to two words of skipped chapters (ADR-025). */
+  skippedWordCheck: boolean;
 }
 
 export interface ResolvedInitialUserPreferences {
@@ -41,6 +43,7 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   examLevel: DEFAULT_EXAM_LEVEL,
   soundEffects: DEFAULT_SOUND_EFFECTS_ENABLED,
   haptics: true,
+  skippedWordCheck: true,
 };
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -120,6 +123,9 @@ export function coerceUserPreferences(value: unknown): UserPreferences {
   }
   if (typeof value.haptics === "boolean") {
     preferences.haptics = value.haptics;
+  }
+  if (typeof value.skippedWordCheck === "boolean") {
+    preferences.skippedWordCheck = value.skippedWordCheck;
   }
 
   return preferences;
@@ -214,6 +220,9 @@ export function applyUserPreferencesPatch(
   }
   if (typeof patch.haptics === "boolean") {
     next.haptics = patch.haptics;
+  }
+  if (typeof patch.skippedWordCheck === "boolean") {
+    next.skippedWordCheck = patch.skippedWordCheck;
   }
 
   return next;

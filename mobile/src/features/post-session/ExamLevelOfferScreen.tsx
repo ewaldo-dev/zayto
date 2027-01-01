@@ -8,17 +8,14 @@ import {
 } from "../../core/config/examLevelOptions";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { useExamLevelOfferController } from "./hooks/useExamLevelOfferController";
-import { useExamLevelOfferProgress } from "./hooks/useFirstLessonProgress";
 
-/** Full-screen choice of the pass mark (/exam-level-offer), once after the first passed lesson. */
+/** Full-screen choice of the pass mark (/exam-level-offer), once after an early passed session. */
 export default function ExamLevelOfferScreen() {
   const theme = useSuryoyeTheme();
   const offer = useExamLevelOfferController();
-  const flowProgressPct = useExamLevelOfferProgress();
 
   return (
     <ResultSummaryLayout
-      flowProgressPct={flowProgressPct}
       hero={
         <ResultHero
           icon={<ClipboardCheck size={36} color={theme.saffronText} />}

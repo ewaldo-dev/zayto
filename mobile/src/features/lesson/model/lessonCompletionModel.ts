@@ -30,6 +30,8 @@ export interface LessonCompletionSnapshot {
   hasAttemptedExam?: boolean;
   isLocked: boolean;
   lockMessageNl: string | null;
+  /** Short title of a skipped chapter to recommend, named on this summary only. */
+  recommendedTitleNl?: string;
   activeExamSession: {
     examKey: string;
     remainingSec: number;

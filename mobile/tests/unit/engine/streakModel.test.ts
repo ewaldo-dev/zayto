@@ -46,6 +46,17 @@ describe("deriveStreak", () => {
     expect(deriveStreak(march(8, 9), "2026-03-10").practicedToday).toBe(false);
   });
 
+  test.each([
+    ["the fifth day", march(1, 5), "2026-03-05", true],
+    ["the day after", march(1, 6), "2026-03-06", false],
+    ["the fifth day, before practice on the sixth", march(1, 5), "2026-03-06", false],
+    ["the tenth day", march(1, 10), "2026-03-10", true],
+    ["the fifteenth day with two already saved", march(1, 15), "2026-03-15", false],
+    ["the fifteenth day after using both", [...march(1, 10), ...march(13, 17)], "2026-03-17", true],
+  ])("a rest day earned today: %s", (_name, days, today, expected) => {
+    expect(deriveStreak(days, today).restDayEarnedToday).toBe(expected);
+  });
+
   test("lists the covered dates of the current streak only", () => {
     expect(deriveStreak(march(1, 10), "2026-03-13").coveredDates).toEqual([
       "2026-03-11",

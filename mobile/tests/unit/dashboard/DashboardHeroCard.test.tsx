@@ -1,14 +1,20 @@
-import { act, fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render, within } from "@testing-library/react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import type { ActiveExamSessionSummary } from "../../../src/core/db/repositories/ExamRepository";
 import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
 import type { LearningNextAction } from "../../../src/engine/learningProgress";
+import { useAppStore } from "../../../src/store/useAppStore";
+import { buildSuryoyeTheme, withAlpha } from "../../../src/theme/colors";
 import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import { DashboardHeroCard } from "../../../src/features/dashboard/components/DashboardHeroCard";
 
 jest.mock("lucide-react-native", () => ({
   AlertTriangle: () => null,
-  ArrowRight: () => null,
+  ArrowRight: () => {
+    const { View } = jest.requireActual("react-native");
+    return <View testID="icon-arrow" />;
+  },
   Award: () => null,
   ClipboardCheck: () => null,
   Clock: () => null,
@@ -67,6 +73,21 @@ const SESSION: ActiveExamSessionSummary = {
   timeLimitSec: 420,
   status: "in_progress",
 };
+
+jest.mock("expo-router", () => ({ useIsFocused: () => true }));
+
+const HIDDEN = { includeHiddenElements: true };
+
+function collectProps(node: unknown): Record<string, unknown>[] {
+  const { props, children } = node as {
+    props: Record<string, unknown>;
+    children: unknown[] | null;
+  };
+  return [
+    props,
+    ...(children ?? []).flatMap((child) => (typeof child === "string" ? [] : collectProps(child))),
+  ];
+}
 
 const HANDLERS = {
   onOpenLesson: jest.fn(),
@@ -158,7 +179,11 @@ describe("DashboardHeroCard truncation elimination", () => {
       secondaryLesson: null,
       lockNoteNl: LONG_LOCK_NOTE,
     };
-    await expectFullTexts(remediate, [LONG_TITLE, LONG_LOCK_NOTE, "Speel je toets weer vrij"]);
+    await expectFullTexts(remediate, [
+      "Het lichaam & bewegen",
+      LONG_LOCK_NOTE,
+      "Speel je toets weer vrij",
+    ]);
 
     const chapterExam: LearningNextAction = {
       kind: "chapter_exam",
@@ -167,7 +192,11 @@ describe("DashboardHeroCard truncation elimination", () => {
       secondaryLesson: null,
       lockNoteNl: LONG_LOCK_NOTE,
     };
-    await expectFullTexts(chapterExam, [LONG_TITLE, "9 van de 12 goed nodig", LONG_LOCK_NOTE]);
+    await expectFullTexts(chapterExam, [
+      "Het lichaam & bewegen",
+      "9 van de 12 goed nodig",
+      LONG_LOCK_NOTE,
+    ]);
   });
 
   test("renders long lesson and completed text without numberOfLines", async () => {
@@ -176,7 +205,7 @@ describe("DashboardHeroCard truncation elimination", () => {
       lesson: makeLesson(20),
       phase: LEARNING_PHASES[0],
     };
-    await expectFullTexts(lessonAction, ["Les 20: Het lichaam & bewegen", "7 van 20 woorden"]);
+    await expectFullTexts(lessonAction, ["Het lichaam & bewegen", "7/20 woorden, ± 3 min"]);
 
     const completed: LearningNextAction = {
       kind: "completed",
@@ -265,7 +294,7 @@ describe("DashboardHeroCard truncation elimination", () => {
     const lessonView = await render(
       <DashboardHeroCard firstRoundNewWords={null} action={lessonAction} {...HANDLERS} />
     );
-    expect(lessonView.getByText("GA VERDER")).toBeTruthy();
+    expect(lessonView.getByText("LES 20")).toBeTruthy();
     expect(lessonView.queryByText(/^Fase \d+$/)).toBeNull();
     await lessonView.unmount();
 
@@ -319,50 +348,296 @@ describe("DashboardHeroCard lesson start states", () => {
       4
     );
 
-    expect(view.getByText("VOLGENDE LES")).toBeTruthy();
+    expect(view.getByText("LES 3")).toBeTruthy();
     expect(view.getByText("Start les")).toBeTruthy();
-    expect(view.getByText("Je kent al 2 van de 27 woorden")).toBeTruthy();
-    expect(view.getByText("± 3 min")).toBeTruthy();
+    expect(view.getByText("Je kent al 2 van de 27 woorden, ± 3 min")).toBeTruthy();
     expect(view.getByRole("progressbar").props.accessibilityValue).toMatchObject({ now: 7 });
-    expect(view.queryByText(/Ronde|nieuwe woorden|2 van 27 woorden/)).toBeNull();
+    expect(view.queryByText(/Ronde|Eerste ronde|2\/27 woorden/)).toBeNull();
   });
 
   test.each([
-    [5, "Eerste ronde: 5 nieuwe woorden"],
-    [1, "Eerste ronde: 1 nieuw woord"],
+    [5, "Eerste ronde: 5 woorden, ± 3 min"],
+    [1, "Eerste ronde: 1 woord, ± 3 min"],
   ])("shows the exact size of a first round of %i", async (count, line) => {
     const view = await renderLesson({ learnedWords: 0, chapterState: "upcoming" }, count);
     expect(view.getByText(line)).toBeTruthy();
   });
 
-  test("leaves the line out when the size is unknown", async () => {
+  test("keeps only the duration when the size is unknown", async () => {
     const view = await renderLesson({ learnedWords: 0, chapterState: "upcoming" }, null);
     expect(view.queryByText(/Eerste ronde/)).toBeNull();
+    expect(view.getByText("± 3 min")).toBeTruthy();
     expect(view.getByText("Start les")).toBeTruthy();
   });
 
-  test("shows no bar and the size of the first round without known words", async () => {
+  test("shows no bar and one line about a new lesson without known words", async () => {
     const view = await renderLesson(
       { learnedWords: 0, progressPercent: 0, chapterState: "upcoming" },
       4
     );
 
     expect(view.queryByRole("progressbar")).toBeNull();
-    expect(view.getByText("VOLGENDE LES")).toBeTruthy();
-    expect(view.getByText("Eerste ronde: 4 nieuwe woorden")).toBeTruthy();
-    expect(view.getByText("± 3 min")).toBeTruthy();
-    expect(view.getByText("27 woorden in deze les")).toBeTruthy();
-    expect(view.queryByText(/Ronde 1 van/)).toBeNull();
+    expect(view.getByText("Eerste ronde: 4 woorden, ± 3 min")).toBeTruthy();
+    expect(view.queryByText(/in deze les|VOLGENDE LES|Ronde \d/)).toBeNull();
   });
 
-  test("keeps the round and word count once the lesson itself is started", async () => {
+  test("shows one count line once the lesson is started, without the round number", async () => {
     const view = await renderLesson({ learnedWords: 6, knownFromEarlier: 2, progressPercent: 22 });
 
-    expect(view.getByText("GA VERDER")).toBeTruthy();
+    expect(view.getByText("LES 3")).toBeTruthy();
     expect(view.getByText("Ga verder")).toBeTruthy();
-    expect(view.getByText("Ronde 2 van 7")).toBeTruthy();
-    expect(view.getByText("6 van 27 woorden")).toBeTruthy();
+    expect(view.getByText("6/27 woorden, ± 3 min")).toBeTruthy();
+    expect(view.queryByText(/GA VERDER|Ronde|van 27 woorden/)).toBeNull();
     expect(view.getByRole("progressbar")).toBeTruthy();
+  });
+
+  test("still announces the last round before the exam", async () => {
+    const view = await renderLesson({ learnedWords: 24, progressPercent: 89 });
+
+    expect(view.getByText("Laatste ronde voor de toets")).toBeTruthy();
+    expect(view.getByText("24/27 woorden, ± 3 min")).toBeTruthy();
+  });
+});
+
+describe("DashboardHeroCard primary button", () => {
+  const exam = {
+    lesson: makeLesson(20),
+    examKey: "chapter_lesson_20",
+    secondaryLesson: null,
+    lockNoteNl: null,
+  };
+  const ACTIONS: LearningNextAction[] = [
+    { kind: "resume_exam", session: SESSION, remainingSec: 65, titleNl: "T", subtitleNl: "S" },
+    { kind: "expired_exam", session: SESSION, titleNl: "T", subtitleNl: "S" },
+    { kind: "script_lesson", lesson: SCRIPT_LESSONS[0], completedCount: 0, totalCount: 6 },
+    { kind: "script_phase_exam", examKey: "phase_script", needsRemediation: false },
+    {
+      kind: "phase_exam",
+      phase: LEARNING_PHASES[0],
+      examKey: "phase_1",
+      needsRemediation: false,
+      remediationTargetLessonId: "lesson_20",
+      secondaryLesson: null,
+    },
+    { kind: "remediate_exam", ...exam },
+    { kind: "chapter_exam", ...exam },
+    { kind: "lesson", lesson: makeLesson(20), phase: LEARNING_PHASES[0] },
+    {
+      kind: "completed",
+      passedChapters: 45,
+      skippedChapters: 0,
+      resumedChapters: 0,
+      totalChapters: 45,
+      passedPhases: 9,
+      totalPhases: 9,
+      refreshLesson: null,
+      firstSkippedLesson: null,
+    },
+  ];
+
+  test.each(ACTIONS.map((action) => [action.kind, action] as const))(
+    "%s has one full-width button of at least 48dp",
+    async (_kind, action) => {
+      const view = await render(
+        <DashboardHeroCard firstRoundNewWords={null} action={action} {...HANDLERS} />
+      );
+
+      const style = StyleSheet.flatten(view.getByTestId("hero-cta").props.style);
+      expect(style).toMatchObject({ width: "100%", minHeight: 48, borderRadius: 12 });
+    }
+  );
+});
+
+describe("DashboardHeroCard button copy", () => {
+  test("uses 19pt text and drops the arrow", async () => {
+    const view = await render(
+      <DashboardHeroCard
+        firstRoundNewWords={null}
+        action={{ kind: "lesson", lesson: makeLesson(20), phase: LEARNING_PHASES[0] }}
+        {...HANDLERS}
+      />
+    );
+
+    const label = view.getByText("Ga verder");
+    expect(StyleSheet.flatten(label.props.style).fontSize).toBe(19);
+    expect(view.queryByTestId("icon-arrow", { includeHiddenElements: true })).toBeNull();
+  });
+
+  test.each([
+    [0, "Start les"],
+    [2, "Ga verder"],
+  ])(
+    "a script lesson after %i done says %s, the number stays in the kicker",
+    async (done, label) => {
+      const view = await render(
+        <DashboardHeroCard
+          firstRoundNewWords={null}
+          action={{
+            kind: "script_lesson",
+            lesson: SCRIPT_LESSONS[2],
+            completedCount: done,
+            totalCount: 6,
+          }}
+          {...HANDLERS}
+        />
+      );
+
+      expect(view.getByText("LES 3 VAN 6")).toBeTruthy();
+      expect(view.getByText(label)).toBeTruthy();
+      // Full ink: muted ink on a tile over the warm lava falls below 4.5:1.
+      const sound = view.getByText(SCRIPT_LESSONS[2].previewPairs[0].sound);
+      expect(StyleSheet.flatten(sound.props.style).color).toBe(
+        buildSuryoyeTheme(useAppStore.getState().themeMode === "dark" ? "dark" : "light").onSolid
+      );
+    }
+  );
+});
+
+describe("DashboardHeroCard lava", () => {
+  const exam = {
+    lesson: makeLesson(20),
+    examKey: "chapter_lesson_20",
+    secondaryLesson: null,
+    lockNoteNl: null,
+  };
+
+  test.each([
+    [true, { kind: "lesson", lesson: makeLesson(20), phase: LEARNING_PHASES[0] }],
+    [true, { kind: "script_lesson", lesson: SCRIPT_LESSONS[0], completedCount: 0, totalCount: 6 }],
+    [true, { kind: "chapter_exam", ...exam }],
+    [true, { kind: "remediate_exam", ...exam }],
+    [true, { kind: "script_phase_exam", examKey: "phase_script", needsRemediation: true }],
+    [
+      false,
+      { kind: "resume_exam", session: SESSION, remainingSec: 65, titleNl: "T", subtitleNl: "S" },
+    ],
+    [false, { kind: "script_phase_exam", examKey: "phase_script", needsRemediation: false }],
+  ] as [boolean, LearningNextAction][])(
+    "has lava only on a bordeaux or terracotta card: %s, %j",
+    async (moves, action) => {
+      const view = await render(
+        <DashboardHeroCard firstRoundNewWords={null} action={action} {...HANDLERS} />
+      );
+
+      expect(view.queryByTestId("lava", { includeHiddenElements: true }) !== null).toBe(moves);
+      // The glass rim needs the lava behind it, so the two always go together.
+      // Only around the card; the button has no rim.
+      expect(view.queryAllByTestId("glass-rim", { includeHiddenElements: true })).toHaveLength(
+        moves ? 1 : 0
+      );
+    }
+  );
+});
+
+describe("DashboardHeroCard cutout button", () => {
+  const exam = {
+    lesson: makeLesson(20),
+    examKey: "chapter_lesson_20",
+    secondaryLesson: null,
+    lockNoteNl: null,
+  };
+  const theme = () =>
+    buildSuryoyeTheme(useAppStore.getState().themeMode === "dark" ? "dark" : "light");
+  const lesson: LearningNextAction = {
+    kind: "lesson",
+    lesson: makeLesson(20),
+    phase: LEARNING_PHASES[0],
+  };
+  const renderCard = (action: LearningNextAction) =>
+    render(<DashboardHeroCard firstRoundNewWords={null} action={action} {...HANDLERS} />);
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test.each([
+    ["Ga verder", lesson],
+    [
+      "Start les",
+      { kind: "script_lesson", lesson: SCRIPT_LESSONS[0], completedCount: 0, totalCount: 6 },
+    ],
+    ["Start toets", { kind: "chapter_exam", ...exam }],
+    ["Oefen fouten", { kind: "remediate_exam", ...exam }],
+    [
+      "Fouten oefenen",
+      { kind: "script_phase_exam", examKey: "phase_script", needsRemediation: true },
+    ],
+  ] as [string, LearningNextAction][])(
+    "%s is white with see-through letters",
+    async (label, action) => {
+      const view = await renderCard(action);
+      const button = view.getByTestId("hero-cta");
+      const cta = StyleSheet.flatten(button.props.style);
+      const text = StyleSheet.flatten(view.getByText(label).props.style);
+
+      // The white is drawn by the SVG; a background here would fill the letters again.
+      expect(cta).not.toHaveProperty("backgroundColor");
+      // Not "transparent": Android can draw that in the default black, over the cut-out letters.
+      expect(text.color).toBe(withAlpha(theme().onPrimary, 0.01));
+      expect(text.fontSize).toBeGreaterThanOrEqual(19);
+
+      await fireEvent(within(button).getByTestId("cutout", HIDDEN), "layout", {
+        nativeEvent: { layout: { width: 280, height: 48, x: 0, y: 0 } },
+      });
+      const props = [view.toJSON()].flat().flatMap(collectProps);
+      const letters = props.find((p) => p.svgText === label);
+      const fill = props.find((p) => p.mask !== undefined);
+
+      expect(letters).toMatchObject({ fill: "black", x: 140, textAnchor: "middle" });
+      // The white fills the whole button, with no rim or strip of lava around it.
+      expect(fill).toMatchObject({
+        fill: theme().onPrimary,
+        x: 0,
+        y: 0,
+        width: 280,
+        height: 48,
+        rx: 12,
+      });
+      expect(within(button).queryByTestId("glass-rim", HIDDEN)).toBeNull();
+    }
+  );
+
+  test("the other cards keep their solid button", async () => {
+    const view = await renderCard({
+      kind: "script_phase_exam",
+      examKey: "phase_script",
+      needsRemediation: false,
+    });
+    const cta = StyleSheet.flatten(view.getByTestId("hero-cta").props.style);
+
+    expect(cta.backgroundColor).toBe(theme().onSaffron);
+  });
+
+  test("reduce transparency brings back the solid button with inked text", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(true);
+    const view = await renderCard(lesson);
+
+    const cta = StyleSheet.flatten(view.getByTestId("hero-cta").props.style);
+    expect(cta.backgroundColor).toBe(theme().onPrimary);
+    expect(StyleSheet.flatten(view.getByText("Ga verder").props.style).color).toBe(
+      theme().heroLavaDeep
+    );
+  });
+
+  test("a failed transparency check keeps the see-through letters", async () => {
+    jest
+      .spyOn(AccessibilityInfo, "isReduceTransparencyEnabled")
+      .mockRejectedValue(new Error("unsupported"));
+    const view = await renderCard(lesson);
+
+    const cta = StyleSheet.flatten(view.getByTestId("hero-cta").props.style);
+    expect(cta).not.toHaveProperty("backgroundColor");
+    expect(view.getByTestId("cutout", HIDDEN)).toBeTruthy();
+  });
+
+  test("the screen in view lets the hero lava move", async () => {
+    const view = await renderCard({ kind: "chapter_exam", ...exam });
+    const moving = [view.toJSON()]
+      .flat()
+      .flatMap(collectProps)
+      .filter((p) => p.renderToHardwareTextureAndroid === true);
+
+    expect(moving).toHaveLength(2);
   });
 });
 

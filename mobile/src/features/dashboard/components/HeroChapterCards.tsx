@@ -1,14 +1,21 @@
 import React from "react";
+import { useIsFocused } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { ArrowRight, ClipboardCheck, Lock } from "lucide-react-native";
+import { GlassRim, LavaBackground } from "@suryoye-ui";
 import { formatExamRequirementNl } from "../../../core/config/examLevelOptions";
 import { CHAPTER_EXAM_QUESTION_COUNT } from "../../../engine/examEngine";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { ScriptSplitRow } from "../../../components/typography/ScriptSplitRow";
+import { getShortLessonTitle } from "../../../engine/learningPathMeta";
 import { LearningNextAction } from "../../../engine/learningProgress";
-import { DashboardHeroActionHandlers, HeroSecondaryLessonLink } from "./HeroCardParts";
-import { createHeroCardStyles } from "./heroCardStyles";
+import {
+  DashboardHeroActionHandlers,
+  HeroCta,
+  HeroSecondaryLessonLink,
+  HeroTitleBlock,
+} from "./HeroCardParts";
+import { createHeroCardStyles, HERO_CARD_RADIUS } from "./heroCardStyles";
 
 type RemediateExamAction = Extract<LearningNextAction, { kind: "remediate_exam" }>;
 type ChapterExamAction = Extract<LearningNextAction, { kind: "chapter_exam" }>;
@@ -22,6 +29,7 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
   onOpenLesson,
 }) => {
   const theme = useSuryoyeTheme();
+  const isFocused = useIsFocused();
   const styles = createHeroCardStyles(theme);
   const { lesson, examKey } = action;
 
@@ -32,6 +40,8 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
         { backgroundColor: theme.terracotta, shadowColor: theme.terracotta },
       ]}
     >
+      <LavaBackground radius={HERO_CARD_RADIUS} tone="terracotta" animated={isFocused} />
+      <GlassRim radius={HERO_CARD_RADIUS} />
       <Pressable
         onPress={() => onOpenLesson(lesson.id, { mode: "remediation", examKey })}
         accessibilityRole="button"
@@ -44,14 +54,11 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
           </View>
         </View>
 
-        <ScriptSplitRow
-          testID="hero-script-split"
-          latin={lesson.titleSuraytLat}
-          serto={lesson.titleSuraytSerto}
-          color={theme.onTerracotta}
+        <HeroTitleBlock
+          titleNl={getShortLessonTitle(lesson.orderIndex, lesson.titleNl)}
+          lesson={lesson}
+          ink={theme.onTerracotta}
         />
-
-        <Text style={styles.heroTitleNl}>{lesson.titleNl}</Text>
 
         <View style={styles.recoveryStepsRow}>
           <View style={[styles.recoveryStepActive, { backgroundColor: theme.onTerracotta }]}>
@@ -66,14 +73,16 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
           <Text style={styles.recoveryStepMuted}>Herkansing</Text>
         </View>
 
-        <View style={styles.heroFooterRow}>
+        <View style={styles.heroFooter}>
           <Text style={styles.heroHint}>Speel je toets weer vrij</Text>
-          <View style={[styles.heroCtaBtn, { backgroundColor: theme.onTerracotta }]}>
-            {/* contrast-allow: white-pill */}
-            <Text style={[styles.heroCtaText, { color: theme.terracotta }]}>Oefen fouten</Text>
-            {/* contrast-allow: white-pill */}
-            <ArrowRight size={15} color={theme.terracotta} />
-          </View>
+          <HeroCta
+            label="Oefen fouten"
+            cutout
+            // contrast-allow: white-pill
+            fill={theme.onTerracotta}
+            // contrast-allow: white-pill
+            ink={theme.terracotta}
+          />
         </View>
       </Pressable>
 
@@ -96,12 +105,15 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
   onOpenLesson,
 }) => {
   const theme = useSuryoyeTheme();
+  const isFocused = useIsFocused();
   const styles = createHeroCardStyles(theme);
   const examLevel = useAppStore((s) => s.examLevel);
   const { lesson, examKey } = action;
 
   return (
     <View style={[styles.heroCard, { backgroundColor: theme.primary, shadowColor: theme.primary }]}>
+      <LavaBackground radius={HERO_CARD_RADIUS} animated={isFocused} />
+      <GlassRim radius={HERO_CARD_RADIUS} />
       <Pressable
         onPress={() => onOpenExam(examKey)}
         accessibilityRole="button"
@@ -114,25 +126,24 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
           </View>
         </View>
 
-        <ScriptSplitRow
-          testID="hero-script-split"
-          latin={lesson.titleSuraytLat}
-          serto={lesson.titleSuraytSerto}
-          color={theme.onPrimary}
+        <HeroTitleBlock
+          titleNl={getShortLessonTitle(lesson.orderIndex, lesson.titleNl)}
+          lesson={lesson}
+          ink={theme.onPrimary}
         />
 
-        <Text style={styles.heroTitleNl}>{lesson.titleNl}</Text>
-
-        <View style={styles.heroFooterRowSpaced}>
+        <View style={styles.heroFooterSpaced}>
           <Text style={styles.heroHint}>
             {formatExamRequirementNl(examLevel, CHAPTER_EXAM_QUESTION_COUNT)}
           </Text>
-          <View style={[styles.heroCtaBtn, { backgroundColor: theme.onPrimary }]}>
-            {/* contrast-allow: white-pill */}
-            <Text style={[styles.heroCtaText, { color: theme.primary }]}>Start toets</Text>
-            {/* contrast-allow: white-pill */}
-            <ArrowRight size={15} color={theme.primary} />
-          </View>
+          <HeroCta
+            label="Start toets"
+            cutout
+            // contrast-allow: white-pill
+            fill={theme.onPrimary}
+            // contrast-allow: white-pill
+            ink={theme.heroLavaDeep}
+          />
         </View>
       </Pressable>
 

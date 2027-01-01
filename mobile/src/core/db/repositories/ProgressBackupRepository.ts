@@ -39,6 +39,7 @@ import { BaseRepository } from "./BaseRepository";
 import { EXAM_LEVEL_OFFER_META_KEY } from "./ExamLevelOfferRepository";
 import { MISSED_WORDS_RECOVERED_META_KEY } from "./MissedWordsRepository";
 import { REMINDER_META_KEY } from "./ReminderRepository";
+import { STREAK_MOMENT_META_KEY } from "./StreakMomentRepository";
 import {
   DEFAULT_NEW_SRS_CARD_RESET,
   RestoreMode,
@@ -59,6 +60,7 @@ const USER_META_KEYS_TO_RESET: readonly string[] = [
   SAVE_OFFER_META_KEY,
   REMINDER_META_KEY,
   EXAM_LEVEL_OFFER_META_KEY,
+  STREAK_MOMENT_META_KEY,
   MISSED_WORDS_RECOVERED_META_KEY,
 ];
 

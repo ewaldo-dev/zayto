@@ -25,6 +25,7 @@ interface ProgressSegment {
 const EXAM_READY_SEGMENT_PCT = 80;
 const MIN_IN_PROGRESS_SEGMENT_PCT = 18;
 const MAX_IN_PROGRESS_SEGMENT_PCT = 68;
+const DENSE_SEGMENT_COUNT = 6;
 
 function resolveChapterFillPct(lesson: PhaseChapter, isActive: boolean): number {
   switch (lesson.displayStatus) {
@@ -52,8 +53,9 @@ function resolveInProgressPct(rawPct: number): number {
 /**
  * Dashboard phase progress card, next to DailyGoalStrip.
  * - Vertically centered segments, with a calm secondary line only for exam status.
- * - Uses one calm olive family (`theme.oliveText`) over `theme.borderStrong` tracks, with an
- *   honest 80% notch for `ready_for_exam`/`needs_remediation` chapters (Guardrail #8).
+ * - Uses one calm olive family over quiet `theme.border` tracks, with an honest 80% notch for
+ *   `ready_for_exam`/`needs_remediation` chapters (Guardrail #8).
+ * - The active segment without progress gets an olive outline and soft tint, never a fill.
  */
 export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progress, onPress }) => {
   const theme = useSuryoyeTheme();
@@ -74,6 +76,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
     a11yLabel = `Fase 1: Het schrift, ${scriptPhase.completedCount} van ${scriptPhase.totalCount} lessen behaald${statusSubtextNl ? `, ${statusSubtextNl}` : ""}`;
     segments = scriptPhase.lessons.map((item) => ({
       key: item.lesson.id,
+      isActive: item.state === "active" || item.state === "in_progress",
       fillPct:
         item.state === "completed"
           ? 100
@@ -127,6 +130,7 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
 
   const segmentHeight = !statusSubtextNl && segments.length < 5 ? 8 : 6;
   const segmentRadius = segmentHeight / 2;
+  const isDense = segments.length >= DENSE_SEGMENT_COUNT;
 
   return (
     <SurfaceCard
@@ -150,22 +154,25 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
         </View>
 
         <View style={styles.bodyArea}>
-          <View style={styles.segmentsRow}>
+          <View style={[styles.segmentsRow, isDense && styles.segmentsRowDense]}>
             {segments.map((segment) => {
               const isFull = segment.fillPct >= 100;
               const isPartial = segment.fillPct > 0 && segment.fillPct < 100;
+              const isNext = segment.isActive && segment.fillPct <= 0;
+              const trackColor = isNext ? theme.oliveSoft : theme.border;
 
               return (
                 <View
                   key={segment.key}
                   style={[
                     styles.segmentTrack,
-                    segment.startsNewBlock && styles.segmentBlockStart,
-                    segment.isActive && { borderWidth: 1, borderColor: theme.primaryIndicator },
+                    segment.startsNewBlock &&
+                      (isDense ? styles.segmentBlockStartDense : styles.segmentBlockStart),
+                    isNext && { borderWidth: 1.5, borderColor: theme.oliveIndicator },
                     {
                       height: segmentHeight,
                       borderRadius: segmentRadius,
-                      backgroundColor: isFull ? theme.oliveIndicator : theme.borderStrong,
+                      backgroundColor: isFull ? theme.oliveIndicator : trackColor,
                     },
                   ]}
                 >
@@ -207,7 +214,7 @@ const styles = StyleSheet.create({
   inner: {
     flex: 1,
     justifyContent: "space-between",
-    gap: 10,
+    gap: 8,
   },
   topRow: {
     flexDirection: "row",
@@ -247,12 +254,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 4,
   },
+  segmentsRowDense: {
+    gap: 3,
+  },
   segmentTrack: {
     flex: 1,
     overflow: "hidden",
   },
   segmentBlockStart: {
     marginLeft: 6,
+  },
+  segmentBlockStartDense: {
+    marginLeft: 4,
   },
   segmentPartialFill: {
     height: "100%",

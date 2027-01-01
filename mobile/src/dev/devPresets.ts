@@ -50,6 +50,19 @@ function atChapter(
 }
 
 /**
+ * Ends before today and has one card ready ("Herhaal 1 kaart" on Start), so one answer opens the
+ * streak screen (ZAY-119). No question and no level-up comes first.
+ */
+function streakPreset(overrides: DevPresetConfig): DevPresetConfig {
+  return chapterPreset(1, {
+    todayXp: 0,
+    reviewDue: { dueWordCount: 1, listeningPassed: true },
+    offersClosed: true,
+    ...overrides,
+  });
+}
+
+/**
  * Single source of truth for developer startup presets.
  * Add a new key here and `DevPresetName`, env parsing, and unit invariants update automatically.
  * `passedPhaseExams` is derived automatically from completed chapters unless overridden.
@@ -175,10 +188,28 @@ export const DEV_PRESETS = {
       reminder: { preset: "off", offerCount: 1, lastOfferedDaysAgo: 8 },
     }
   ),
+  // Streak screen (ADR-026). The names give the day that one finished round makes of it.
+  // `EXPO_PUBLIC_DEV_APPLY_MODE=always` puts the same day back at every app start.
+  streak_day_1: streakPreset({ totalXp: 0, streakDays: 0 }),
+  streak_day_5: streakPreset({ streakDays: 4 }),
+  // Five days earn the rest day that covers yesterday.
+  streak_rest_day: streakPreset({ streakDays: 5, streakEndedDaysAgo: 2 }),
+  streak_after_break: streakPreset({ streakDays: 4, streakEndedDaysAgo: 5 }),
+  streak_milestone: streakPreset({ streakDays: 6 }),
+  streak_long: streakPreset({ level: 16, streakDays: 364 }),
   // Skipping ahead (ADR-025): the first Part 2 phase is halfway, so its exam is open early.
   phase_exam_early: atChapter(2, "in_progress", { level: 3, todayXp: 55 }),
   // The same learner after passing that exam: chapters 2 to 4 are skipped, chapter 5 is next.
   phase_skipped: atChapter(2, "in_progress", { level: 3, todayXp: 55, passedPhaseExams: [1] }),
+  // Checks of skipped words in ordinary lessons. Chapters 2 to 4 are skipped, and chapter 5 asks
+  // first the second proof of a word from yesterday, then a new word of the same chapter. One
+  // mistake on that new word recommends the chapter.
+  skipped_word_check: chapterPreset(1, {
+    level: 3,
+    todayXp: 55,
+    passedPhaseExams: [1],
+    skippedCheck: { waitingCount: 1, wrongCount: 2 },
+  }),
   phase_1_done: chapterPreset(PHASE_1_END, { todayXp: 65, streakDays: 7 }),
   phase_2_done: chapterPreset(PHASE_2_END, { level: 7, todayXp: 70, streakDays: 10 }),
   mid_course: atChapter(15, "ready_for_exam", { level: 9, todayXp: 80, streakDays: 14 }),

@@ -11,7 +11,7 @@ import { shouldShowReminderOffer } from "../model/reminderOfferPolicy";
  * Every condition for the reminder offer, without counting it as shown. Permission that is already
  * given still leaves a time to choose; permission that is not read yet never holds the offer back.
  */
-export function isReminderOfferDue(nowMs: number): boolean {
+function isReminderOfferDue(nowMs: number): boolean {
   const { reminderOfferArmed, reminderDelivery } = useAppStore.getState();
   if (!reminderOfferArmed || Platform.OS === "web" || reminderDelivery === "blocked") return false;
   try {

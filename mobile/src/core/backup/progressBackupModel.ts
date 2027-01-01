@@ -44,6 +44,8 @@ export const SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY = "srs_meaning_qualified_
  * `cloud_backup_last_synced_at` is intentionally omitted here because it is derived
  * directly from `payload.exportedAtMs` on restore so JSON and DB timestamps stay in sync.
  */
+export const SKIPPED_CHECK_META_KEY = "skipped_word_check";
+
 export const BACKUP_META_ALLOWLIST_KEYS = [
   ONBOARDING_PREFS_META_KEY,
   USER_PREFERENCES_META_KEY,
@@ -52,6 +54,7 @@ export const BACKUP_META_ALLOWLIST_KEYS = [
   "feedback_shake_enabled",
   "crash_reporting_enabled",
   "store_review_state",
+  SKIPPED_CHECK_META_KEY,
   CLOUD_BACKUP_ENABLED_META_KEY,
   CLOUD_BACKUP_NOTICE_SEEN_META_KEY,
 ] as const;
@@ -190,6 +193,7 @@ const VALID_ATTEMPT_TYPES = new Set<SrsAttemptType>([
   "extra_practice",
   "retry",
   "contextual_practice",
+  "skipped_check",
 ]);
 const VALID_SRS_STATUSES = new Set<LegacySrsStatus>(["new", "learning", "review", "mastered"]);
 const VALID_SKILL_PILLARS = new Set<SkillPillar>([

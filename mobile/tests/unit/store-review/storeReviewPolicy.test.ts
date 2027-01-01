@@ -1,10 +1,12 @@
 import {
   evaluateStoreReviewEligibility,
+  isReviewRequestRecent,
   getStoreReviewBrandingForPlatform,
   LEVEL_UP_SUPPRESSION_MS,
   MAX_STORE_REVIEW_PROMPTS,
   MIN_ACTIVE_LEARNING_DAYS,
   STORE_REVIEW_COOLDOWN_MS,
+  STORE_REVIEW_QUIET_MS,
   STORE_REVIEW_CTA_SUBTITLE_NL,
   StoreReviewEligibilityInput,
 } from "../../../src/features/store-review/model/storeReviewPolicy";
@@ -175,5 +177,30 @@ describe("getStoreReviewBrandingForPlatform", () => {
       ctaTitle: "Beoordeel Zayto in de App Store",
       ctaSubtitle: STORE_REVIEW_CTA_SUBTITLE_NL,
     });
+  });
+
+  test("ignores times in the future, but still honours a real one next to them", () => {
+    const future = BASE_NOW_MS + 1;
+    const evaluate = (lastPromptedAtMs: number, manualReviewOpenedAtMs: number) =>
+      evaluateStoreReviewEligibility(
+        makeInput({
+          lastLevelUpActiveAtMs: future,
+          reviewState: { lastPromptedAtMs, promptCount: 1, manualReviewOpenedAtMs },
+        })
+      ).reason;
+    expect(evaluate(future, future)).toBe("eligible");
+    expect(evaluate(BASE_NOW_MS - 1, future)).toBe("cooldown_active");
+    expect(evaluate(future, BASE_NOW_MS - 1)).toBe("cooldown_active");
+  });
+
+  test.each([
+    [null, false],
+    [Number.NaN, false],
+    [BASE_NOW_MS + 1, false],
+    [BASE_NOW_MS, true],
+    [BASE_NOW_MS - STORE_REVIEW_QUIET_MS + 1, true],
+    [BASE_NOW_MS - STORE_REVIEW_QUIET_MS, false],
+  ])("a review request at %s is recent: %s", (atMs, expected) => {
+    expect(isReviewRequestRecent(atMs, BASE_NOW_MS)).toBe(expected);
   });
 });

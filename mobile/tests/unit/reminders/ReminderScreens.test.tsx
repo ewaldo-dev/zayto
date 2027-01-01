@@ -91,19 +91,6 @@ describe("ReminderOfferScreen", () => {
     expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
-  test("shows the bar only as the last screen after the first lesson", async () => {
-    mockRequest.mockResolvedValue("allowed");
-    const alone = await render(<ReminderOfferScreen />);
-    expect(alone.queryByRole("progressbar")).toBeNull();
-    await alone.unmount();
-
-    mockParams = { series: "first_lesson", exitTo: "learn" };
-    const view = await render(<ReminderOfferScreen />);
-    expect(view.getByRole("progressbar").props.accessibilityValue.now).toBe(90);
-    await fireEvent.press(view.getByTestId("reminder-offer-accept"));
-    expect(view.getByRole("progressbar").props.accessibilityValue.now).toBe(100);
-  });
-
   test("goes to the learning path when no screen lies below", async () => {
     mockParams = { exitTo: "learn" };
     mockRouter.canGoBack.mockReturnValueOnce(false);

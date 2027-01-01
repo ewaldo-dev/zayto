@@ -40,7 +40,7 @@ export function findSkippedLessonIds(
   const skipped = lessons.filter(
     ({ id, orderIndex }) =>
       examByKey.get(`phase_${findLearningPhaseForOrder(orderIndex)?.id}`)?.passed &&
-      !examByKey.has(`chapter_${id}`) &&
+      !examByKey.get(`chapter_${id}`)?.passed &&
       !resumedLessonIds.has(id)
   );
   return new Set(skipped.map((lesson) => lesson.id));
@@ -50,7 +50,8 @@ export function findSkippedLessonIds(
 function findTeachingLessonIds(
   rows: readonly LessonWordProgressRow[],
   lessons: readonly LessonRow[],
-  skippedLessonIds: ReadonlySet<string>
+  skippedLessonIds: ReadonlySet<string>,
+  checkedWordIds: ReadonlySet<string>
 ): Set<string | null> {
   const teaching = new Set<string | null>(
     lessons.filter((l) => isActivePathLesson(l) && !skippedLessonIds.has(l.id)).map((l) => l.id)
@@ -58,9 +59,11 @@ function findTeachingLessonIds(
   const taughtWordIds = new Set(
     rows.filter((row) => teaching.has(row.lessonId)).map((row) => row.wordId)
   );
-  // A learned word that only a skipped lesson has proves that it was started before the exam.
+  // A learned word that only a skipped lesson has proves that it was started before the exam,
+  // unless an ordinary lesson asked it as a check of skipped words.
   for (const { lessonId, wordId, repetitions, meaningQualified } of rows) {
     if (!lessonId || !skippedLessonIds.has(lessonId) || taughtWordIds.has(wordId)) continue;
+    if (checkedWordIds.has(wordId)) continue;
     if (isWordLearnedForCurriculum(repetitions, meaningQualified)) teaching.add(lessonId);
   }
   return teaching;
@@ -70,10 +73,11 @@ export function countLessonWords(
   rows: readonly LessonWordProgressRow[],
   lessons: readonly LessonRow[],
   masteryByWord: ReadonlyMap<string, MasteryStatus>,
-  skippedLessonIds: ReadonlySet<string>
+  skippedLessonIds: ReadonlySet<string>,
+  checkedWordIds: ReadonlySet<string> = new Set()
 ): Map<string, LessonWordCounts> {
   const orderByLesson = new Map(lessons.map((lesson) => [lesson.id, lesson.orderIndex]));
-  const teachingLessonIds = findTeachingLessonIds(rows, lessons, skippedLessonIds);
+  const teachingLessonIds = findTeachingLessonIds(rows, lessons, skippedLessonIds, checkedWordIds);
 
   const firstOrderByWord = new Map<string, number>();
   for (const { lessonId, wordId } of rows) {

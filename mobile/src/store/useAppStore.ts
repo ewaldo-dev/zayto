@@ -13,6 +13,7 @@ import {
 } from "../core/preferences/userPreferencesModel";
 import type { StreakSummary } from "../engine/streakModel";
 import { LevelUpEvent } from "../engine/levels";
+import type { StreakMoment } from "../features/streak-moment/model/streakMomentModel";
 
 export type { ScriptDisplayMode } from "../core/preferences/userPreferencesModel";
 export type ThemeMode = "light" | "dark";
@@ -45,6 +46,12 @@ export interface XpGainEvent {
 
 let nextXpGainId = 1;
 
+/** What the last practice session left for the streak screen. */
+interface WaitingStreakMoment {
+  armed: boolean;
+  earned: boolean;
+}
+
 export interface OnboardingDraft {
   stepIndex: number;
   profile: LearnerProfile;
@@ -75,6 +82,12 @@ interface AppState extends UserPreferences, SyncedUserStats {
   sessionEndSeq: number;
   /** Transient: what the streak pill on Start last showed for today, `null` before that. */
   streakShownActive: boolean | null;
+  /** Transient: a practice session ended, so the streak screen may open over its result. */
+  streakMoment: WaitingStreakMoment;
+  /** Transient: a practice session was left halfway and its screen may still be closing. */
+  isLeavingSession: boolean;
+  /** Transient: what the open streak screen shows. */
+  activeStreakMoment: StreakMoment | null;
   /** Transient: Android rebuilds the screen when the font size changes during onboarding. */
   onboardingDraft: OnboardingDraft | null;
 
@@ -89,10 +102,12 @@ interface AppState extends UserPreferences, SyncedUserStats {
   /** Transient: a session was completed or progress restored since the last save offer. */
   saveOfferArmed: boolean;
   saveOffer: SaveOfferState;
+  /** Transient: when a save offer last made way for another one or for a later day. */
+  saveOfferPostponedAtMs: number | null;
   reminder: ReminderState;
   /** Transient: a session was passed since the last chance to offer reminders. */
   reminderOfferArmed: boolean;
-  /** Transient: the first script lesson was just passed, so the pass mark may be offered. */
+  /** Transient: a session was passed since the last chance to offer the pass mark. */
   examLevelOfferArmed: boolean;
   /** Transient: `null` until the OS was asked for the first time after app start. */
   reminderDelivery: ReminderDelivery | null;
@@ -116,6 +131,7 @@ interface AppState extends UserPreferences, SyncedUserStats {
   setSaveOfferArmed: (armed: boolean) => void;
   setSaveOffer: (state: SaveOfferState) => void;
   setReminder: (state: ReminderState) => void;
+  setSaveOfferPostponedAtMs: (timestampMs: number | null) => void;
   setReminderOfferArmed: (armed: boolean) => void;
   setReminderDelivery: (delivery: ReminderDelivery) => void;
   setExamLevelOfferArmed: (armed: boolean) => void;
@@ -135,6 +151,9 @@ interface AppState extends UserPreferences, SyncedUserStats {
   /** Counts a passed session. Its summary shows the XP, so the XP toast goes. */
   markSessionPassed: () => void;
   setStreakShownActive: (active: boolean) => void;
+  setStreakMoment: (moment: WaitingStreakMoment) => void;
+  setIsLeavingSession: (isLeaving: boolean) => void;
+  setActiveStreakMoment: (moment: StreakMoment | null) => void;
   setOnboardingDraft: (draft: OnboardingDraft | null) => void;
   emitXpGain: (amount: number) => void;
   clearXpGain: (id: number, pulseSeq: number) => void;
@@ -151,6 +170,7 @@ export const useAppStore = create<AppState>((set) => ({
   longestStreak: 0,
   restDays: 0,
   practicedToday: false,
+  restDayEarnedToday: false,
   coveredDates: [],
   lastActiveDateIso: null,
 
@@ -160,6 +180,9 @@ export const useAppStore = create<AppState>((set) => ({
   xpGainEvent: null,
   sessionEndSeq: 0,
   streakShownActive: null,
+  streakMoment: { armed: false, earned: false },
+  isLeavingSession: false,
+  activeStreakMoment: null,
   onboardingDraft: null,
 
   legalAccepted: false,
@@ -172,6 +195,7 @@ export const useAppStore = create<AppState>((set) => ({
   saveOfferArmed: false,
   saveOffer: { shownCount: 0, lastShownAtMs: null },
   reminder: { preset: "off", offerCount: 0, lastOfferedAtMs: null, isOfferClosed: false },
+  saveOfferPostponedAtMs: null,
   reminderOfferArmed: false,
   examLevelOfferArmed: false,
   reminderDelivery: null,
@@ -197,12 +221,13 @@ export const useAppStore = create<AppState>((set) => ({
   setLinkedProgressFile: (link) => set({ linkedProgressFile: link }),
   setSaveOfferArmed: (armed) => set({ saveOfferArmed: armed }),
   setSaveOffer: (state) => set({ saveOffer: state }),
+  setSaveOfferPostponedAtMs: (timestampMs) => set({ saveOfferPostponedAtMs: timestampMs }),
   setReminder: (state) => set({ reminder: state }),
   setReminderOfferArmed: (armed) => set({ reminderOfferArmed: armed }),
   setReminderDelivery: (delivery) => set({ reminderDelivery: delivery }),
   setExamLevelOfferArmed: (armed) => set({ examLevelOfferArmed: armed }),
   setPostSessionOffersArmed: (armed) =>
-    set({ saveOfferArmed: armed, reminderOfferArmed: armed, examLevelOfferArmed: false }),
+    set({ saveOfferArmed: armed, reminderOfferArmed: armed, examLevelOfferArmed: armed }),
   setFeedbackShakeEnabled: (enabled) => set({ feedbackShakeEnabled: enabled }),
   setCrashReportingEnabled: (enabled) => set({ crashReportingEnabled: enabled }),
   setPendingFeedbackCount: (count) => set({ pendingFeedbackCount: count }),
@@ -252,6 +277,9 @@ export const useAppStore = create<AppState>((set) => ({
     set((state) => ({ sessionEndSeq: state.sessionEndSeq + 1, xpGainEvent: null })),
 
   setStreakShownActive: (active) => set({ streakShownActive: active }),
+  setStreakMoment: (moment) => set({ streakMoment: moment }),
+  setIsLeavingSession: (isLeaving) => set({ isLeavingSession: isLeaving }),
+  setActiveStreakMoment: (moment) => set({ activeStreakMoment: moment }),
   setOnboardingDraft: (draft) => set({ onboardingDraft: draft }),
 
   emitXpGain: (amount) =>

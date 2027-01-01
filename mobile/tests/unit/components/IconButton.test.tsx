@@ -47,7 +47,7 @@ describe("IconButton and SettingsGearButton", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  test("renders a round 44x44 icon button with surface and border tokens when shape='round'", async () => {
+  test("renders a round 36dp icon button with a 44pt target with surface and border tokens when shape='round'", async () => {
     const onPress = jest.fn();
     const { getByLabelText } = await render(
       <IconButton
@@ -61,13 +61,13 @@ describe("IconButton and SettingsGearButton", () => {
     const btn = getByLabelText("Actie");
     const style = StyleSheet.flatten(btn.props.style);
 
-    expect(style.width).toBe(44);
-    expect(style.height).toBe(44);
-    expect(style.borderRadius).toBe(22);
+    expect(style.width).toBe(36);
+    expect(style.height).toBe(36);
+    expect(style.borderRadius).toBe(18);
     expect(style.borderWidth).toBe(1);
     expect(style.backgroundColor).toBe(light.surface);
     expect(style.borderColor).toBe(light.border);
-    expect(btn.props.hitSlop).toEqual({ top: 2, bottom: 2, left: 2, right: 2 });
+    expect(btn.props.hitSlop).toEqual({ top: 4, bottom: 4, left: 4, right: 4 });
 
     await fireEvent.press(btn);
     expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
@@ -81,13 +81,13 @@ describe("IconButton and SettingsGearButton", () => {
     const btn = getByLabelText("Instellingen");
     const style = StyleSheet.flatten(btn.props.style);
 
-    expect(style.width).toBe(44);
-    expect(style.height).toBe(44);
-    expect(style.borderRadius).toBe(22);
+    expect(style.width).toBe(36);
+    expect(style.height).toBe(36);
+    expect(style.borderRadius).toBe(18);
     expect(style.borderWidth).toBe(1);
     expect(style.backgroundColor).toBe(light.surface);
     expect(style.borderColor).toBe(light.border);
-    expect(getByTestId("settings-icon").props.children).toBe(`22|${light.textSecondary}`);
+    expect(getByTestId("settings-icon").props.children).toBe(`20|${light.textSecondary}`);
 
     await fireEvent.press(btn);
     expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);

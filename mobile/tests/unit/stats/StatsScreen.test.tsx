@@ -23,6 +23,8 @@ jest.mock("react-native-svg", () => ({
   __esModule: true,
   default: () => null,
   Circle: () => null,
+  Ellipse: () => null,
+  G: () => null,
   Path: () => null,
   Rect: () => null,
 }));
@@ -122,15 +124,15 @@ describe("StatsScreen shortcut script stage", () => {
     const settingsBtn = getByLabelText("Instellingen");
     const style = StyleSheet.flatten(settingsBtn.props.style);
 
-    expect(style.width).toBe(44);
-    expect(style.height).toBe(44);
-    expect(style.borderRadius).toBe(22);
+    expect(style.width).toBe(36);
+    expect(style.height).toBe(36);
+    expect(style.borderRadius).toBe(18);
     expect(style.marginRight).toBeUndefined();
     expect(style.borderWidth).toBe(1);
     expect(style.backgroundColor).toBe(buildSuryoyeTheme("light").surface);
     expect(style.borderColor).toBe(buildSuryoyeTheme("light").border);
     expect(getByTestId("settings-icon").props.children).toBe(
-      `22|${buildSuryoyeTheme("light").textSecondary}`
+      `20|${buildSuryoyeTheme("light").textSecondary}`
     );
 
     await fireEvent.press(settingsBtn);

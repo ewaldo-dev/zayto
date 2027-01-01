@@ -1,4 +1,4 @@
-import { Dimensions } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import { PracticeSuggestionRow } from "../../../src/features/dashboard/components/PracticeSuggestionRow";
 
@@ -23,6 +23,18 @@ test("is one button that says what it starts", async () => {
   expect(getByText("Van vandaag, ± 1 min")).toBeTruthy();
   await fireEvent.press(buttons[0]);
   expect(onPress).toHaveBeenCalledTimes(1);
+});
+
+test("puts the icon in a rounded square", async () => {
+  setFontScale(1);
+  const { getByTestId } = await render(
+    <PracticeSuggestionRow suggestion={suggestion} onPress={jest.fn()} />
+  );
+  expect(StyleSheet.flatten(getByTestId("practice-suggestion-icon").props.style)).toMatchObject({
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+  });
 });
 
 test.each([

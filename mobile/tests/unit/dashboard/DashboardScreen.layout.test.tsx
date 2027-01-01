@@ -113,23 +113,32 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     });
   });
 
-  test("renders sections in order: Hero -> Backup banner -> Progress Bento (DailyGoal left, Course right) -> Alphabet overview", async () => {
+  test("renders the tiles and the practice row above the hero, in thumb reach", async () => {
+    mockPrimaryKind = "lesson";
+    mockPractice = { missedWordIds: ["w_1", "w_2", "w_3"], reviewCount: 0, reviewLoad: 0 };
     const { toJSON } = await render(<DashboardScreen />);
     const serialized = JSON.stringify(toJSON());
 
-    const heroIdx = serialized.indexOf("dashboard-hero-marker");
-    const backupIdx = serialized.indexOf("dashboard-backup-upgrade-notice");
-    const bentoIdx = serialized.indexOf("dashboard-progress-bento");
-    const goalIdx = serialized.indexOf("Dagdoel");
-    const courseIdx = serialized.indexOf("dashboard-course-marker");
-    const alphabetIdx = serialized.indexOf("Alfabetoverzicht (22 letters)");
+    const order = [
+      "dashboard-progress-bento",
+      "Dagdoel",
+      "dashboard-course-marker",
+      "Oefen je 3 fouten",
+      "dashboard-hero-marker",
+      "dashboard-backup-upgrade-notice",
+    ].map((marker) => serialized.indexOf(marker));
 
-    expect(heroIdx).toBeGreaterThan(-1);
-    expect(backupIdx).toBeGreaterThan(heroIdx);
-    expect(bentoIdx).toBeGreaterThan(backupIdx);
-    expect(goalIdx).toBeGreaterThan(bentoIdx);
-    expect(courseIdx).toBeGreaterThan(goalIdx);
-    expect(alphabetIdx).toBeGreaterThan(courseIdx);
+    expect(order[0]).toBeGreaterThan(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  test("keeps the alphabet shortcuts of a new script learner under the hero", async () => {
+    const { toJSON } = await render(<DashboardScreen />);
+    const serialized = JSON.stringify(toJSON());
+
+    expect(serialized.indexOf("Alfabetoverzicht (22 letters)")).toBeGreaterThan(
+      serialized.indexOf("dashboard-hero-marker")
+    );
   });
 
   test("one practice row starts the mistakes round, without a dictionary tile", async () => {
@@ -226,6 +235,12 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     mockLearnerProfile = "beginner";
   });
 
+  test("leaves some air above the top bar", async () => {
+    const view = await render(<DashboardScreen />);
+
+    expect(JSON.stringify(view.toJSON())).toContain('"paddingTop":14');
+  });
+
   test("keeps >= 44x44pt Settings hit area inside safe bounds without overlap", async () => {
     const { getByLabelText } = await render(<DashboardScreen />);
     const settingsBtn = getByLabelText("Instellingen");
@@ -234,8 +249,9 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
       width?: number;
       height?: number;
     };
+    const slop = settingsBtn.props.hitSlop as { top: number; bottom: number; left: number };
 
-    expect(style.width ?? 0).toBeGreaterThanOrEqual(44);
-    expect(style.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect((style.width ?? 0) + slop.left * 2).toBeGreaterThanOrEqual(44);
+    expect((style.height ?? 0) + slop.top + slop.bottom).toBeGreaterThanOrEqual(44);
   });
 });

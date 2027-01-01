@@ -22,6 +22,8 @@ export interface IconButtonProps {
 
 /** Makes the 44dp button a 48dp target. */
 const HIT_SLOP = { top: 2, bottom: 2, left: 2, right: 2 } as const;
+/** Makes the round 36dp button a 44dp target. */
+const ROUND_HIT_SLOP = { top: 4, bottom: 4, left: 4, right: 4 } as const;
 
 /** Shared icon button (square beside fields/chips or round in tab headers), with the selection haptic. */
 export const IconButton: React.FC<IconButtonProps> = ({
@@ -44,7 +46,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
         triggerSelectionHaptic();
         onPress();
       }}
-      hitSlop={HIT_SLOP}
+      hitSlop={isRound ? ROUND_HIT_SLOP : HIT_SLOP}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       // Without this check TalkBack would call every button collapsed.
@@ -90,9 +92,9 @@ const styles = StyleSheet.create({
     height: 44,
   },
   round: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     borderWidth: 1,
   },
   withLabel: {

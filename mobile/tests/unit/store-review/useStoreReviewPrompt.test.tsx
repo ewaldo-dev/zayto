@@ -1,6 +1,7 @@
 import React from "react";
 import { AppState } from "react-native";
 import { render, act } from "@testing-library/react-native";
+import { makeStreakMoment } from "../../helpers/streakMomentFixture";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { maybeRequestStoreReview } from "../../../src/features/store-review/engine/storeReviewService";
 import { useStoreReviewPrompt } from "../../../src/features/store-review/hooks/useStoreReviewPrompt";
@@ -48,6 +49,7 @@ describe("useStoreReviewPrompt", () => {
       lastLevelUpActiveAtMs: null,
       feedbackModalOpen: false,
       feedbackSubmittedThisSession: false,
+      activeStreakMoment: null,
     });
   });
 
@@ -112,6 +114,22 @@ describe("useStoreReviewPrompt", () => {
       jest.advanceTimersByTime(STORE_REVIEW_PROMPT_DELAY_MS * 2);
     });
 
+    expect(mockedMaybeRequestStoreReview).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ["opens during the wait", 300],
+    ["is already open", 0],
+  ])("permanently suppresses prompt when the streak screen %s", async (_name, openAtMs) => {
+    const openStreak = () => useAppStore.setState({ activeStreakMoment: makeStreakMoment() });
+    if (openAtMs === 0) openStreak();
+    await render(<Probe eligible />);
+    await act(async () => {
+      jest.advanceTimersByTime(openAtMs);
+      openStreak();
+      useAppStore.setState({ activeStreakMoment: null });
+      jest.advanceTimersByTime(STORE_REVIEW_PROMPT_DELAY_MS * 2);
+    });
     expect(mockedMaybeRequestStoreReview).not.toHaveBeenCalled();
   });
 

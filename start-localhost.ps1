@@ -12,8 +12,8 @@
     Port for the Metro dev server. Defaults to 8081.
 
 .PARAMETER HostMode
-    Expo host mode: 'lan' (default, works on desktop localhost + mobile on same Wi-Fi),
-    'tunnel' (works across networks or behind strict firewalls), or 'localhost' (PC / USB adb reverse only).
+    Expo host mode: 'localhost' (default, PC / USB adb reverse only), 'lan' (works on desktop
+    localhost + mobile on same Wi-Fi), or 'tunnel' (works across networks or behind strict firewalls).
 
 .PARAMETER HostIp
     Optional explicit LAN IPv4 address for REACT_NATIVE_PACKAGER_HOSTNAME when using 'lan' mode.
@@ -35,6 +35,14 @@
 
 .EXAMPLE
     .\start-localhost.ps1 -Web -Clear -Port 8082
+
+.NOTES
+    On a phone, start with:
+        .\start-localhost.ps1 -HostMode lan
+
+    For better audio, also run this in a second terminal:
+        cd mobile
+        npm run dev:audio
 #>
 [CmdletBinding()]
 param(
@@ -53,12 +61,12 @@ $ErrorActionPreference = "Stop"
 function Get-PrimaryLanIPv4 {
     try {
         $route = Get-NetRoute -DestinationPrefix "0.0.0.0/0" -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-            Sort-Object RouteMetric, InterfaceMetric |
-            Select-Object -First 1
+        Sort-Object RouteMetric, InterfaceMetric |
+        Select-Object -First 1
         if ($route) {
             $ip = Get-NetIPAddress -InterfaceIndex $route.InterfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-                Where-Object { $_.IPAddress -ne "127.0.0.1" -and $_.IPAddress -notlike "169.254.*" } |
-                Select-Object -First 1
+            Where-Object { $_.IPAddress -ne "127.0.0.1" -and $_.IPAddress -notlike "169.254.*" } |
+            Select-Object -First 1
             if ($ip) {
                 return $ip.IPAddress
             }
