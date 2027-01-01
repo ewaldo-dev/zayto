@@ -24,11 +24,9 @@ import {
 } from "./device/emulatorSeeder.mjs";
 import { createDeviceClock, TEST_TIME_ZONE } from "./device/deviceClock.mjs";
 import { createReminderDevice } from "./device/reminderDevice.mjs";
-import {
-  REMINDER_SCENARIOS,
-  REMINDER_SEEDS,
-  runReminderScenarios,
-} from "./device/reminderScenarios.mjs";
+import { REMINDER_SCENARIOS, REMINDER_SEEDS, runScenarios } from "./device/reminderScenarios.mjs";
+import { createStreakDevice } from "./device/streakDevice.mjs";
+import { STREAK_SCENARIOS, STREAK_SEEDS } from "./device/streakScenarios.mjs";
 import {
   ANDROID_DEVICE_MAP,
   bootOrReuseAvd,
@@ -60,8 +58,11 @@ const ROUTES = {
   ],
 };
 
-/** Runs scenarios instead of `ROUTES` steps, because they move the clock between app visits. */
-const REMINDERS_ROUTE = "reminders";
+/** Run scenarios instead of `ROUTES` steps, because they move the clock between app visits. */
+const SCENARIO_ROUTES = {
+  reminders: { scenarios: REMINDER_SCENARIOS, seeds: REMINDER_SEEDS },
+  streak: { scenarios: STREAK_SCENARIOS, seeds: STREAK_SEEDS },
+};
 
 const HELP = `Zayto emulator tests (disposable emulator only, never a real phone)
 
@@ -71,6 +72,7 @@ Usage: npm run device -- <command> [options]
   seed <preset> [--keep-backups]         Put a dev preset into the app and open it
   run <route|all>                        Seed and run a Maestro route
   run reminders [--only <scenario>]      Practice reminders with a simulated clock
+  run streak [--only <scenario>]         Streak screen, with screenshots in .verify/streak/
   stop                                   Stop the emulator started by this script
 
 Options:
@@ -79,8 +81,9 @@ Options:
   --no-audio     Build without clips; "run listening" and "run all" refuse that APK
   --variant      APK variant for every command (default: production)
 
-Routes: ${[...Object.keys(ROUTES), REMINDERS_ROUTE].join(", ")}
+Routes: ${[...Object.keys(ROUTES), ...Object.keys(SCENARIO_ROUTES)].join(", ")}
 Reminder scenarios: ${REMINDER_SCENARIOS.map(({ name }) => name).join(", ")}
+Streak scenarios: ${STREAK_SCENARIOS.map(({ name }) => name).join(", ")}
 Presets: see DEV_PRESETS in mobile/src/dev/devPresets.ts`;
 
 function parseArgs(argv) {
@@ -190,29 +193,36 @@ function requireApk(variant) {
   return apkPath;
 }
 
-async function runReminders(sdk, emulator, scenarios, options) {
+async function runScenarioRoute(sdk, emulator, route, options) {
+  const scenarios = pickScenarios(SCENARIO_ROUTES[route].scenarios, options.only);
   const seeds = generateSeeds({
     mobileRoot,
     seedDir,
-    specs: REMINDER_SEEDS,
+    specs: SCENARIO_ROUTES[route].seeds,
     timeZone: TEST_TIME_ZONE,
   });
   const clock = createDeviceClock(emulator.device);
-  const createDevice = (name) =>
-    createReminderDevice({
+  const createDevice = (name) => {
+    const device = createReminderDevice({
       adb: sdk.adb,
       serial: emulator.serial,
       seeds,
       flowDir: path.join(flowDir, "reminders"),
-      outDir: path.join(verifyRoot, "reminders", name),
+      outDir: path.join(verifyRoot, route, name),
       apkPath: apkPathFor(options.variant),
     });
+    return route === "streak"
+      ? createStreakDevice(device, { shotDir: path.join(verifyRoot, route) })
+      : device;
+  };
+  const setup = createDevice("setup");
   try {
     clock.freeze();
-    createDevice("setup").wake();
-    await runReminderScenarios({ scenarios, createDevice });
+    setup.wake();
+    await runScenarios({ label: route, scenarios, createDevice });
   } finally {
     clock.restore();
+    setup.resetDisplay?.();
   }
 }
 
@@ -263,14 +273,17 @@ async function main() {
     startApp(device);
     console.log(`[seed] ${serial} stays open. Close it with: npm run device -- stop`);
   } else if (command === "run") {
-    assertOnlyAllowed(target, options.only, REMINDERS_ROUTE);
+    assertOnlyAllowed(target, options.only, Object.keys(SCENARIO_ROUTES));
     resolveMaestro();
     const apkPath = requireApk(options.variant);
     assertFreshApk(fs.statSync(apkPath).mtimeMs, newestSourceMs());
-    const withReminders = target === "all" || target === REMINDERS_ROUTE;
-    const scenarios = withReminders ? pickScenarios(REMINDER_SCENARIOS, options.only) : [];
+    const scenarioRoutes = Object.keys(SCENARIO_ROUTES).filter(
+      (route) => target === "all" || target === route
+    );
+    // Refuses an unknown name before the emulator starts.
+    scenarioRoutes.forEach((route) => pickScenarios(SCENARIO_ROUTES[route].scenarios, options.only));
     const { names, presets } =
-      target === REMINDERS_ROUTE ? { names: [], presets: [] } : resolveRoutes(ROUTES, target);
+      target in SCENARIO_ROUTES ? { names: [], presets: [] } : resolveRoutes(ROUTES, target);
     assertRoutesHaveAudio(ROUTES, names, apkHasAudio(apkPath));
     const seeds = generateSeeds({
       mobileRoot,
@@ -280,7 +293,7 @@ async function main() {
     const emulator = await openDisposableEmulator(sdk, options);
     try {
       for (const name of names) await runRoute(sdk, emulator, name, seeds);
-      if (withReminders) await runReminders(sdk, emulator, scenarios, options);
+      for (const route of scenarioRoutes) await runScenarioRoute(sdk, emulator, route, options);
     } finally {
       if (emulator.startedNow && !options.keepAlive) emulator.device.run("emu", "kill");
     }

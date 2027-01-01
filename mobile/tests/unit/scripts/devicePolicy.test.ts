@@ -17,7 +17,7 @@ interface DevicePolicyModule {
   ) => { names: string[]; presets: string[] };
   withCleanupOnError: <T>(setup: () => Promise<T>, cleanups: (() => void)[]) => Promise<T>;
   pickScenarios: (scenarios: { name: string }[], only: string | null) => { name: string }[];
-  assertOnlyAllowed: (target: string, only: string | null, reminderRoute: string) => void;
+  assertOnlyAllowed: (target: string, only: string | null, scenarioRoutes: string[]) => void;
   retryLostAdbServer: <T>(runCommand: () => T, attempts?: number) => T;
   isApkSource: (relativePath: string) => boolean;
   APK_SOURCES: string[];
@@ -138,11 +138,13 @@ describe("device test safety rules", () => {
     expect(describeInput("{}\n", "a", pkg("2"))).not.toBe(base);
   });
 
-  test("allows --only for the reminder route alone", () => {
-    expect(() => policy.assertOnlyAllowed("reminders", "reboot", "reminders")).not.toThrow();
-    expect(() => policy.assertOnlyAllowed("smoke-nav", null, "reminders")).not.toThrow();
-    expect(() => policy.assertOnlyAllowed("smoke-nav", "reboot", "reminders")).toThrow(/--only/);
-    expect(() => policy.assertOnlyAllowed("all", "reboot", "reminders")).toThrow(/--only/);
+  test("allows --only for the routes with scenarios alone", () => {
+    const routes = ["reminders", "streak"];
+    expect(() => policy.assertOnlyAllowed("reminders", "reboot", routes)).not.toThrow();
+    expect(() => policy.assertOnlyAllowed("streak", "day-1", routes)).not.toThrow();
+    expect(() => policy.assertOnlyAllowed("smoke-nav", null, routes)).not.toThrow();
+    expect(() => policy.assertOnlyAllowed("smoke-nav", "reboot", routes)).toThrow(/--only/);
+    expect(() => policy.assertOnlyAllowed("all", "reboot", routes)).toThrow(/--only/);
   });
 
   test("counts native and build files as APK source, but not their build output", () => {
