@@ -63,7 +63,6 @@ npm run device -- run streak --only <scenario>      # screenshots in .verify/str
 | Mastered, almost mastered, and expired words | `srs_mastery` |
 | Long lists, high level | `advanced_all` |
 | Streak screen after one card ("Herhaal 1 kaart") | `streak_day_1`, `streak_day_5`, `streak_rest_day`, `streak_after_break`, `streak_milestone`, `streak_long` |
-| Streak screen after one card | `streak_day_1`, `streak_day_5`, `streak_rest_day`, `streak_after_break`, `streak_milestone`, `streak_long` |
 | Practice reminders | `reminder_script`, `reminder_sunday`, `reminder_words_due`, `reminder_exam_next`, `reminder_second_offer` |
 
 All presets: `DEV_PRESETS` in `mobile/src/dev/devPresets.ts`. Add a missing state there, never as

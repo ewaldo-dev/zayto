@@ -97,7 +97,7 @@ export function closeLevelUp(): void {
   openStreakMoment();
 }
 
-/** The learner left a session halfway and the exercise is gone: a level-up first, then the streak. */
+/** The learner left a session halfway, the exercise is gone: a level-up, then the streak. */
 export function arriveFromSession(): void {
   const store = useAppStore.getState();
   store.triggerPendingLevelUp();
