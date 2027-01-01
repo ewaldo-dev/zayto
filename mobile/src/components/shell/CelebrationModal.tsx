@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Modal, type ModalProps, Platform } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Dimensions, type LayoutChangeEvent, Modal, type ModalProps, Platform } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StreakMomentView } from "@/features/streak-moment/components/StreakMomentView";
@@ -12,6 +12,33 @@ import { LevelUpView } from "./LevelUpView";
 
 type BarStyle = "light" | "dark";
 
+/** The content never waits longer than this for the full height. */
+const MEASURE_TIMEOUT_MS = 250;
+
+/**
+ * React Native lays an Android modal out without the height of the system bars first, and a moment
+ * later at its real size. Content, clock, and haptics start only then, so nothing jumps.
+ * `opening` names the native modal: another one is measured again.
+ */
+function useFullHeight(opening: BarStyle | null) {
+  const [measured, setMeasured] = useState<BarStyle | null>(null);
+  const hasFirstSizeRef = useRef(false);
+  useEffect(() => {
+    hasFirstSizeRef.current = false;
+    if (!opening) return;
+    const timer = setTimeout(() => setMeasured(opening), MEASURE_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [opening]);
+
+  const onLayout = ({ nativeEvent }: LayoutChangeEvent) => {
+    const isFull = nativeEvent.layout.height >= Dimensions.get("screen").height - 1;
+    // In split screen the modal stays smaller, and its second size is the real one.
+    if (isFull || hasFirstSizeRef.current) setMeasured(opening);
+    hasFirstSizeRef.current = true;
+  };
+  return { isMeasured: Platform.OS !== "android" || measured === opening, onLayout };
+}
+
 /**
  * An Android dialog copies the color of the status bar icons once, when it opens, because the
  * keyboard library recolors only the window below it. So there the modal opens one tick after the
@@ -20,6 +47,7 @@ type BarStyle = "light" | "dark";
 function FullScreenModal({
   barStyle,
   children,
+  onRequestClose,
   ...modalProps
 }: Pick<ModalProps, "testID" | "onRequestClose" | "children"> & { barStyle: BarStyle }) {
   const [appliedStyle, setAppliedStyle] = useState<BarStyle | null>(null);
@@ -28,6 +56,7 @@ function FullScreenModal({
     return () => clearTimeout(timer);
   }, [barStyle]);
   const isReady = Platform.OS !== "android" || appliedStyle === barStyle;
+  const { isMeasured, onLayout } = useFullHeight(isReady ? barStyle : null);
 
   return (
     <>
@@ -39,9 +68,10 @@ function FullScreenModal({
           animationType="none"
           statusBarTranslucent
           navigationBarTranslucent
+          onRequestClose={(event) => isMeasured && onRequestClose?.(event)}
           {...modalProps}
         >
-          <SafeAreaProvider>{children}</SafeAreaProvider>
+          <SafeAreaProvider onLayout={onLayout}>{isMeasured ? children : null}</SafeAreaProvider>
         </Modal>
       ) : null}
     </>
@@ -58,7 +88,7 @@ export const CelebrationModal: React.FC = () => {
   const levelUp = useAppStore((s) => (s.showLevelUpModal ? s.pendingLevelUp : null));
   const moment = useAppStore((s) => s.activeStreakMoment);
   useArriveFromSession();
-  const leaveStreakMoment = useLeaveStreakMoment(moment);
+  const { onShown, leave } = useLeaveStreakMoment(moment);
 
   if (!levelUp && !moment) return null;
 
@@ -66,12 +96,12 @@ export const CelebrationModal: React.FC = () => {
     <FullScreenModal
       testID={levelUp ? "level-up-modal" : "streak-moment-modal"}
       barStyle={levelUp || theme.isDark ? "light" : "dark"}
-      onRequestClose={levelUp ? closeLevelUp : leaveStreakMoment}
+      onRequestClose={levelUp ? closeLevelUp : leave}
     >
       {levelUp ? (
         <LevelUpView toLevel={levelUp.toLevel} tier={levelUp.tier} onContinue={closeLevelUp} />
       ) : moment ? (
-        <StreakMomentView moment={moment} onLeave={leaveStreakMoment} />
+        <StreakMomentView moment={moment} onShown={onShown} onLeave={leave} />
       ) : null}
     </FullScreenModal>
   );

@@ -108,8 +108,9 @@ describe("the level-up", () => {
           showLevelUpModal: true,
         });
         const { queryByTestId } = await render(<CelebrationModal />);
-        // On Android the modal opens one tick after the status bar icons changed.
+        // On Android the modal opens after the status bar icons changed, and shows once measured.
         await act(async () => jest.advanceTimersByTime(1));
+        await act(async () => jest.advanceTimersByTime(250));
         const strip = queryByTestId("level-up-navigation-bar");
         if (!expected) {
           expect(strip).toBeNull();

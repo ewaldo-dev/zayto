@@ -26,7 +26,7 @@ jest.mock("expo-status-bar", () => ({
   StatusBar: (props: { style?: string }) => mockStatusBar(props),
 }));
 jest.mock("react-native-safe-area-context", () => ({
-  SafeAreaProvider: ({ children }: { children?: React.ReactNode }) => children,
+  SafeAreaProvider: (props: object) => mockIcon({ testID: "modal-stage", ...props }),
   useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 48, left: 0 }),
 }));
 const mockIcon = (props: object) => <View {...props} />;
@@ -264,14 +264,114 @@ describe("after a level-up", () => {
   });
 });
 
+const platform = Platform.OS;
+const setPlatform = (os: string) =>
+  Object.defineProperty(Platform, "OS", { configurable: true, value: os });
+
+/**
+ * React Native lays an Android modal out without the system bars first, and only then at its real
+ * size. Shown too early, the button jumps down by the height of both bars.
+ */
+describe("the first frame of an Android modal", () => {
+  beforeEach(() => setPlatform("android"));
+  afterEach(() => {
+    setPlatform(platform);
+    useAppStore.setState({ showLevelUpModal: false, pendingLevelUp: null });
+  });
+  const SCREEN = { width: 360, height: 640, scale: 2, fontScale: 1 };
+  type OpenedModal = Awaited<ReturnType<typeof openModal>>;
+  const layout = (view: OpenedModal, height: number) =>
+    fireEvent(view.getByTestId("modal-stage"), "layout", {
+      nativeEvent: { layout: { x: 0, y: 0, width: 360, height } },
+    });
+  const back = (view: OpenedModal) =>
+    act(async () => view.getByTestId("streak-moment-modal").props.onRequestClose());
+
+  /** Opens the native modal, before it has reported any size. */
+  async function openUnmeasured() {
+    Dimensions.set({ window: SCREEN, screen: SCREEN });
+    const view = await openModal();
+    await pass(1);
+    return view;
+  }
+
+  test("nothing shows or runs until the modal has its full height", async () => {
+    const view = await openUnmeasured();
+    await layout(view, 568);
+    await pass(100);
+    expect(view.queryByTestId("streak-moment-backdrop")).toBeNull();
+    await layout(view, 640);
+    expect(view.getByTestId("streak-moment-backdrop")).toBeTruthy();
+    await pass(736);
+    expect(cues()).toEqual([]);
+    await pass(32);
+    expect(cues()).toEqual(["leaf"]);
+  });
+
+  test("a full height at once is not waited for", async () => {
+    const view = await openUnmeasured();
+    await layout(view, 640);
+    expect(view.getByTestId("streak-moment-backdrop")).toBeTruthy();
+  });
+
+  test("in split screen the second size is the real one, however small", async () => {
+    const view = await openUnmeasured();
+    await layout(view, 568);
+    await layout(view, 300);
+    expect(view.getByTestId("streak-moment-backdrop")).toBeTruthy();
+  });
+
+  test.each([[null], [568]])("with only the height %s it still appears in time", async (height) => {
+    const view = await openUnmeasured();
+    if (height) await layout(view, height);
+    await pass(200);
+    expect(view.queryByTestId("streak-moment-backdrop")).toBeNull();
+    await pass(50);
+    expect(view.getByTestId("streak-moment-backdrop")).toBeTruthy();
+    await pass(310);
+    await back(view);
+    expect(closeStreakMoment).toHaveBeenCalledTimes(1);
+  });
+
+  test("the 300 ms against a double tap start when the screen is visible", async () => {
+    const view = await openUnmeasured();
+    await pass(240);
+    await back(view);
+    await layout(view, 640);
+    await pass(290);
+    await back(view);
+    expect(closeStreakMoment).not.toHaveBeenCalled();
+    await pass(20);
+    await back(view);
+    expect(closeStreakMoment).toHaveBeenCalledTimes(1);
+  });
+
+  test("the level-up waits as well, and back cannot close it unseen", async () => {
+    Dimensions.set({ window: SCREEN, screen: SCREEN });
+    useAppStore.setState({
+      showLevelUpModal: true,
+      pendingLevelUp: { fromLevel: 1, toLevel: 2, tier: LEVEL_TIERS[0], totalXp: 100 },
+    });
+    const view = await render(<CelebrationModal />);
+    await pass(1);
+    await layout(view, 568);
+    const pressBack = () =>
+      act(async () => view.getByTestId("level-up-modal").props.onRequestClose());
+    await pressBack();
+    expect(closeLevelUp).not.toHaveBeenCalled();
+    expect(view.queryByTestId("level-up-backdrop")).toBeNull();
+    await layout(view, 640);
+    expect(view.getByTestId("level-up-backdrop")).toBeTruthy();
+    await pressBack();
+    expect(closeLevelUp).toHaveBeenCalledTimes(1);
+  });
+});
+
 /**
  * An Android dialog copies the color of the status bar icons once, when it opens. The keyboard
  * library only changes the window below it afterwards, so the style has to be there first.
  */
 describe("status bar icons over an Android modal", () => {
-  const platform = Platform.OS;
-  const setPlatform = (os: string) =>
-    Object.defineProperty(Platform, "OS", { configurable: true, value: os });
   beforeEach(() => setPlatform("android"));
   afterEach(() => {
     setPlatform(platform);

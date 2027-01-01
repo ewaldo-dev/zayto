@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { type SharedValue } from "react-native-reanimated";
@@ -85,16 +85,18 @@ function StreakNumber({ clock, kind, days }: StreakNumberProps) {
 }
 
 /** The streak after the first practice of the day, shown inside `CelebrationModal` (ADR-026). */
-export const StreakMomentView: React.FC<{ moment: StreakMoment; onLeave: () => void }> = ({
-  moment,
-  onLeave,
-}) => {
+export const StreakMomentView: React.FC<{
+  moment: StreakMoment;
+  onShown: () => void;
+  onLeave: () => void;
+}> = ({ moment, onShown, onLeave }) => {
   const theme = useSuryoyeTheme();
   const insets = useSafeAreaInsets();
   const { width, height, fontScale } = useWindowDimensions();
   const { kind, currentStreak, isEarned } = moment;
   const motion = useStreakGrowthMotion(kind);
   useStreakMomentHaptics(motion.clock, kind);
+  useEffect(onShown, [onShown]);
 
   const hasBubble = fontScale < LARGE_TEXT_SCALE;
   const sceneHeight = resolveSceneHeight(width, height, fontScale);
