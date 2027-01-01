@@ -14,6 +14,7 @@ import { AppErrorView } from "../components/errors/AppErrorView";
 import { RootErrorCatcher } from "../components/errors/RootErrorBoundary";
 import { FeedbackHost } from "../features/feedback/components/FeedbackHost";
 import { ReminderTapHandler } from "../features/reminders/components/ReminderTapHandler";
+import { StreakMomentModal } from "../features/streak-moment/components/StreakMomentModal";
 
 export { RootErrorBoundary as ErrorBoundary } from "../components/errors/RootErrorBoundary";
 
@@ -117,6 +118,7 @@ function RootLayout() {
             <AudioErrorBanner />
             <XpGainToast />
             <LevelUpModal />
+            <StreakMomentModal />
             <ReminderTapHandler isReady={storeHydrated} />
           </FeedbackHost>
         </KeyboardProvider>
