@@ -14,9 +14,13 @@ import {
   WELCOME_BACK_PENDING_META_KEY,
 } from "../core/backup/progressBackupModel";
 import { BaseRepository } from "../core/db/repositories/BaseRepository";
-import { EXAM_LEVEL_OFFER_META_KEY } from "../core/db/repositories/ExamLevelOfferRepository";
+import {
+  EXAM_LEVEL_OFFER_CLOSED_ROW,
+  EXAM_LEVEL_OFFER_META_KEY,
+} from "../core/db/repositories/ExamLevelOfferRepository";
 import { REMINDER_META_KEY, ReminderState } from "../core/db/repositories/ReminderRepository";
 import { STORE_REVIEW_META_KEY } from "../core/db/repositories/StoreReviewRepository";
+import { STREAK_MOMENT_META_KEY } from "../core/db/repositories/StreakMomentRepository";
 import { isMeaningQualifyingPillar } from "../core/db/repositories/wordQualification";
 import { buildMergedOnboardingPreferencesJson } from "../core/preferences/onboardingPreferencesModel";
 import {
@@ -45,6 +49,8 @@ import {
   classifyReviewLogs,
   rebuildItemPillars,
 } from "../core/db/repositories/srsMaintenanceQueries";
+import { MAX_SAVE_OFFERS } from "../features/backup/model/saveOfferPolicy";
+import { MAX_STORE_REVIEW_PROMPTS } from "../features/store-review/model/storeReviewPolicy";
 import { DevApplyMode, DevScriptExamState, ResolvedDevExperienceProfile } from "./devProfileTypes";
 import { SeededWordReviewMeta, shouldPreferWordMeta } from "./devReviewCandidates";
 import { applyReviewDueSeeding, ReviewDueSeedingSummary } from "./devReviewDueSeeder";
@@ -94,6 +100,30 @@ export const USER_META_KEYS_TO_CLEAR = [
   REMINDER_META_KEY,
   EXAM_LEVEL_OFFER_META_KEY,
   SKIPPED_CHECK_META_KEY,
+  STREAK_MOMENT_META_KEY,
+];
+
+/** Every question that may follow a session, as if the learner already answered it. */
+const CLOSED_OFFER_ROWS: (typeof appMeta.$inferInsert)[] = [
+  EXAM_LEVEL_OFFER_CLOSED_ROW,
+  {
+    key: REMINDER_META_KEY,
+    value: JSON.stringify({
+      preset: "off",
+      offerCount: 1,
+      lastOfferedAtMs: null,
+      isOfferClosed: true,
+    } satisfies ReminderState),
+  },
+  {
+    key: SAVE_OFFER_META_KEY,
+    value: JSON.stringify({ shownCount: MAX_SAVE_OFFERS, lastShownAtMs: null }),
+  },
+  // Without a time: a recent request would keep the streak screen away.
+  {
+    key: STORE_REVIEW_META_KEY,
+    value: JSON.stringify({ promptCount: MAX_STORE_REVIEW_PROMPTS, lastPromptedAtMs: null }),
+  },
 ];
 
 export interface DevSeedApplySummary {
@@ -443,6 +473,10 @@ export class DevSeedRepository extends BaseRepository {
         }
       }
 
+      if (profile.offersClosed) {
+        tx.insert(appMeta).values(CLOSED_OFFER_ROWS).run();
+      }
+
       if (profile.reminder) {
         const { preset, offerCount = 0, lastOfferedDaysAgo, isOfferClosed } = profile.reminder;
         const state: ReminderState = {
@@ -454,6 +488,10 @@ export class DevSeedRepository extends BaseRepository {
         };
         tx.insert(appMeta)
           .values({ key: REMINDER_META_KEY, value: JSON.stringify(state) })
+          .onConflictDoUpdate({
+            target: appMeta.key,
+            set: { value: JSON.stringify(state) },
+          })
           .run();
       }
 
