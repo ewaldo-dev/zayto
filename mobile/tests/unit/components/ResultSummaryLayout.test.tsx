@@ -1,14 +1,14 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { render } from "@testing-library/react-native";
-import { Flame, Target } from "lucide-react-native";
+import { Leaf, Target } from "lucide-react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { ResultSummaryLayout, StatusLine } from "@suryoye-ui";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 const mockIcon = (props: object) => <View {...props} />;
 jest.mock("lucide-react-native", () => ({
-  Flame: (props: object) => mockIcon({ testID: "flame", ...props }),
+  Leaf: (props: object) => mockIcon({ testID: "leaf", ...props }),
   Target: (props: object) => mockIcon({ testID: "target", ...props }),
 }));
 
@@ -21,7 +21,7 @@ describe("ResultSummaryLayout", () => {
         stats={<Text>Stats inhoud</Text>}
         progress={<Text>Progress inhoud</Text>}
         statusLines={[
-          { icon: Flame, text: "Vandaag actief, reeks van 5 dagen", reached: true },
+          { icon: Leaf, text: "Vandaag actief, reeks van 5 dagen", reached: true },
           { icon: Target, text: "Dagdoel bijna bereikt", reached: false },
         ]}
         actions={<Text>Actie knop</Text>}
@@ -70,8 +70,8 @@ describe("ResultSummaryLayout", () => {
     [false, "saffronText"],
     [true, "oliveText"],
   ] as const)("the icon of a line with reached %s is %s", async (reached, token) => {
-    const view = await render(<StatusLine icon={Flame} text="Vandaag actief" reached={reached} />);
-    expect(view.getByTestId("flame").props.color).toBe(buildSuryoyeTheme("light")[token]);
+    const view = await render(<StatusLine icon={Leaf} text="Vandaag actief" reached={reached} />);
+    expect(view.getByTestId("leaf").props.color).toBe(buildSuryoyeTheme("light")[token]);
     expect(view.getByText("Vandaag actief")).toBeTruthy();
   });
 
