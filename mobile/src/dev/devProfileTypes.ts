@@ -66,6 +66,13 @@ export interface DevSkippedCheckConfig {
   wrongCount: number;
 }
 
+/** A chapter exam that was left halfway and is still stored in `exam_sessions`. */
+export interface DevUnfinishedExamConfig {
+  /** Chapter order index. */
+  chapter: number;
+  answeredCount: number;
+}
+
 export interface DevReminderConfig {
   /** Stored reminder choice; the OS permission is a separate fact that a seed cannot set. */
   preset: ReminderPreset;
@@ -122,6 +129,8 @@ export interface DevPresetConfig {
   srsWordGroups?: DevSrsWordGroup[];
   /** Optional earlier checks of skipped words; needs a passed phase exam. */
   skippedCheck?: DevSkippedCheckConfig;
+  /** Optional chapter exam that was left halfway. */
+  unfinishedExam?: DevUnfinishedExamConfig;
   /** Optional practice reminder choice and offer history (ADR-023). */
   reminder?: DevReminderConfig;
   /** Counts every question after a session, and the store review, as already answered. */
@@ -159,6 +168,7 @@ export interface ResolvedDevExperienceProfile<TPreset extends string = string> {
   reviewDue: ResolvedReviewDueConfig;
   srsWordGroups: DevSrsWordGroup[];
   skippedCheck: DevSkippedCheckConfig | null;
+  unfinishedExam: DevUnfinishedExamConfig | null;
   reminder: DevReminderConfig | null;
   offersClosed: boolean;
 }

@@ -42,6 +42,7 @@ from data.sentence_hygiene_data import (  # noqa: E402
     TITLE_BYTES_PER_WORD_THRESHOLD,
     TITLE_MAX_WORDS,
     TITLE_MIN_BYTES,
+    WORD_PLURAL_FIXES,
     WORD_TRANSLATION_FIXES,
 )
 
@@ -230,28 +231,23 @@ def _populate_source_order(cur: sqlite3.Cursor, dry_run: bool) -> int:
     return len(updates)
 
 
-def _apply_word_translation_fixes(cur: sqlite3.Cursor, dry_run: bool) -> int:
-    """Applies verified Dutch translation typo fixes on `words` if the table exists."""
-    tables = {
-        row[0]
-        for row in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
-    }
-    if "words" not in tables:
-        return 0
+def _apply_word_fixes(cur: sqlite3.Cursor, dry_run: bool) -> int:
+    """Applies verified translation and plural fixes on `words` if the table exists."""
+    columns = {row[1] for row in cur.execute("PRAGMA table_info(words)").fetchall()}
 
     fixed = 0
-    for word_id, clean_nl in WORD_TRANSLATION_FIXES.items():
-        row = cur.execute(
-            "SELECT translation_nl FROM words WHERE id = ?",
-            (word_id,),
-        ).fetchone()
-        if row and row[0] != clean_nl:
-            fixed += 1
-            if not dry_run:
-                cur.execute(
-                    "UPDATE words SET translation_nl = ? WHERE id = ?",
-                    (clean_nl, word_id),
-                )
+    for column, fixes in (
+        ("translation_nl", WORD_TRANSLATION_FIXES),
+        ("plural_lat", WORD_PLURAL_FIXES),
+    ):
+        if column not in columns:
+            continue
+        for word_id, clean in fixes.items():
+            row = cur.execute(f"SELECT {column} FROM words WHERE id = ?", (word_id,)).fetchone()
+            if row and row[0] != clean:
+                fixed += 1
+                if not dry_run:
+                    cur.execute(f"UPDATE words SET {column} = ? WHERE id = ?", (clean, word_id))
     return fixed
 
 
@@ -326,7 +322,7 @@ def apply_sentence_hygiene(
         _ensure_columns(cur)
     existing_cols = {row[1] for row in cur.execute("PRAGMA table_info(sentences)").fetchall()}
 
-    word_fixes_applied = _apply_word_translation_fixes(cur, dry_run=dry_run)
+    word_fixes_applied = _apply_word_fixes(cur, dry_run=dry_run)
     duplicates_removed = _deduplicate_sentences(cur, dry_run=dry_run)
 
     has_source_section = "source_section" in existing_cols

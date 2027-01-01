@@ -120,6 +120,7 @@ function buildDisabledProfile(
     },
     srsWordGroups: [],
     skippedCheck: null,
+    unfinishedExam: null,
     reminder: null,
     offersClosed: false,
   };
@@ -303,6 +304,7 @@ export function resolveDevExperienceConfig(
     reviewDue,
     srsWordGroups: fileConfig.srsWordGroups ?? presetBase?.srsWordGroups ?? [],
     skippedCheck: fileConfig.skippedCheck ?? presetBase?.skippedCheck ?? null,
+    unfinishedExam: fileConfig.unfinishedExam ?? presetBase?.unfinishedExam ?? null,
     reminder: fileConfig.reminder ?? presetBase?.reminder ?? null,
     offersClosed: Boolean(fileConfig.offersClosed ?? presetBase?.offersClosed ?? false),
   };
@@ -326,6 +328,7 @@ export function computeProfileFingerprint(profile: ResolvedDevExperienceProfile)
     reviewDue: profile.reviewDue,
     srsWordGroups: profile.srsWordGroups,
     skippedCheck: profile.skippedCheck,
+    unfinishedExam: profile.unfinishedExam,
     reminder: profile.reminder,
     offersClosed: profile.offersClosed,
   });

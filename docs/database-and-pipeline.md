@@ -2,7 +2,7 @@
 
 ## SQLite Entity-Relationship Diagram
 
-The bundled `mobile/assets/database/surayt.db` ships with **16 tables** (47 lessons, 1,833 words, 614 sentences, 1,801 pre-seeded `srs_cards`, `content_version = 34`). Further user tables such as `exam_results`, `exam_sessions`, `study_milestones`, `speaking_progress`, and `feedback_outbox` are ensured at runtime via `CREATE TABLE IF NOT EXISTS` in `mobile/src/db/clientSchemaBootstrap.ts`. The diagram shows the core tables only; `mobile/src/db/schema.ts` is the full source. The SRS tables `srs_item_pillars` and `sentence_practice`, and the newer SRS columns and indexes, are ensured on every start by `mobile/src/db/srsSchemaBootstrap.ts`.
+The bundled `mobile/assets/database/surayt.db` ships with **16 tables** (47 lessons, 1,833 words, 614 sentences, 1,801 pre-seeded `srs_cards`, `content_version = 35`). Further user tables such as `exam_results`, `exam_sessions`, `study_milestones`, `speaking_progress`, and `feedback_outbox` are ensured at runtime via `CREATE TABLE IF NOT EXISTS` in `mobile/src/db/clientSchemaBootstrap.ts`. The diagram shows the core tables only; `mobile/src/db/schema.ts` is the full source. The SRS tables `srs_item_pillars` and `sentence_practice`, and the newer SRS columns and indexes, are ensured on every start by `mobile/src/db/srsSchemaBootstrap.ts`.
 
 ```mermaid
 erDiagram
@@ -209,7 +209,7 @@ pytest -v
 
 # Rebuild bundled SQLite DB from surayt_seed.json
 # (use a version above the current content_version, or the app will not sync)
-python processors/db_builder.py --version 35
+python processors/db_builder.py --version 36
 
 # Verify all remote MP3 URLs return HTTP 200 and contain audible speech
 python verify_audio.py

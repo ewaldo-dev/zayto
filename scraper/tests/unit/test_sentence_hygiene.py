@@ -364,3 +364,32 @@ class TestBundledSuraytDbAudit:
                 )
         finally:
             conn.close()
+
+
+def test_word_fixes_correct_translations_and_english_after_plurals(tmp_path: Path) -> None:
+    db_path = tmp_path / "words.db"
+    _create_temp_db(db_path, [])
+    conn = sqlite3.connect(str(db_path))
+    conn.execute(
+        "CREATE TABLE words (id TEXT PRIMARY KEY, translation_nl TEXT, plural_lat TEXT)"
+    )
+    conn.executemany(
+        "INSERT INTO words VALUES (?, ?, ?)",
+        [
+            ("w_u10_gduxlina_dbd290", "jullie gaan eten", None),
+            ("w_u06_mabax_6bf5b9", "keuken", "maṭbaxe kitchen"),
+        ],
+    )
+
+    first = apply_sentence_hygiene(conn, cache_dir=None)
+    second = apply_sentence_hygiene(conn, cache_dir=None)
+
+    words = dict(
+        (row[0], (row[1], row[2]))
+        for row in conn.execute("SELECT id, translation_nl, plural_lat FROM words")
+    )
+    conn.close()
+    assert words["w_u10_gduxlina_dbd290"] == ("wij gaan eten", None)
+    assert words["w_u06_mabax_6bf5b9"] == ("keuken", "maṭbaxe")
+    assert first["word_fixes_applied"] == 2
+    assert second["word_fixes_applied"] == 0

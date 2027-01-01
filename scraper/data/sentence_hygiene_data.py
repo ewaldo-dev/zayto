@@ -95,6 +95,40 @@ WORD_TRANSLATION_FIXES: dict[str, str] = {
     "w_u24_taknoloiya_68c3ec": "technologie",
     "w_u24_foobfootlfon_903bdb": "videogesprekken - videotelefonie",
     "w_u24_tlfontlfondi_0d6f6d": "telefoon - mobiele telefoon - videotelefonie",
+    "w_u10_gduxlina_dbd290": "wij gaan eten",
+    "w_u24_mtalfanla_bb3da3": "zij belde",
+    "w_u12_dxu_c64cd1": "van jullie",
+    "w_u08_bailene_fe6cd1": "zij zijn vrij, zij zijn moe",
+    "w_u10_cnwe_740a54": "druiven",
+    "w_u14_mawaliip_18ffde": "hij werd verplaatst, overgeplaatst",
+    "w_u23_urcabdinoyo_50ba43": "Turabdiner",
+    "w_u18_bololatlimed_680905": "ik heb niets in gedachten",
+    "w_u10_rucye_8dac7f": "herders",
+    "w_u10_zalaadarrucy_57efbd": "herderssalade",
+    "w_u02_arantin_c11284": "Argentinië",
+    "w_u07_bri_89d0c3": "achter mij",
+    "w_u07_rakiwoyo_62ae51": "zij bestaat uit",
+}
+
+# Plural forms that had an English gloss behind them in the source.
+WORD_PLURAL_FIXES: dict[str, str] = {
+    "w_u03_mo_411998": "ëšmone",
+    "w_u02_fujo_62b8d8": "fuje",
+    "w_u07_gumo_ae6d88": "gušme",
+    "w_u10_kilo_823df7": "kilowat",
+    "w_u23_kuko_77e0ad": "kuke",
+    "w_u17_marduo_570600": "mardwoṯe",
+    "w_u06_matryal_f4bae9": "matëryale",
+    "w_u06_mabax_6bf5b9": "maṭbaxe",
+    "w_u17_mito_dccf37": "mḏinoṯe",
+    "w_u08_mlyun_592dc2": "mëlyune",
+    "w_u24_mkono_a822c9": "mkone",
+    "w_u02_muse_98a99c": "musat",
+    "w_u24_muoyo_e6c362": "muṭoye",
+    "w_u11_nsyono_5eac7a": "nësyone",
+    "w_u07_niro_e41c09": "nḥire",
+    "w_u21_polis_fa2961": "polisat",
+    "w_u16_luo_17bd49": "ṣlawoṯe",
 }
 
 # Characters stripped from display text and token lists without altering valid diacritics.

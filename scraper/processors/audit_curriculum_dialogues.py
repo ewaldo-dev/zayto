@@ -20,7 +20,7 @@ SCRAPER_DIR = Path(__file__).resolve().parent.parent
 if str(SCRAPER_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPER_DIR))
 
-from data.sentence_hygiene_data import WORD_TRANSLATION_FIXES  # noqa: E402
+from data.sentence_hygiene_data import WORD_PLURAL_FIXES, WORD_TRANSLATION_FIXES  # noqa: E402
 from data.sentence_words_data import GRAMMAR_TAG_NOISE_TOKENS  # noqa: E402
 from processors.sentence_hygiene import extract_audio_filename, strip_invisible_chars  # noqa: E402
 from processors.sentence_words_builder import normalize_token  # noqa: E402
@@ -81,6 +81,10 @@ def audit_database(db_path: Path, max_print_order: int = 47) -> list[str]:
             ).fetchone()
             if not row or row["translation_nl"] != expected_nl:
                 violations.append(f"Word {word_id} expected '{expected_nl}', got {row}.")
+        for word_id, expected in WORD_PLURAL_FIXES.items():
+            row = conn.execute("SELECT plural_lat FROM words WHERE id = ?", (word_id,)).fetchone()
+            if not row or row["plural_lat"] != expected:
+                violations.append(f"Word {word_id} expected plural '{expected}'.")
 
         # 3. Duplicate MP3 and within-lesson duplicate NL checks
         by_mp3: dict[str, list[str]] = defaultdict(list)

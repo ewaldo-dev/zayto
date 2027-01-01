@@ -175,6 +175,37 @@ describe("initializeDatabase native handle lifecycle", () => {
     expect(mockDrizzle).toHaveBeenCalledWith(local, expect.any(Object));
   });
 
+  test("a failed content update still opens the app and keeps the old version", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const { BUNDLED_CONTENT_VERSION, initializeDatabase } = loadClient();
+    const local = makeHandle({
+      getFirstSync: jest.fn((query: string) => {
+        if (query.includes("sqlite_master")) return { count: 1 };
+        if (query.includes("content_version"))
+          return { value: String(BUNDLED_CONTENT_VERSION - 1) };
+        return null;
+      }),
+    });
+    const seed = makeHandle({
+      getFirstSync: jest.fn(() => ({ value: String(BUNDLED_CONTENT_VERSION) })),
+    });
+    mockOpenDatabaseSync.mockReturnValueOnce(local).mockReturnValueOnce(seed);
+    mockReadSeedContentTables.mockReturnValue({ lessons: [] } as never);
+    mockUpsertBundledContent.mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
+
+    await expect(initializeDatabase()).resolves.toEqual({ mockedDrizzle: true });
+
+    expect(warn).toHaveBeenCalledWith(
+      "Failed to complete database migration:",
+      expect.any(Error)
+    );
+    expect(seed.closeSync).toHaveBeenCalledTimes(1);
+    expect(local.closeSync).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   test("a probe that fails once never overwrites the learner's database", async () => {
     const probe = makeHandle({
       getFirstSync: jest.fn(() => {
