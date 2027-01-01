@@ -39,6 +39,8 @@ const mockRemoveAppState = jest.fn();
 let appStateHandler: ((state: string) => void) | null = null;
 
 const mockConsumeFreshDbFlag = jest.fn(() => false);
+const mockConsumeContentSyncError = jest.fn<unknown, []>(() => null);
+const mockCaptureContentSyncError = jest.fn();
 const mockReconcileBackupOnStartup = jest.fn<
   {
     restoredFromBackup: boolean;
@@ -60,6 +62,7 @@ const mockResetProgressBackupRuntimeState = jest.fn();
 jest.mock("../../../src/db/client", () => ({
   initializeDatabase: () => mockInitDb(),
   consumeFreshDatabaseImportFlag: () => mockConsumeFreshDbFlag(),
+  consumeContentSyncError: () => mockConsumeContentSyncError(),
 }));
 
 jest.mock("../../../src/core/backup/progressBackupService", () => ({
@@ -149,6 +152,7 @@ jest.mock("../../../src/features/reminders/engine/reminderSync", () => ({
 
 jest.mock("../../../src/features/feedback/engine/sentrySetup", () => ({
   syncSentryActivation: (...args: unknown[]) => mockSyncSentry(...args),
+  captureContentSyncError: (failure: unknown) => mockCaptureContentSyncError(failure),
 }));
 
 describe("useRootAppBootstrap", () => {
@@ -267,6 +271,36 @@ describe("useRootAppBootstrap", () => {
     const broken = await renderHook(() => useRootAppBootstrap());
     await waitFor(() => expect(broken.result.current.dbReady).toBe(true));
     expect(broken.result.current.storeHydrated).toBe(false);
+  });
+
+  it("reports a failed content update only after the consent flags are known", async () => {
+    const failure = { step: "upsert", fromVersion: 34, toVersion: 35, error: new Error("full") };
+    mockConsumeContentSyncError.mockReturnValueOnce(failure);
+
+    const { result, unmount } = await renderHook(() => useRootAppBootstrap());
+    await waitFor(() => expect(result.current.dbReady).toBe(true));
+
+    expect(mockCaptureContentSyncError).toHaveBeenCalledTimes(1);
+    expect(mockCaptureContentSyncError).toHaveBeenCalledWith(failure);
+    expect(mockCaptureContentSyncError.mock.invocationCallOrder[0]).toBeGreaterThan(
+      mockSyncSentry.mock.invocationCallOrder[0]
+    );
+    await unmount();
+  });
+
+  it("takes the content update error out of memory even when the flags cannot be read", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    mockConsumeContentSyncError.mockReturnValueOnce({ step: "read", error: new Error("x") });
+    mockReadReminder.mockImplementationOnce(() => {
+      throw new Error("locked");
+    });
+
+    const { result, unmount } = await renderHook(() => useRootAppBootstrap());
+    await waitFor(() => expect(result.current.dbReady).toBe(true));
+
+    expect(mockConsumeContentSyncError).toHaveBeenCalledTimes(1);
+    expect(mockCaptureContentSyncError).not.toHaveBeenCalled();
+    await unmount();
   });
 
   it("skips a second preference hydration when the dev seed already hydrated", async () => {

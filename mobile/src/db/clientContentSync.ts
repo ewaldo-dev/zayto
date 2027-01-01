@@ -48,6 +48,17 @@ export function readSeedContentTables(seedDb: RawSqliteDb): SeedContentTables {
   };
 }
 
+export interface ContentSyncAttempt {
+  step: "import" | "read" | "upsert";
+  fromVersion: number;
+  toVersion: number;
+}
+
+/** A content update that failed. The app then runs on with the content it already had. */
+export interface ContentSyncFailure extends ContentSyncAttempt {
+  error: unknown;
+}
+
 /**
  * Applies a non-destructive JS-driven `withTransactionSync` UPSERT of all bundled
  * curriculum tables without losing user progress (`srs_cards`, streaks, exams).

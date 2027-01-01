@@ -10,7 +10,12 @@ import {
   ensureSentenceSchema,
   RawSqliteDb,
 } from "./clientSchemaBootstrap";
-import { readSeedContentTables, upsertBundledContent } from "./clientContentSync";
+import {
+  ContentSyncAttempt,
+  ContentSyncFailure,
+  readSeedContentTables,
+  upsertBundledContent,
+} from "./clientContentSync";
 import { isDamagedDatabaseError, setDamagedDatabaseAside } from "./damagedDatabase";
 import { prepareSrsStorage } from "./srsSchemaBootstrap";
 
@@ -19,6 +24,7 @@ const DB_NAME = "surayt.db";
 let sqliteInstance: SQLite.SQLiteDatabase | null = null;
 let drizzleInstance: ExpoSQLiteDatabase<typeof schema> | null = null;
 let freshDatabaseImportedOnInit = false;
+let contentSyncFailure: ContentSyncFailure | null = null;
 
 export type WalCheckpointMode = "PASSIVE" | "TRUNCATE";
 
@@ -46,6 +52,7 @@ export async function initializeDatabase(): Promise<ExpoSQLiteDatabase<typeof sc
 }
 
 async function openAndPrepareDatabase(): Promise<ExpoSQLiteDatabase<typeof schema>> {
+  contentSyncFailure = null;
   let isPopulated = false;
   let db: SQLite.SQLiteDatabase;
   // Only a probe that succeeds may replace the file, because importing the asset over a locked
@@ -85,9 +92,15 @@ async function openAndPrepareDatabase(): Promise<ExpoSQLiteDatabase<typeof schem
     } catch (migrateErr) {
       console.warn("Failed to remove legacy CEFR columns before sync:", migrateErr);
     }
+    const attempt: ContentSyncAttempt = {
+      step: "import",
+      fromVersion: 0,
+      toVersion: BUNDLED_CONTENT_VERSION,
+    };
     try {
-      await syncBundledContentIfNeeded(localDb);
+      await syncBundledContentIfNeeded(localDb, attempt);
     } catch (syncErr) {
+      contentSyncFailure = { ...attempt, error: syncErr };
       console.warn("Failed to sync bundled database, using existing local database:", syncErr);
     }
   }
@@ -118,9 +131,13 @@ async function openAndPrepareDatabase(): Promise<ExpoSQLiteDatabase<typeof schem
 /**
  * Compares `content_version` between the local user database and the bundled asset DB.
  * Runs a non-destructive JS-driven `withTransactionSync` UPSERT when a newer version is bundled.
+ * `attempt` follows how far the update came, for the report when it fails.
  * The shared local handle is owned by `initializeDatabase()` and is never closed here.
  */
-async function syncBundledContentIfNeeded(localDb: SQLite.SQLiteDatabase): Promise<void> {
+async function syncBundledContentIfNeeded(
+  localDb: SQLite.SQLiteDatabase,
+  attempt: ContentSyncAttempt
+): Promise<void> {
   // Fast path: check local content_version against JS constant before copying the 10.6 MB seed DB.
   let precheckVer = 0;
   try {
@@ -135,6 +152,7 @@ async function syncBundledContentIfNeeded(localDb: SQLite.SQLiteDatabase): Promi
     return;
   }
 
+  attempt.fromVersion = precheckVer;
   const SEED_DB_NAME = "surayt_seed_tmp.db";
   await SQLite.importDatabaseFromAssetAsync(SEED_DB_NAME, {
     assetId: require("../../assets/database/surayt.db"),
@@ -142,6 +160,7 @@ async function syncBundledContentIfNeeded(localDb: SQLite.SQLiteDatabase): Promi
   });
 
   try {
+    attempt.step = "read";
     let seedDb: SQLite.SQLiteDatabase | null = null;
     try {
       seedDb = SQLite.openDatabaseSync(SEED_DB_NAME);
@@ -168,9 +187,11 @@ async function syncBundledContentIfNeeded(localDb: SQLite.SQLiteDatabase): Promi
 
       const seedTables = readSeedContentTables(seedDb as unknown as RawSqliteDb);
 
+      attempt.step = "upsert";
       try {
         upsertBundledContent(rawDb, seedTables, bundledVer);
       } catch (migrateErr) {
+        contentSyncFailure = { ...attempt, error: migrateErr };
         console.warn("Failed to complete database migration:", migrateErr);
       }
     } finally {
@@ -207,6 +228,13 @@ export function consumeFreshDatabaseImportFlag(): boolean {
   const wasFresh = freshDatabaseImportedOnInit;
   freshDatabaseImportedOnInit = false;
   return wasFresh;
+}
+
+/** Returns why the last content update failed, if it did, and forgets it. */
+export function consumeContentSyncError(): ContentSyncFailure | null {
+  const failure = contentSyncFailure;
+  contentSyncFailure = null;
+  return failure;
 }
 
 /**

@@ -2,6 +2,7 @@ import initSqlJs, { Database } from "sql.js";
 import sqlWasmAsset from "sql.js/dist/sql-wasm.wasm";
 import { drizzle, SQLJsDatabase } from "drizzle-orm/sql-js";
 import { Asset } from "expo-asset";
+import type { ContentSyncFailure } from "./clientContentSync";
 import * as schema from "./schema";
 import {
   backfillSrsMeaningQualified,
@@ -206,6 +207,11 @@ export type WalCheckpointMode = "PASSIVE" | "TRUNCATE";
 
 export function consumeFreshDatabaseImportFlag(): boolean {
   return false;
+}
+
+/** Web always loads the bundled content, so there is no update that can fail. */
+export function consumeContentSyncError(): ContentSyncFailure | null {
+  return null;
 }
 
 export function checkpointDatabaseWal(_mode: WalCheckpointMode = "PASSIVE"): void {

@@ -177,7 +177,7 @@ describe("initializeDatabase native handle lifecycle", () => {
 
   test("a failed content update still opens the app and keeps the old version", async () => {
     const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
-    const { BUNDLED_CONTENT_VERSION, initializeDatabase } = loadClient();
+    const { BUNDLED_CONTENT_VERSION, consumeContentSyncError, initializeDatabase } = loadClient();
     const local = makeHandle({
       getFirstSync: jest.fn((query: string) => {
         if (query.includes("sqlite_master")) return { count: 1 };
@@ -203,8 +203,43 @@ describe("initializeDatabase native handle lifecycle", () => {
     );
     expect(seed.closeSync).toHaveBeenCalledTimes(1);
     expect(local.closeSync).not.toHaveBeenCalled();
+    expect(consumeContentSyncError()).toEqual({
+      step: "upsert",
+      fromVersion: BUNDLED_CONTENT_VERSION - 1,
+      toVersion: BUNDLED_CONTENT_VERSION,
+      error: new Error("disk full"),
+    });
+    expect(consumeContentSyncError()).toBeNull();
     warn.mockRestore();
   });
+
+  test.each(["import", "read"] as const)(
+    "a content update that fails at the %s step is remembered once",
+    async (step) => {
+      const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+      const { consumeContentSyncError, initializeDatabase } = loadClient();
+      const local = makeHandle({
+        getFirstSync: jest.fn((query: string) =>
+          query.includes("sqlite_master") ? { count: 1 } : { value: "30" }
+        ),
+      });
+      const error = new Error("no space left");
+      mockOpenDatabaseSync.mockReturnValueOnce(local);
+      if (step === "import") {
+        mockImportDatabaseFromAssetAsync.mockRejectedValueOnce(error);
+      } else {
+        mockOpenDatabaseSync.mockImplementationOnce(() => {
+          throw error;
+        });
+      }
+
+      await expect(initializeDatabase()).resolves.toEqual({ mockedDrizzle: true });
+
+      expect(consumeContentSyncError()).toMatchObject({ step, fromVersion: 30, error });
+      expect(consumeContentSyncError()).toBeNull();
+      warn.mockRestore();
+    }
+  );
 
   test("a probe that fails once never overwrites the learner's database", async () => {
     const probe = makeHandle({
