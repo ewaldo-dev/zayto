@@ -171,7 +171,7 @@ export const StreakMomentView: React.FC<{ moment: StreakMoment; onLeave: () => v
           <Text
             style={[
               styles.caption,
-              hasBubble && styles.fixedCaption,
+              hasBubble ? styles.fixedCaption : styles.largeTextCaption,
               { color: theme.textPrimary },
             ]}
           >
@@ -234,7 +234,9 @@ const styles = StyleSheet.create({
   /** Android cuts off descenders when a fixed line height meets enlarged text. */
   bubbleMessage: { fontFamily: SURAYT_FONTS.latinBold, lineHeight: 21 },
   plainMessage: { fontFamily: SURAYT_FONTS.latinRegular, marginTop: 12 },
-  fixedCaption: { lineHeight: 26 },
+  fixedCaption: { fontSize: 20, lineHeight: 26 },
+  /** Small enough for one line at 320dp, so the whole week row stays above the button. */
+  largeTextCaption: { fontSize: 18 },
   heading: { width: "100%", alignItems: "center", marginTop: 4 },
   /** Grows upwards, away from the caption. */
   numberPop: { transformOrigin: "bottom" },
@@ -248,7 +250,6 @@ const styles = StyleSheet.create({
   leavingNumber: { position: "absolute", left: 0, right: 0 },
   caption: {
     fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 20,
     textAlign: "center",
   },
   week: { width: "100%", alignItems: "center", marginTop: 16 },

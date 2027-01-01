@@ -1,4 +1,4 @@
-import { Dimensions } from "react-native";
+import { Dimensions, StyleSheet } from "react-native";
 import { render } from "@testing-library/react-native";
 import { StatusLine, StreakTwigIcon } from "@suryoye-ui";
 import { useAppStore } from "../../../src/store/useAppStore";
@@ -60,4 +60,20 @@ test("a status line takes the twig as its icon, lit by default", async () => {
   const view = await render(<StatusLine icon={StreakTwigIcon} text="Vandaag actief" reached />);
   const { fontScale } = Dimensions.get("window");
   expect(view.getByTestId("streak-twig-active", HIDDEN).props.width).toBe(14 * fontScale);
+});
+
+describe("status line text", () => {
+  const original = Dimensions.get("window");
+  afterEach(() => Dimensions.set({ window: original }));
+
+  test.each([
+    [1, "center"],
+    [1.3, "center"],
+    [2, "left"],
+  ])("at %d it is aligned %s, so the icon stays next to wrapped lines", async (fontScale, side) => {
+    Dimensions.set({ window: { width: 320, height: 568, scale: 2, fontScale } });
+    const view = await render(<StatusLine icon={StreakTwigIcon} text="Vandaag actief" reached />);
+    const text = StyleSheet.flatten(view.getByText("Vandaag actief").props.style);
+    expect(text.textAlign).toBe(side);
+  });
 });

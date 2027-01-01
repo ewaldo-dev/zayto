@@ -442,6 +442,17 @@ describe("small screens and large text", () => {
     expect(number.lineHeight).toBe(size + 4);
   });
 
+  test.each([
+    [1, 20],
+    [1.3, 18],
+    [2, 18],
+  ])("at %d the caption is %i, so it stays on one line at 320dp", async (fontScale, size) => {
+    setWindow(320, 568, fontScale);
+    const view = await openModal(YEAR);
+    const caption = view.getByText("dagen in je reeks");
+    expect(StyleSheet.flatten(caption.props.style).fontSize).toBe(size);
+  });
+
   test("large text reads number, caption, week, and only then the sentence", async () => {
     setWindow(320, 568, 2);
     const view = await openModal({ currentStreak: 6 });

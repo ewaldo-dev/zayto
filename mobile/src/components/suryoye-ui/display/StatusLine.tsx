@@ -22,7 +22,15 @@ export function StatusLine({ icon: Icon, text, reached }: StatusLineProps) {
         color={reached ? theme.oliveText : theme.saffronText}
         strokeWidth={2.2}
       />
-      <Text style={[styles.text, { color: theme.textSecondary }]}>{text}</Text>
+      <Text
+        style={[
+          styles.text,
+          // Enlarged text wraps, and centered lines would leave the icon floating far away.
+          { color: theme.textSecondary, textAlign: fontScale > 1.3 ? "left" : "center" },
+        ]}
+      >
+        {text}
+      </Text>
     </View>
   );
 }
@@ -41,6 +49,5 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
     flexShrink: 1,
-    textAlign: "center",
   },
 });
