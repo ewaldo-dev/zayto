@@ -5,6 +5,7 @@ import {
   formatExamEffortNl,
 } from "../../../core/config/examLevelOptions";
 import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
+import { getLearningPath } from "../../../engine/learningPathMeta";
 import {
   buildExamScoreRows,
   type ExamScoreRow,
@@ -184,18 +185,28 @@ export function buildScriptExamResultCopyNl(result: ScriptExamResult): {
   };
 }
 
+interface ScriptRouteCopy {
+  isSkipped: boolean;
+  partOneStatusNl: string;
+  nextPartTitleNl: string;
+  accessibilityLabelNl: string;
+}
+
 /** What passing Fasetoets 1 did to Part 1, for the eye and as one screen reader label. */
 export function buildScriptRouteCopyNl(
   lessonsDone: number,
   lessonsTotal: number
-): { isSkipped: boolean; partOneStatusNl: string; accessibilityLabelNl: string } {
+): ScriptRouteCopy {
+  const [nextPart] = getLearningPath().parts;
+  const nextPartTitleNl = `Deel ${nextPart.partNumber}: ${nextPart.titleNl}`;
   const toLabelNl = (statusNl: string) =>
-    `Deel 1: Het schrift, ${statusNl}. Deel 2: Basiscursus, hier begin je.`;
+    `Deel 1: Het schrift, ${statusNl}. ${nextPartTitleNl}, hier begin je.`;
   const skippedChapters = Math.max(0, lessonsTotal - lessonsDone);
   if (skippedChapters === 0) {
     return {
       isSkipped: false,
       partOneStatusNl: "Afgerond",
+      nextPartTitleNl,
       accessibilityLabelNl: toLabelNl("afgerond"),
     };
   }
@@ -206,6 +217,7 @@ export function buildScriptRouteCopyNl(
   return {
     isSkipped: true,
     partOneStatusNl: `${countsNl ?? "Overgeslagen"} (blijft in het leerpad)`,
+    nextPartTitleNl,
     accessibilityLabelNl: toLabelNl(`${countsNl ?? "overgeslagen"}, blijft in het leerpad`),
   };
 }

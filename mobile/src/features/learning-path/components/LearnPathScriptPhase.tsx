@@ -35,8 +35,8 @@ interface LearnPathScriptPhaseProps {
   onOpenPhaseExam: () => void;
   onOpenRemediation: () => void;
   onOpenAlphabetReference: () => void;
-  onMeasurePartLayout?: (partNumber: 1, y: number) => void;
-  onMeasureActiveInPart?: (partNumber: 1, yRelativeToPart: number, height: number) => void;
+  onMeasurePartLayout?: (partNumber: number, y: number) => void;
+  onMeasureActiveInPart?: (partNumber: number, yRelativeToPart: number, height: number) => void;
 }
 
 /**

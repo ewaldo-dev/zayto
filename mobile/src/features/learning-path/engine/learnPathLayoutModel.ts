@@ -1,35 +1,10 @@
 import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
-import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
+import { getDisplayPhaseNumber, getLearningPath } from "../../../engine/learningPathMeta";
 import { LearningProgressSnapshot, PhaseProgressSummary } from "../../../engine/learningProgress";
 import { ScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
 
-export interface CurriculumPartDefinition {
-  partNumber: 2 | 3;
-  titleNl: string;
-  shortLabelNl: string;
-  headerNl: string;
-  phaseIds: readonly number[];
-}
-
-const CURRICULUM_PARTS: readonly CurriculumPartDefinition[] = [
-  {
-    partNumber: 2,
-    titleNl: "Basiscursus",
-    shortLabelNl: "Basis",
-    headerNl: "DEEL 2: BASISCURSUS",
-    phaseIds: [1, 2, 3, 4, 5, 6, 7],
-  },
-  {
-    partNumber: 3,
-    titleNl: "Verdieping",
-    shortLabelNl: "Verdieping",
-    headerNl: "DEEL 3: VERDIEPING",
-    phaseIds: [8, 9],
-  },
-];
-
 export interface CurriculumPartSummary {
-  partNumber: 2 | 3;
+  partNumber: number;
   titleNl: string;
   shortLabelNl: string;
   headerNl: string;
@@ -53,11 +28,11 @@ export interface ActiveJumpTarget {
 }
 
 /**
- * Groups resolved learning phases into curriculum parts (Part 2: Basiscursus, Part 3: Verdieping)
+ * Groups resolved learning phases into the parts of the learning path
  * with milestone counts, average exam scores, and active-target detection.
  */
 export function buildCurriculumParts(progress: LearningProgressSnapshot): CurriculumPartSummary[] {
-  return CURRICULUM_PARTS.map((def) => {
+  return getLearningPath().parts.map((def) => {
     const phases = progress.phases.filter((p) => def.phaseIds.includes(p.phase.id));
     const totalChapters = phases.reduce((sum, p) => sum + p.totalChapters, 0);
     const passedChapters = phases.reduce((sum, p) => sum + p.passedChapters, 0);
@@ -174,8 +149,7 @@ export function buildLearnPathHeaderSubtitle(
     return `Deel 1: ${scriptSummary.completedCount}/${scriptSummary.totalCount} lessen voor Fasetoets 1`;
   }
 
-  const totalChapters = progress.totalChaptersCount || 24;
-  return `${progress.passedChaptersCount} van ${totalChapters} hoofdstukken behaald`;
+  return `${progress.passedChaptersCount} van ${progress.totalChaptersCount} hoofdstukken behaald`;
 }
 
 /**

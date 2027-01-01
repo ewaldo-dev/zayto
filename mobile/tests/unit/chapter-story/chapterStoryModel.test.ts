@@ -5,7 +5,11 @@ import type {
   StoryWordGloss,
 } from "../../../src/core/db/repositories";
 import type { SentenceRow } from "../../../src/db/schema";
-import { CHAPTER_STORIES } from "../../../src/features/chapter-story/model/chapterStoryCurriculum";
+import { getLearningPath } from "../../../src/engine/learningPathMeta";
+import {
+  CHAPTER_STORIES,
+  getChapterStories,
+} from "../../../src/features/chapter-story/model/chapterStoryCurriculum";
 import {
   buildShuffledStoryQuestions,
   buildStorySentenceViewModel,
@@ -68,6 +72,13 @@ const KOYETWI_GLOSS: StoryWordGloss = {
 };
 
 describe("chapterStoryCurriculum invariants", () => {
+  it("places every story of the learning path after a chapter", () => {
+    const { storyPlacements } = getLearningPath();
+    const placed = getChapterStories().map((story) => [story.id, story.afterLessonId]);
+    expect(Object.fromEntries(placed)).toEqual(storyPlacements);
+    expect(getChapterStories()).toBe(CHAPTER_STORIES);
+  });
+
   it("defines all 12 stories with unique IDs, 2 balanced questions, and clean Dutch typography", () => {
     expect(CHAPTER_STORIES).toHaveLength(12);
     const ids = new Set<string>();

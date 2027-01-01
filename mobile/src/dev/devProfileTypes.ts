@@ -102,12 +102,12 @@ export interface DevPresetConfig {
   streakEndedDaysAgo?: number;
   /** Alphabet / script phase state (lessons 1..6). */
   scriptPhase?: DevScriptPhaseConfig;
-  /** Shorthand: marks chapters 1..N as "passed" (0..45). */
+  /** Shorthand: marks chapters 1..N as "passed"; 0 marks none. */
   completedThroughChapter?: number;
-  /** Per-chapter state overrides keyed by chapter orderIndex (1..45 or parked 98..99). */
+  /** Per-chapter state overrides keyed by chapter orderIndex, parked chapters included. */
   chapters?: Record<number, DevChapterTargetState>;
   /**
-   * Explicit passed phase exam IDs (1..9).
+   * Explicit passed phase exam IDs.
    * When omitted, automatically derived from phases where all chapters are "passed" or "mastered".
    */
   passedPhaseExams?: number[];

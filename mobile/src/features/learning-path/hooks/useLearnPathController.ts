@@ -53,8 +53,8 @@ export function useLearnPathController(
     () => chapterStoryRepository.getCompletedStories()
   );
 
-  const partYMapRef = useRef<Partial<Record<1 | 2 | 3, number>>>({});
-  const activeInPartRef = useRef<{ partNumber: 1 | 2 | 3; y: number; height: number } | null>(null);
+  const partYMapRef = useRef<Partial<Record<number, number>>>({});
+  const activeInPartRef = useRef<{ partNumber: number; y: number; height: number } | null>(null);
   const scrollYRef = useRef(0);
   const viewportHeightRef = useRef(0);
   const hasAutoScrolledRef = useRef(false);
@@ -115,7 +115,7 @@ export function useLearnPathController(
   }, [computeActiveAbsoluteRect, scrollViewRef]);
 
   const handleMeasurePartLayout = useCallback(
-    (partNumber: 1 | 2 | 3, y: number) => {
+    (partNumber: number, y: number) => {
       partYMapRef.current[partNumber] = y;
       tryPerformInitialAutoScroll();
       updateJumpVisibility();
@@ -124,7 +124,7 @@ export function useLearnPathController(
   );
 
   const handleMeasureActiveInPart = useCallback(
-    (partNumber: 1 | 2 | 3, yRelativeToPart: number, height: number) => {
+    (partNumber: number, yRelativeToPart: number, height: number) => {
       activeInPartRef.current = { partNumber, y: yRelativeToPart, height };
       tryPerformInitialAutoScroll();
       updateJumpVisibility();

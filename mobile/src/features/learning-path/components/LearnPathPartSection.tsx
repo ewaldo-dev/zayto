@@ -34,12 +34,12 @@ interface LearnPathPartSectionProps {
     needsRemediation: boolean,
     lastPhaseLessonId: string
   ) => void;
-  onMeasurePartLayout?: (partNumber: 2 | 3, y: number) => void;
-  onMeasureActiveInPart?: (partNumber: 2 | 3, yRelativeToPart: number, height: number) => void;
+  onMeasurePartLayout?: (partNumber: number, y: number) => void;
+  onMeasureActiveInPart?: (partNumber: number, yRelativeToPart: number, height: number) => void;
 }
 
 /**
- * Renders a full curriculum part (Part 2: Basiscursus or Part 3: Verdieping).
+ * Renders a full part of the learning path after Part 1.
  * Automatically collapses completed parts into a uniform CompletedPartAnchorCard
  * with milestone metrics, matching Part 1's behavior.
  */

@@ -2,6 +2,7 @@ import type { ChapterStoryProgress } from "../../../core/db/repositories";
 import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
 import {
   getLessonRoundMeta,
+  getLearningPath,
   getShortLessonTitle,
   LessonRoundMeta,
 } from "../../../engine/learningPathMeta";
@@ -121,7 +122,7 @@ export function resolvePhaseLockedForDisplay(
   isPhaseUnlocked: boolean,
   isScriptGateActive: boolean
 ): boolean {
-  return !isPhaseUnlocked || (phaseId === 1 && isScriptGateActive);
+  return !isPhaseUnlocked || (phaseId === getLearningPath().phases[0].id && isScriptGateActive);
 }
 
 /**

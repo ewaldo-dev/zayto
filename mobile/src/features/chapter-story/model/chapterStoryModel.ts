@@ -8,8 +8,8 @@ import type { SentenceRow } from "../../../db/schema";
 import { normalizeTokenForOverlap } from "../../../engine/dialogueSelector";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import {
-  CHAPTER_STORIES,
   ChapterStoryDefinition,
+  getChapterStories,
   StoryComprehensionQuestion,
 } from "./chapterStoryCurriculum";
 
@@ -60,24 +60,16 @@ const SYRIAC_VOWEL_AND_MARK_RE = /[\u0730-\u074A\u0711\u0300-\u036F\u0640\u200C\
 const SYRIAC_PUNCT_EDGE_RE = /^[^\u0710-\u072F]+|[^\u0710-\u072F]+$/g;
 const SERTO_PROCLITIC_PREFIXES = ["ܒ", "ܕ", "ܠ", "ܘ"];
 
-const STORY_BY_ID = new Map<string, ChapterStoryDefinition>(
-  CHAPTER_STORIES.map((story) => [story.id, story])
-);
-
-const STORY_BY_AFTER_LESSON = new Map<string, ChapterStoryDefinition>(
-  CHAPTER_STORIES.map((story) => [story.afterLessonId, story])
-);
-
 export function getChapterStoryById(storyId: string | undefined): ChapterStoryDefinition | null {
   if (!storyId) return null;
-  return STORY_BY_ID.get(storyId) ?? null;
+  return getChapterStories().find((story) => story.id === storyId) ?? null;
 }
 
 export function getChapterStoryAfterLesson(
   lessonId: string | undefined
 ): ChapterStoryDefinition | null {
   if (!lessonId) return null;
-  return STORY_BY_AFTER_LESSON.get(lessonId) ?? null;
+  return getChapterStories().find((story) => story.afterLessonId === lessonId) ?? null;
 }
 
 export function estimateStoryMinutes(sentenceCount: number): number {

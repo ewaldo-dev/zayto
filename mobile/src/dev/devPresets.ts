@@ -13,7 +13,7 @@ const phaseEndOrder = (phaseId: number) =>
   LEARNING_PHASES.find((phase) => phase.id === phaseId)?.maxOrder ?? MAX_ACTIVE_CHAPTER_ORDER;
 const PHASE_1_END = phaseEndOrder(1);
 const PHASE_2_END = phaseEndOrder(2);
-const PART_2_CORE_END = 34;
+const PART_2_CORE_END = phaseEndOrder(7);
 const ALL_WORD_PILLARS: DevSrsWordGroup["pillars"] = ["vocabulary", "serto_reading", "listening"];
 
 function scriptPreset(
@@ -212,7 +212,7 @@ export const DEV_PRESETS = {
   }),
   phase_1_done: chapterPreset(PHASE_1_END, { todayXp: 65, streakDays: 7 }),
   phase_2_done: chapterPreset(PHASE_2_END, { level: 7, todayXp: 70, streakDays: 10 }),
-  phase_4_done: chapterPreset(19, { level: 10, todayXp: 70, streakDays: 12 }),
+  phase_4_done: chapterPreset(phaseEndOrder(4), { level: 10, todayXp: 70, streakDays: 12 }),
   two_exams_open: atChapter(5, "ready_for_exam", {
     level: 5,
     chapters: { 6: "ready_for_exam" },

@@ -63,7 +63,7 @@ export const ScriptExamRouteCard: React.FC<ScriptExamRouteCardProps> = ({
         MapPin,
         theme.oliveText,
         theme.textPrimary,
-        "Deel 2: Basiscursus",
+        copy.nextPartTitleNl,
         "Hier begin je",
         false
       )}
