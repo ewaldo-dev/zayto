@@ -47,7 +47,7 @@ describe("SoundAndSpeakingSection", () => {
   afterAll(() => setHapticsEnabled(true));
 
   test("shows the sound and vibration rows with their explanation", async () => {
-    const view = await render(<SoundAndSpeakingSection ctrl={controls()} />);
+    const view = await render(<SoundAndSpeakingSection ctrl={controls()} shows={() => true} />);
     expect(view.getByText("Geluid en spreken")).toBeTruthy();
     expect(view.getByText("Korte tonen bij antwoorden en afronden")).toBeTruthy();
     expect(view.getByText("Zachte tik bij kiezen en antwoorden")).toBeTruthy();
@@ -55,7 +55,7 @@ describe("SoundAndSpeakingSection", () => {
 
   test("pauses speaking, autoplay, and sound during silent practice, not vibration", async () => {
     useAppStore.setState({ reviewSilentMode: true });
-    const view = await render(<SoundAndSpeakingSection ctrl={controls(true)} pausedAlert="Gepauzeerd" />);
+    const view = await render(<SoundAndSpeakingSection ctrl={controls(true)} pausedAlert="Gepauzeerd" shows={() => true} />);
     expect(view.getAllByText("Gepauzeerd")).toHaveLength(3);
     const soundRow = view.getByLabelText("Geluidseffecten");
     expect(soundRow.props.accessibilityState).toMatchObject({ checked: true, disabled: true });
@@ -67,7 +67,7 @@ describe("SoundAndSpeakingSection", () => {
   });
 
   test("lets the learner hear a tone when sound is turned on, and only when it was saved", async () => {
-    const view = await render(<SoundAndSpeakingSection ctrl={controls()} />);
+    const view = await render(<SoundAndSpeakingSection ctrl={controls()} shows={() => true} />);
     await fireEvent.press(view.getByLabelText("Geluidseffecten"));
     expect(playCue).not.toHaveBeenCalled();
     await fireEvent.press(view.getByLabelText("Geluidseffecten"));
@@ -85,7 +85,7 @@ describe("SoundAndSpeakingSection", () => {
   });
 
   test("toggles sound, and confirms haptics with one tap when they are turned on", async () => {
-    const view = await render(<SoundAndSpeakingSection ctrl={controls()} />);
+    const view = await render(<SoundAndSpeakingSection ctrl={controls()} shows={() => true} />);
     await fireEvent.press(view.getByLabelText("Geluidseffecten"));
     expect(useAppStore.getState().soundEffects).toBe(false);
 

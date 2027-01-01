@@ -1,4 +1,4 @@
-import { Platform } from "react-native";
+import { Keyboard } from "react-native";
 import { Mic, MicOff, Music, Vibrate, Volume2, VolumeX } from "lucide-react-native";
 import { SettingsActionRow, SettingsToggleRow } from "@suryoye-ui";
 import {
@@ -13,6 +13,7 @@ import { playCue } from "../../../engine/feedbackSounds";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import type { useSettingsController } from "../hooks/useSettingsController";
+import { SETTINGS_SECTION_TITLES_NL, SettingsRowId } from "../model/settingsSearchIndex";
 import { SettingsSection } from "./SettingsSection";
 
 interface SoundAndSpeakingSectionProps {
@@ -27,13 +28,14 @@ interface SoundAndSpeakingSectionProps {
   >;
   /** Set while silent practice pauses the rows below it. */
   pausedAlert?: string;
+  shows: (id: SettingsRowId) => boolean;
 }
 
 /**
  * Settings card for sound and speaking. The rows that silent practice pauses sit right below its
- * switch; vibration comes last, so web can leave it out.
+ * switch; vibration comes last, since web leaves it out.
  */
-export function SoundAndSpeakingSection({ ctrl, pausedAlert }: SoundAndSpeakingSectionProps) {
+export function SoundAndSpeakingSection({ ctrl, pausedAlert, shows }: SoundAndSpeakingSectionProps) {
   const theme = useSuryoyeTheme();
   const soundEffects = useAppStore((s) => s.soundEffects);
   const haptics = useAppStore((s) => s.haptics);
@@ -56,63 +58,74 @@ export function SoundAndSpeakingSection({ ctrl, pausedAlert }: SoundAndSpeakingS
       : theme.textSecondary;
 
   return (
-    <SettingsSection title="Geluid en spreken">
-      <SettingsToggleRow
-        icon={
-          ctrl.reviewSilentMode ? (
-            <VolumeX size={19} color={theme.primaryText} />
-          ) : (
-            <Volume2 size={19} color={theme.textSecondary} />
-          )
-        }
-        label={SILENT_MODE_LABEL_NL}
-        sublabel={SILENT_MODE_SUBLABEL_NL}
-        value={ctrl.reviewSilentMode}
-        onValueChange={ctrl.handleToggleSilentMode}
-      />
-      <SettingsActionRow
-        icon={
-          ctrl.reviewSilentMode ? (
-            <MicOff size={19} color={theme.disabledText} />
-          ) : ctrl.scriptSpeakingMode === "silent" ? (
-            <MicOff size={19} color={theme.textSecondary} />
-          ) : (
-            <Mic size={19} color={theme.primaryText} />
-          )
-        }
-        label={SPEAKING_SETTINGS_TITLE_NL}
-        sublabel={getSpeakingModeSummaryNl(ctrl.scriptSpeakingMode)}
-        alert={pausedAlert}
-        disabled={ctrl.reviewSilentMode}
-        onPress={ctrl.openSpeakingSheet}
-      />
-      <SettingsToggleRow
-        icon={
-          ctrl.reviewSilentMode ? (
-            <VolumeX size={19} color={theme.disabledText} />
-          ) : ctrl.scriptAutoPlayAudio ? (
-            <Volume2 size={19} color={theme.primaryText} />
-          ) : (
-            <VolumeX size={19} color={theme.textSecondary} />
-          )
-        }
-        label="Uitspraak automatisch afspelen"
-        sublabel="Leest nieuwe letters in het schrift automatisch voor"
-        value={ctrl.scriptAutoPlayAudio}
-        onValueChange={ctrl.handleToggleAutoPlayAudio}
-        disabled={ctrl.reviewSilentMode}
-        alert={pausedAlert}
-      />
-      <SettingsToggleRow
-        icon={<Music size={19} color={soundIconColor} />}
-        label="Geluidseffecten"
-        sublabel="Korte tonen bij antwoorden en afronden"
-        value={soundEffects}
-        onValueChange={handleToggleSound}
-        disabled={ctrl.reviewSilentMode}
-        alert={pausedAlert}
-      />
-      {Platform.OS === "web" ? null : (
+    <SettingsSection title={SETTINGS_SECTION_TITLES_NL.sound}>
+      {shows("silentMode") ? (
+        <SettingsToggleRow
+          icon={
+            ctrl.reviewSilentMode ? (
+              <VolumeX size={19} color={theme.primaryText} />
+            ) : (
+              <Volume2 size={19} color={theme.textSecondary} />
+            )
+          }
+          label={SILENT_MODE_LABEL_NL}
+          sublabel={SILENT_MODE_SUBLABEL_NL}
+          value={ctrl.reviewSilentMode}
+          onValueChange={ctrl.handleToggleSilentMode}
+        />
+      ) : null}
+      {shows("speakingMode") ? (
+        <SettingsActionRow
+          icon={
+            ctrl.reviewSilentMode ? (
+              <MicOff size={19} color={theme.disabledText} />
+            ) : ctrl.scriptSpeakingMode === "silent" ? (
+              <MicOff size={19} color={theme.textSecondary} />
+            ) : (
+              <Mic size={19} color={theme.primaryText} />
+            )
+          }
+          label={SPEAKING_SETTINGS_TITLE_NL}
+          sublabel={getSpeakingModeSummaryNl(ctrl.scriptSpeakingMode)}
+          alert={pausedAlert}
+          disabled={ctrl.reviewSilentMode}
+          onPress={() => {
+            Keyboard.dismiss();
+            ctrl.openSpeakingSheet();
+          }}
+        />
+      ) : null}
+      {shows("autoPlayAudio") ? (
+        <SettingsToggleRow
+          icon={
+            ctrl.reviewSilentMode ? (
+              <VolumeX size={19} color={theme.disabledText} />
+            ) : ctrl.scriptAutoPlayAudio ? (
+              <Volume2 size={19} color={theme.primaryText} />
+            ) : (
+              <VolumeX size={19} color={theme.textSecondary} />
+            )
+          }
+          label="Uitspraak automatisch afspelen"
+          sublabel="Leest nieuwe letters in het schrift automatisch voor"
+          value={ctrl.scriptAutoPlayAudio}
+          onValueChange={ctrl.handleToggleAutoPlayAudio}
+          disabled={ctrl.reviewSilentMode}
+          alert={pausedAlert}
+        />
+      ) : null}
+      {shows("soundEffects") ? (
+        <SettingsToggleRow
+          icon={<Music size={19} color={soundIconColor} />}
+          label="Geluidseffecten"
+          sublabel="Korte tonen bij antwoorden en afronden"
+          value={soundEffects}
+          onValueChange={handleToggleSound}
+          disabled={ctrl.reviewSilentMode}
+          alert={pausedAlert}
+        />
+      ) : null}
+      {shows("vibration") ? (
         <SettingsToggleRow
           icon={<Vibrate size={19} color={haptics ? theme.primaryText : theme.textSecondary} />}
           label="Trillingen"
@@ -120,7 +133,7 @@ export function SoundAndSpeakingSection({ ctrl, pausedAlert }: SoundAndSpeakingS
           value={haptics}
           onValueChange={handleToggleHaptics}
         />
-      )}
+      ) : null}
     </SettingsSection>
   );
 }

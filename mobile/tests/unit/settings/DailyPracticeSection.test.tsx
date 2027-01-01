@@ -39,13 +39,13 @@ describe("DailyPracticeSection", () => {
   });
 
   test("shows the daily goal with its explanation", async () => {
-    const view = await render(<DailyPracticeSection />);
+    const view = await render(<DailyPracticeSection shows={() => true} />);
     expect(view.getByText("Dagelijks oefenen")).toBeTruthy();
     expect(view.getByText("Rustig, 30 XP per dag")).toBeTruthy();
   });
 
   test("stores another goal and closes the sheet", async () => {
-    const view = await render(<DailyPracticeSection />);
+    const view = await render(<DailyPracticeSection shows={() => true} />);
     await fireEvent.press(view.getByText("Dagdoel"));
     expect(view.getByText(DAILY_GOAL_HINT_NL)).toBeTruthy();
 
@@ -60,7 +60,7 @@ describe("DailyPracticeSection", () => {
     mockSaveUserPreferences.mockImplementationOnce(() => {
       throw new Error("disk full");
     });
-    const view = await render(<DailyPracticeSection />);
+    const view = await render(<DailyPracticeSection shows={() => true} />);
     await fireEvent.press(view.getByText("Dagdoel"));
     await fireEvent.press(view.getByText("Intensief"));
     expect(view.getByText(DAILY_GOAL_HINT_NL)).toBeTruthy();
