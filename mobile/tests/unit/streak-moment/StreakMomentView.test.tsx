@@ -1,4 +1,4 @@
-import { AppState, type AppStateStatus, Dimensions, StyleSheet, View } from "react-native";
+import { AppState, type AppStateStatus, Dimensions, Platform, StyleSheet, View } from "react-native";
 import { act, fireEvent, render, within } from "@testing-library/react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
@@ -262,6 +262,65 @@ describe("after a level-up", () => {
     await pass(310);
     await back();
     expect(closeStreakMoment).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * An Android dialog copies the color of the status bar icons once, when it opens. The keyboard
+ * library only changes the window below it afterwards, so the style has to be there first.
+ */
+describe("status bar icons over an Android modal", () => {
+  const platform = Platform.OS;
+  const setPlatform = (os: string) =>
+    Object.defineProperty(Platform, "OS", { configurable: true, value: os });
+  beforeEach(() => setPlatform("android"));
+  afterEach(() => {
+    setPlatform(platform);
+    useAppStore.setState({ showLevelUpModal: false, pendingLevelUp: null });
+  });
+  const style = () => mockStatusBar.mock.lastCall?.[0].style;
+  const levelUp = {
+    showLevelUpModal: true,
+    pendingLevelUp: { fromLevel: 1, toLevel: 2, tier: LEVEL_TIERS[0], totalXp: 100 },
+  };
+
+  test("the level-up asks for light icons before its modal opens", async () => {
+    useAppStore.setState(levelUp);
+    const view = await render(<CelebrationModal />);
+    expect(style()).toBe("light");
+    expect(view.queryByTestId("level-up-modal")).toBeNull();
+    await pass(1);
+    expect(view.getByTestId("level-up-modal")).toBeTruthy();
+  });
+
+  test("the streak after it opens its own modal once the icons are dark again", async () => {
+    useAppStore.setState(levelUp);
+    const view = await render(<CelebrationModal />);
+    await pass(1);
+    await act(async () =>
+      useAppStore.setState({
+        showLevelUpModal: false,
+        pendingLevelUp: null,
+        activeStreakMoment: makeStreakMoment(FIRST_DAY),
+      })
+    );
+    expect(style()).toBe("dark");
+    expect(view.queryByTestId("streak-moment-modal")).toBeNull();
+    await pass(1);
+    expect(view.getByTestId("streak-moment-modal")).toBeTruthy();
+  });
+
+  test("a second celebration waits again", async () => {
+    useAppStore.setState(levelUp);
+    const view = await render(<CelebrationModal />);
+    await pass(1);
+    await act(async () =>
+      useAppStore.setState({ showLevelUpModal: false, pendingLevelUp: null })
+    );
+    await act(async () => useAppStore.setState(levelUp));
+    expect(view.queryByTestId("level-up-modal")).toBeNull();
+    await pass(1);
+    expect(view.getByTestId("level-up-modal")).toBeTruthy();
   });
 });
 
