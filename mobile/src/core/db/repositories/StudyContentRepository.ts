@@ -300,11 +300,7 @@ export class StudyContentRepository extends BaseRepository {
   ): { passed: boolean; isFirstPass: boolean; bestScore: number } {
     const key = `script_lesson_${lessonId}`;
     const clamped = Math.max(0, Math.min(100, Math.round(scorePct)));
-    const existing = db
-      .select()
-      .from(studyMilestones)
-      .where(eq(studyMilestones.key, key))
-      .get();
+    const existing = db.select().from(studyMilestones).where(eq(studyMilestones.key, key)).get();
 
     const nextBest = Math.max(existing?.bestScore ?? 0, clamped);
     const alreadyCompleted = existing?.status === "completed";
@@ -312,8 +308,7 @@ export class StudyContentRepository extends BaseRepository {
     const nextStatus: StudyMilestoneStatus = passed ? "completed" : "in_progress";
     const nowMs = Date.now();
 
-    db
-      .insert(studyMilestones)
+    db.insert(studyMilestones)
       .values({
         key,
         status: nextStatus,
