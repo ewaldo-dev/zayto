@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { AlertTriangle, ArrowRight, Clock } from "lucide-react-native";
+import { AlertTriangle, Clock } from "lucide-react-native";
 import { Pill } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { formatClockDuration } from "../../../engine/timeFormat";
 import { LearningNextAction } from "../../../engine/learningProgress";
-import { DashboardHeroActionHandlers } from "./HeroCardParts";
+import { DashboardHeroActionHandlers, HeroCta } from "./HeroCardParts";
 import { createHeroCardStyles } from "./heroCardStyles";
 
 type ResumeExamAction = Extract<LearningNextAction, { kind: "resume_exam" }>;
@@ -68,14 +68,15 @@ export const ResumeExamHeroCard: React.FC<ResumeExamHeroCardProps> = ({
           {action.session.totalQuestions})
         </Text>
 
-        <View style={styles.heroFooterRow}>
+        <View style={styles.heroFooter}>
           <Text style={styles.heroHint}>De klok loopt door</Text>
-          <View style={[styles.heroCtaBtn, { backgroundColor: theme.onError }]}>
-            {/* contrast-allow: white-pill */}
-            <Text style={[styles.heroCtaText, { color: theme.error }]}>Hervat toets</Text>
-            {/* contrast-allow: white-pill */}
-            <ArrowRight size={15} color={theme.error} />
-          </View>
+          <HeroCta
+            label="Hervat toets"
+            // contrast-allow: white-pill
+            fill={theme.onError}
+            // contrast-allow: white-pill
+            ink={theme.error}
+          />
         </View>
       </Pressable>
     </View>
@@ -113,18 +114,15 @@ export const ExpiredExamHeroCard: React.FC<ExpiredExamHeroCardProps> = ({ action
           De tijd is verlopen. Bekijk je uitslag en aandachtspunten.
         </Text>
 
-        <View style={styles.heroFooterRow}>
+        <View style={styles.heroFooter}>
           <Text style={styles.heroHint}>{action.subtitleNl}</Text>
-          <View style={[styles.heroCtaBtn, { backgroundColor: theme.onTerracotta }]}>
-            <Text
-              // contrast-allow: white-pill
-              style={[styles.heroCtaText, { color: theme.terracotta }]}
-            >
-              Bekijk uitslag
-            </Text>
-            {/* contrast-allow: white-pill */}
-            <ArrowRight size={15} color={theme.terracotta} />
-          </View>
+          <HeroCta
+            label="Bekijk uitslag"
+            // contrast-allow: white-pill
+            fill={theme.onTerracotta}
+            // contrast-allow: white-pill
+            ink={theme.terracotta}
+          />
         </View>
       </Pressable>
     </View>

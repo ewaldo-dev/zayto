@@ -88,7 +88,7 @@ test("names the level in Dutch with a non-breaking space", async () => {
 });
 
 describe("DashboardHeader top bar", () => {
-  test("groups streak and level in one pill with a round 44x44pt settings button", async () => {
+  test("groups streak and level in one pill with a settings button of the same height", async () => {
     const view = await renderHeader({ currentStreak: 2, practicedToday: true });
     const topBar = StyleSheet.flatten(view.getByTestId("dashboard-top-bar").props.style);
     const pill = view.getByTestId("dashboard-status-row");
@@ -100,18 +100,31 @@ describe("DashboardHeader top bar", () => {
     expect(topBar.flexWrap).toBe("wrap");
     expect(pillStyle.borderWidth).toBe(1);
     expect(pillStyle.borderRadius).toBe(999);
-    expect(pillStyle.minHeight).toBe(44);
+    // Not a button, so it may sit lower than the 44pt gear next to it.
+    expect(pillStyle).toMatchObject({
+      minHeight: 36,
+      paddingVertical: 3,
+      paddingHorizontal: 12,
+      columnGap: 10,
+    });
     expect(pillStyle.flexWrap).toBe("wrap");
     expect(pillStyle.alignItems).toBe("center");
     expect(pillStyle.alignContent).toBe("center");
     expect(pillStyle.flexShrink).toBe(1);
-    expect(settings.width).toBe(44);
-    expect(settings.height).toBe(44);
-    expect(settings.borderRadius).toBe(22);
+    expect(settings.width).toBe(36);
+    expect(settings.height).toBe(36);
+    expect(settings.borderRadius).toBe(18);
+    // Smaller to look at, still a 44pt target.
+    expect(view.getByLabelText("Instellingen").props.hitSlop).toEqual({
+      top: 4,
+      bottom: 4,
+      left: 4,
+      right: 4,
+    });
     expect(settings.borderWidth).toBe(1);
     expect(settings.marginRight).toBeUndefined();
     expect(view.getByTestId("settings-icon").props.children).toBe(
-      `22|${buildSuryoyeTheme("light").textSecondary}`
+      `20|${buildSuryoyeTheme("light").textSecondary}`
     );
   });
 

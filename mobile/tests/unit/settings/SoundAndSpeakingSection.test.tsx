@@ -1,11 +1,7 @@
-import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { fireEvent, render } from "@testing-library/react-native";
 import * as Haptics from "expo-haptics";
-import {
-  DAILY_GOAL_HINT_NL,
-  DAILY_GOAL_SAVE_FAILED_NL,
-} from "../../../src/core/config/dailyGoalOptions";
 import { setHapticsEnabled } from "../../../src/core/utils/hapticsUtils";
-import { DailyGoalAndEffectsSection } from "../../../src/features/settings/components/DailyGoalAndEffectsSection";
+import { SoundAndSpeakingSection } from "../../../src/features/settings/components/SoundAndSpeakingSection";
 import { playCue } from "../../../src/engine/feedbackSounds";
 import { useAppStore } from "../../../src/store/useAppStore";
 
@@ -29,64 +25,40 @@ jest.mock("../../../src/core/db/repositories", () => ({
   },
 }));
 
-describe("DailyGoalAndEffectsSection", () => {
+/** The rows that the settings controller drives; sound and vibration read the store. */
+const controls = (reviewSilentMode = false) => ({
+  reviewSilentMode,
+  handleToggleSilentMode: jest.fn(),
+  scriptSpeakingMode: "all" as const,
+  openSpeakingSheet: jest.fn(),
+  scriptAutoPlayAudio: false,
+  handleToggleAutoPlayAudio: jest.fn(),
+});
+
+describe("SoundAndSpeakingSection", () => {
   beforeEach(() => {
     jest.mocked(playCue).mockClear();
     mockSaveUserPreferences.mockReset();
     mockSaveUserPreferences.mockImplementation((preferences: unknown) => preferences);
     setHapticsEnabled(true);
-    useAppStore.setState({
-      dailyGoal: "calm",
-      dailyGoalXp: 30,
-      soundEffects: true,
-      haptics: true,
-      reviewSilentMode: false,
-    });
+    useAppStore.setState({ soundEffects: true, haptics: true, reviewSilentMode: false });
   });
 
   afterAll(() => setHapticsEnabled(true));
 
-  test("shows the goal, sound, and haptics rows with their explanation", async () => {
-    const view = await render(<DailyGoalAndEffectsSection />);
-    expect(view.getByText("Dagdoel, geluid en trillingen")).toBeTruthy();
-    expect(view.getByText("Rustig, 30 XP per dag")).toBeTruthy();
+  test("shows the sound and vibration rows with their explanation", async () => {
+    const view = await render(<SoundAndSpeakingSection ctrl={controls()} shows={() => true} />);
+    expect(view.getByText("Geluid en spreken")).toBeTruthy();
     expect(view.getByText("Korte tonen bij antwoorden en afronden")).toBeTruthy();
     expect(view.getByText("Zachte tik bij kiezen en antwoorden")).toBeTruthy();
   });
 
-  test("stores another goal and closes the sheet", async () => {
-    const view = await render(<DailyGoalAndEffectsSection />);
-    await fireEvent.press(view.getByText("Dagdoel"));
-    expect(view.getByText(DAILY_GOAL_HINT_NL)).toBeTruthy();
-
-    await fireEvent.press(view.getByText("Regelmatig"));
-    await waitFor(() => expect(view.queryByText(DAILY_GOAL_HINT_NL)).toBeNull());
-    expect(view.getByText("Regelmatig, 60 XP per dag")).toBeTruthy();
-    expect(useAppStore.getState().dailyGoalXp).toBe(60);
-  });
-
-  test("keeps the sheet open and the old goal when saving fails", async () => {
-    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => undefined);
-    mockSaveUserPreferences.mockImplementationOnce(() => {
-      throw new Error("disk full");
-    });
-    const view = await render(<DailyGoalAndEffectsSection />);
-    await fireEvent.press(view.getByText("Dagdoel"));
-    await fireEvent.press(view.getByText("Intensief"));
-    expect(view.getByText(DAILY_GOAL_HINT_NL)).toBeTruthy();
-    expect(useAppStore.getState().dailyGoal).toBe("calm");
-    expect(view.getByText(DAILY_GOAL_SAVE_FAILED_NL)).toBeTruthy();
-
-    await fireEvent.press(view.getByText("Intensief"));
-    await waitFor(() => expect(view.queryByText(DAILY_GOAL_SAVE_FAILED_NL)).toBeNull());
-    expect(useAppStore.getState().dailyGoal).toBe("intensive");
-    warnSpy.mockRestore();
-  });
-
-  test("pauses only the sound row during silent practice and keeps its stored value", async () => {
+  test("pauses speaking, autoplay, and sound during silent practice, not vibration", async () => {
     useAppStore.setState({ reviewSilentMode: true });
-    const view = await render(<DailyGoalAndEffectsSection pausedAlert="Gepauzeerd" />);
-    expect(view.getAllByText("Gepauzeerd")).toHaveLength(1);
+    const view = await render(
+      <SoundAndSpeakingSection ctrl={controls(true)} pausedAlert="Gepauzeerd" shows={() => true} />
+    );
+    expect(view.getAllByText("Gepauzeerd")).toHaveLength(3);
     const soundRow = view.getByLabelText("Geluidseffecten");
     expect(soundRow.props.accessibilityState).toMatchObject({ checked: true, disabled: true });
 
@@ -97,7 +69,7 @@ describe("DailyGoalAndEffectsSection", () => {
   });
 
   test("lets the learner hear a tone when sound is turned on, and only when it was saved", async () => {
-    const view = await render(<DailyGoalAndEffectsSection />);
+    const view = await render(<SoundAndSpeakingSection ctrl={controls()} shows={() => true} />);
     await fireEvent.press(view.getByLabelText("Geluidseffecten"));
     expect(playCue).not.toHaveBeenCalled();
     await fireEvent.press(view.getByLabelText("Geluidseffecten"));
@@ -115,7 +87,7 @@ describe("DailyGoalAndEffectsSection", () => {
   });
 
   test("toggles sound, and confirms haptics with one tap when they are turned on", async () => {
-    const view = await render(<DailyGoalAndEffectsSection />);
+    const view = await render(<SoundAndSpeakingSection ctrl={controls()} shows={() => true} />);
     await fireEvent.press(view.getByLabelText("Geluidseffecten"));
     expect(useAppStore.getState().soundEffects).toBe(false);
 

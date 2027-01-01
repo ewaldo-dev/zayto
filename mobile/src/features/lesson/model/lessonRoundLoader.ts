@@ -24,6 +24,7 @@ import {
   LessonSessionMode,
   resolveLessonCompletionState,
 } from "./lessonCompletionModel";
+import { insertSkippedCheckSteps, loadSkippedCheckSteps } from "./skippedCheckSteps";
 
 export interface LoadedLessonRound {
   roundData: LessonRoundData | null;
@@ -293,9 +294,15 @@ function loadNormalRound(lessonId: string, writingMuted = false): LoadedLessonRo
     data.refresherWordIds
   );
 
+  let steps = session.getSteps();
+  if (useAppStore.getState().skippedWordCheck) {
+    const batchWordIds = data.batchWords.map((w) => w.id);
+    steps = insertSkippedCheckSteps(steps, loadSkippedCheckSteps(lessonId, batchWordIds));
+  }
+
   return {
     roundData: data,
-    steps: session.getSteps(),
+    steps,
     isCompleted: false,
     completionResolution: null,
   };

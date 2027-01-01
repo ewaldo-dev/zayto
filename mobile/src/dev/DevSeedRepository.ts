@@ -10,6 +10,7 @@ import {
   LINKED_PROGRESS_FILE_META_KEY,
   RESTORED_SNAPSHOT_AT_META_KEY,
   SAVE_OFFER_META_KEY,
+  SKIPPED_CHECK_META_KEY,
   WELCOME_BACK_PENDING_META_KEY,
 } from "../core/backup/progressBackupModel";
 import { BaseRepository } from "../core/db/repositories/BaseRepository";
@@ -53,6 +54,7 @@ import {
   buildDailyActivityRows,
   DAY_MS,
 } from "./devSeedRowBuilders";
+import { applySkippedCheckSeeding } from "./devSkippedCheckSeeder";
 import { applySrsWordGroups } from "./devSrsWordGroupSeeder";
 
 export const DEV_SEED_FINGERPRINT_KEY = "dev_seed_fingerprint";
@@ -91,6 +93,7 @@ export const USER_META_KEYS_TO_CLEAR = [
   RESTORED_SNAPSHOT_AT_META_KEY,
   REMINDER_META_KEY,
   EXAM_LEVEL_OFFER_META_KEY,
+  SKIPPED_CHECK_META_KEY,
 ];
 
 export interface DevSeedApplySummary {
@@ -387,13 +390,17 @@ export class DevSeedRepository extends BaseRepository {
           .values(logRows.slice(i, i + INSERT_CHUNK_SIZE))
           .run();
       }
-      classifyReviewLogs(tx);
-      rebuildItemPillars(tx);
       for (let i = 0; i < examRows.length; i += INSERT_CHUNK_SIZE) {
         tx.insert(examResults)
           .values(examRows.slice(i, i + INSERT_CHUNK_SIZE))
           .run();
       }
+      // Reads the skipped chapters from the exam results, so it runs after them.
+      if (profile.skippedCheck) {
+        applySkippedCheckSeeding(tx as never, profile.skippedCheck, nowMs);
+      }
+      classifyReviewLogs(tx);
+      rebuildItemPillars(tx);
 
       // 5. Seed daily_activity for exact totalXp, todayXp, and streakDays
       const activityRows = buildDailyActivityRows(profile, nowDate);

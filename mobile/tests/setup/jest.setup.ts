@@ -192,7 +192,14 @@ jest.mock("react-native-svg", () => {
     Line: SvgMock,
     Defs: SvgMock,
     LinearGradient: SvgMock,
+    RadialGradient: SvgMock,
     Stop: SvgMock,
+    Mask: SvgMock,
+    // The label goes into a prop, so it does not show up as a second on-screen text.
+    Text: ({ children, ...props }: { children?: mockReact.ReactNode; [key: string]: unknown }) => {
+      const viewProps: Record<string, unknown> = { ...props, svgText: children };
+      return mockReact.createElement(mockView, viewProps);
+    },
   };
 });
 

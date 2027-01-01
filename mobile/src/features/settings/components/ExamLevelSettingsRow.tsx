@@ -1,3 +1,4 @@
+import { Keyboard } from "react-native";
 import { ClipboardCheck } from "lucide-react-native";
 import { SettingsActionRow } from "@suryoye-ui";
 import { ExamLevelSheet } from "../../../components/shell/ExamLevelSheet";
@@ -16,7 +17,10 @@ export function ExamLevelSettingsRow() {
         icon={<ClipboardCheck size={19} color={theme.textSecondary} />}
         label={EXAM_LEVEL_TITLE_NL}
         sublabel={getExamLevelSummaryNl(sheet.value)}
-        onPress={sheet.open}
+        onPress={() => {
+          Keyboard.dismiss();
+          sheet.open();
+        }}
       />
       <ExamLevelSheet
         visible={sheet.isOpen}

@@ -14,7 +14,7 @@ export function SettingsGearButton({ onPress }: SettingsGearButtonProps) {
   return (
     <IconButton
       shape="round"
-      icon={<Settings size={22} color={theme.textSecondary} />}
+      icon={<Settings size={20} color={theme.textSecondary} />}
       onPress={onPress}
       accessibilityLabel="Instellingen"
     />

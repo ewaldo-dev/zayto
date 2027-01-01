@@ -55,6 +55,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
+    alignContent: "center",
     justifyContent: "space-between",
     gap: 10,
     minHeight: 44,

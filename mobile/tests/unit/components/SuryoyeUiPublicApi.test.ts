@@ -5,6 +5,9 @@ import type {
   AudioIconButtonProps,
   BottomSheetProps,
   CircularProgressRingProps,
+  GlassRimProps,
+  LavaBackgroundProps,
+  LavaTone,
   NoticeBoxColors,
   NoticeBoxProps,
   NoticeBoxTone,
@@ -45,9 +48,11 @@ describe("@suryoye-ui public API", () => {
     expect(ui.CircularProgressRing).toBeDefined();
     expect(ui.EmptyStateView).toBeDefined();
     expect(ui.FlowProgressHeader).toBeDefined();
+    expect(ui.GlassRim).toBeDefined();
     expect(ui.GoalProgressCard).toBeDefined();
     expect(ui.IconButton).toBeDefined();
     expect(ui.KeyboardScrollSpacer).toBeDefined();
+    expect(ui.LavaBackground).toBeDefined();
     expect(ui.LevelBadge).toBeDefined();
     expect(ui.LevelUpEmblem).toBeDefined();
     expect(ui.NavRowCard).toBeDefined();
@@ -129,6 +134,9 @@ describe("@suryoye-ui public API", () => {
       iconButtonProps?: IconButtonProps;
       sheetProps?: BottomSheetProps;
       ringProps?: CircularProgressRingProps;
+      glassRimProps?: GlassRimProps;
+      lavaBackgroundProps?: LavaBackgroundProps;
+      lavaTone?: LavaTone;
       noticeBoxColors?: NoticeBoxColors;
       noticeBoxProps?: NoticeBoxProps;
       noticeBoxTone?: NoticeBoxTone;

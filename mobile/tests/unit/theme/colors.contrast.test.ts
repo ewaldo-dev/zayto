@@ -65,6 +65,58 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
     ).toBeGreaterThanOrEqual(WCAG_AA_NON_TEXT_RATIO);
   });
 
+  test("the hero lava keeps both inks >= 4.5:1, and full ink on the letter tiles", () => {
+    // The two tints must differ clearly, or the drifting blobs cannot be seen.
+    expect(contrastRatio(theme.heroLavaDeep, theme.heroLavaWarm)).toBeGreaterThanOrEqual(2.3);
+    for (const lava of [theme.heroLavaDeep, theme.heroLavaWarm]) {
+      expect(contrastRatio(theme.onPrimary, lava)).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+      expect(
+        contrastRatio(compositeToHex(theme.onPrimaryMuted, lava), lava)
+      ).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+      // The script lesson tiles are a 14% veil of onSolid over whatever lies behind them.
+      const tile = compositeToHex("rgba(252, 251, 247, 0.14)", lava);
+      expect(contrastRatio(theme.onSolid, tile)).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+    }
+  });
+
+  test("letters cut out of the white button stay >= 4.5:1 against what shows through", () => {
+    for (const behind of [
+      theme.primary,
+      theme.terracotta,
+      theme.heroLavaDeep,
+      theme.heroLavaWarm,
+      theme.heroLavaClayDeep,
+      theme.heroLavaClayWarm,
+    ]) {
+      expect(contrastRatio(theme.onPrimary, behind)).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+    }
+  });
+
+  test("the deep bordeaux lava is lifted, yet still darker than its card", () => {
+    expect(theme.heroLavaDeep).toBe(mode === "light" ? "#4D101B" : "#520F19");
+    expect(contrastRatio(theme.onPrimary, theme.heroLavaDeep)).toBeGreaterThan(
+      contrastRatio(theme.onPrimary, theme.primary)
+    );
+  });
+
+  test("the terracotta lava keeps the remediation card readable", () => {
+    const veilOf = (ink: string, alpha: number, behind: string) =>
+      compositeToHex(
+        `rgba(${[1, 3, 5].map((i) => parseInt(ink.slice(i, i + 2), 16)).join(", ")}, ${alpha})`,
+        behind
+      );
+    for (const lava of [theme.heroLavaClayDeep, theme.heroLavaClayWarm]) {
+      expect(contrastRatio(theme.onTerracotta, lava)).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+      expect(
+        contrastRatio(compositeToHex(theme.onTerracottaMuted, lava), lava)
+      ).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+      // The locked step number sits on a dark veil, which a light lava cannot wash out.
+      expect(
+        contrastRatio(theme.onSolid, veilOf(theme.celebrationBackdrop, 0.24, lava))
+      ).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+    }
+  });
+
   test("on* and on*Muted inks achieve >= 4.5:1 on matching solid fills", () => {
     const pairs = [
       [theme.onPrimary, theme.primary],
