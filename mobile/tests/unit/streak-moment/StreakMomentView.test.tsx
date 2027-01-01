@@ -358,6 +358,15 @@ describe("small screens and large text", () => {
     expect(view.getByTestId("streak-moment-message").props.numberOfLines).toBeUndefined();
   });
 
+  test("enlarged text has no fixed line height, which cuts off descenders on Android", async () => {
+    setWindow(320, 568, 2);
+    const view = await openModal();
+    const caption = view.getByText(/in je reeks$/);
+    for (const label of [caption, view.getByTestId("streak-moment-message")]) {
+      expect(StyleSheet.flatten(label.props.style).lineHeight).toBeUndefined();
+    }
+  });
+
   test("the button stays below the scrolling part, above the navigation bar", async () => {
     setWindow(320, 568, 2);
     const view = await openModal(YEAR);

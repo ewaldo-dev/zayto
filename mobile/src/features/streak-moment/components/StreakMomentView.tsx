@@ -99,7 +99,7 @@ export const StreakMomentView: React.FC<{ moment: StreakMoment; onLeave: () => v
   const sentence = message ? (
     <Text
       testID="streak-moment-message"
-      style={[styles.message, hasBubble && styles.bubbleMessage, { color: theme.textPrimary }]}
+      style={[styles.message, hasBubble && styles.fixedMessage, { color: theme.textPrimary }]}
     >
       {message}
     </Text>
@@ -149,7 +149,13 @@ export const StreakMomentView: React.FC<{ moment: StreakMoment; onLeave: () => v
           <Animated.View style={[styles.numberPop, motion.numberStyle]}>
             <StreakNumber clock={motion.clock} kind={kind} days={currentStreak} />
           </Animated.View>
-          <Text style={[styles.caption, { color: theme.textPrimary }]}>
+          <Text
+            style={[
+              styles.caption,
+              hasBubble && styles.fixedCaption,
+              { color: theme.textPrimary },
+            ]}
+          >
             {formatStreakCaptionNl(currentStreak)}
           </Text>
         </View>
@@ -208,7 +214,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   /** Android cuts off descenders when a fixed line height meets enlarged text. */
-  bubbleMessage: { lineHeight: 21 },
+  fixedMessage: { lineHeight: 21 },
+  fixedCaption: { lineHeight: 26 },
   heading: { width: "100%", alignItems: "center", marginTop: 4 },
   /** Grows upwards, away from the caption. */
   numberPop: { transformOrigin: "bottom" },
@@ -225,7 +232,6 @@ const styles = StyleSheet.create({
   caption: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 20,
-    lineHeight: 26,
     textAlign: "center",
   },
   week: { width: "100%", alignItems: "center", marginTop: 16 },
