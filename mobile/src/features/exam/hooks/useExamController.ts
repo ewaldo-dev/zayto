@@ -19,7 +19,7 @@ import {
   generatePhaseExam,
   isDialogueExamQuestion,
 } from "../../../engine/examEngine";
-import { getDisplayPhaseNumber, LEARNING_PHASES } from "../../../engine/learningPathMeta";
+import { findLearningPhase, getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import type { LearningProgressSnapshot } from "../../../engine/learningProgress";
 import { readLearningProgress } from "../../../engine/learningProgressReader";
 import { recordLessonCompletion } from "../../../engine/tracker";
@@ -32,7 +32,7 @@ import { InitialExamSessionState, useExamSession } from "./useExamSession";
 
 function resolveTargetLessonId(examType: ExamType, targetId: string): string {
   if (examType === "chapter") return targetId;
-  const phase = LEARNING_PHASES.find((p) => p.id === Number(targetId));
+  const phase = findLearningPhase(Number(targetId));
   return phase ? lessonRepository.getLatestLessonIdForPhase(phase.minOrder, phase.maxOrder) : "";
 }
 

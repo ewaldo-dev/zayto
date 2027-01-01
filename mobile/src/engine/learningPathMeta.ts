@@ -1,79 +1,21 @@
+import {
+  LEARNING_PATH,
+  type LearningPathDefinition,
+  type LearningPhase,
+} from "./learningPathDefinition";
+
+export { LEARNING_PHASES, type LearningPhase } from "./learningPathDefinition";
+
 export const PARKED_LESSON_MIN_ORDER_INDEX = 98;
 
-export interface LearningPhase {
-  id: number;
-  title: string;
-  promise: string;
-  minOrder: number;
-  maxOrder: number;
+/** The path the learner follows. Read it when you need it, never once while a module loads. */
+export function getLearningPath(): LearningPathDefinition {
+  return LEARNING_PATH;
 }
 
-export const LEARNING_PHASES: LearningPhase[] = [
-  {
-    id: 1,
-    title: "Eerste gesprekken",
-    promise: "De belangrijkste losse kernwoorden: begroeten, familie, eten en thuis.",
-    minOrder: 1,
-    maxOrder: 4,
-  },
-  {
-    id: 2,
-    title: "Eerste zinnen & praatjes",
-    promise: "Combineer je kernwoorden tot echte zinnen over voorstellen, familie en klokkijken.",
-    minOrder: 5,
-    maxOrder: 8,
-  },
-  {
-    id: 3,
-    title: "Dagelijks leven",
-    promise: "Verdiep je alledaagse woordenschat: straat, diaspora, wonen, keuken en afspreken.",
-    minOrder: 9,
-    maxOrder: 14,
-  },
-  {
-    id: 4,
-    title: "Lichaam, bellen & school",
-    promise: "Leer kernwoorden voor het lichaam, bellen met familie, school, kalender en kleding.",
-    minOrder: 15,
-    maxOrder: 19,
-  },
-  {
-    id: 5,
-    title: "Gesprekken & praktijk",
-    promise:
-      "Oefen zinnen bij de dokter, tijdens het leren, kleding kopen, dorpsbezoek en feesten.",
-    minOrder: 20,
-    maxOrder: 25,
-  },
-  {
-    id: 6,
-    title: "Verdieping alledaags leven",
-    promise: "Breid uit met planning, klachten, schoolvakken, kleding en vrije tijd.",
-    minOrder: 26,
-    maxOrder: 30,
-  },
-  {
-    id: 7,
-    title: "Rijke gesprekken",
-    promise: "Praat over gezondheid, studie, stijl en huwelijk.",
-    minOrder: 31,
-    maxOrder: 34,
-  },
-  {
-    id: 8,
-    title: "Reizen & wereld",
-    promise: "Reis naar Tur Abdin, praat over klimaat, studie en de diaspora.",
-    minOrder: 35,
-    maxOrder: 38,
-  },
-  {
-    id: 9,
-    title: "Vloeiend spreken",
-    promise: "Spreek vloeiend over verkeer, vrije tijd, eten, media en moderne communicatie.",
-    minOrder: 39,
-    maxOrder: 45,
-  },
-];
+export function findLearningPhase(phaseId: number): LearningPhase | null {
+  return getLearningPath().phases.find((phase) => phase.id === phaseId) ?? null;
+}
 
 export function isActivePathLesson(lesson: { coursePart: number; orderIndex: number }): boolean {
   return lesson.coursePart > 0 && lesson.orderIndex < PARKED_LESSON_MIN_ORDER_INDEX;
@@ -81,8 +23,9 @@ export function isActivePathLesson(lesson: { coursePart: number; orderIndex: num
 
 export function findLearningPhaseForOrder(orderIndex: number): LearningPhase | null {
   return (
-    LEARNING_PHASES.find((phase) => orderIndex >= phase.minOrder && orderIndex <= phase.maxOrder) ??
-    null
+    getLearningPath().phases.find(
+      (phase) => orderIndex >= phase.minOrder && orderIndex <= phase.maxOrder
+    ) ?? null
   );
 }
 
@@ -155,7 +98,9 @@ export interface LessonRoundMeta {
 export const LESSON_ROUND_WORDS = 4;
 
 export function getDisplayPhaseNumber(phaseId: number): number {
-  return phaseId + 1;
+  const phase = findLearningPhase(phaseId);
+  if (!phase) throw new Error(`Unknown learning phase ${phaseId}.`);
+  return phase.displayNumber;
 }
 
 export function estimateRoundMinutes(

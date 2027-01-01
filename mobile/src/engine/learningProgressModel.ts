@@ -5,12 +5,7 @@ import {
 } from "../features/alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../features/alphabet/engine/scriptExamEngine";
 import { ChapterState, deriveChapterState } from "./chapterStateModel";
-import {
-  getDisplayPhaseNumber,
-  getShortLessonTitle,
-  LEARNING_PHASES,
-  LearningPhase,
-} from "./learningPathMeta";
+import { findLearningPhase, getShortLessonTitle, LearningPhase } from "./learningPathMeta";
 
 export type LockReason =
   | "script_phase_incomplete"
@@ -232,17 +227,16 @@ export function resolveSessionMeta(
 
   if (session.examKey.startsWith("phase_")) {
     const phaseId = Number(session.examKey.slice("phase_".length));
-    const phase = LEARNING_PHASES.find((p) => p.id === phaseId);
-    const displayPhaseNum = getDisplayPhaseNumber(phaseId);
+    const phase = findLearningPhase(phaseId);
     if (phase) {
       return {
-        titleNl: `Fasetoets ${displayPhaseNum}: ${phase.title}`,
-        subtitleNl: `Fase ${displayPhaseNum}`,
+        titleNl: `Fasetoets ${phase.displayNumber}: ${phase.title}`,
+        subtitleNl: `Fase ${phase.displayNumber}`,
         phase,
       };
     }
     return {
-      titleNl: `Fasetoets ${displayPhaseNum}`,
+      titleNl: "Fasetoets",
       subtitleNl: "Lopende fasetoets",
     };
   }

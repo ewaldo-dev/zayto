@@ -4,9 +4,9 @@ import { evaluateSentenceCoreKnowledge, isSentenceShortEnough } from "./dialogue
 import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { ExamType, SentenceRow, WordRow } from "../db/schema";
 import {
+  findLearningPhase,
   findLearningPhaseForOrder,
   getDisplayPhaseNumber,
-  LEARNING_PHASES,
 } from "./learningPathMeta";
 import {
   buildDialogueExamOptions,
@@ -169,7 +169,7 @@ export function generateChapterExam(lessonId: string, attemptNumber = 0): Genera
 }
 
 export function generatePhaseExam(phaseId: number, attemptNumber = 0): GeneratedExam | null {
-  const phase = LEARNING_PHASES.find((p) => p.id === phaseId);
+  const phase = findLearningPhase(phaseId);
   if (!phase) return null;
 
   const phaseLessons = lessonRepository.getByPhaseRange(phase.minOrder, phase.maxOrder);
@@ -283,7 +283,7 @@ export function buildReplacementQuestion(
     pool = wordRepository.getForLesson(targetId);
   } else {
     const phaseId = Number(targetId);
-    const phase = LEARNING_PHASES.find((p) => p.id === phaseId);
+    const phase = findLearningPhase(phaseId);
     if (phase) {
       const phaseLessons = lessonRepository.getByPhaseRange(phase.minOrder, phase.maxOrder);
       pool = lessonRepository.getWordsOrderedByWeakness(phaseLessons.map((l) => l.id));

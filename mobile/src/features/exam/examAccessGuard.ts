@@ -1,11 +1,10 @@
 import { ExamType } from "../../db/schema";
 import { LessonWithProgress } from "../../core/db/repositories";
-import { LEARNING_PHASES } from "../../engine/learningPathMeta";
+import { findLearningPhase } from "../../engine/learningPathMeta";
 import { LearningProgressSnapshot } from "../../engine/learningProgress";
 
 const STRICT_CHAPTER_KEY_RE = /^chapter_([a-z0-9_-]+)$/;
 const STRICT_PHASE_KEY_RE = /^phase_([1-9]\d*)$/;
-const VALID_PHASE_IDS = new Set(LEARNING_PHASES.map((phase) => phase.id));
 
 export interface ParsedExamKey {
   examType: ExamType;
@@ -21,10 +20,7 @@ export function parseStrictExamKey(rawKey: string): ParsedExamKey | null {
   }
   const phaseMatch = STRICT_PHASE_KEY_RE.exec(trimmed);
   if (phaseMatch) {
-    const phaseId = Number(phaseMatch[1]);
-    if (!VALID_PHASE_IDS.has(phaseId)) {
-      return null;
-    }
+    if (!findLearningPhase(Number(phaseMatch[1]))) return null;
     return { examType: "phase", targetId: phaseMatch[1] };
   }
   return null;
@@ -82,7 +78,7 @@ export function doesLessonMatchExamKey(
     return lessonId === parsed.targetId;
   }
 
-  const phase = LEARNING_PHASES.find((p) => p.id === Number(parsed.targetId));
+  const phase = findLearningPhase(Number(parsed.targetId));
   if (!phase) return false;
 
   const lesson = lessons.find((l) => l.id === lessonId);

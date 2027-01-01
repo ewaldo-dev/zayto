@@ -12,8 +12,8 @@ import {
 import {
   findLearningPhaseForOrder,
   getDisplayPhaseNumber,
+  getLearningPath,
   isActivePathLesson,
-  LEARNING_PHASES,
 } from "./learningPathMeta";
 import {
   ChapterLockInfo,
@@ -61,12 +61,13 @@ export function resolveLearningProgress(
     }))
     .sort((a, b) => a.orderIndex - b.orderIndex);
 
+  const pathPhases = getLearningPath().phases;
   const isPhaseExamPassed = (phaseId: number) => Boolean(examResults[`phase_${phaseId}`]?.passed);
 
   // An early phase exam moves the learner on without any learned word, so it counts as progress.
   const hasAnyRegularProgress =
     playableLessons.some((l) => l.chapterState !== "upcoming") ||
-    LEARNING_PHASES.some((phase) => isPhaseExamPassed(phase.id));
+    pathPhases.some((phase) => isPhaseExamPassed(phase.id));
   const isScriptGateActive = Boolean(
     scriptPhase && !scriptPhase.isPhaseFullyPassed && !hasAnyRegularProgress
   );
@@ -85,7 +86,7 @@ export function resolveLearningProgress(
   const phases: PhaseProgressSummary[] = [];
   const chapterLocks: Record<string, ChapterLockInfo> = {};
 
-  for (const phase of LEARNING_PHASES) {
+  for (const phase of pathPhases) {
     const phaseLessons = playableLessons.filter(
       (l) => l.orderIndex >= phase.minOrder && l.orderIndex <= phase.maxOrder
     );
