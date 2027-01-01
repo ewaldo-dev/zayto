@@ -16,7 +16,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
   return StyleSheet.create({
     heroCard: {
       borderRadius: HERO_CARD_RADIUS,
-      padding: 14,
+      padding: 20,
       marginBottom: 12,
       elevation: 4,
       shadowOffset: { width: 0, height: 6 },
@@ -48,8 +48,8 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
     },
     heroMainTitle: {
       fontFamily: SURAYT_FONTS.latinBold,
-      fontSize: 21,
-      lineHeight: 27,
+      fontSize: 19,
+      lineHeight: 25,
       color: theme.onSolid,
     },
     heroSubText: {
@@ -117,7 +117,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
     },
     scriptHeroTitle: {
       fontFamily: SURAYT_FONTS.latinBold,
-      fontSize: 21,
+      fontSize: 19,
       color: theme.onSolid,
     },
     scriptHeroActivity: {

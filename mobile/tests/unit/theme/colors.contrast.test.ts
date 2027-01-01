@@ -92,6 +92,13 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
     }
   });
 
+  test("the deep bordeaux lava is lifted, yet still darker than its card", () => {
+    expect(theme.heroLavaDeep).toBe(mode === "light" ? "#4D101B" : "#520F19");
+    expect(contrastRatio(theme.onPrimary, theme.heroLavaDeep)).toBeGreaterThan(
+      contrastRatio(theme.onPrimary, theme.primary)
+    );
+  });
+
   test("the terracotta lava keeps the remediation card readable", () => {
     const veilOf = (ink: string, alpha: number, behind: string) =>
       compositeToHex(

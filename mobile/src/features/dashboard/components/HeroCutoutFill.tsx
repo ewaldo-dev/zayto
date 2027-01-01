@@ -3,9 +3,6 @@ import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from "r
 import Svg, { Defs, Mask, Rect, Text as SvgText } from "react-native-svg";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
-/** The width of the glass rim: the white starts right where the rim ends. */
-const INSET = 1.5;
-
 interface HeroCutoutFillProps {
   label: string;
   color: string;
@@ -59,11 +56,11 @@ export function HeroCutoutFill({ label, color, fontSize, radius }: HeroCutoutFil
             </Mask>
           </Defs>
           <Rect
-            x={INSET}
-            y={INSET}
-            width={width - INSET * 2}
-            height={height - INSET * 2}
-            rx={radius - INSET}
+            x={0}
+            y={0}
+            width={width}
+            height={height}
+            rx={radius}
             fill={color}
             mask={`url(#${maskId})`}
           />

@@ -21,11 +21,10 @@ const GLOW_LAYERS = Array.from({ length: GLOW_STEPS }, (_, step) => ({
 
 export interface GlassRimProps {
   radius: number;
-  glow?: boolean;
 }
 
 /** The lit edge of a glass pane over a solid card: bright top left, faint halfway, back at the end. */
-export function GlassRim({ radius, glow = true }: GlassRimProps) {
+export function GlassRim({ radius }: GlassRimProps) {
   const theme = useSuryoyeTheme();
   const isReducedTransparency = useReduceTransparency();
   const gradientId = `rim${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -69,7 +68,7 @@ export function GlassRim({ radius, glow = true }: GlassRimProps) {
               <Stop offset="1" stopColor={color} stopOpacity={0.5} />
             </LinearGradient>
           </Defs>
-          {(glow ? GLOW_LAYERS : []).map(({ strokeWidth, strokeOpacity }) => (
+          {GLOW_LAYERS.map(({ strokeWidth, strokeOpacity }) => (
             <Rect
               key={strokeWidth}
               x={0}

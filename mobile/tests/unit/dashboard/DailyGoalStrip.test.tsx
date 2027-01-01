@@ -6,7 +6,11 @@ import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 jest.mock("lucide-react-native", () => ({
-  Check: () => null,
+  Check: ({ strokeWidth }: { strokeWidth?: number }) => {
+    const { View } = require("react-native");
+    const { createElement } = require("react");
+    return createElement(View, { checkStroke: strokeWidth });
+  },
   ChevronRight: () => null,
 }));
 
@@ -113,4 +117,11 @@ describe("DailyGoalStrip", () => {
       expect(onPress).toHaveBeenCalledTimes(1);
     }
   );
+});
+
+test("draws a heavy check in the closed ring", async () => {
+  useAppStore.setState({ themeMode: "light", todayXp: 60, dailyGoalXp: 60 });
+  const view = await render(<DailyGoalStrip onPress={jest.fn()} />);
+
+  expect(JSON.stringify(view.toJSON())).toContain('"checkStroke":3.5');
 });

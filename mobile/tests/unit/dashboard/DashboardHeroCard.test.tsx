@@ -521,9 +521,9 @@ describe("DashboardHeroCard lava", () => {
 
       expect(view.queryByTestId("lava", { includeHiddenElements: true }) !== null).toBe(moves);
       // The glass rim needs the lava behind it, so the two always go together.
-      // One around the card and one around its button.
+      // Only around the card; the button has no rim.
       expect(view.queryAllByTestId("glass-rim", { includeHiddenElements: true })).toHaveLength(
-        moves ? 2 : 0
+        moves ? 1 : 0
       );
     }
   );
@@ -584,17 +584,16 @@ describe("DashboardHeroCard cutout button", () => {
       const fill = props.find((p) => p.mask !== undefined);
 
       expect(letters).toMatchObject({ fill: "black", x: 140, textAnchor: "middle" });
-      // The white starts where the 1.5dp rim ends: no gap, so the rim is the button's own border.
+      // The white fills the whole button, with no rim or strip of lava around it.
       expect(fill).toMatchObject({
         fill: theme().onPrimary,
-        x: 1.5,
-        y: 1.5,
-        width: 277,
-        height: 45,
-        rx: 10.5,
+        x: 0,
+        y: 0,
+        width: 280,
+        height: 48,
+        rx: 12,
       });
-      const rim = within(button).getByTestId("glass-rim", HIDDEN);
-      expect(StyleSheet.flatten(rim.props.style).borderRadius).toBe(12);
+      expect(within(button).queryByTestId("glass-rim", HIDDEN)).toBeNull();
     }
   );
 

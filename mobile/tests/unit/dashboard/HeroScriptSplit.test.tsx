@@ -101,7 +101,9 @@ test.each(ACTIONS)("%s hero stacks Surayt under the Dutch title", async (_kind, 
 test("the hero keeps its inner spacing tight", () => {
   const styles = createHeroCardStyles(buildSuryoyeTheme("light"));
 
-  expect(styles.heroCard.padding).toBe(14);
+  expect(styles.heroCard.padding).toBe(20);
+  expect(styles.heroMainTitle).toMatchObject({ fontSize: 19, lineHeight: 25 });
+  expect(styles.scriptHeroTitle.fontSize).toBe(19);
   expect(styles.heroTopRow.marginBottom).toBe(4);
   expect(styles.heroSubText.marginBottom).toBe(8);
   expect(styles.scriptTilesRow.marginBottom).toBe(8);

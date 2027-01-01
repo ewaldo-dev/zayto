@@ -73,20 +73,6 @@ describe("GlassRim", () => {
     expect(total).toBeCloseTo(0.15, 5);
   });
 
-  test("can leave out the glow, for a button too low to keep it off its text", async () => {
-    const view = await render(<GlassRim radius={12} glow={false} />);
-    await fireEvent(view.getByTestId("glass-rim", HIDDEN), "layout", {
-      nativeEvent: { layout: { width: 280, height: 48, x: 0, y: 0 } },
-    });
-    const rects = [view.toJSON()]
-      .flat()
-      .flatMap(collectProps)
-      .filter((p) => p.rx !== undefined);
-
-    expect(rects).toHaveLength(1);
-    expect(rects[0]).toMatchObject({ rx: 11.25, strokeWidth: 1.5 });
-  });
-
   test("clamps SVG dimensions and radius to non-negative values for tiny layouts", async () => {
     const { rects } = await renderMeasured(1, 1, 0);
     const rim = rects.at(-1) as { width: number; height: number; rx: number };
