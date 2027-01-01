@@ -79,6 +79,22 @@ SENTENCE_KIND_OVERRIDES: dict[str, str] = {}
 # Verified Dutch translation typo corrections applied idempotently during hygiene runs.
 WORD_TRANSLATION_FIXES: dict[str, str] = {
     "w_u06_azzn_bccd27": "ze zijn gegaan",
+    "w_u07_komcawni_a49383": "zij helpen",
+    "w_u23_coliqe_c65989": "walnoten in druivenstroop",
+    "w_u06_tl_9d84ff": "drie (v.)",
+    "w_u22_croe_1d175b": "wilde ezels",
+    "w_u22_komoyadkomoy_c45d04": (
+        "hij neemt mee - hij neemt mij mee - hij neemt boeken mee voor mij"
+    ),
+    "w_u24_ktlilaxktlil_faa961": "ik heb voor jou - ik heb een paar vragen voor jou",
+    "w_u22_loeroloe_2b7a2c": "hij komt niet - hij hoeft niet te komen",
+    "w_u23_koenlbola_9a15d7": "zij onthoudt ze",
+    "w_u22_komasalmikom_9b2384": (
+        "zij leveren ze - zij leveren ze aan de politie - zij leveren de brief van de patriarch af"
+    ),
+    "w_u24_taknoloiya_68c3ec": "technologie",
+    "w_u24_foobfootlfon_903bdb": "videogesprekken - videotelefonie",
+    "w_u24_tlfontlfondi_0d6f6d": "telefoon - mobiele telefoon - videotelefonie",
 }
 
 # Characters stripped from display text and token lists without altering valid diacritics.
