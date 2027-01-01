@@ -243,11 +243,11 @@ def _apply_word_fixes(cur: sqlite3.Cursor, dry_run: bool) -> int:
         if column not in columns:
             continue
         for word_id, clean in fixes.items():
-            row = cur.execute(f"SELECT {column} FROM words WHERE id = ?", (word_id,)).fetchone()
+            row = cur.execute(f"SELECT {column} FROM words WHERE id = ?", (word_id,)).fetchone()  # noqa: S608
             if row and row[0] != clean:
                 fixed += 1
                 if not dry_run:
-                    cur.execute(f"UPDATE words SET {column} = ? WHERE id = ?", (clean, word_id))
+                    cur.execute(f"UPDATE words SET {column} = ? WHERE id = ?", (clean, word_id))  # noqa: S608
     return fixed
 
 

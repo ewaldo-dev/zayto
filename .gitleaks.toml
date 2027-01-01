@@ -4,7 +4,8 @@ title = "Zayto Gitleaks Config"
 useDefault = true
 
 [allowlist]
-description = "Allowlist Zayto domain examKey identifiers (chapter_* / phase_*)"
+description = "Allowlist Zayto domain identifiers (chapter_* / phase_* exam keys, lesson ids)"
 regexes = [
   '''^(chapter|phase)[_:][A-Za-z0-9_:-]+$''',
+  '''^lesson_[0-9]{2}[a-z]?_[a-z0-9_-]+$''',
 ]
