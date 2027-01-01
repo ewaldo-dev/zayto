@@ -1,4 +1,4 @@
-<#
+<# Run this by using: ./start-localhost.ps1 -HostMode lan and additionaly for better audio: cd mobile && npm run dev:audio
 .SYNOPSIS
     Starts the Zayto Expo development server for both desktop localhost and mobile devices.
 
@@ -53,12 +53,12 @@ $ErrorActionPreference = "Stop"
 function Get-PrimaryLanIPv4 {
     try {
         $route = Get-NetRoute -DestinationPrefix "0.0.0.0/0" -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-            Sort-Object RouteMetric, InterfaceMetric |
-            Select-Object -First 1
+        Sort-Object RouteMetric, InterfaceMetric |
+        Select-Object -First 1
         if ($route) {
             $ip = Get-NetIPAddress -InterfaceIndex $route.InterfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-                Where-Object { $_.IPAddress -ne "127.0.0.1" -and $_.IPAddress -notlike "169.254.*" } |
-                Select-Object -First 1
+            Where-Object { $_.IPAddress -ne "127.0.0.1" -and $_.IPAddress -notlike "169.254.*" } |
+            Select-Object -First 1
             if ($ip) {
                 return $ip.IPAddress
             }
