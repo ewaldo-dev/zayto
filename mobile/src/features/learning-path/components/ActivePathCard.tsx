@@ -67,7 +67,11 @@ export const ActivePathCard: React.FC<ActivePathCardProps> = ({ model, onPress }
       {/* Behind the text. Saffron stays flat: its dark ink has no lava pair. */}
       {!isDarkInk && (
         <>
-          <LavaBackground radius={CARD_RADIUS} tone={isTerracotta ? "terracotta" : "bordeaux"} animated={isFocused} />
+          <LavaBackground
+            radius={CARD_RADIUS}
+            tone={isTerracotta ? "terracotta" : "bordeaux"}
+            animated={isFocused}
+          />
           <GlassRim radius={CARD_RADIUS} />
         </>
       )}
