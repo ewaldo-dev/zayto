@@ -347,11 +347,20 @@ export function useLessonController(
     steps.length > 0 &&
     (currentIdx > 0 || quizState.isAnswered || spokenCountThisRun > 0);
 
+  const sessionSoFar = {
+    firstTryCorrect,
+    firstTryTotal,
+    spokenCount: spokenCountThisRun,
+    hasRightAnswer: quizState.hasRightAnswer,
+    waitForAnswers: quizState.waitForInFlightAnswer,
+  };
+
   return {
     isRemediationMode,
     isSpeakingCatchUpMode,
     isWriteTrainingMode,
     hasSessionProgress,
+    sessionSoFar,
     ...getLessonExitCopy(sessionMode),
     roundData,
     steps,

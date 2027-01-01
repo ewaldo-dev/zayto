@@ -84,6 +84,8 @@ interface AppState extends UserPreferences, SyncedUserStats {
   streakShownActive: boolean | null;
   /** Transient: a practice session ended, so the streak screen may open over its result. */
   streakMoment: WaitingStreakMoment;
+  /** Transient: a practice session was left halfway and its screen may still be closing. */
+  isLeavingSession: boolean;
   /** Transient: what the open streak screen shows. */
   activeStreakMoment: StreakMoment | null;
   /** Transient: Android rebuilds the screen when the font size changes during onboarding. */
@@ -147,6 +149,7 @@ interface AppState extends UserPreferences, SyncedUserStats {
   markSessionPassed: () => void;
   setStreakShownActive: (active: boolean) => void;
   setStreakMoment: (moment: WaitingStreakMoment) => void;
+  setIsLeavingSession: (isLeaving: boolean) => void;
   setActiveStreakMoment: (moment: StreakMoment | null) => void;
   setOnboardingDraft: (draft: OnboardingDraft | null) => void;
   emitXpGain: (amount: number) => void;
@@ -174,6 +177,7 @@ export const useAppStore = create<AppState>((set) => ({
   sessionEndSeq: 0,
   streakShownActive: null,
   streakMoment: { armed: false, earned: false },
+  isLeavingSession: false,
   activeStreakMoment: null,
   onboardingDraft: null,
 
@@ -268,6 +272,7 @@ export const useAppStore = create<AppState>((set) => ({
 
   setStreakShownActive: (active) => set({ streakShownActive: active }),
   setStreakMoment: (moment) => set({ streakMoment: moment }),
+  setIsLeavingSession: (isLeaving) => set({ isLeavingSession: isLeaving }),
   setActiveStreakMoment: (moment) => set({ activeStreakMoment: moment }),
   setOnboardingDraft: (draft) => set({ onboardingDraft: draft }),
 

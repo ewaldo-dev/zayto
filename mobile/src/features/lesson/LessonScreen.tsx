@@ -8,6 +8,7 @@ import { centeredContentStyle } from "../../theme/layout";
 import { EmptyStateView, SessionTopBar } from "@suryoye-ui";
 import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientModel";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
+import { useLeaveSession } from "../../hooks/useLeaveSession";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { SessionMutedPill } from "../quiz/components/SessionTopBarPills";
@@ -51,11 +52,15 @@ export default function LessonScreen() {
     navigateBackOrReplace(router, "/(tabs)/learn");
   }, [router]);
 
+  const leaveSession = useLeaveSession(
+    ctrl.hasSessionProgress ? ctrl.sessionSoFar : null,
+    safeBack
+  );
   const exitGuard = useSessionExitGuard({
     enabled: ctrl.hasSessionProgress,
     title: ctrl.exitTitle,
     message: ctrl.exitMessage,
-    onConfirmExit: safeBack,
+    onConfirmExit: leaveSession,
   });
 
   const goToLearnPath = useCallback(() => {

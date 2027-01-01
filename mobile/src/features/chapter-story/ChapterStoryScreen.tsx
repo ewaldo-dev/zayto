@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { EmptyStateView, ScreenTopBar, SmoothProgressBar } from "@suryoye-ui";
 import { computeStoryProgressPct } from "../../core/progress/goalGradientModel";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
+import { useLeaveSession } from "../../hooks/useLeaveSession";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -34,13 +35,15 @@ export default function ChapterStoryScreen() {
     navigateBackOrReplace(router, "/(tabs)/learn");
   }, [router]);
 
-  const hasUnfinishedQuestions =
-    ctrl.phase === "questions" && Object.keys(ctrl.answersByQuestionId).length > 0;
+  const leaveSession = useLeaveSession(
+    ctrl.hasSessionProgress ? ctrl.sessionSoFar : null,
+    handleBack
+  );
   const exitGuard = useSessionExitGuard({
-    enabled: hasUnfinishedQuestions,
+    enabled: ctrl.hasSessionProgress,
     title: "Verhaal stoppen?",
     message: "Je beantwoorde begripsvragen gaan verloren als je nu stopt.",
-    onConfirmExit: handleBack,
+    onConfirmExit: leaveSession,
   });
 
   if (!ctrl.story) {

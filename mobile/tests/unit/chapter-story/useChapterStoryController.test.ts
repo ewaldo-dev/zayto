@@ -63,6 +63,20 @@ describe("useChapterStoryController feedback", () => {
     expect(triggerSelectionHaptic).not.toHaveBeenCalled();
   });
 
+  test("only answered questions are progress to lose on leaving", async () => {
+    const result = await openQuestions();
+    expect(result.current.hasSessionProgress).toBe(false);
+    const { id, correctOptionNl } = result.current.shuffledQuestions[0];
+    await act(async () => result.current.handleSelectAnswer(id, correctOptionNl));
+    expect(result.current.hasSessionProgress).toBe(true);
+    expect(result.current.sessionSoFar).toEqual({
+      firstTryCorrect: 1,
+      firstTryTotal: 1,
+      spokenCount: 0,
+      hasRightAnswer: true,
+    });
+  });
+
   test.each([true, false])("answers that are right (%s) end the story once", async (isRight) => {
     const result = await openQuestions();
     for (const { id, correctOptionNl } of result.current.shuffledQuestions) {

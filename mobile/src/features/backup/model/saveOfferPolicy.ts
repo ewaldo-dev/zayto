@@ -13,7 +13,7 @@ export interface SaveOfferInput {
 }
 
 /**
- * Decides whether the full-screen save offer may open now: once after a completed session that
+ * Decides whether the full-screen save offer may open now: once after a practice session that
  * did not already open the reminder offer, and once more after "Later" when a day has passed and
  * an exam was passed.
  */

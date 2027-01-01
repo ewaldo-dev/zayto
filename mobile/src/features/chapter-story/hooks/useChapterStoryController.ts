@@ -77,7 +77,7 @@ export function useChapterStoryController(
   const [answersByQuestionId, setAnswersByQuestionId] = useState<Record<string, string>>({});
   const [completionResult, setCompletionResult] = useState<StoryCompletionResult | null>(null);
 
-  const { answered, completed, reset: resetFeedback } = useAnswerFeedback();
+  const { answered, completed, reset: resetFeedback, hasRightAnswer } = useAnswerFeedback();
 
   const cardYMapRef = useRef<Record<number, number>>({});
   const isSubmittingRef = useRef(false);
@@ -323,7 +323,17 @@ export function useChapterStoryController(
     [shuffledQuestions, answersByQuestionId]
   );
 
+  const answeredCount = Object.keys(answersByQuestionId).length;
+  const sessionSoFar = {
+    firstTryCorrect: correctAnswersCount,
+    firstTryTotal: answeredCount,
+    spokenCount: 0,
+    hasRightAnswer,
+  };
+
   return {
+    hasSessionProgress: phase === "questions" && answeredCount > 0,
+    sessionSoFar,
     story,
     sentenceModels,
     isPreviouslyCompleted,

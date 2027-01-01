@@ -62,6 +62,7 @@ export function useQuizStepState({
     answered: giveAnswerFeedback,
     completed: completeStep,
     reset: resetAnswerFeedback,
+    hasRightAnswer,
   } = useAnswerFeedback();
 
   const isAnsweredRef = useRef(false);
@@ -253,6 +254,7 @@ export function useQuizStepState({
     handleCheckAnswered: giveAnswerFeedback,
     handleWritingComplete,
     completeStep,
+    hasRightAnswer,
     waitForInFlightAnswer,
     markStepStarted,
     resetStepAnswerState,

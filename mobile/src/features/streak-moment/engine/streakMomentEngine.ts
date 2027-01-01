@@ -95,3 +95,18 @@ export function closeLevelUp(): void {
   useAppStore.getState().dismissLevelUp();
   openStreakMoment();
 }
+
+/** The learner left a session halfway and the exercise is gone: a level-up first, then the streak. */
+export function arriveFromSession(): void {
+  const store = useAppStore.getState();
+  store.triggerPendingLevelUp();
+  openStreakMoment();
+  store.setIsLeavingSession(false);
+}
+
+/** Another exercise may be open already, so what waited lapses until the next practice session. */
+export function cancelLeavingSession(): void {
+  const store = useAppStore.getState();
+  store.setStreakMoment({ armed: false, earned: false });
+  store.setIsLeavingSession(false);
+}

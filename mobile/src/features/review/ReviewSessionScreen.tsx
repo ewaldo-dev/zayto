@@ -18,6 +18,7 @@ import { BottomDock, EmptyStateView, Pill, SessionTopBar } from "@suryoye-ui";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
+import { useLeaveSession } from "../../hooks/useLeaveSession";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildPrimaryWordWriteTarget } from "../writing/engine/writingTargetBuilder";
@@ -70,11 +71,15 @@ export default function ReviewSessionScreen() {
     handleBack();
   }, [returnsToLesson, isCovered, handleBack]);
 
+  const leaveSession = useLeaveSession(
+    ctrl.hasSessionProgress ? ctrl.sessionSoFar : null,
+    handleBack
+  );
   const exitGuard = useSessionExitGuard({
     enabled: ctrl.hasSessionProgress,
     title: "Oefening stoppen?",
     message: ctrl.exitMessage,
-    onConfirmExit: handleBack,
+    onConfirmExit: leaveSession,
   });
   const [isDrawing, setIsDrawing] = useState(false);
   const activeWriteWord =

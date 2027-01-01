@@ -14,13 +14,13 @@ function claimFirstDueOffer(nowMs: number): PostSessionOffer | null {
 /**
  * Returns the offer the caller must open now, already counted as shown. One per session: the exam
  * level, then the reminder, then the save offer, and what is left waits for the next passed
- * session. Restored progress arms only the save offer. An open level-up or streak screen keeps
- * them waiting; see `usePostSessionOfferGate`.
+ * session. Restored progress arms only the save offer. An open level-up or streak screen, or a
+ * session that is just being left, keeps them waiting; see `usePostSessionOfferGate`.
  */
 export function claimPostSessionOffer(nowMs: number = Date.now()): PostSessionOffer | null {
   const store = useAppStore.getState();
   if (store.showLevelUpModal || store.pendingLevelUp !== null) return null;
-  if (store.activeStreakMoment !== null) return null;
+  if (store.activeStreakMoment !== null || store.isLeavingSession) return null;
   const offer = claimFirstDueOffer(nowMs);
   store.setPostSessionOffersArmed(false);
   return offer;

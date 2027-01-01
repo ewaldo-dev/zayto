@@ -1,5 +1,9 @@
+import { isEarnedResult } from "../core/progress/earnedResult";
 import { triggerImpactHaptic, triggerNotificationHaptic } from "../core/utils/hapticsUtils";
-import { openStreakMoment } from "../features/streak-moment/engine/streakMomentEngine";
+import {
+  cancelLeavingSession,
+  openStreakMoment,
+} from "../features/streak-moment/engine/streakMomentEngine";
 import { useAppStore } from "../store/useAppStore";
 import { suraytAudio } from "./audio";
 import { playCue } from "./feedbackSounds";
@@ -11,7 +15,7 @@ import { playCue } from "./feedbackSounds";
  */
 export function signalSessionEnd(passed: boolean): void {
   suraytAudio.stop();
-  useAppStore.getState().setStreakMoment({ armed: false, earned: false });
+  cancelLeavingSession();
   if (!passed) {
     triggerImpactHaptic("light");
     return;
@@ -35,4 +39,39 @@ export function endSession(earned: boolean, kind: "practice" | "exam" = "practic
   if (kind === "exam") return;
   store.setStreakMoment({ armed: true, earned });
   openStreakMoment();
+}
+
+/** What was practised before the learner left. Skipped and silent checks do not count. */
+export interface SessionSoFar {
+  firstTryCorrect: number;
+  firstTryTotal: number;
+  spokenCount: number;
+  /** Also true for a retry. */
+  hasRightAnswer: boolean;
+  /** Resolves once the last answer is stored. */
+  waitForAnswers?: () => Promise<void>;
+}
+
+/**
+ * Leaves a practice session halfway: no result, sound, or bonus, and no finished round. On a day
+ * that counts for the streak, `useArriveFromSession` opens a level-up and the streak screen after
+ * the exercise is gone, and the tabs then open at most one offer. The pass mark needs a passed
+ * session, so a half one never arms it.
+ */
+export async function leaveSession(
+  { firstTryCorrect, firstTryTotal, spokenCount, hasRightAnswer, waitForAnswers }: SessionSoFar,
+  navigate: () => void
+): Promise<void> {
+  suraytAudio.stop();
+  await waitForAnswers?.();
+  const store = useAppStore.getState();
+  if (firstTryTotal > 0 || spokenCount > 0) {
+    store.setStreakMoment({ armed: true, earned: isEarnedResult(firstTryCorrect, firstTryTotal) });
+    store.setIsLeavingSession(true);
+    if (hasRightAnswer && store.practicedToday) {
+      store.setReminderOfferArmed(true);
+      store.setSaveOfferArmed(true);
+    }
+  }
+  navigate();
 }

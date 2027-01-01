@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { triggerImpactHaptic, triggerNotificationHaptic } from "../core/utils/hapticsUtils";
 import { suraytAudio } from "../engine/audio";
 import { FeedbackCue, resolveCompletionCue, resolveCorrectCue } from "../engine/feedbackCueModel";
@@ -23,9 +23,11 @@ function playStepCue(cue: FeedbackCue): void {
 export function useAnswerFeedback() {
   const correctInARowRef = useRef(0);
   const completedStepsRef = useRef(0);
+  const [hasRightAnswer, setHasRightAnswer] = useState(false);
 
   const answered = useCallback(
     (isCorrect: boolean, { haptic = true, sound = true }: AnsweredOptions = {}) => {
+      if (isCorrect) setHasRightAnswer(true);
       correctInARowRef.current = isCorrect ? correctInARowRef.current + 1 : 0;
       if (haptic) {
         if (isCorrect) {
@@ -48,7 +50,8 @@ export function useAnswerFeedback() {
   const reset = useCallback(() => {
     correctInARowRef.current = 0;
     completedStepsRef.current = 0;
+    setHasRightAnswer(false);
   }, []);
 
-  return { answered, completed, reset };
+  return { answered, completed, reset, hasRightAnswer };
 }

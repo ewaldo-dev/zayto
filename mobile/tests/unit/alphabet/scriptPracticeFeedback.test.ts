@@ -166,6 +166,20 @@ describe("script lesson feedback", () => {
     expect(result.current.summaryMeta?.earnedXp).toBe(0);
   });
 
+  test("the session so far leaves out cards and retries", async () => {
+    const { result } = await renderLesson([introStep("i1"), quizStep("q1"), quizStep("q2")]);
+    await act(async () => result.current.handleAdvance());
+    expect(result.current.sessionSoFar).toMatchObject({ firstTryTotal: 0, hasRightAnswer: false });
+    await act(async () => result.current.handleSelectOption("other"));
+    await act(async () => result.current.handleAdvance());
+    await act(async () => result.current.handleSelectOption(RIGHT));
+    await act(async () => result.current.handleAdvance());
+    const expected = { firstTryCorrect: 1, firstTryTotal: 2, spokenCount: 0, hasRightAnswer: true };
+    expect(result.current.sessionSoFar).toMatchObject(expected);
+    await act(async () => result.current.handleSelectOption(RIGHT));
+    expect(result.current.sessionSoFar).toMatchObject(expected);
+  });
+
   test("cards and spoken steps climb one phrase, and the last tap only ends the lesson", async () => {
     const lesson = await renderLesson([
       introStep("i1"),

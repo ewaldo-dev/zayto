@@ -11,6 +11,13 @@ import { useAppStore } from "../../../src/store/useAppStore";
 
 jest.mock("../../../src/features/streak-moment/engine/streakMomentEngine", () => ({
   openStreakMoment: jest.fn(),
+  cancelLeavingSession: () =>
+    jest
+      .requireActual<typeof import("../../../src/store/useAppStore")>(
+        "../../../src/store/useAppStore"
+      )
+      .useAppStore.getState()
+      .setStreakMoment({ armed: false, earned: false }),
 }));
 jest.mock("../../../src/engine/audio", () => ({ suraytAudio: { stop: jest.fn() } }));
 jest.mock("../../../src/engine/feedbackSounds", () => ({ playCue: jest.fn() }));

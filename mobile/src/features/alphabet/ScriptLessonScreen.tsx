@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { EmptyStateView, SessionTopBar } from "@suryoye-ui";
 import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientModel";
+import { useLeaveSession } from "../../hooks/useLeaveSession";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSuryoyeTheme } from "../../theme/colors";
@@ -85,11 +86,15 @@ export default function ScriptLessonScreen() {
         ? "Je ingesproken tekens blijven bewaard. Je kunt de rest later verder oefenen."
         : "Als je nu stopt, begin je de volgende keer weer bij het begin van deze les. Je beantwoorde vragen blijven wel bewaard voor je voortgang.";
 
+  const leaveSession = useLeaveSession(
+    ctrl.hasSessionProgress ? ctrl.sessionSoFar : null,
+    handleExit
+  );
   const exitGuard = useSessionExitGuard({
     enabled: ctrl.hasSessionProgress,
     title: exitTitle,
     message: exitMessage,
-    onConfirmExit: handleExit,
+    onConfirmExit: leaveSession,
   });
 
   if (!ctrl.deck) {
