@@ -65,6 +65,20 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
     ).toBeGreaterThanOrEqual(WCAG_AA_NON_TEXT_RATIO);
   });
 
+  test("the hero lava keeps both inks >= 4.5:1, and full ink on the letter tiles", () => {
+    // The two tints must differ clearly, or the drifting blobs cannot be seen.
+    expect(contrastRatio(theme.heroLavaDeep, theme.heroLavaWarm)).toBeGreaterThanOrEqual(2.3);
+    for (const lava of [theme.heroLavaDeep, theme.heroLavaWarm]) {
+      expect(contrastRatio(theme.onPrimary, lava)).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+      expect(
+        contrastRatio(compositeToHex(theme.onPrimaryMuted, lava), lava)
+      ).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+      // The script lesson tiles are a 14% veil of onSolid over whatever lies behind them.
+      const tile = compositeToHex("rgba(252, 251, 247, 0.14)", lava);
+      expect(contrastRatio(theme.onSolid, tile)).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+    }
+  });
+
   test("on* and on*Muted inks achieve >= 4.5:1 on matching solid fills", () => {
     const pairs = [
       [theme.onPrimary, theme.primary],

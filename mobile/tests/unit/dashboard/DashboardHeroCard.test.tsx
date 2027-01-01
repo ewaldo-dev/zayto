@@ -4,12 +4,17 @@ import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import type { ActiveExamSessionSummary } from "../../../src/core/db/repositories/ExamRepository";
 import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
 import type { LearningNextAction } from "../../../src/engine/learningProgress";
+import { useAppStore } from "../../../src/store/useAppStore";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
 import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import { DashboardHeroCard } from "../../../src/features/dashboard/components/DashboardHeroCard";
 
 jest.mock("lucide-react-native", () => ({
   AlertTriangle: () => null,
-  ArrowRight: () => null,
+  ArrowRight: () => {
+    const { View } = jest.requireActual("react-native");
+    return <View testID="icon-arrow" />;
+  },
   Award: () => null,
   ClipboardCheck: () => null,
   Clock: () => null,
@@ -68,6 +73,8 @@ const SESSION: ActiveExamSessionSummary = {
   timeLimitSec: 420,
   status: "in_progress",
 };
+
+jest.mock("expo-router", () => ({ useIsFocused: () => true }));
 
 const HANDLERS = {
   onOpenLesson: jest.fn(),
@@ -426,6 +433,72 @@ describe("DashboardHeroCard primary button", () => {
       expect(style).toMatchObject({ width: "100%", minHeight: 48 });
     }
   );
+});
+
+describe("DashboardHeroCard button copy", () => {
+  test("uses 16pt text and drops the arrow", async () => {
+    const view = await render(
+      <DashboardHeroCard
+        firstRoundNewWords={null}
+        action={{ kind: "lesson", lesson: makeLesson(20), phase: LEARNING_PHASES[0] }}
+        {...HANDLERS}
+      />
+    );
+
+    const label = view.getByText("Ga verder");
+    expect(StyleSheet.flatten(label.props.style).fontSize).toBe(16);
+    expect(view.queryByTestId("icon-arrow", { includeHiddenElements: true })).toBeNull();
+  });
+
+  test.each([
+    [0, "Start les"],
+    [2, "Ga verder"],
+  ])("a script lesson after %i done says %s, the number stays in the kicker", async (done, label) => {
+    const view = await render(
+      <DashboardHeroCard
+        firstRoundNewWords={null}
+        action={{
+          kind: "script_lesson",
+          lesson: SCRIPT_LESSONS[2],
+          completedCount: done,
+          totalCount: 6,
+        }}
+        {...HANDLERS}
+      />
+    );
+
+    expect(view.getByText("LES 3 VAN 6")).toBeTruthy();
+    expect(view.getByText(label)).toBeTruthy();
+    // Full ink: muted ink on a tile over the warm lava falls below 4.5:1.
+    const sound = view.getByText(SCRIPT_LESSONS[2].previewPairs[0].sound);
+    expect(StyleSheet.flatten(sound.props.style).color).toBe(
+      buildSuryoyeTheme(useAppStore.getState().themeMode === "dark" ? "dark" : "light").onSolid
+    );
+  });
+});
+
+describe("DashboardHeroCard lava", () => {
+  const exam = {
+    lesson: makeLesson(20),
+    examKey: "chapter_lesson_20",
+    secondaryLesson: null,
+    lockNoteNl: null,
+  };
+
+  test.each([
+    [true, { kind: "lesson", lesson: makeLesson(20), phase: LEARNING_PHASES[0] }],
+    [true, { kind: "script_lesson", lesson: SCRIPT_LESSONS[0], completedCount: 0, totalCount: 6 }],
+    [true, { kind: "chapter_exam", ...exam }],
+    [false, { kind: "remediate_exam", ...exam }],
+    [false, { kind: "resume_exam", session: SESSION, remainingSec: 65, titleNl: "T", subtitleNl: "S" }],
+    [false, { kind: "script_phase_exam", examKey: "phase_script", needsRemediation: false }],
+  ] as [boolean, LearningNextAction][])("moves only on a bordeaux card: %s, %j", async (moves, action) => {
+    const view = await render(
+      <DashboardHeroCard firstRoundNewWords={null} action={action} {...HANDLERS} />
+    );
+
+    expect(view.queryByTestId("hero-lava", { includeHiddenElements: true }) !== null).toBe(moves);
+  });
 });
 
 describe("DashboardHeroCard resume_exam expiry forwarding", () => {

@@ -8,6 +8,9 @@ import { getSertoTextStyle, SURAYT_FONTS } from "../../../theme/typography";
  */
 const HERO_SERTO_LINE_HEIGHT_SCALE = 1.38;
 
+/** Shared by the card and the lava layer behind it. */
+export const HERO_CARD_RADIUS = 22;
+
 function buildHeroCardStyles(theme: SuryoyeTheme) {
   const solidBorder = withAlpha(theme.onSolid, 0.2);
   const solidPreviewTileBg = withAlpha(theme.onSolid, 0.14);
@@ -17,7 +20,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
 
   return StyleSheet.create({
     heroCard: {
-      borderRadius: 22,
+      borderRadius: HERO_CARD_RADIUS,
       padding: 16,
       marginBottom: 12,
       elevation: 4,
@@ -104,7 +107,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
     scriptPreviewSound: {
       fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 11,
-      color: theme.onSolidMuted,
+      color: theme.onSolid,
       marginTop: -2,
     },
     scriptPreviewMore: {
@@ -118,7 +121,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
     scriptPreviewMoreText: {
       fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 12,
-      color: theme.onSolidMuted,
+      color: theme.onSolid,
     },
     scriptHeroTitle: {
       fontFamily: SURAYT_FONTS.latinBold,
@@ -215,7 +218,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
     },
     heroCtaText: {
       fontFamily: SURAYT_FONTS.latinBold,
-      fontSize: 14,
+      fontSize: 16,
       flexShrink: 1,
       textAlign: "center",
     },

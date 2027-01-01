@@ -35,6 +35,8 @@ const LESSON: LessonWithProgress = {
   isResumed: false,
 };
 
+jest.mock("expo-router", () => ({ useIsFocused: () => true }));
+
 const HANDLERS = {
   onOpenLesson: jest.fn(),
   onOpenExam: jest.fn(),

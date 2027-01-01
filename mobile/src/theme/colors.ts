@@ -67,6 +67,8 @@ export const SURYOYE_PALETTE = {
     onSolid: "#FCFBF7",
     onSolidMuted: "rgba(252, 251, 247, 0.88)",
     onSaffronInk: "#E09F3E",
+    heroLavaDeep: "#3A0A12",
+    heroLavaWarm: "#B0364A",
   },
 
   // Dark Mode (Mesopotamian Night / Basalt & Copper)
@@ -133,6 +135,8 @@ export const SURYOYE_PALETTE = {
     onSolid: "#FCFBF7",
     onSolidMuted: "rgba(252, 251, 247, 0.88)",
     onSaffronInk: "#E09F3E",
+    heroLavaDeep: "#45080E",
+    heroLavaWarm: "#B0364A",
   },
 } as const;
 
@@ -209,6 +213,9 @@ export interface SuryoyeTheme {
   onSolidMuted: string;
   // Foreground on the dark ink surface (onSaffron) used by saffron-card buttons
   onSaffronInk: string;
+  // Soft blobs that drift behind the bordeaux hero card; both keep the on* inks readable
+  heroLavaDeep: string;
+  heroLavaWarm: string;
 }
 
 /**

@@ -82,7 +82,6 @@ export const HeroCta: React.FC<HeroCtaProps> = ({ label, fill, ink, icon: Icon }
     <View testID="hero-cta" style={[styles.heroCta, { backgroundColor: fill }]}>
       {Icon && <Icon size={15} color={ink} />}
       <Text style={[styles.heroCtaText, { color: ink }]}>{label}</Text>
-      <ArrowRight size={16} color={ink} />
     </View>
   );
 };
