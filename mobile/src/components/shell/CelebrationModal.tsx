@@ -60,9 +60,7 @@ const LargestInsets: React.FC<React.PropsWithChildren<{ app: EdgeInsets }>> = ({
     bottom: Math.max(app.bottom, modal.bottom),
     left: Math.max(app.left, modal.left),
   };
-  return (
-    <SafeAreaInsetsContext.Provider value={insets}>{children}</SafeAreaInsetsContext.Provider>
-  );
+  return <SafeAreaInsetsContext.Provider value={insets}>{children}</SafeAreaInsetsContext.Provider>;
 };
 
 /**
