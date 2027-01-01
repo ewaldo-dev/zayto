@@ -255,12 +255,7 @@ describe("resolveStreakMessageNl", () => {
     ],
     ["a week", datesUntil(TODAY, 7), "milestone", "7 oefendagen. Een hele week Surayt."],
     ["a year", datesUntil(TODAY, 365), "milestone", "365 oefendagen. Een heel jaar Surayt."],
-    [
-      "day 2",
-      datesUntil(TODAY, 2),
-      "daily",
-      "Nog 3 oefendagen tot je volgende rustdag.",
-    ],
+    ["day 2", datesUntil(TODAY, 2), "daily", "Nog 3 oefendagen tot je volgende rustdag."],
     ["day 4", datesUntil(TODAY, 4), "daily", "Nog 1 oefendag tot je volgende rustdag."],
     ["a rest day earned", datesUntil(TODAY, 5), "daily", "Je hebt een rustdag verdiend."],
     ["the second one earned", datesUntil(TODAY, 10), "daily", "Je hebt een rustdag verdiend."],
@@ -281,7 +276,9 @@ describe("resolveStreakMessageNl", () => {
 
   test("two ordinary days in a row never say the same", () => {
     for (let count = 2; count <= 60; count += 1) {
-      const [day, next] = [count, count + 1].map((days) => message(datesUntil(TODAY, days), "daily"));
+      const [day, next] = [count, count + 1].map((days) =>
+        message(datesUntil(TODAY, days), "daily")
+      );
       expect(next).not.toBe(day);
     }
   });
