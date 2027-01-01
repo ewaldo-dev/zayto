@@ -58,9 +58,13 @@ describe("GlassRim", () => {
     const { rects } = await renderMeasured();
     const glow = rects.slice(0, -1) as { strokeWidth: number; strokeOpacity: number }[];
 
-    expect(glow.length).toBeGreaterThanOrEqual(2);
-    expect(Math.max(...glow.map((r) => r.strokeWidth))).toBeLessThanOrEqual(32);
-    expect(Math.max(...glow.map((r) => r.strokeOpacity))).toBeLessThanOrEqual(0.1);
+    const widths = glow.map((r) => r.strokeWidth).sort((x, y) => y - x);
+    expect(widths[0]).toBeLessThanOrEqual(32);
+    // Coarse steps show up as rings: each layer may reach at most 1dp further in than the next,
+    // and add too little light to have a visible edge.
+    widths.slice(1).forEach((width, i) => expect(widths[i] - width).toBeLessThanOrEqual(2));
+    expect(widths.at(-1)).toBeLessThanOrEqual(2);
+    expect(Math.max(...glow.map((r) => r.strokeOpacity))).toBeLessThanOrEqual(0.02);
   });
 
   test("is a clipped decoration without touches", async () => {

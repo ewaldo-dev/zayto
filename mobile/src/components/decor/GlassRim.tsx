@@ -11,14 +11,12 @@ import { useSuryoyeTheme } from "../../theme/colors";
 
 const RIM_WIDTH = 1.5;
 /**
- * SVG has no blur, so stacked faint strokes make the soft inner glow. Half of each stroke is
- * clipped away, which leaves at most 12dp: less than the card padding, so never under text.
+ * SVG has no blur, so faint strokes stacked in 1dp steps make the soft inner glow; coarser steps
+ * show as rings. Half of each stroke is clipped away, which leaves at most 12dp: less than the card
+ * padding, so never under text.
  */
-const GLOW = [
-  { strokeWidth: 24, strokeOpacity: 0.04 },
-  { strokeWidth: 14, strokeOpacity: 0.05 },
-  { strokeWidth: 6, strokeOpacity: 0.08 },
-];
+const GLOW_WIDTHS = Array.from({ length: 12 }, (_, i) => 24 - i * 2);
+const GLOW_OPACITY = 0.015;
 
 /** iOS only: Android and web have no such setting, and a failed read counts as off. */
 export function useReduceTransparency(): boolean {
@@ -82,9 +80,9 @@ export function GlassRim({ radius }: { radius: number }) {
               <Stop offset="1" stopColor={color} stopOpacity={0.5} />
             </LinearGradient>
           </Defs>
-          {GLOW.map((glow) => (
+          {GLOW_WIDTHS.map((strokeWidth) => (
             <Rect
-              key={glow.strokeWidth}
+              key={strokeWidth}
               x={0}
               y={0}
               width={width}
@@ -92,7 +90,8 @@ export function GlassRim({ radius }: { radius: number }) {
               rx={radius}
               fill="none"
               stroke={color}
-              {...glow}
+              strokeWidth={strokeWidth}
+              strokeOpacity={GLOW_OPACITY}
             />
           ))}
           <Rect
