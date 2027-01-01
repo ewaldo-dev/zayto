@@ -199,7 +199,10 @@ export const StreakMomentView: React.FC<{
         {hasBubble ? null : sentence}
       </ScrollView>
 
-      <View style={[styles.footer, sides, { paddingBottom: insets.bottom + 16 }]}>
+      <View
+        testID="streak-moment-footer"
+        style={[styles.footer, sides, { paddingBottom: insets.bottom + 16 }]}
+      >
         <SuryoyeButton
           testID="streak-moment-continue-btn"
           label="Doorgaan"

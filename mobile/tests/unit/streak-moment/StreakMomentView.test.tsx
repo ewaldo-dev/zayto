@@ -1,3 +1,4 @@
+import { createContext, useContext } from "react";
 import { AppState, type AppStateStatus, Dimensions, Platform, StyleSheet, View } from "react-native";
 import { act, fireEvent, render, within } from "@testing-library/react-native";
 import { useReducedMotion } from "react-native-reanimated";
@@ -26,10 +27,17 @@ jest.mock("expo-status-bar", () => ({
   StatusBar: (props: { style?: string }) => mockStatusBar(props),
 }));
 jest.mock("react-native-safe-area-context", () => ({
-  SafeAreaProvider: (props: object) => mockIcon({ testID: "modal-stage", ...props }),
-  useSafeAreaInsets: () => ({ top: 24, right: 0, bottom: 48, left: 0 }),
+  // A provider inside an Android modal reports the system bars only after the first frame.
+  SafeAreaProvider: (props: object) => (
+    <mockInsets.Provider value={{ top: 24, right: 0, bottom: 0, left: 0 }}>
+      {mockIcon({ testID: "modal-stage", ...props })}
+    </mockInsets.Provider>
+  ),
+  useSafeAreaInsets: () => mockUseContext(mockInsets),
 }));
 const mockIcon = (props: object) => <View {...props} />;
+const mockUseContext = useContext;
+const mockInsets = createContext({ top: 24, right: 0, bottom: 48, left: 0 });
 jest.mock("lucide-react-native", () => ({
   Check: (props: object) => mockIcon({ testID: "streak-day-check", ...props }),
   Moon: (props: object) => mockIcon({ testID: "streak-day-rest", ...props }),
@@ -312,6 +320,13 @@ describe("the first frame of an Android modal", () => {
     const view = await openUnmeasured();
     await layout(view, 640);
     expect(view.getByTestId("streak-moment-backdrop")).toBeTruthy();
+  });
+
+  test("the button is clear of the system bar from the first frame", async () => {
+    const view = await openUnmeasured();
+    await layout(view, 640);
+    const footer = StyleSheet.flatten(view.getByTestId("streak-moment-footer").props.style);
+    expect(footer.paddingBottom).toBe(48 + 16);
   });
 
   test("in split screen the second size is the real one, however small", async () => {

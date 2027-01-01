@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Dimensions, type LayoutChangeEvent, Modal, type ModalProps, Platform } from "react-native";
+import {
+  Dimensions,
+  type LayoutChangeEvent,
+  Modal,
+  type ModalProps,
+  Platform,
+  StyleSheet,
+  View,
+} from "react-native";
 import { StatusBar } from "expo-status-bar";
-import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StreakMomentView } from "@/features/streak-moment/components/StreakMomentView";
 import { closeLevelUp } from "@/features/streak-moment/engine/streakMomentEngine";
 import { useArriveFromSession } from "@/features/streak-moment/hooks/useArriveFromSession";
@@ -18,6 +25,8 @@ const MEASURE_TIMEOUT_MS = 250;
 /**
  * React Native lays an Android modal out without the height of the system bars first, and a moment
  * later at its real size. Content, clock, and haptics start only then, so nothing jumps.
+ * The insets come from the app, as the modal covers the same screen: a provider of its own reports
+ * the navigation bar only after the first frame.
  * `opening` names the native modal: another one is measured again.
  */
 function useFullHeight(opening: BarStyle | null) {
@@ -71,7 +80,9 @@ function FullScreenModal({
           onRequestClose={(event) => (isMeasured ? onRequestClose?.(event) : undefined)}
           {...modalProps}
         >
-          <SafeAreaProvider onLayout={onLayout}>{isMeasured ? children : null}</SafeAreaProvider>
+          <View testID="modal-stage" style={styles.stage} onLayout={onLayout}>
+            {isMeasured ? children : null}
+          </View>
         </Modal>
       ) : null}
     </>
@@ -106,3 +117,7 @@ export const CelebrationModal: React.FC = () => {
     </FullScreenModal>
   );
 };
+
+const styles = StyleSheet.create({
+  stage: { flex: 1 },
+});
