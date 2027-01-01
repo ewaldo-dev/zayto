@@ -14,12 +14,12 @@ export interface StreakSummary {
   lastActiveDateIso: string | null;
 }
 
-function toIsoDate(dayNumber: number): string {
+export function toIsoDate(dayNumber: number): string {
   return new Date(dayNumber * DAY_MS).toISOString().slice(0, 10);
 }
 
-/** Counts calendar days, so days of 23 or 25 hours never repeat or skip a date. */
-function toDayNumber(dateIso: string): number | null {
+/** Counts calendar days, so days of 23 or 25 hours never repeat a date. Null for no real date. */
+export function toDayNumber(dateIso: string): number | null {
   const [year, month, day] = dateIso.split("-").map(Number);
   const dayNumber = Date.UTC(year, month - 1, day) / DAY_MS;
   return Number.isFinite(dayNumber) && toIsoDate(dayNumber) === dateIso ? dayNumber : null;
