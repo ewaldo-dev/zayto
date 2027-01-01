@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import type { ComponentType } from "react";
 import { useSuryoyeTheme } from "@/theme/colors";
 import { SURAYT_FONTS } from "@/theme/typography";
@@ -14,9 +14,14 @@ export interface StatusLineProps {
 /** One centered line under a result, such as today's streak or the daily goal. */
 export function StatusLine({ icon: Icon, text, reached }: StatusLineProps) {
   const theme = useSuryoyeTheme();
+  const { fontScale } = useWindowDimensions();
   return (
     <View style={styles.row}>
-      <Icon size={14} color={reached ? theme.oliveText : theme.saffronText} strokeWidth={2.2} />
+      <Icon
+        size={Math.round(14 * fontScale)}
+        color={reached ? theme.oliveText : theme.saffronText}
+        strokeWidth={2.2}
+      />
       <Text style={[styles.text, { color: theme.textSecondary }]}>{text}</Text>
     </View>
   );
@@ -31,10 +36,10 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 4,
   },
+  /** No fixed line height: with enlarged text Android would cut off the descenders. */
   text: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 12,
-    lineHeight: 16,
     flexShrink: 1,
     textAlign: "center",
   },

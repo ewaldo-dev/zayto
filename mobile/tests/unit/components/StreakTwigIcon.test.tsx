@@ -1,3 +1,4 @@
+import { Dimensions } from "react-native";
 import { render } from "@testing-library/react-native";
 import { StatusLine, StreakTwigIcon } from "@suryoye-ui";
 import { useAppStore } from "../../../src/store/useAppStore";
@@ -57,5 +58,6 @@ test("keeps lines of at least 1 px at the smallest size", async () => {
 
 test("a status line takes the twig as its icon, lit by default", async () => {
   const view = await render(<StatusLine icon={StreakTwigIcon} text="Vandaag actief" reached />);
-  expect(view.getByTestId("streak-twig-active", HIDDEN).props.width).toBe(14);
+  const { fontScale } = Dimensions.get("window");
+  expect(view.getByTestId("streak-twig-active", HIDDEN).props.width).toBe(14 * fontScale);
 });

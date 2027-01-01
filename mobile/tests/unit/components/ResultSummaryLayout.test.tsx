@@ -1,6 +1,6 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { render } from "@testing-library/react-native";
+import { Dimensions, StyleSheet, Text, View } from "react-native";
+import { act, render } from "@testing-library/react-native";
 import { Leaf, Target } from "lucide-react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { ResultSummaryLayout, StatusLine } from "@suryoye-ui";
@@ -61,6 +61,20 @@ describe("ResultSummaryLayout", () => {
     const view = await render(<StatusLine icon={Leaf} text="Vandaag actief" reached={reached} />);
     expect(view.getByTestId("leaf").props.color).toBe(buildSuryoyeTheme("light")[token]);
     expect(view.getByText("Vandaag actief")).toBeTruthy();
+  });
+
+  test("a status line grows with the text, without cutting it off", async () => {
+    const window = Dimensions.get("window");
+    Dimensions.set({ window: { ...window, fontScale: 2 } });
+    try {
+      const view = await render(<StatusLine icon={Leaf} text="Vandaag actief" reached />);
+      expect(view.getByTestId("leaf").props.size).toBe(28);
+      expect(
+        StyleSheet.flatten(view.getByText("Vandaag actief").props.style).lineHeight
+      ).toBeUndefined();
+    } finally {
+      await act(async () => Dimensions.set({ window }));
+    }
   });
 
   test("renders compact View without SafeAreaView or ScrollView when embedded", async () => {
