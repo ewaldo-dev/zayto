@@ -68,7 +68,7 @@ function FullScreenModal({
           animationType="none"
           statusBarTranslucent
           navigationBarTranslucent
-          onRequestClose={(event) => isMeasured && onRequestClose?.(event)}
+          onRequestClose={(event) => (isMeasured ? onRequestClose?.(event) : undefined)}
           {...modalProps}
         >
           <SafeAreaProvider onLayout={onLayout}>{isMeasured ? children : null}</SafeAreaProvider>
