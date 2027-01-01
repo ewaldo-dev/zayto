@@ -42,9 +42,7 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
   const legalAccepted = useAppStore((s) => s.legalAccepted);
   const shakeEnabled = useAppStore((s) => s.feedbackShakeEnabled);
   /** A level-up or the streak screen; iOS can refuse a second native modal over it. */
-  const isCelebrationOpen = useAppStore(
-    (s) => s.showLevelUpModal || s.activeStreakMoment !== null
-  );
+  const isCelebrationOpen = useAppStore((s) => s.showLevelUpModal || s.activeStreakMoment !== null);
 
   const captureRootRef = useRef<ComponentRef<typeof View>>(null);
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

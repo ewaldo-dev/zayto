@@ -59,11 +59,7 @@ async function openAndFailSubmit() {
 }
 
 test.each([
-  [
-    "the streak screen",
-    { activeStreakMoment: makeStreakMoment() },
-    { activeStreakMoment: null },
-  ],
+  ["the streak screen", { activeStreakMoment: makeStreakMoment() }, { activeStreakMoment: null }],
   ["a level-up", { showLevelUpModal: true }, { showLevelUpModal: false }],
 ])("shake and screenshot feedback wait while %s is open", async (_name, open, closed) => {
   useAppStore.setState({ legalAccepted: true, feedbackShakeEnabled: true });
