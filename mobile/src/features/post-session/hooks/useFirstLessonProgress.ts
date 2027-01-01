@@ -2,6 +2,7 @@ import { useState } from "react";
 import { computeOnboardingProgressPct } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
 import { isReminderOfferDue } from "../../reminders/engine/reminderOfferEngine";
+import { isStreakMomentNext } from "../../streak-moment/engine/streakMomentEngine";
 import { isExamLevelOfferDue } from "../engine/examLevelOfferEngine";
 
 /**
@@ -16,9 +17,9 @@ function useSeriesProgress(stepIndex: number): number {
   return computeOnboardingProgressPct(stepIndex, hasReminder ? 3 : 2);
 }
 
-/** Undefined on every result without an exam level to choose after it. */
+/** Undefined on every result without an exam level to choose right after it. */
 export function useFirstLessonResultProgress(): number | undefined {
-  const [isInSeries] = useState(isExamLevelOfferDue);
+  const [isInSeries] = useState(() => isExamLevelOfferDue() && !isStreakMomentNext());
   const progressPct = useSeriesProgress(0);
   return isInSeries ? progressPct : undefined;
 }

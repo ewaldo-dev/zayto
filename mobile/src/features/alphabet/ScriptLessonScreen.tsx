@@ -10,6 +10,7 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { claimPostSessionOffer } from "../post-session/engine/postSessionOfferEngine";
 import { buildPostSessionOfferHref } from "../post-session/engine/postSessionOfferRoute";
+import { useSummaryExit } from "../streak-moment/hooks/useSummaryExit";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
 import { ScriptQuizStage } from "../quiz/components/ScriptQuizStage";
@@ -51,13 +52,6 @@ export default function ScriptLessonScreen() {
     isLeavingSummaryRef.current = false;
   }, [id, ctrl.summaryMeta]);
 
-  /** A second tap during the transition would replace the screen that is just opening. */
-  const leaveSummaryOnce = (navigate: () => void) => {
-    if (isLeavingSummaryRef.current) return;
-    isLeavingSummaryRef.current = true;
-    navigate();
-  };
-
   const activeWritePrompt = ctrl.activeStep?.kind === "write" ? ctrl.activeStep.prompt : null;
   const activeWriteTarget = useMemo(() => {
     if (!activeWritePrompt) return null;
@@ -71,6 +65,23 @@ export default function ScriptLessonScreen() {
   const handleExit = () => {
     navigateBackOrReplace(router, "/(tabs)/learn");
   };
+
+  /** A second tap during the transition would replace the screen that is just opening. */
+  const navigateOnce = (navigate: () => void) => {
+    if (isLeavingSummaryRef.current) return;
+    isLeavingSummaryRef.current = true;
+    navigate();
+  };
+
+  const exitSummary = () =>
+    navigateOnce(() => {
+      const offer = claimPostSessionOffer();
+      if (offer) router.replace(buildPostSessionOfferHref(offer, { exitTo: "learn" }));
+      else handleExit();
+    });
+
+  const { leave } = useSummaryExit({ isActive: ctrl.summaryMeta !== null, onBack: exitSummary });
+  const leaveSummaryOnce = (navigate: () => void) => leave(() => navigateOnce(navigate));
 
   const exitTitle =
     ctrl.isRemediationMode || ctrl.isWeakMode || ctrl.isSpeakingCatchUpMode
@@ -123,14 +134,8 @@ export default function ScriptLessonScreen() {
             );
           })
         }
-        onRestart={ctrl.handleRestart}
-        onBack={() =>
-          leaveSummaryOnce(() => {
-            const offer = claimPostSessionOffer();
-            if (offer) router.replace(buildPostSessionOfferHref(offer, { exitTo: "learn" }));
-            else handleExit();
-          })
-        }
+        onRestart={() => leave(ctrl.handleRestart)}
+        onBack={() => leave(exitSummary)}
       />
     );
   }

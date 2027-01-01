@@ -20,7 +20,6 @@ import {
   SuryoyeButton,
   SuryoyeButtonVariant,
 } from "@suryoye-ui";
-import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
 import {
   computeVisibleProgressPct,
   formatChapterRoundMetaNl,
@@ -28,6 +27,7 @@ import {
 } from "../../../core/progress/goalGradientModel";
 import { LESSON_ROUND_WORDS } from "../../../engine/learningPathMeta";
 import { useAppStore } from "../../../store/useAppStore";
+import { useResultDayLine } from "../../streak-moment/hooks/useResultDayLine";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
@@ -71,7 +71,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
-  const activeToday = useAppStore(formatActiveTodayNl);
+  const activeToday = useResultDayLine();
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const accuracyPct = totalCount > 0 ? Math.round((correctCount / totalCount) * 100) : 100;
   const { primaryAction, secondaryAction } = resolution;

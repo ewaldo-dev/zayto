@@ -41,6 +41,7 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
   const pathname = usePathname() || "/";
   const legalAccepted = useAppStore((s) => s.legalAccepted);
   const shakeEnabled = useAppStore((s) => s.feedbackShakeEnabled);
+  const isStreakOpen = useAppStore((s) => s.activeStreakMoment !== null);
 
   const captureRootRef = useRef<ComponentRef<typeof View>>(null);
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -54,7 +55,11 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
   const [submitResult, setSubmitResult] = useState<FeedbackSubmitResult | null>(null);
 
   const triggersAllowed =
-    legalAccepted && !isExamRoute(pathname) && !isOnboardingRoute(pathname) && !modalVisible;
+    legalAccepted &&
+    !isExamRoute(pathname) &&
+    !isOnboardingRoute(pathname) &&
+    !modalVisible &&
+    !isStreakOpen;
 
   useEffect(() => {
     recordNavigationBreadcrumb(pathname);

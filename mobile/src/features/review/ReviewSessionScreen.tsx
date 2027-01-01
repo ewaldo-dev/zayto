@@ -31,6 +31,7 @@ import {
 import { SessionMutedPill } from "../quiz/components/SessionTopBarPills";
 import { WordQuizStimulus } from "../quiz/components/WordQuizStimulus";
 import { getWordQuizPromptLabel } from "../quiz/model/quizPromptLabels";
+import { useSummaryExit } from "../streak-moment/hooks/useSummaryExit";
 import { ReviewSummaryView } from "./components/ReviewSummaryView";
 import { ScriptReviewPromptCard } from "./components/ScriptReviewPromptCard";
 import { isScriptReviewStep } from "./model/reviewBatchBuilder";
@@ -70,6 +71,10 @@ export default function ReviewSessionScreen() {
     handleBack();
   }, [returnsToLesson, isLevelUpOpen, handleBack]);
 
+  const { leave } = useSummaryExit({
+    isActive: ctrl.isCompleted && !returnsToLesson,
+    onBack: handleBack,
+  });
   const exitGuard = useSessionExitGuard({
     enabled: ctrl.hasSessionProgress,
     title: "Oefening stoppen?",
@@ -105,8 +110,8 @@ export default function ReviewSessionScreen() {
         sessionXp={ctrl.sessionXp}
         remainingWordDueCount={ctrl.remainingWordDueCount}
         remainingScriptDueCount={ctrl.remainingScriptDueCount}
-        onNextRound={ctrl.startNewRound}
-        onFinish={handleBack}
+        onNextRound={() => leave(ctrl.startNewRound)}
+        onFinish={() => leave(handleBack)}
       />
     );
   }

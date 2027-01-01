@@ -44,7 +44,7 @@ function isLevelUpCurrentlySuppressed(): boolean {
 /**
  * Triggers a delayed, silent native store review prompt on a Peak-End summary screen.
  * Permanently suppresses the prompt for this mounted summary if interrupted by a
- * level-up, feedback modal, blur/navigation away, or app backgrounding so the dialog
+ * level-up, streak screen, feedback modal, blur/navigation away, or app backgrounding so the dialog
  * never appears on top of another modal or after returning to an old screen.
  */
 export function useStoreReviewPrompt({ eligible, moment }: UseStoreReviewPromptParams): void {
@@ -67,6 +67,7 @@ export function useStoreReviewPrompt({ eligible, moment }: UseStoreReviewPromptP
     const initialState = useAppStore.getState();
     if (
       isLevelUpCurrentlySuppressed() ||
+      initialState.activeStreakMoment !== null ||
       initialState.feedbackModalOpen ||
       initialState.feedbackSubmittedThisSession ||
       !isFocusedRef.current ||
@@ -92,6 +93,7 @@ export function useStoreReviewPrompt({ eligible, moment }: UseStoreReviewPromptP
       if (
         state.showLevelUpModal ||
         state.pendingLevelUp !== null ||
+        state.activeStreakMoment !== null ||
         state.feedbackModalOpen ||
         state.feedbackSubmittedThisSession
       ) {

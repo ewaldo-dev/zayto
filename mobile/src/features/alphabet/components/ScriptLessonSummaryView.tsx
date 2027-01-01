@@ -9,13 +9,13 @@ import {
   SummaryStatTile,
   SuryoyeButton,
 } from "@suryoye-ui";
-import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
 import {
   computeVisibleProgressPct,
   formatDailyGoalProgressNl,
   formatMilestoneProximityNl,
 } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
+import { useResultDayLine } from "../../streak-moment/hooks/useResultDayLine";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";
 import { ScriptLessonSummaryMeta } from "../hooks/useScriptLessonController";
@@ -52,7 +52,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
-  const activeToday = useAppStore(formatActiveTodayNl);
+  const activeToday = useResultDayLine();
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const passedThisRun = summaryMeta.passed;
   const { isEarned } = summaryMeta;

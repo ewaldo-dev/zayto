@@ -9,10 +9,10 @@ import {
   SummaryStatTile,
   SuryoyeButton,
 } from "@suryoye-ui";
-import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
 import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
+import { useResultDayLine } from "../../streak-moment/hooks/useResultDayLine";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
@@ -35,7 +35,7 @@ export const AlphabetPracticeSummary: React.FC<AlphabetPracticeSummaryProps> = (
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
-  const activeToday = useAppStore(formatActiveTodayNl);
+  const activeToday = useResultDayLine();
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const accuracyPct = Math.round((correctCount / Math.max(1, totalCount)) * 100);
   const isEarned = isEarnedResult(correctCount, totalCount);

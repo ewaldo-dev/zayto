@@ -17,6 +17,7 @@ import { AnswerVerdict } from "../quiz/components/AnswerVerdict";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
 import { ScriptOptionGrid } from "../quiz/components/ScriptOptionGrid";
 import { SessionMutedPill, SessionSoundPill } from "../quiz/components/SessionTopBarPills";
+import { useSummaryExit } from "../streak-moment/hooks/useSummaryExit";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { AlphabetPracticeSummary } from "./components/AlphabetPracticeSummary";
 import { useAlphabetPracticeController } from "./hooks/useAlphabetPracticeController";
@@ -32,6 +33,7 @@ export default function AlphabetPracticeScreen() {
   const handleBack = useCallback(() => {
     navigateBackOrReplace(router, "/alphabet");
   }, [router]);
+  const { leave } = useSummaryExit({ isActive: ctrl.isFinished, onBack: handleBack });
   const exitGuard = useSessionExitGuard({
     enabled:
       ctrl.questions.length > 0 &&
@@ -62,8 +64,8 @@ export default function AlphabetPracticeScreen() {
         correctCount={ctrl.correctCount}
         totalCount={ctrl.questions.length}
         earnedXp={ctrl.sessionXp}
-        onRestart={ctrl.handleRestart}
-        onBack={handleBack}
+        onRestart={() => leave(ctrl.handleRestart)}
+        onBack={() => leave(handleBack)}
       />
     );
   }
