@@ -1,5 +1,12 @@
 import { createContext, useContext } from "react";
-import { AppState, type AppStateStatus, Dimensions, Platform, StyleSheet, View } from "react-native";
+import {
+  AppState,
+  type AppStateStatus,
+  Dimensions,
+  Platform,
+  StyleSheet,
+  View,
+} from "react-native";
 import { act, fireEvent, render, within } from "@testing-library/react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
@@ -448,9 +455,7 @@ describe("status bar icons over an Android modal", () => {
     useAppStore.setState(levelUp);
     const view = await render(<CelebrationModal />);
     await pass(1);
-    await act(async () =>
-      useAppStore.setState({ showLevelUpModal: false, pendingLevelUp: null })
-    );
+    await act(async () => useAppStore.setState({ showLevelUpModal: false, pendingLevelUp: null }));
     await act(async () => useAppStore.setState(levelUp));
     expect(view.queryByTestId("level-up-modal")).toBeNull();
     await pass(1);
@@ -570,9 +575,7 @@ describe("small screens and large text", () => {
   ])("at %d the number is %i and its window is high enough", async (fontScale, size) => {
     setWindow(360, 640, fontScale);
     const view = await openModal(YEAR);
-    const number = StyleSheet.flatten(
-      view.getByTestId("streak-moment-number", HIDDEN).props.style
-    );
+    const number = StyleSheet.flatten(view.getByTestId("streak-moment-number", HIDDEN).props.style);
     expect(number.fontSize).toBe(size);
     expect(number.lineHeight).toBe(size + 4);
   });

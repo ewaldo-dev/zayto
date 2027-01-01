@@ -185,12 +185,7 @@ export function createReminderDevice({ adb, serial, seeds, flowDir, outDir, apkP
 
     /** The first of `patterns` that shows up. */
     waitForNode: (patterns, timeoutMs = 20000) =>
-      waitFor(
-        patterns.join(" or "),
-        () => findUiTarget(readNodes(), patterns),
-        Boolean,
-        timeoutMs
-      ),
+      waitFor(patterns.join(" or "), () => findUiTarget(readNodes(), patterns), Boolean, timeoutMs),
 
     async tapOn(patterns, timeoutMs) {
       const target = await t.waitForNode(patterns, timeoutMs);

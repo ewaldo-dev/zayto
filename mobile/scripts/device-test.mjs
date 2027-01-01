@@ -281,7 +281,9 @@ async function main() {
       (route) => target === "all" || target === route
     );
     // Refuses an unknown name before the emulator starts.
-    scenarioRoutes.forEach((route) => pickScenarios(SCENARIO_ROUTES[route].scenarios, options.only));
+    scenarioRoutes.forEach((route) =>
+      pickScenarios(SCENARIO_ROUTES[route].scenarios, options.only)
+    );
     const { names, presets } =
       target in SCENARIO_ROUTES ? { names: [], presets: [] } : resolveRoutes(ROUTES, target);
     assertRoutesHaveAudio(ROUTES, names, apkHasAudio(apkPath));

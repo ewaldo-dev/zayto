@@ -83,8 +83,7 @@ export function createStreakDevice(t, { shotDir }) {
         const nodes = t.readNodes();
         // The label of a word option is the text element right after its button.
         const option = nodes.find(
-          ({ id }, index) =>
-            OPTION.test(id) && (nodes[index + 1]?.text === translation) === isRight
+          ({ id }, index) => OPTION.test(id) && (nodes[index + 1]?.text === translation) === isRight
         );
         if (option) {
           t.tap(option);
