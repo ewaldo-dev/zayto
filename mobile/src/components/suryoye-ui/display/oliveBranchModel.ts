@@ -6,6 +6,9 @@ import type {
   OliveTrack,
 } from "./oliveTimelines";
 
+/** Plays the tracks of this model. */
+export { samplePose, sampleTrack } from "./oliveTimelineModel";
+
 /** Same four kinds as `StreakMomentKind`; the UI map does not import from features. */
 export type StreakGrowthKind = "first" | "return" | "milestone" | "daily";
 

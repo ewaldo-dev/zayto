@@ -3,12 +3,10 @@ import {
   resolveBranchGrowth,
   resolveMascotTimeline,
   resolveStreakTimeline,
-  type StreakGrowthKind,
-} from "../../../src/components/suryoye-ui/display/oliveBranchModel";
-import {
   samplePose,
   sampleTrack,
-} from "../../../src/components/suryoye-ui/display/oliveTimelineModel";
+  type StreakGrowthKind,
+} from "../../../src/components/suryoye-ui/display/oliveBranchModel";
 import { resolveStreakHapticScore } from "../../../src/features/streak-moment/model/streakHapticScore";
 
 const KINDS: StreakGrowthKind[] = ["first", "return", "milestone", "daily"];
