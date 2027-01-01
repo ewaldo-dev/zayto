@@ -1,0 +1,95 @@
+import { useId, useState } from "react";
+import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import { useSuryoyeTheme } from "../../../theme/colors";
+import { useReduceTransparency } from "./HeroCardParts";
+import { HERO_CARD_RADIUS } from "./heroCardStyles";
+
+const RIM_WIDTH = 1.5;
+/**
+ * SVG has no blur, so stacked faint strokes make the soft inner glow. Half of each stroke is
+ * clipped away, which leaves at most 12dp: less than the card padding, so never under text.
+ */
+const GLOW = [
+  { strokeWidth: 24, strokeOpacity: 0.04 },
+  { strokeWidth: 14, strokeOpacity: 0.05 },
+  { strokeWidth: 6, strokeOpacity: 0.08 },
+];
+
+/** The lit edge of a glass pane over the lava: bright top left, faint halfway, back at the end. */
+export function HeroGlassRim() {
+  const theme = useSuryoyeTheme();
+  const isReducedTransparency = useReduceTransparency();
+  const gradientId = `rim${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const { width, height } = size;
+  const color = theme.onSolid;
+
+  if (isReducedTransparency) return null;
+
+  const handleLayout = (event: LayoutChangeEvent) => {
+    const { layout } = event.nativeEvent;
+    setSize({ width: layout.width, height: layout.height });
+  };
+
+  // Inset by half the stroke so the rim is never cut off.
+  const inset = RIM_WIDTH / 2;
+
+  return (
+    <View
+      testID="hero-rim"
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      onLayout={handleLayout}
+      style={styles.clip}
+    >
+      {width > 0 && height > 0 && (
+        <Svg width={width} height={height}>
+          <Defs>
+            <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor={color} stopOpacity={0.75} />
+              <Stop offset="0.5" stopColor={color} stopOpacity={0.12} />
+              <Stop offset="1" stopColor={color} stopOpacity={0.5} />
+            </LinearGradient>
+          </Defs>
+          {GLOW.map((glow) => (
+            <Rect
+              key={glow.strokeWidth}
+              x={0}
+              y={0}
+              width={width}
+              height={height}
+              rx={HERO_CARD_RADIUS}
+              fill="none"
+              stroke={color}
+              {...glow}
+            />
+          ))}
+          <Rect
+            x={inset}
+            y={inset}
+            width={width - RIM_WIDTH}
+            height={height - RIM_WIDTH}
+            rx={HERO_CARD_RADIUS - inset}
+            fill="none"
+            stroke={`url(#${gradientId})`}
+            strokeWidth={RIM_WIDTH}
+          />
+        </Svg>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  clip: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    overflow: "hidden",
+    borderRadius: HERO_CARD_RADIUS,
+  },
+});

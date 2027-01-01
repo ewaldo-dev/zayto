@@ -431,7 +431,7 @@ describe("DashboardHeroCard primary button", () => {
       );
 
       const style = StyleSheet.flatten(view.getByTestId("hero-cta").props.style);
-      expect(style).toMatchObject({ width: "100%", minHeight: 48 });
+      expect(style).toMatchObject({ width: "100%", minHeight: 48, borderRadius: 12 });
     }
   );
 });
@@ -499,6 +499,8 @@ describe("DashboardHeroCard lava", () => {
     );
 
     expect(view.queryByTestId("hero-lava", { includeHiddenElements: true }) !== null).toBe(moves);
+    // The glass rim needs the lava behind it, so the two always go together.
+    expect(view.queryByTestId("hero-rim", { includeHiddenElements: true }) !== null).toBe(moves);
   });
 });
 

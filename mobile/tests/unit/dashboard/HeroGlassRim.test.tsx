@@ -1,0 +1,85 @@
+import { fireEvent, render } from "@testing-library/react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
+import { HeroGlassRim } from "../../../src/features/dashboard/components/HeroGlassRim";
+
+interface Node {
+  props: Record<string, unknown>;
+  children: (Node | string)[] | null;
+}
+
+function collectProps(node: unknown): Record<string, unknown>[] {
+  const { props, children } = node as Node;
+  return [
+    props,
+    ...(children ?? []).flatMap((child) => (typeof child === "string" ? [] : collectProps(child))),
+  ];
+}
+
+const HIDDEN = { includeHiddenElements: true };
+
+async function renderMeasured(width = 320, height = 240) {
+  const view = await render(<HeroGlassRim />);
+  await fireEvent(view.getByTestId("hero-rim", HIDDEN), "layout", {
+    nativeEvent: { layout: { width, height, x: 0, y: 0 } },
+  });
+  const props = [view.toJSON()].flat().flatMap(collectProps);
+  return { view, rects: props.filter((p) => p.rx !== undefined), props };
+}
+
+describe("HeroGlassRim", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test("draws nothing before it knows the card size", async () => {
+    const view = await render(<HeroGlassRim />);
+
+    expect([view.toJSON()].flat().flatMap(collectProps).some((p) => p.rx !== undefined)).toBe(
+      false
+    );
+  });
+
+  test("follows the card corners with a bright rim that fades in the middle", async () => {
+    const { rects, props } = await renderMeasured();
+
+    expect(rects.at(-1)).toMatchObject({
+      x: 0.75,
+      y: 0.75,
+      width: 318.5,
+      height: 238.5,
+      rx: 21.25,
+      strokeWidth: 1.5,
+    });
+    const stops = props.filter((p) => p.offset !== undefined).map((p) => p.stopOpacity);
+    expect(stops).toEqual([0.75, 0.12, 0.5]);
+  });
+
+  test("keeps the inner glow inside the 16dp padding, so it never sits under text", async () => {
+    const { rects } = await renderMeasured();
+    const glow = rects.slice(0, -1) as { strokeWidth: number; strokeOpacity: number }[];
+
+    expect(glow.length).toBeGreaterThanOrEqual(2);
+    expect(Math.max(...glow.map((r) => r.strokeWidth))).toBeLessThanOrEqual(32);
+    expect(Math.max(...glow.map((r) => r.strokeOpacity))).toBeLessThanOrEqual(0.1);
+  });
+
+  test("is a clipped decoration without touches", async () => {
+    const { view } = await renderMeasured();
+    const rim = view.getByTestId("hero-rim", HIDDEN);
+
+    expect(rim.props.pointerEvents).toBe("none");
+    expect(rim.props.accessibilityElementsHidden).toBe(true);
+    expect(StyleSheet.flatten(rim.props.style)).toMatchObject({
+      position: "absolute",
+      overflow: "hidden",
+      borderRadius: 22,
+    });
+  });
+
+  test("is gone with reduced transparency", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(true);
+    const view = await render(<HeroGlassRim />);
+
+    expect(view.queryByTestId("hero-rim", HIDDEN)).toBeNull();
+  });
+});

@@ -76,7 +76,7 @@ interface HeroCtaProps {
 }
 
 /** iOS only: Android and web have no such setting, and a failed read counts as off. */
-function useReduceTransparency(): boolean {
+export function useReduceTransparency(): boolean {
   const [isReduced, setIsReduced] = useState(false);
 
   useEffect(() => {

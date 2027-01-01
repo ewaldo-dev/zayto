@@ -82,7 +82,7 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
 
   test("white button text stays >= 3:1 (19pt bold is large text) on the hero veil", () => {
     // Clearly more solid than the 14% letter tiles.
-    expect(HERO_CTA_VEIL_ALPHA).toBeGreaterThan(0.14);
+    expect(HERO_CTA_VEIL_ALPHA).toBeGreaterThanOrEqual(0.3);
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(theme.onSolid.slice(i, i + 2), 16));
     for (const behind of [theme.primary, theme.heroLavaDeep, theme.heroLavaWarm]) {
       const veil = compositeToHex(`rgba(${r}, ${g}, ${b}, ${HERO_CTA_VEIL_ALPHA})`, behind);

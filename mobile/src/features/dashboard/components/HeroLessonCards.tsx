@@ -23,6 +23,7 @@ import {
   HeroTitleBlock,
 } from "./HeroCardParts";
 import { createHeroCardStyles } from "./heroCardStyles";
+import { HeroGlassRim } from "./HeroGlassRim";
 import { HeroLavaBackground } from "./HeroLavaBackground";
 
 type ScriptLessonAction = Extract<LearningNextAction, { kind: "script_lesson" }>;
@@ -57,6 +58,7 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
       ]}
     >
       <HeroLavaBackground />
+      <HeroGlassRim />
       <View style={styles.heroTopRow}>
         <Text style={styles.heroKicker}>
           LES {lesson.order} VAN {totalCount}
@@ -140,6 +142,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
       ]}
     >
       <HeroLavaBackground />
+      <HeroGlassRim />
       <View style={styles.heroTopRow}>
         <Text style={styles.heroKicker}>LES {lesson.orderIndex}</Text>
       </View>
