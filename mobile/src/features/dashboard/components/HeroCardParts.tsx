@@ -9,8 +9,8 @@ import { LessonWithProgress } from "../../../core/db/repositories";
 import { getShortLessonTitle } from "../../../engine/learningPathMeta";
 import { ScriptLessonId } from "../../alphabet/engine/scriptCurriculum";
 import type { LessonRouteParams } from "../../lesson/model/lessonCompletionModel";
-import { createHeroCardStyles } from "./heroCardStyles";
-import { useReduceTransparency } from "../../../components/decor/GlassRim";
+import { createHeroCardStyles, HERO_CTA_RADIUS } from "./heroCardStyles";
+import { GlassRim, useReduceTransparency } from "../../../components/decor/GlassRim";
 
 export interface DashboardHeroActionHandlers {
   onOpenLesson: (lessonId: string, params?: LessonRouteParams) => void;
@@ -89,6 +89,7 @@ export const HeroCta: React.FC<HeroCtaProps> = ({ label, fill, ink, icon: Icon, 
       testID="hero-cta"
       style={[styles.heroCta, isVeil ? styles.heroCtaVeil : { backgroundColor: fill }]}
     >
+      {isVeil && <GlassRim radius={HERO_CTA_RADIUS} glow={false} />}
       {Icon && <Icon size={15} color={color} />}
       <Text style={[styles.heroCtaText, isVeil && styles.heroCtaVeilText, { color }]}>{label}</Text>
     </View>

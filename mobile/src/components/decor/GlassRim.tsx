@@ -44,7 +44,7 @@ export function useReduceTransparency(): boolean {
 }
 
 /** The lit edge of a glass pane over the lava: bright top left, faint halfway, back at the end. */
-export function GlassRim({ radius }: { radius: number }) {
+export function GlassRim({ radius, glow = true }: { radius: number; glow?: boolean }) {
   const theme = useSuryoyeTheme();
   const isReducedTransparency = useReduceTransparency();
   const gradientId = `rim${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -80,7 +80,7 @@ export function GlassRim({ radius }: { radius: number }) {
               <Stop offset="1" stopColor={color} stopOpacity={0.5} />
             </LinearGradient>
           </Defs>
-          {GLOW_WIDTHS.map((strokeWidth) => (
+          {(glow ? GLOW_WIDTHS : []).map((strokeWidth) => (
             <Rect
               key={strokeWidth}
               x={0}

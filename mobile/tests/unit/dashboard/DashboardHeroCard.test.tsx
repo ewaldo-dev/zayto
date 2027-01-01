@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render, within } from "@testing-library/react-native";
 import { AccessibilityInfo, StyleSheet } from "react-native";
 import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import type { ActiveExamSessionSummary } from "../../../src/core/db/repositories/ExamRepository";
@@ -500,7 +500,10 @@ describe("DashboardHeroCard lava", () => {
 
     expect(view.queryByTestId("lava", { includeHiddenElements: true }) !== null).toBe(moves);
     // The glass rim needs the lava behind it, so the two always go together.
-    expect(view.queryByTestId("glass-rim", { includeHiddenElements: true }) !== null).toBe(moves);
+    // One around the card and one around its button.
+    expect(view.queryAllByTestId("glass-rim", { includeHiddenElements: true })).toHaveLength(
+      moves ? 2 : 0
+    );
   });
 });
 
@@ -537,6 +540,9 @@ describe("DashboardHeroCard veil button", () => {
     expect(cta.backgroundColor).toBe(withAlpha(theme().onSolid, HERO_CTA_VEIL_ALPHA));
     expect(cta).not.toHaveProperty("shadowOpacity");
     expect(text.color).toBe(theme().onSolid);
+    const button = within(view.getByTestId("hero-cta"));
+    const rim = button.getByTestId("glass-rim", { includeHiddenElements: true });
+    expect(StyleSheet.flatten(rim.props.style).borderRadius).toBe(12);
     // Large text, so 3:1 is enough on the veil.
     expect(text.fontSize).toBeGreaterThanOrEqual(19);
   });

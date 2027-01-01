@@ -10,6 +10,7 @@ const HERO_SERTO_LINE_HEIGHT_SCALE = 1.38;
 
 /** Shared by the card and the lava layer behind it. */
 export const HERO_CARD_RADIUS = 22;
+export const HERO_CTA_RADIUS = 12;
 /** White veil of the button on the bordeaux cards: the letter tiles' look, a bit more solid. */
 export const HERO_CTA_VEIL_ALPHA = 0.30;
 
@@ -145,7 +146,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       minHeight: 48,
       paddingHorizontal: 12,
       paddingVertical: 8,
-      borderRadius: 12,
+      borderRadius: HERO_CTA_RADIUS,
       gap: 8,
     },
     heroProgressWrap: {
