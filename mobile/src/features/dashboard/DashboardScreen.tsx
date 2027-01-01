@@ -224,7 +224,7 @@ export default function DashboardScreen() {
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* 1. Top Header: utility bar (streak and level pill, settings) above Surayt greeting */}
+        {/* Top Header: utility bar (streak and level pill, settings) above Surayt greeting */}
         <DashboardHeader
           totalXp={totalXp}
           currentStreak={currentStreak}
@@ -233,7 +233,18 @@ export default function DashboardScreen() {
           onOpenSettings={openSettings}
         />
 
-        {/* 2. Adaptive Primary Action Hero Card */}
+        {/* 2-Column Progress Bento (Daily Goal Ring + Phase Segments) */}
+        <View testID="dashboard-progress-bento" style={styles.progressBentoRow}>
+          <DailyGoalStrip todayXp={todayXp} dailyGoalXp={dailyGoalXp} onPress={openStats} />
+          {hasCourseProgress && <CourseProgressStrip progress={progress} onPress={openLearnPath} />}
+        </View>
+
+        {/* The one practice round that needs the most work now */}
+        {practiceSuggestion && (
+          <PracticeSuggestionRow suggestion={practiceSuggestion} onPress={startSuggestedPractice} />
+        )}
+
+        {/* Below the tiles and the practice row, so the primary action sits near the thumb */}
         {progress.primaryAction && (
           <DashboardHeroCard
             action={progress.primaryAction}
@@ -247,7 +258,7 @@ export default function DashboardScreen() {
           />
         )}
 
-        {/* 3. ZAY-34 Backup Upgrade Notice */}
+        {/* ZAY-34 Backup Upgrade Notice */}
         {showBackupUpgradeNotice ? (
           <DashboardBackupNoticeCard
             text={
@@ -262,13 +273,7 @@ export default function DashboardScreen() {
           />
         ) : null}
 
-        {/* 4. 2-Column Progress Bento (Daily Goal Ring + Phase Segments) */}
-        <View testID="dashboard-progress-bento" style={styles.progressBentoRow}>
-          <DailyGoalStrip todayXp={todayXp} dailyGoalXp={dailyGoalXp} onPress={openStats} />
-          {hasCourseProgress && <CourseProgressStrip progress={progress} onPress={openLearnPath} />}
-        </View>
-
-        {/* 3b. Single Calm Alphabet Overview + Optional Early Fasetoets 1 */}
+        {/* Single Calm Alphabet Overview + Optional Early Fasetoets 1 */}
         {scriptPhase.isPhaseExamEarly && progress.primaryAction?.kind === "script_lesson" && (
           <View style={styles.scriptShortcuts}>
             <NavRowCard onPress={openAlphabetOverview}>
@@ -291,12 +296,7 @@ export default function DashboardScreen() {
           </View>
         )}
 
-        {/* The one practice round that needs the most work now */}
-        {practiceSuggestion && (
-          <PracticeSuggestionRow suggestion={practiceSuggestion} onPress={startSuggestedPractice} />
-        )}
-
-        {/* 5. Word of the Day: Audio Spotlight Card (unlocked after first milestone) */}
+        {/* Word of the Day: Audio Spotlight Card (unlocked after first milestone) */}
         {showWordOfTheDay && wordOfTheDay && <WordOfTheDayCard word={wordOfTheDay} />}
       </ScrollView>
     </SafeAreaView>
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     ...centeredContentStyle,
     paddingHorizontal: 16,
-    paddingTop: 6,
+    paddingTop: 14,
     paddingBottom: 20,
   },
   progressBentoRow: {
