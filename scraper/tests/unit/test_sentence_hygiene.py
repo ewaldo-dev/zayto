@@ -404,7 +404,11 @@ def test_word_fixes_correct_translations_and_english_after_plurals(tmp_path: Pat
         ("musat razor blade", ["razor blade"], "musat"),
         ("mat\u00ebryale matter,thing,procedure", ["matter, thing, procedure"], "mat\u00ebryale"),
         ("bote rabe", ["house"], "bote rabe"),
-        ("\u0161uqe, \u0161uqone, \u0161uqat", ["street, market"], "\u0161uqe, \u0161uqone, \u0161uqat"),
+        (
+            "\u0161uqe, \u0161uqone, \u0161uqat",
+            ["street, market"],
+            "\u0161uqe, \u0161uqone, \u0161uqat",
+        ),
         ("planat, plane", ["plan, floor plan"], "planat, plane"),
         ("kilowat", ["kilo"], "kilowat"),
         ("tablet", ["tablet"], "tablet"),

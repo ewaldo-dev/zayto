@@ -119,8 +119,8 @@ describe("ScriptLessonSummaryView", () => {
           summaryMeta={{
             accuracyPct: 92,
             passed: true,
-          isSaved: true,
-          wasAlreadyPassed: false,
+            isSaved: true,
+            wasAlreadyPassed: false,
             isEarned: true,
             earnedXp: 64,
             scriptProgress: {
@@ -153,7 +153,14 @@ describe("ScriptLessonSummaryView", () => {
     const { queryAllByTestId } = await render(
       <ScriptLessonSummaryView
         lessonTitleNl="Zwakke tekens"
-        summaryMeta={{ accuracyPct, passed: true, isSaved: true, wasAlreadyPassed: false, isEarned, earnedXp: 0 }}
+        summaryMeta={{
+          accuracyPct,
+          passed: true,
+          isSaved: true,
+          wasAlreadyPassed: false,
+          isEarned,
+          earnedXp: 0,
+        }}
         isRemediationMode={false}
         isWeakMode
         nextScriptLesson={null}
@@ -303,7 +310,14 @@ describe("ScriptLessonSummaryView", () => {
     const { getByText, queryByText } = await render(
       <ScriptLessonSummaryView
         lessonTitleNl={SCRIPT_LESSONS[0].dashboardTitleNl}
-        summaryMeta={{ accuracyPct: 100, passed: true, isSaved: true, wasAlreadyPassed: false, isEarned: true, earnedXp: 5 }}
+        summaryMeta={{
+          accuracyPct: 100,
+          passed: true,
+          isSaved: true,
+          wasAlreadyPassed: false,
+          isEarned: true,
+          earnedXp: 5,
+        }}
         isRemediationMode={false}
         isWeakMode={false}
         isSpeakingCatchUpMode

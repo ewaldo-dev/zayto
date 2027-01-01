@@ -5,10 +5,7 @@ import {
   formatExamEffortNl,
 } from "../../../core/config/examLevelOptions";
 import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
-import {
-  getFirstCurriculumPartLabelNl,
-  getLearningPath,
-} from "../../../engine/learningPathMeta";
+import { getFirstCurriculumPartLabelNl, getLearningPath } from "../../../engine/learningPathMeta";
 import {
   buildExamScoreRows,
   type ExamScoreRow,

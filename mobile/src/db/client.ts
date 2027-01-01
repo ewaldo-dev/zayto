@@ -109,10 +109,7 @@ async function openAndPrepareDatabase(): Promise<ExpoSQLiteDatabase<typeof schem
       console.warn("Failed to sync bundled database, using existing local database:", syncErr);
     }
     if (contentSyncFailure) {
-      rememberContentSyncFailure(
-        localDb as unknown as RawSqliteDb,
-        contentSyncFailure.toVersion
-      );
+      rememberContentSyncFailure(localDb as unknown as RawSqliteDb, contentSyncFailure.toVersion);
     }
   }
 

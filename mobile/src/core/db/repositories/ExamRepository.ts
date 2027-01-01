@@ -164,8 +164,7 @@ export class ExamRepository extends BaseRepository {
   }
 
   clearRemediation(examKey: string, db: SuraytDrizzleDb = this.db): void {
-    db
-      .update(examResults)
+    db.update(examResults)
       .set({
         needsRemediation: 0,
         remediationWordIdsJson: "[]",

@@ -28,10 +28,9 @@ export function isContentSyncBackedOff(
   nowMs = Date.now()
 ): boolean {
   try {
-    const row = db.getFirstSync<{ value: string }>(
-      "SELECT value FROM app_meta WHERE key = ?",
-      [CONTENT_SYNC_FAILED_META_KEY]
-    );
+    const row = db.getFirstSync<{ value: string }>("SELECT value FROM app_meta WHERE key = ?", [
+      CONTENT_SYNC_FAILED_META_KEY,
+    ]);
     if (!row) return false;
     const { appVersion, version, atMs } = JSON.parse(row.value) as Partial<StoredSyncFailure>;
     const ageMs = nowMs - Number(atMs);

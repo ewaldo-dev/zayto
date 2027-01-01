@@ -1,4 +1,3 @@
-
 export interface StoryComprehensionQuestion {
   id: string;
   promptNl: string;
