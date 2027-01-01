@@ -1,4 +1,5 @@
 import React from "react";
+import { useIsFocused } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { Award, Layers, RotateCcw } from "lucide-react-native";
 import { GlassRim, LavaBackground, Pill, PressableScale, SmoothProgressBar } from "@suryoye-ui";
@@ -37,6 +38,7 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
   onOpenScriptLesson,
 }) => {
   const theme = useSuryoyeTheme();
+  const isFocused = useIsFocused();
   const styles = createHeroCardStyles(theme);
   const { lesson, completedCount, totalCount } = action;
   const extraCount = Math.max(0, lesson.previewTotalCount - lesson.previewPairs.length);
@@ -55,7 +57,7 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
         },
       ]}
     >
-      <LavaBackground radius={HERO_CARD_RADIUS} />
+      <LavaBackground radius={HERO_CARD_RADIUS} animated={isFocused} />
       <GlassRim radius={HERO_CARD_RADIUS} />
       <View style={styles.heroTopRow}>
         <Text style={styles.heroKicker}>
@@ -104,6 +106,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
   onOpenLesson,
 }) => {
   const theme = useSuryoyeTheme();
+  const isFocused = useIsFocused();
   const styles = createHeroCardStyles(theme);
   const { lesson } = action;
   const { isStarted, headStartNl } = describeLessonStart(lesson);
@@ -137,7 +140,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
         },
       ]}
     >
-      <LavaBackground radius={HERO_CARD_RADIUS} />
+      <LavaBackground radius={HERO_CARD_RADIUS} animated={isFocused} />
       <GlassRim radius={HERO_CARD_RADIUS} />
       <View style={styles.heroTopRow}>
         <Text style={styles.heroKicker}>LES {lesson.orderIndex}</Text>

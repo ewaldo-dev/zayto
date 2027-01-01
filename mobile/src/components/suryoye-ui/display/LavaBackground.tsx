@@ -1,5 +1,15 @@
-import { useId } from "react";
-import { StyleSheet, View, type ViewStyle } from "react-native";
+import { useEffect, useId, useState } from "react";
+import { AppState, StyleSheet, View, type ViewStyle } from "react-native";
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from "react-native-reanimated";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
 import { useSuryoyeTheme } from "@/theme/colors";
 
@@ -16,35 +26,94 @@ export type LavaTone = keyof typeof TINTS;
 export interface LavaBackgroundProps {
   radius: number;
   tone?: LavaTone;
+  /** Pass whether the screen is in view; off by default, so the lava stands still. */
+  animated?: boolean;
 }
 
 interface BlobSpec {
   tint: "deep" | "warm";
   place: ViewStyle;
+  driftX: number;
+  driftY: number;
+  /** One way, from one end of the path to the other. */
+  durationMs: number;
 }
 
 const BLOBS: readonly BlobSpec[] = [
   {
     tint: "warm",
     place: { top: 0, marginTop: "-25%", left: "-20%", width: "80%" },
+    driftX: 60,
+    driftY: 45,
+    durationMs: 12000,
   },
   {
     tint: "deep",
     place: { bottom: 0, marginBottom: "-30%", right: "-20%", width: "90%" },
-  },
-  {
-    tint: "warm",
-    place: { bottom: 0, marginBottom: "-25%", left: "5%", width: "65%" },
+    driftX: -55,
+    driftY: -50,
+    durationMs: 15000,
   },
 ];
 
-function LavaBlob({ spec, tone }: { spec: BlobSpec; tone: LavaTone }) {
+/** False in the background and while inactive, which includes a locked screen. */
+function useIsAppActive(): boolean {
+  const [isActive, setIsActive] = useState(
+    () => AppState.currentState !== "background" && AppState.currentState !== "inactive"
+  );
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      setIsActive(state === "active");
+    });
+    return () => subscription.remove();
+  }, []);
+
+  return isActive;
+}
+
+/** One still gradient circle; only the layer around it slides, on the UI thread. */
+function LavaBlob({
+  spec,
+  tone,
+  isRunning,
+}: {
+  spec: BlobSpec;
+  tone: LavaTone;
+  isRunning: boolean;
+}) {
   const theme = useSuryoyeTheme();
   const gradientId = `lava${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const color = theme[TINTS[tone][spec.tint]];
+  const progress = useSharedValue(0);
+  const { driftX, driftY, durationMs } = spec;
+
+  useEffect(() => {
+    if (!isRunning) return;
+    const easing = Easing.inOut(Easing.ease);
+    // Finish the leg from wherever it paused, then go back and forth: resuming never jumps.
+    const rest = Math.round(durationMs * (1 - progress.get()));
+    const leg = (to: number) => withTiming(to, { duration: durationMs, easing });
+    progress.set(
+      withSequence(
+        withTiming(1, { duration: rest, easing }),
+        withRepeat(withSequence(leg(0), leg(1)), -1)
+      )
+    );
+    return () => cancelAnimation(progress);
+  }, [durationMs, isRunning, progress]);
+
+  const motionStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: progress.get() * driftX }, { translateY: progress.get() * driftY }],
+  }));
 
   return (
-    <View style={[styles.blob, spec.place]}>
+    // A GPU texture while it moves, so the gradient is not drawn again; freed when it stands still.
+    <Animated.View
+      renderToHardwareTextureAndroid={isRunning}
+      shouldRasterizeIOS={isRunning}
+      style={[styles.blob, spec.place, motionStyle]}
+    >
       <Svg width="100%" height="100%" viewBox="0 0 100 100">
         <Defs>
           <RadialGradient id={gradientId} cx="50%" cy="50%" r="50%">
@@ -54,15 +123,23 @@ function LavaBlob({ spec, tone }: { spec: BlobSpec; tone: LavaTone }) {
         </Defs>
         <Circle cx="50" cy="50" r="50" fill={`url(#${gradientId})`} />
       </Svg>
-    </View>
+    </Animated.View>
   );
 }
 
 /**
- * Static soft radial-gradient blobs behind a bordeaux or terracotta card; `radius` is the card's
- * corner. Pure UI decoration with zero continuous animation overhead.
+ * Slow lava lamp behind a bordeaux or terracotta card; `radius` is the card's corner. Decoration
+ * only: it stands still with reduced motion, out of view, and while the app is not active.
  */
-export function LavaBackground({ radius, tone = "bordeaux" }: LavaBackgroundProps) {
+export function LavaBackground({
+  radius,
+  tone = "bordeaux",
+  animated = false,
+}: LavaBackgroundProps) {
+  const isAppActive = useIsAppActive();
+  const reducedMotion = useReducedMotion();
+  const isRunning = animated && isAppActive && !reducedMotion;
+
   return (
     <View
       testID="lava"
@@ -72,7 +149,7 @@ export function LavaBackground({ radius, tone = "bordeaux" }: LavaBackgroundProp
       style={[styles.clip, { borderRadius: radius }]}
     >
       {BLOBS.map((spec, index) => (
-        <LavaBlob key={index} spec={spec} tone={tone} />
+        <LavaBlob key={index} spec={spec} tone={tone} isRunning={isRunning} />
       ))}
     </View>
   );

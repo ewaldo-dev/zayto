@@ -1,4 +1,5 @@
 import React from "react";
+import { useIsFocused } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { Award, Lock } from "lucide-react-native";
 import { GlassRim, LavaBackground, Pill } from "@suryoye-ui";
@@ -24,6 +25,7 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
   onOpenExam,
 }) => {
   const theme = useSuryoyeTheme();
+  const isFocused = useIsFocused();
   const styles = createHeroCardStyles(theme);
   const examLevel = useAppStore((s) => s.examLevel);
   const isRem = action.needsRemediation;
@@ -44,7 +46,7 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
     >
       {isRem && (
         <>
-          <LavaBackground radius={HERO_CARD_RADIUS} tone="terracotta" />
+          <LavaBackground radius={HERO_CARD_RADIUS} tone="terracotta" animated={isFocused} />
           <GlassRim radius={HERO_CARD_RADIUS} />
         </>
       )}

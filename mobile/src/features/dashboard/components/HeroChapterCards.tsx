@@ -1,4 +1,5 @@
 import React from "react";
+import { useIsFocused } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { ArrowRight, ClipboardCheck, Lock } from "lucide-react-native";
 import { GlassRim, LavaBackground } from "@suryoye-ui";
@@ -28,6 +29,7 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
   onOpenLesson,
 }) => {
   const theme = useSuryoyeTheme();
+  const isFocused = useIsFocused();
   const styles = createHeroCardStyles(theme);
   const { lesson, examKey } = action;
 
@@ -38,7 +40,7 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
         { backgroundColor: theme.terracotta, shadowColor: theme.terracotta },
       ]}
     >
-      <LavaBackground radius={HERO_CARD_RADIUS} tone="terracotta" />
+      <LavaBackground radius={HERO_CARD_RADIUS} tone="terracotta" animated={isFocused} />
       <GlassRim radius={HERO_CARD_RADIUS} />
       <Pressable
         onPress={() => onOpenLesson(lesson.id, { mode: "remediation", examKey })}
@@ -103,13 +105,14 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
   onOpenLesson,
 }) => {
   const theme = useSuryoyeTheme();
+  const isFocused = useIsFocused();
   const styles = createHeroCardStyles(theme);
   const examLevel = useAppStore((s) => s.examLevel);
   const { lesson, examKey } = action;
 
   return (
     <View style={[styles.heroCard, { backgroundColor: theme.primary, shadowColor: theme.primary }]}>
-      <LavaBackground radius={HERO_CARD_RADIUS} />
+      <LavaBackground radius={HERO_CARD_RADIUS} animated={isFocused} />
       <GlassRim radius={HERO_CARD_RADIUS} />
       <Pressable
         onPress={() => onOpenExam(examKey)}

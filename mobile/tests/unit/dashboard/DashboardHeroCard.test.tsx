@@ -605,6 +605,16 @@ describe("DashboardHeroCard cutout button", () => {
     expect(cta).not.toHaveProperty("backgroundColor");
     expect(view.getByTestId("cutout", HIDDEN)).toBeTruthy();
   });
+
+  test("the screen in view lets the hero lava move", async () => {
+    const view = await renderCard({ kind: "chapter_exam", ...exam });
+    const moving = [view.toJSON()]
+      .flat()
+      .flatMap(collectProps)
+      .filter((p) => p.renderToHardwareTextureAndroid === true);
+
+    expect(moving).toHaveLength(2);
+  });
 });
 
 describe("DashboardHeroCard resume_exam expiry forwarding", () => {

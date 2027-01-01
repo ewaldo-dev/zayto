@@ -6,15 +6,18 @@ import { useSuryoyeTheme } from "@/theme/colors";
 
 const RIM_WIDTH = 1.5;
 
+const GLOW_STEPS = 24;
+const GLOW_MAX_STROKE = 16;
+const GLOW_EDGE_OPACITY = 0.15;
+
 /**
- * Lightweight 3-layer inner edge glow (max 16dp stroke -> at most 8dp visible inside the clip,
- * staying clear of card padding and text).
+ * Inner edge glow as many faint strokes, so no step reads as a band. Half of the widest stroke is
+ * clipped away, leaving at most 8dp: clear of card padding and text.
  */
-const GLOW_LAYERS = [
-  { strokeWidth: 16, strokeOpacity: 0.04 },
-  { strokeWidth: 8, strokeOpacity: 0.05 },
-  { strokeWidth: 3, strokeOpacity: 0.06 },
-] as const;
+const GLOW_LAYERS = Array.from({ length: GLOW_STEPS }, (_, step) => ({
+  strokeWidth: (GLOW_MAX_STROKE * (GLOW_STEPS - step)) / GLOW_STEPS,
+  strokeOpacity: GLOW_EDGE_OPACITY / GLOW_STEPS,
+}));
 
 export interface GlassRimProps {
   radius: number;

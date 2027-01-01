@@ -57,13 +57,17 @@ describe("GlassRim", () => {
     expect(stops).toEqual([0.75, 0.12, 0.5]);
   });
 
-  test("uses a lightweight 3-layer inner glow inside the card padding", async () => {
+  test("fades the inner glow in 24 faint steps, inside the card padding", async () => {
     const { rects } = await renderMeasured();
     const glow = rects.slice(0, -1) as { strokeWidth: number; strokeOpacity: number }[];
 
-    expect(glow).toHaveLength(3);
-    expect(Math.max(...glow.map((r) => r.strokeWidth))).toBeLessThanOrEqual(24);
-    expect(Math.max(...glow.map((r) => r.strokeOpacity))).toBeLessThanOrEqual(0.08);
+    expect(glow).toHaveLength(24);
+    // Half of a stroke is clipped, so 16 shows as 8dp.
+    expect(Math.max(...glow.map((r) => r.strokeWidth))).toBe(16);
+    // Each step too faint to read as a band, together as bright as before at the very edge.
+    expect(Math.max(...glow.map((r) => r.strokeOpacity))).toBeLessThanOrEqual(0.01);
+    const total = glow.reduce((sum, r) => sum + r.strokeOpacity, 0);
+    expect(total).toBeCloseTo(0.15, 5);
   });
 
   test("can leave out the glow, for a button too low to keep it off its text", async () => {

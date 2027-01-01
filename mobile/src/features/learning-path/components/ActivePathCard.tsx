@@ -1,4 +1,5 @@
 import React from "react";
+import { useIsFocused } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
 import { GlassRim, LavaBackground, SmoothProgressBar } from "@suryoye-ui";
@@ -26,6 +27,7 @@ const SERTO_PREVIEW_LINE_HEIGHT = Math.round(SERTO_PREVIEW_FONT_SIZE * SERTO_LIN
  */
 export const ActivePathCard: React.FC<ActivePathCardProps> = ({ model, onPress }) => {
   const theme = useSuryoyeTheme();
+  const isFocused = useIsFocused();
 
   const isDarkInk = model.tone === "saffron";
   const isTerracotta = model.tone === "terracotta";
@@ -65,7 +67,7 @@ export const ActivePathCard: React.FC<ActivePathCardProps> = ({ model, onPress }
       {/* Behind the text. Saffron stays flat: its dark ink has no lava pair. */}
       {!isDarkInk && (
         <>
-          <LavaBackground radius={CARD_RADIUS} tone={isTerracotta ? "terracotta" : "bordeaux"} />
+          <LavaBackground radius={CARD_RADIUS} tone={isTerracotta ? "terracotta" : "bordeaux"} animated={isFocused} />
           <GlassRim radius={CARD_RADIUS} />
         </>
       )}

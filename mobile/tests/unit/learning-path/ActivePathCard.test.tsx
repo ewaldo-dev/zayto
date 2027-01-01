@@ -47,3 +47,14 @@ describe("ActivePathCard decoration", () => {
     }
   });
 });
+
+test("the screen in view lets the card lava move", async () => {
+  const view = await render(
+    <ActivePathCard
+      model={{ tone: "primary", titleNl: "Les", accessibilityActionNl: "Start" }}
+      onPress={jest.fn()}
+    />
+  );
+
+  expect(JSON.stringify(view.toJSON())).toContain('"renderToHardwareTextureAndroid":true');
+});
