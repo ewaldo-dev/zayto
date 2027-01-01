@@ -23,13 +23,14 @@ export function signalSessionEnd(passed: boolean): void {
 
 /**
  * Ends a session after its result was recorded. Celebrates only an earned one. Practice lets the
- * streak screen follow its result, unless a level-up already does.
+ * streak screen follow its result; after a level-up only on the very first day.
  */
 export function endSession(earned: boolean, kind: "practice" | "exam" = "practice"): void {
   signalSessionEnd(earned);
   const hasLevelUp = Boolean(useAppStore.getState().pendingLevelUp);
-  if (kind === "practice" && !hasLevelUp) {
-    useAppStore.getState().setStreakMoment({ armed: true, earned });
+  if (kind === "practice") {
+    const levelUp = hasLevelUp ? { hadLevelUp: true } : {};
+    useAppStore.getState().setStreakMoment({ armed: true, earned, ...levelUp });
   }
   // The last step leaves its sound to the end, so a session that is not earned needs one too.
   if (!earned && !hasLevelUp) playCue("completion-1");

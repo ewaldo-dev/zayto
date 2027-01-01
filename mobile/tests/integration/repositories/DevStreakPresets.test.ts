@@ -99,7 +99,9 @@ describe("presets for the streak screen, on the bundled content", () => {
     async ({ preset, kind, streak, coveredDates = [] }) => {
       apply(preset);
       expect(studyContentRepository.getOnboardingPreferences().completed).toBe(true);
-      const levelBefore = getLevelProgress(store().totalXp).level;
+      const { level: levelBefore, xpRemaining } = getLevelProgress(store().totalXp);
+      // Day 1 starts at zero like a real learner, and there the streak follows a level-up.
+      if (kind !== "first") expect(xpRemaining).toBeGreaterThan(200);
 
       const { offerDue, moment } = await practise();
 

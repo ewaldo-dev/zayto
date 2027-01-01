@@ -69,10 +69,10 @@ describe("the streak moment after a session", () => {
     expect(streakMoment()).toEqual({ armed: true, earned });
   });
 
-  test("a waiting level-up takes this session", () => {
-    useAppStore.setState({ pendingLevelUp, streakMoment: { armed: true, earned: true } });
+  test("a waiting level-up is remembered, as only the very first day still shows the streak", () => {
+    useAppStore.setState({ pendingLevelUp });
     endSession(true);
-    expect(streakMoment().armed).toBe(false);
+    expect(streakMoment()).toEqual({ armed: true, earned: true, hadLevelUp: true });
   });
 
   test.each<[string, () => void]>([

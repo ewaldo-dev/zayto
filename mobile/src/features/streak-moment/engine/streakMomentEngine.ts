@@ -15,13 +15,19 @@ import {
 /** Where the learner was heading when the streak screen came in between. */
 let heldAction: (() => void) | null = null;
 
+function isLevelUpWaiting(): boolean {
+  const { showLevelUpModal, pendingLevelUp } = useAppStore.getState();
+  return showLevelUpModal || pendingLevelUp !== null;
+}
+
 /**
- * The streak screen that comes next, without storing anything. A level-up goes first, and an
- * offer too, except on the very first day of practice. Reads SQLite, as the store may be behind.
+ * The streak screen that comes next, without storing anything. A level-up or an offer takes its
+ * place, except on the very first day of practice: there it follows once the level-up is closed.
+ * Reads SQLite, as the store may be behind.
  */
 function readNextMoment(nowMs: number): StreakMoment | null {
-  const { streakMoment, showLevelUpModal, pendingLevelUp } = useAppStore.getState();
-  if (!streakMoment.armed || showLevelUpModal || pendingLevelUp !== null) return null;
+  const { streakMoment } = useAppStore.getState();
+  if (!streakMoment.armed) return null;
   try {
     const todayIso = toLocalIsoDate(new Date(nowMs));
     const stats = trackerRepository.getStatsSnapshot(todayIso);
@@ -41,7 +47,10 @@ function readNextMoment(nowMs: number): StreakMoment | null {
       currentStreak,
       activeLearningDays: trackerRepository.countActiveLearningDays(),
     });
-    if (kind !== "first" && isPostSessionOfferDue(nowMs)) return null;
+    if (kind !== "first") {
+      const hasLevelUp = streakMoment.hadLevelUp || isLevelUpWaiting();
+      if (hasLevelUp || isPostSessionOfferDue(nowMs)) return null;
+    }
     return {
       kind,
       currentStreak,
@@ -70,20 +79,21 @@ function claimNextMoment(nowMs: number): StreakMoment | null {
   }
 }
 
-/** True when leaving the result now opens the streak screen. Only looks. */
+/** True when leaving the result opens the streak screen, also below an open level-up. Only looks. */
 export function isStreakMomentNext(nowMs: number = Date.now()): boolean {
   return readNextMoment(nowMs) !== null;
 }
 
 /**
  * Opens the streak screen and holds `action` until it closes, or runs `action` right away. This
- * is the only moment to decide: a refused screen lapses until the next practice session. While
- * the screen is open, another tap on the result underneath does nothing.
+ * is the only moment to decide: a refused screen lapses until the next practice session. Only an
+ * open level-up leaves the decision to the next exit. While the screen is open, another tap on the
+ * result underneath does nothing.
  */
 export function leaveThroughStreakMoment(action: () => void, nowMs: number = Date.now()): void {
   const store = useAppStore.getState();
   if (store.activeStreakMoment) return;
-  if (!store.streakMoment.armed) {
+  if (!store.streakMoment.armed || isLevelUpWaiting()) {
     action();
     return;
   }

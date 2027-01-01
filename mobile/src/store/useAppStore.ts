@@ -46,6 +46,14 @@ export interface XpGainEvent {
 
 let nextXpGainId = 1;
 
+/** What the last practice session left for the streak screen. */
+interface WaitingStreakMoment {
+  armed: boolean;
+  earned: boolean;
+  /** The session also reached a new level; only the very first day then still shows the streak. */
+  hadLevelUp?: boolean;
+}
+
 export interface OnboardingDraft {
   stepIndex: number;
   profile: LearnerProfile;
@@ -77,7 +85,7 @@ interface AppState extends UserPreferences, SyncedUserStats {
   /** Transient: what the streak pill on Start last showed for today, `null` before that. */
   streakShownActive: boolean | null;
   /** Transient: a practice session ended, so leaving its result may open the streak screen. */
-  streakMoment: { armed: boolean; earned: boolean };
+  streakMoment: WaitingStreakMoment;
   /** Transient: what the open streak screen shows. */
   activeStreakMoment: StreakMoment | null;
   /** Transient: Android rebuilds the screen when the font size changes during onboarding. */
@@ -140,7 +148,7 @@ interface AppState extends UserPreferences, SyncedUserStats {
   /** Counts a passed session. Its summary shows the XP, so the XP toast goes. */
   markSessionPassed: () => void;
   setStreakShownActive: (active: boolean) => void;
-  setStreakMoment: (moment: { armed: boolean; earned: boolean }) => void;
+  setStreakMoment: (moment: WaitingStreakMoment) => void;
   setActiveStreakMoment: (moment: StreakMoment | null) => void;
   setOnboardingDraft: (draft: OnboardingDraft | null) => void;
   emitXpGain: (amount: number) => void;

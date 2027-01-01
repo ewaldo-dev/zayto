@@ -33,6 +33,7 @@ import {
   isStreakMomentNext,
   leaveThroughStreakMoment,
 } from "../../../src/features/streak-moment/engine/streakMomentEngine";
+import { useResultDayLine } from "../../../src/features/streak-moment/hooks/useResultDayLine";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 jest.mock("../../../src/db/client", () => ({ getDb: jest.fn() }));
@@ -103,6 +104,21 @@ const finishScriptLesson = (index = 0) =>
     allScriptItemIds: [],
     pendingSpeakPersist: Promise.resolve(),
   });
+
+/** Ten right answers and the result, with the XP a learner really gets for it. */
+async function playFirstScriptLesson() {
+  for (let index = 0; index < 10; index += 1) {
+    await recordExerciseAttempt({
+      itemId: `letter_${index}`,
+      itemType: "letter",
+      skillPillar: "serto_reading",
+      isCorrect: true,
+      responseTimeMs: 1000,
+    });
+  }
+  const { isEarned } = await finishScriptLesson();
+  endSession(isEarned);
+}
 
 /** A new process knows only what SQLite holds. */
 const restartApp = () =>
@@ -327,6 +343,57 @@ describe("level-up and offers", () => {
     expect(streakMomentRepository.getLastShownIso()).toBeNull();
     await practise();
     expect(leave()).toBe(true);
+  });
+
+  test("on the very first day a level-up comes over the result, and the streak after it", async () => {
+    await playFirstScriptLesson();
+    expect(store().totalXp).toBeGreaterThanOrEqual(90);
+    expect(store().showLevelUpModal).toBe(true);
+
+    // The result mounts below the level-up, and already keeps the streak for the next screen.
+    const line = await renderHook(() => useResultDayLine());
+    const progress = await renderHook(() => useFirstLessonResultProgress());
+    await act(async () => store().dismissLevelUp());
+    expect(line.result.current).toBeUndefined();
+    expect(progress.result.current).toBeUndefined();
+
+    const action = jest.fn();
+    leaveThroughStreakMoment(action);
+    expect(action).not.toHaveBeenCalled();
+    expect(store().activeStreakMoment).toMatchObject({ kind: "first", currentStreak: 1 });
+    finishStreakMoment();
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(claimPostSessionOffer()).toBeNull();
+  });
+
+  test("the streak never opens while the level-up is open, and waits behind it", async () => {
+    await playFirstScriptLesson();
+    const action = jest.fn();
+    leaveThroughStreakMoment(action);
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(isOpen()).toBe(false);
+    expect(streakMomentRepository.getLastShownIso()).toBeNull();
+
+    await renderHook(() => usePostSessionOfferGate());
+    expect(isOpen()).toBe(false);
+    await act(async () => store().dismissLevelUp());
+    expect(store().activeStreakMoment).toMatchObject({ kind: "first" });
+  });
+
+  test.each([
+    ["a second day", [1]],
+    ["a return after a break", [9, 8]],
+    ["a milestone", [6, 5, 4, 3, 2, 1]],
+  ])("on %s the same lesson ends with the level-up alone", async (_label, daysAgo) => {
+    seedDays(...daysAgo);
+    await playFirstScriptLesson();
+    expect(store().showLevelUpModal).toBe(true);
+    const line = await renderHook(() => useResultDayLine());
+    expect(line.result.current).toBeDefined();
+    await act(async () => store().dismissLevelUp());
+    expect(isStreakMomentNext()).toBe(false);
+    expect(leave()).toBe(false);
+    expect(streakMomentRepository.getLastShownIso()).toBeNull();
   });
 
   test("on the very first day the streak goes first and the offers wait for a session", async () => {
