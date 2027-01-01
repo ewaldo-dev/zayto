@@ -36,7 +36,9 @@ test("writes backup fixtures", async () => {
         computeProfileFingerprint(profile),
         NOW
       );
-      const backup = new ProgressBackupRepository(db as never).exportProgressSnapshot(NOW.getTime());
+      const backup = new ProgressBackupRepository(db as never).exportProgressSnapshot(
+        NOW.getTime()
+      );
       const file = path.join(outDir, `${preset}.json`);
       fs.writeFileSync(file, `${serializeProgressBackup(backup)}\n`, "utf8");
     } finally {

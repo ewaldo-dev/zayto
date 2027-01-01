@@ -447,10 +447,7 @@ export function evaluateScriptExam(
     pillarScores.every((p) => p.passed);
 
   const creditedLessonIds = pillarScores
-    .filter(
-      ({ correct, total }) =>
-        total > 0 && correct >= getRequiredCorrect(level, total)
-    )
+    .filter(({ correct, total }) => total > 0 && correct >= getRequiredCorrect(level, total))
     .flatMap((score) => SCRIPT_PILLAR_LESSON_IDS[score.pillar]);
 
   return {

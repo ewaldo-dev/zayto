@@ -60,7 +60,8 @@ export function resolveLearningProgress(
     .sort((a, b) => a.orderIndex - b.orderIndex);
 
   const pathPhases = getLearningPath().phases;
-  const isPhaseExamPassed = (phaseId: number) => Boolean(examResults[phaseExamKey(phaseId)]?.passed);
+  const isPhaseExamPassed = (phaseId: number) =>
+    Boolean(examResults[phaseExamKey(phaseId)]?.passed);
 
   // An early phase exam moves the learner on without any learned word, so it counts as progress.
   const hasAnyRegularProgress =

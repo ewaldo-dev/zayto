@@ -193,10 +193,7 @@ interface ScriptRouteCopy {
 }
 
 /** What passing Fasetoets 1 did to Part 1, for the eye and as one screen reader label. */
-export function buildScriptRouteCopyNl(
-  lessonsDone: number,
-  lessonsTotal: number
-): ScriptRouteCopy {
+export function buildScriptRouteCopyNl(lessonsDone: number, lessonsTotal: number): ScriptRouteCopy {
   const [nextPart] = getLearningPath().parts;
   const nextPartTitleNl = `Deel ${nextPart.partNumber}: ${nextPart.titleNl}`;
   const toLabelNl = (statusNl: string) =>

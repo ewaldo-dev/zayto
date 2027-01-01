@@ -18,11 +18,7 @@ const NOW = new Date("2026-12-29T12:00:00.000Z");
 async function seed(preset: string) {
   const db = drizzle(await openBundledDbCopy(), { schema });
   const profile = resolveDevExperienceConfig({ enabled: true, preset: preset as never }, {});
-  new DevSeedRepository(db as never).applyProfile(
-    profile,
-    computeProfileFingerprint(profile),
-    NOW
-  );
+  new DevSeedRepository(db as never).applyProfile(profile, computeProfileFingerprint(profile), NOW);
   const passedKeys = db
     .select()
     .from(schema.examResults)

@@ -54,11 +54,7 @@ async function openLearner(preset: (typeof LEARNERS)[number]) {
   const db = drizzle(sqlDb, { schema });
   jest.mocked(getDb).mockReturnValue(db as never);
   const profile = resolveDevExperienceConfig({ enabled: true, preset }, {});
-  new DevSeedRepository(db as never).applyProfile(
-    profile,
-    computeProfileFingerprint(profile),
-    NOW
-  );
+  new DevSeedRepository(db as never).applyProfile(profile, computeProfileFingerprint(profile), NOW);
   return sqlDb;
 }
 

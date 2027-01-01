@@ -32,67 +32,69 @@ export interface ActiveJumpTarget {
  * with milestone counts, average exam scores, and active-target detection.
  */
 export function buildCurriculumParts(progress: LearningProgressSnapshot): CurriculumPartSummary[] {
-  return getLearningPath().parts.map((def) => {
-    const phases = progress.phases.filter((p) => def.phaseIds.includes(p.phase.id));
-    const totalChapters = phases.reduce((sum, p) => sum + p.totalChapters, 0);
-    const passedChapters = phases.reduce((sum, p) => sum + p.passedChapters, 0);
-    const skippedChapters = phases.reduce((sum, p) => sum + p.skippedChapters, 0);
-    const resumedChapters = phases.reduce((sum, p) => sum + p.resumedChapters, 0);
-    const totalPhaseExams = phases.length;
-    const passedPhaseExams = phases.filter((p) => p.phaseExamPassed).length;
+  return getLearningPath()
+    .parts.map((def) => {
+      const phases = progress.phases.filter((p) => def.phaseIds.includes(p.phase.id));
+      const totalChapters = phases.reduce((sum, p) => sum + p.totalChapters, 0);
+      const passedChapters = phases.reduce((sum, p) => sum + p.passedChapters, 0);
+      const skippedChapters = phases.reduce((sum, p) => sum + p.skippedChapters, 0);
+      const resumedChapters = phases.reduce((sum, p) => sum + p.resumedChapters, 0);
+      const totalPhaseExams = phases.length;
+      const passedPhaseExams = phases.filter((p) => p.phaseExamPassed).length;
 
-    const scores: number[] = [];
-    for (const phase of phases) {
-      for (const lesson of phase.lessons) {
-        if (lesson.chapterState === "passed" && typeof lesson.bestExamScore === "number") {
-          scores.push(lesson.bestExamScore);
+      const scores: number[] = [];
+      for (const phase of phases) {
+        for (const lesson of phase.lessons) {
+          if (lesson.chapterState === "passed" && typeof lesson.bestExamScore === "number") {
+            scores.push(lesson.bestExamScore);
+          }
+        }
+        if (phase.phaseExamPassed && typeof phase.phaseExamBestScore === "number") {
+          scores.push(phase.phaseExamBestScore);
         }
       }
-      if (phase.phaseExamPassed && typeof phase.phaseExamBestScore === "number") {
-        scores.push(phase.phaseExamBestScore);
-      }
-    }
 
-    const averageScore =
-      scores.length > 0
-        ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length)
-        : null;
+      const averageScore =
+        scores.length > 0
+          ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length)
+          : null;
 
-    // The phase exams decide where the learner is; chapters may have been skipped (ADR-025).
-    const isFullyPassed =
-      totalChapters > 0 && totalPhaseExams > 0 && passedPhaseExams === totalPhaseExams;
+      // The phase exams decide where the learner is; chapters may have been skipped (ADR-025).
+      const isFullyPassed =
+        totalChapters > 0 && totalPhaseExams > 0 && passedPhaseExams === totalPhaseExams;
 
-    const isUnlocked = !progress.isScriptGateActive && phases.some((p) => p.isPhaseUnlocked);
+      const isUnlocked = !progress.isScriptGateActive && phases.some((p) => p.isPhaseUnlocked);
 
-    const hasActiveTarget = phases.some(
-      (p) =>
-        p.phaseExamKey === progress.activePhaseExamKey ||
-        p.lessons.some((l) => l.id === progress.activeLessonId && l.chapterState !== "passed")
-    );
+      const hasActiveTarget = phases.some(
+        (p) =>
+          p.phaseExamKey === progress.activePhaseExamKey ||
+          p.lessons.some((l) => l.id === progress.activeLessonId && l.chapterState !== "passed")
+      );
 
-    const totalSteps = totalChapters + totalPhaseExams;
-    const completedSteps = passedChapters + passedPhaseExams;
-    const progressRatio = totalSteps > 0 ? Math.min(1, completedSteps / totalSteps) : 0;
+      const totalSteps = totalChapters + totalPhaseExams;
+      const completedSteps = passedChapters + passedPhaseExams;
+      const progressRatio = totalSteps > 0 ? Math.min(1, completedSteps / totalSteps) : 0;
 
-    return {
-      partNumber: def.partNumber,
-      titleNl: def.titleNl,
-      shortLabelNl: def.shortLabelNl,
-      headerNl: def.headerNl,
-      phases,
-      passedChapters,
-      skippedChapters,
-      resumedChapters,
-      totalChapters,
-      passedPhaseExams,
-      totalPhaseExams,
-      averageScore,
-      progressRatio,
-      isFullyPassed,
-      isUnlocked,
-      hasActiveTarget,
-    };
-  }).filter((part) => part.phases.length > 0);
+      return {
+        partNumber: def.partNumber,
+        titleNl: def.titleNl,
+        shortLabelNl: def.shortLabelNl,
+        headerNl: def.headerNl,
+        phases,
+        passedChapters,
+        skippedChapters,
+        resumedChapters,
+        totalChapters,
+        passedPhaseExams,
+        totalPhaseExams,
+        averageScore,
+        progressRatio,
+        isFullyPassed,
+        isUnlocked,
+        hasActiveTarget,
+      };
+    })
+    .filter((part) => part.phases.length > 0);
 }
 
 /**

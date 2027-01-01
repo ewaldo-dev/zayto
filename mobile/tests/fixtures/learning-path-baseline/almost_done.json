@@ -21,32 +21,12 @@
   },
   "currentPhaseId": 9,
   "isScriptGateActive": false,
-  "counts": [
-    44,
-    45,
-    8,
-    9,
-    1,
-    1
-  ],
+  "counts": [44, 45, 8, 9, 1, 1],
   "parts": [
     {
       "partNumber": 2,
-      "labels": [
-        "Basiscursus",
-        "Basis",
-        "DEEL 2: BASISCURSUS",
-        "34/34 hoofdstukken, gem. 92%"
-      ],
-      "phaseIds": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7
-      ],
+      "labels": ["Basiscursus", "Basis", "DEEL 2: BASISCURSUS", "34/34 hoofdstukken, gem. 92%"],
+      "phaseIds": [1, 2, 3, 4, 5, 6, 7],
       "progressRatio": 1,
       "isUnlocked": true,
       "hasActiveTarget": false,
@@ -54,16 +34,8 @@
     },
     {
       "partNumber": 3,
-      "labels": [
-        "Verdieping",
-        "Verdieping",
-        "DEEL 3: VERDIEPING",
-        "10/11 hoofdstukken, gem. 92%"
-      ],
-      "phaseIds": [
-        8,
-        9
-      ],
+      "labels": ["Verdieping", "Verdieping", "DEEL 3: VERDIEPING", "10/11 hoofdstukken, gem. 92%"],
+      "phaseIds": [8, 9],
       "progressRatio": 0.8461538461538461,
       "isUnlocked": true,
       "hasActiveTarget": true,

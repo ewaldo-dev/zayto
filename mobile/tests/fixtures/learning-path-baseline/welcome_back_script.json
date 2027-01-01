@@ -15,32 +15,12 @@
   "openPhaseExam": null,
   "currentPhaseId": 1,
   "isScriptGateActive": true,
-  "counts": [
-    0,
-    45,
-    0,
-    9,
-    0,
-    0
-  ],
+  "counts": [0, 45, 0, 9, 0, 0],
   "parts": [
     {
       "partNumber": 2,
-      "labels": [
-        "Basiscursus",
-        "Basis",
-        "DEEL 2: BASISCURSUS",
-        "0/34 hoofdstukken, 0 fasetoetsen"
-      ],
-      "phaseIds": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7
-      ],
+      "labels": ["Basiscursus", "Basis", "DEEL 2: BASISCURSUS", "0/34 hoofdstukken, 0 fasetoetsen"],
+      "phaseIds": [1, 2, 3, 4, 5, 6, 7],
       "progressRatio": 0,
       "isUnlocked": false,
       "hasActiveTarget": false,
@@ -54,10 +34,7 @@
         "DEEL 3: VERDIEPING",
         "0/11 hoofdstukken, 0 fasetoetsen"
       ],
-      "phaseIds": [
-        8,
-        9
-      ],
+      "phaseIds": [8, 9],
       "progressRatio": 0,
       "isUnlocked": false,
       "hasActiveTarget": false,

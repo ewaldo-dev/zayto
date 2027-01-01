@@ -370,9 +370,7 @@ def test_word_fixes_correct_translations_and_english_after_plurals(tmp_path: Pat
     db_path = tmp_path / "words.db"
     _create_temp_db(db_path, [])
     conn = sqlite3.connect(str(db_path))
-    conn.execute(
-        "CREATE TABLE words (id TEXT PRIMARY KEY, translation_nl TEXT, plural_lat TEXT)"
-    )
+    conn.execute("CREATE TABLE words (id TEXT PRIMARY KEY, translation_nl TEXT, plural_lat TEXT)")
     conn.executemany(
         "INSERT INTO words VALUES (?, ?, ?)",
         [

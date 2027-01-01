@@ -197,10 +197,7 @@ describe("initializeDatabase native handle lifecycle", () => {
 
     await expect(initializeDatabase()).resolves.toEqual({ mockedDrizzle: true });
 
-    expect(warn).toHaveBeenCalledWith(
-      "Failed to complete database migration:",
-      expect.any(Error)
-    );
+    expect(warn).toHaveBeenCalledWith("Failed to complete database migration:", expect.any(Error));
     expect(seed.closeSync).toHaveBeenCalledTimes(1);
     expect(local.closeSync).not.toHaveBeenCalled();
     expect(consumeContentSyncError()).toEqual({

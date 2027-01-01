@@ -39,9 +39,7 @@ function buildExamTitleNl({ examType, targetId }: ParsedExamKey): string {
     return phase ? `Fasetoets ${phase.displayNumber}: ${phase.title}` : "Fasetoets";
   }
   const lesson = lessonRepository.getById(targetId);
-  return lesson
-    ? `Hoofdstuktoets: ${getShortLessonTitle(lesson.titleNl)}`
-    : "Hoofdstuktoets";
+  return lesson ? `Hoofdstuktoets: ${getShortLessonTitle(lesson.titleNl)}` : "Hoofdstuktoets";
 }
 
 function readEntry(examKey: string): ExamEntry {

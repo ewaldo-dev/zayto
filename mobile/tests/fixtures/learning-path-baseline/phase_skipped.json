@@ -19,14 +19,7 @@
   },
   "currentPhaseId": 2,
   "isScriptGateActive": false,
-  "counts": [
-    1,
-    45,
-    1,
-    9,
-    0,
-    0
-  ],
+  "counts": [1, 45, 1, 9, 0, 0],
   "parts": [
     {
       "partNumber": 2,
@@ -36,15 +29,7 @@
         "DEEL 2: BASISCURSUS",
         "1 gehaald, 3 overgeslagen, gem. 91%"
       ],
-      "phaseIds": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7
-      ],
+      "phaseIds": [1, 2, 3, 4, 5, 6, 7],
       "progressRatio": 0.04878048780487805,
       "isUnlocked": true,
       "hasActiveTarget": true,
@@ -58,10 +43,7 @@
         "DEEL 3: VERDIEPING",
         "0/11 hoofdstukken, 0 fasetoetsen"
       ],
-      "phaseIds": [
-        8,
-        9
-      ],
+      "phaseIds": [8, 9],
       "progressRatio": 0,
       "isUnlocked": false,
       "hasActiveTarget": false,

@@ -162,10 +162,7 @@ export class SkippedCheckRepository extends BaseRepository {
     const skipped = pathLessons.filter(({ id, orderIndex }) => {
       const examKey = findPhaseExamKeyForOrder(orderIndex);
       return (
-        examKey !== null &&
-        passed.has(examKey) &&
-        !passed.has(`chapter_${id}`) &&
-        !resumed.has(id)
+        examKey !== null && passed.has(examKey) && !passed.has(`chapter_${id}`) && !resumed.has(id)
       );
     });
     return { passed, pathLessons, skipped };

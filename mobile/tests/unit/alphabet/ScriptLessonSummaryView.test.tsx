@@ -220,9 +220,7 @@ describe("ScriptLessonSummaryView", () => {
     );
 
     expect(
-      view.getByText(
-        "Je had 8 van de 12 goed. Voor je toetsnorm Normaal (75%) heb je er 9 nodig."
-      )
+      view.getByText("Je had 8 van de 12 goed. Voor je toetsnorm Normaal (75%) heb je er 9 nodig.")
     ).toBeTruthy();
     expect(view.queryByText(/80%/)).toBeNull();
   });
