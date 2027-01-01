@@ -131,8 +131,8 @@ export function createStreakDevice(t, { shotDir }) {
     readShownOn: () =>
       device.query("SELECT value FROM app_meta WHERE key = 'streak_moment_shown_on'"),
 
-    /** Two taps on one place, as fast as the input command allows. */
-    doubleTap: ({ x, y }) => device.shell(`input tap ${x} ${y} & input tap ${x} ${y}; wait`),
+    /** Two quick taps in turn: two at once mix their events, which Android rejects. */
+    doubleTap: ({ x, y }) => device.shell(`input tap ${x} ${y}; input tap ${x} ${y}`),
 
     pressBack: () => device.shell("input keyevent BACK"),
   };
