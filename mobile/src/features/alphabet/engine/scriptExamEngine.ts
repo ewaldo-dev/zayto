@@ -1,6 +1,5 @@
 import {
   type ExamLevel,
-  getCorrectCountForPct,
   getRequiredCorrect,
   getRequiredPillarCorrect,
 } from "../../../core/config/examLevelOptions";
@@ -26,8 +25,6 @@ export const SCRIPT_PHASE_EXAM_QUESTIONS = 20;
 export const SCRIPT_PLACEMENT_EXAM_QUESTIONS = 24;
 export const SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC = 300;
 export const SCRIPT_PLACEMENT_EXAM_TIME_LIMIT_SEC = 360;
-/** Ticks a lesson off after the early version (4 of 6), the same on every exam level. */
-export const LESSON_CREDIT_PCT = 60;
 
 export { SCRIPT_VARIANT_ORDERS };
 
@@ -450,7 +447,7 @@ export function evaluateScriptExam(
   const creditedLessonIds = pillarScores
     .filter(
       ({ correct, total }) =>
-        total > 0 && correct >= getCorrectCountForPct(LESSON_CREDIT_PCT, total)
+        total > 0 && correct >= getRequiredCorrect(level, total)
     )
     .flatMap((score) => SCRIPT_PILLAR_LESSON_IDS[score.pillar]);
 

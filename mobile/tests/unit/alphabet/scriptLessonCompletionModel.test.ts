@@ -1,13 +1,30 @@
 import { completeScriptLessonSession } from "../../../src/features/alphabet/model/scriptLessonCompletionModel";
 import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
+import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockGetSpeakingSummary = jest.fn();
 const mockRecordLessonCompletion = jest.fn(async () => undefined);
+const mockRecordScript = jest.fn((_id: string, _pct: number, passed: boolean) => ({
+  passed,
+  isFirstPass: false,
+  bestScore: _pct,
+}));
 
 jest.mock("../../../src/core/db/repositories", () => ({
   examRepository: {},
-  studyContentRepository: {},
+  studyContentRepository: {
+    recordScriptLessonCompletion: (id: string, pct: number, passed: boolean) =>
+      mockRecordScript(id, pct, passed),
+  },
   scriptSpeakingRepository: { getSpeakingSummary: () => mockGetSpeakingSummary() },
+}));
+jest.mock("../../../src/engine/learningProgressReader", () => ({
+  readScriptPhaseSummary: () => ({
+    completedCount: 2,
+    totalCount: 6,
+    isPhaseFullyPassed: false,
+    activeLesson: null,
+  }),
 }));
 jest.mock("../../../src/engine/tracker", () => ({
   recordLessonCompletion: () => mockRecordLessonCompletion(),
@@ -76,3 +93,38 @@ describe("speaking catch-up summary", () => {
     warn.mockRestore();
   });
 });
+
+test.each([
+  ["lenient", 13, 13, true],
+  ["lenient", 12, 13, false],
+  ["normal", 15, 15, true],
+  ["normal", 14, 15, false],
+  ["strict", 18, 18, true],
+  ["strict", 17, 18, false],
+] as const)(
+  "a lesson on %s with %i of 20 right (pass mark %i): passed is %s",
+  async (examLevel, finalCorrect, _required, passed) => {
+    useAppStore.setState({ examLevel });
+    const summary = await completeScriptLessonSession({
+      deck: { lesson: SCRIPT_LESSONS[0], steps: [], totalQuizQuestions: 20 } as never,
+      finalCorrect,
+      finalSpeakBonusXp: 0,
+      finalSpokenCount: 0,
+      isSpeakingCatchUpMode: false,
+      isRemediationMode: false,
+      isWeakMode: false,
+      allScriptItemIds: [],
+      pendingSpeakPersist: Promise.resolve(),
+    });
+    expect(mockRecordScript).toHaveBeenLastCalledWith(
+      SCRIPT_LESSONS[0].id,
+      finalCorrect * 5,
+      passed
+    );
+    expect(summary).toMatchObject({
+      passed,
+      earnedXp: finalCorrect * 3 + (passed ? 10 : 0),
+      requirement: { level: examLevel, correct: finalCorrect, total: 20 },
+    });
+  }
+);

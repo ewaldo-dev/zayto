@@ -17,7 +17,8 @@ import {
 } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";
+import { formatLessonShortfallNl } from "../../../core/config/examLevelOptions";
+import { ScriptLessonDefinition } from "../engine/scriptCurriculum";
 import { ScriptLessonSummaryMeta } from "../hooks/useScriptLessonController";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
@@ -57,7 +58,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   const { isEarned } = summaryMeta;
   const isNothingSpoken = isSpeakingCatchUpMode && !isEarned;
   const { olive, fromPct } = useSessionCelebration({ sessionXp: summaryMeta.earnedXp });
-  const { scriptProgress, spokenCoverage } = summaryMeta;
+  const { scriptProgress, spokenCoverage, requirement } = summaryMeta;
   const showScriptProgress =
     !isRemediationMode && !isWeakMode && !isSpeakingCatchUpMode && Boolean(scriptProgress);
   const completedLessons = scriptProgress?.completedLessons ?? 0;
@@ -105,7 +106,9 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
         ? "Je schrift-SRS is bijgewerkt op basis van deze oefenronde."
         : passedThisRun
           ? `Je herkent de tekens van "${lessonTitleNl}".`
-          : `Behaal minimaal ${SCRIPT_PASS_THRESHOLD_PCT}% om deze schriftles af te ronden.`;
+          : requirement
+            ? formatLessonShortfallNl(requirement.level, requirement.correct, requirement.total)
+            : "Oefen deze schriftles nog een keer.";
 
   const showXpTile = !isSpeakingCatchUpMode || summaryMeta.earnedXp > 0;
   const showStats = !isSpeakingCatchUpMode || showXpTile;

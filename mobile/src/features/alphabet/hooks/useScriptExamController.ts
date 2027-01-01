@@ -26,6 +26,7 @@ import {
   isSyllableId,
   SCRIPT_PHASE_EXAM_KEY,
   SCRIPT_PHASE_EXAM_TITLE_NL,
+  SCRIPT_PILLAR_LESSON_IDS,
   ScriptExamAnswer,
   ScriptExamEvaluation,
   ScriptExamMode,
@@ -169,7 +170,10 @@ export function useScriptExamController(mode: ScriptExamMode) {
           });
         } else if (finalEval.creditedLessonIds.length > 0) {
           for (const lessonId of finalEval.creditedLessonIds) {
-            studyContentRepository.recordScriptLessonCompletion(lessonId, 80, 80);
+            const section = finalEval.pillarScores.find(({ pillar }) =>
+              SCRIPT_PILLAR_LESSON_IDS[pillar].some((id) => id === lessonId)
+            );
+            studyContentRepository.recordScriptLessonCompletion(lessonId, section?.pct ?? 0, true);
           }
         }
       }

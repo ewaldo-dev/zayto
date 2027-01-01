@@ -102,7 +102,7 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
     const isAborted = ctrl.abortReason !== null;
     const { lessonsDoneBefore, lessonsTotal } = ctrl;
     const rows = isEarlyFail
-      ? buildEarlyFailScoreRows(ev.pillarScores, ctrl.completedLessonIds, isAborted)
+      ? buildEarlyFailScoreRows(ev.pillarScores, ctrl.completedLessonIds, isAborted, ctrl.examLevel)
       : buildExamScoreRows(ev.pillarScores);
 
     const copy = buildScriptExamResultCopyNl({

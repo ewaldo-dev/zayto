@@ -62,8 +62,6 @@ export interface ScriptLessonDefinition {
   mode: "base_letters" | "joining_forms" | "variants" | "vowels";
 }
 
-export const SCRIPT_PASS_THRESHOLD_PCT = 80;
-
 /**
  * Six progressive, bite-sized script lessons placed before Part 1 vocabulary chapters:
  * 1-3 teach all 22 classical Syriac letters in micro-loops of 2-3 letters at a time,
@@ -315,9 +313,7 @@ export function resolveScriptPhaseSummary(
 
   const items: ScriptLessonStatusItem[] = SCRIPT_LESSONS.map((lesson) => {
     const entry = progressMap[lesson.id];
-    const isPassed =
-      entry?.status === "completed" ||
-      (typeof entry?.bestScore === "number" && entry.bestScore >= SCRIPT_PASS_THRESHOLD_PCT);
+    const isPassed = entry?.status === "completed";
 
     if (isPassed) {
       completedCount += 1;

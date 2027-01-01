@@ -9,7 +9,6 @@ import {
   ContrastTwinHint,
   PHONETIC_MIRROR_BY_ORDER,
   SCRIPT_LESSONS,
-  SCRIPT_PASS_THRESHOLD_PCT,
 } from "../engine/scriptCurriculum";
 
 export {
@@ -390,11 +389,7 @@ export function buildMasteredLetterOrderSet(
 ): Set<number> {
   const mastered = new Set<number>();
   for (const lesson of SCRIPT_LESSONS) {
-    const entry = progressMap[lesson.id];
-    const isPassed =
-      entry?.status === "completed" ||
-      (typeof entry?.bestScore === "number" && entry.bestScore >= SCRIPT_PASS_THRESHOLD_PCT);
-    if (isPassed) {
+    if (progressMap[lesson.id]?.status === "completed") {
       for (const order of lesson.targetOrderSyriac) {
         mastered.add(order);
       }

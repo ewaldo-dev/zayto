@@ -18,7 +18,7 @@ A learner passes **only** if:
 | Normaal (`normal`, default) | 75% | 9 | 15 | 18 |
 | Streng (`strict`) | 90% | 11 | 18 | 22 |
 
-The level is fixed when an attempt starts. The early Fasetoets 1 ticks off a script lesson at 4 of 6 in its section, at every level.
+The level is fixed when an attempt starts. The early Fasetoets 1 ticks off a script lesson when its section reaches the same level (4, 5, or 6 of 6). Script lessons themselves pass at the level total.
 
 Modalities rotate across attempts (`attemptNumber`) and multiple-choice options are never reused within the same exam.
 

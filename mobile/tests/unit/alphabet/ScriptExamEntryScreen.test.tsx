@@ -41,7 +41,7 @@ const START = "Start fasetoets";
 
 function completeLessons(count: number) {
   SCRIPT_LESSONS.slice(0, count).forEach((lesson) =>
-    studyContentRepository.recordScriptLessonCompletion(lesson.id, 90)
+    studyContentRepository.recordScriptLessonCompletion(lesson.id, 90, true)
   );
 }
 

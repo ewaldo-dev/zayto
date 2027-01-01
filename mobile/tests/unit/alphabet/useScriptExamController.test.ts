@@ -305,7 +305,7 @@ describe("useScriptExamController", () => {
       totalQuestions: 1,
       totalPct: 40,
       passed: false,
-      pillarScores: [],
+      pillarScores: [{ pillar: "base_letters", correct: 5, total: 6, pct: 83, passed: true }],
       missedItemIds: ["letter_1"],
       creditedLessonIds: ["script_01_letters_a", "script_02_letters_b"],
     });
@@ -321,7 +321,10 @@ describe("useScriptExamController", () => {
     expect(useAppStore.getState().saveOfferArmed).toBe(false);
     expect(mockSetScriptPhaseSkipped).not.toHaveBeenCalled();
     expect(mockRecordOutcome).not.toHaveBeenCalled();
-    expect(mockRecordScriptLessonCompletion).toHaveBeenCalledTimes(2);
+    expect(mockRecordScriptLessonCompletion.mock.calls).toEqual([
+      ["script_01_letters_a", 83, true],
+      ["script_02_letters_b", 83, true],
+    ]);
   });
 
   it("clears creditedLessonIds on abort, timeout, and 2 background strikes during placement exam", async () => {

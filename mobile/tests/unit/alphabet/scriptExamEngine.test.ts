@@ -222,26 +222,6 @@ describe("scriptExamEngine", () => {
     }
   );
 
-  test("passing every pillar below the total still fails but credits all lessons", () => {
-    const exam = generateScriptPlacementExam(letters, vowels, { rng: deterministicRng });
-    const seen: Partial<Record<ScriptExamPillar, number>> = {};
-    const answers: ScriptExamAnswer[] = exam.questions.map((q) => {
-      seen[q.pillar] = (seen[q.pillar] ?? 0) + 1;
-      return {
-        questionId: q.id,
-        itemId: q.itemId,
-        itemType: q.itemType,
-        pillar: q.pillar,
-        skillPillar: q.skillPillar,
-        isCorrect: seen[q.pillar]! <= 4,
-        responseTimeMs: 1000,
-      };
-    });
-    const evalRes = evaluateScriptExam(exam.questions, answers, "normal");
-    expect(evalRes).toMatchObject({ totalPct: 67, passed: false });
-    expect(evalRes.creditedLessonIds).toHaveLength(SCRIPT_LESSONS.length);
-  });
-
   function evaluateEarly(correct: Record<ScriptExamPillar, number>, level: ExamLevel) {
     const exam = generateScriptPlacementExam(letters, vowels, { rng: deterministicRng });
     const seen: Partial<Record<ScriptExamPillar, number>> = {};
@@ -275,21 +255,19 @@ describe("scriptExamEngine", () => {
     expect(evaluateEarly(correct, "strict").passed).toBe(false);
   });
 
-  test.each(["lenient", "normal", "strict"] as const)(
-    "on %s, a lesson is ticked off from 4 of 6 and never from 3",
-    (level) => {
-      const result = evaluateEarly(
-        { base_letters: 4, joining_forms: 4, variants: 3, vowels: 3 },
-        level
-      );
-      expect(result).toMatchObject({ totalCorrect: 14, passed: false });
-      expect(result.creditedLessonIds).toEqual([
-        ...SCRIPT_PILLAR_LESSON_IDS.base_letters,
-        ...SCRIPT_PILLAR_LESSON_IDS.joining_forms,
-      ]);
-      expect(result.pillarScores.every((p) => p.passed)).toBe(true);
-    }
-  );
+  test.each([
+    ["lenient", 4],
+    ["normal", 5],
+    ["strict", 6],
+  ] as const)("on %s, a lesson is ticked off from %i of 6", (level, needed) => {
+    const result = evaluateEarly(
+      { base_letters: needed, joining_forms: needed - 1, variants: 3, vowels: 3 },
+      level
+    );
+    expect(result.passed).toBe(false);
+    expect(result.creditedLessonIds).toEqual(SCRIPT_PILLAR_LESSON_IDS.base_letters);
+    expect(result.pillarScores.every((p) => p.passed)).toBe(true);
+  });
 
   test("replaces current question cleanly for proctoring strike and builds 5-question remediation deck", () => {
     const exam = generateScriptPhaseExam(letters, vowels, { rng: deterministicRng });

@@ -24,7 +24,7 @@ const TITLES_NL: Readonly<Record<ExamLevel, string>> = {
 export const EXAM_LEVEL_TITLE_NL = "Toetsnorm";
 export const EXAM_LEVEL_CHOICE_TITLE_NL = "Kies je toetsnorm";
 export const EXAM_LEVEL_HINT_NL =
-  "De vragen blijven gelijk. Je hebt ook bij elk onderdeel minstens de helft goed nodig.";
+  "Geldt voor schriftlessen en toetsen. De vragen blijven gelijk. Bij toetsen heb je ook bij elk onderdeel minstens de helft goed nodig.";
 
 export const EXAM_LEVEL_SAVE_FAILED_NL =
   "Je toetsnorm kon niet worden opgeslagen. Probeer het opnieuw.";
@@ -49,6 +49,12 @@ export function getRequiredCorrect(level: ExamLevel, total: number): number {
 /** Half of the questions of one pillar, rounded up. */
 export function getRequiredPillarCorrect(total: number): number {
   return getCorrectCountForPct(PILLAR_PASS_PCT, total);
+}
+
+/** Why a script lesson was not passed, which has no sections. */
+export function formatLessonShortfallNl(level: ExamLevel, correct: number, total: number): string {
+  const required = getRequiredCorrect(level, total);
+  return `Je had ${correct} van de ${total} goed. Voor je toetsnorm ${getExamLevelSummaryNl(level)} heb je er ${required} nodig.`;
 }
 
 /** For places without an exam at hand, such as "Normaal (75%)". */

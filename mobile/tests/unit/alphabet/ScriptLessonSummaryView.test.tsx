@@ -198,6 +198,35 @@ describe("ScriptLessonSummaryView", () => {
     expect(onRestart).toHaveBeenCalledTimes(1);
   });
 
+  test("a failed lesson names the score, the chosen pass mark and what it takes", async () => {
+    const view = await render(
+      <ScriptLessonSummaryView
+        lessonTitleNl={SCRIPT_LESSONS[0].dashboardTitleNl}
+        summaryMeta={{
+          accuracyPct: 67,
+          passed: false,
+          isEarned: false,
+          earnedXp: 24,
+          requirement: { level: "normal", correct: 8, total: 12 },
+        }}
+        isRemediationMode={false}
+        isWeakMode={false}
+        nextScriptLesson={null}
+        onStartPhaseExam={jest.fn()}
+        onOpenNextLesson={jest.fn()}
+        onRestart={jest.fn()}
+        onBack={jest.fn()}
+      />
+    );
+
+    expect(
+      view.getByText(
+        "Je had 8 van de 12 goed. Voor je toetsnorm Normaal (75%) heb je er 9 nodig."
+      )
+    ).toBeTruthy();
+    expect(view.queryByText(/80%/)).toBeNull();
+  });
+
   test("renders dedicated speaking catch-up summary without script progress bar", async () => {
     const onBack = jest.fn();
 

@@ -170,7 +170,7 @@ describe("ReadingProgressRepository", () => {
     const { db, repo } = await setup();
     const content = new StudyContentRepository(db as any);
     content.recordAlphabetQuizScore(90);
-    content.recordScriptLessonCompletion("script_01", 65);
+    content.recordScriptLessonCompletion("script_01", 65, false);
     content.setScriptPhaseSkipped(true);
     db.insert(studyMilestones)
       .values({ key: `chapter_story_${STORY}`, status: "completed", bestScore: 80, completedAt: 5 })

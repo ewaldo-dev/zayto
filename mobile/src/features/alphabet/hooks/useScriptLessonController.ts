@@ -1,3 +1,4 @@
+import type { ExamLevel } from "../../../core/config/examLevelOptions";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScriptSpeakingMode } from "../../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
@@ -33,6 +34,8 @@ export interface ScriptLessonSummaryMeta {
   /** Decides both the sound and the figure on the summary (ADR-026). */
   isEarned: boolean;
   earnedXp: number;
+  /** What this run needed on the chosen pass mark; absent for a speaking catch-up. */
+  requirement?: { level: ExamLevel; correct: number; total: number };
   scriptProgress?: {
     completedLessons: number;
     totalLessons: number;

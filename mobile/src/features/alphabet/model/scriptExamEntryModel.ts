@@ -1,5 +1,5 @@
 import {
-  getCorrectCountForPct,
+  getRequiredCorrect,
   type ExamLevel,
   formatBestScoreNl,
   formatExamEffortNl,
@@ -12,7 +12,6 @@ import {
 } from "../../exam/model/examResultModel";
 import type { ScriptPhaseSummary } from "../engine/scriptCurriculum";
 import {
-  LESSON_CREDIT_PCT,
   SCRIPT_PHASE_EXAM_QUESTIONS,
   SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC,
   SCRIPT_PLACEMENT_EXAM_QUESTIONS,
@@ -145,19 +144,21 @@ function buildFailedSubtitleNl(result: ScriptExamResult): string {
 
 /**
  * On a failed early exam a green tick means that the lessons of that section are done. Ticking off
- * asks more than half, so half right without finished lessons stays neutral. Too low is always red.
+ * asks the chosen pass mark, so half right without finished lessons stays neutral. Too low is always
+ * red.
  */
 export function buildEarlyFailScoreRows(
   pillarScores: ScriptExamEvaluation["pillarScores"],
   completedLessonIds: readonly string[],
-  isAborted: boolean
+  isAborted: boolean,
+  level: ExamLevel
 ): ExamScoreRow[] {
   return buildExamScoreRows(pillarScores).map((row, idx) => {
     if (row.state !== "passed") return row;
     const lessonIds = SCRIPT_PILLAR_LESSON_IDS[pillarScores[idx].pillar];
     if (lessonIds.every((id) => completedLessonIds.includes(id))) return row;
     const scoreNl = `${row.label}: ${formatScoreNl(row.correct, row.total)} goed`;
-    const needed = getCorrectCountForPct(LESSON_CREDIT_PCT, row.total);
+    const needed = getRequiredCorrect(level, row.total);
     const creditNl = `vanaf ${needed} van de ${row.total} goed`;
     return isAborted
       ? { ...row, state: "neutral", accessibilityLabelNl: scoreNl }

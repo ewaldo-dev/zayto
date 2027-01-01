@@ -1,3 +1,4 @@
+import { getRequiredCorrect } from "../../../core/config/examLevelOptions";
 import {
   examLevelOfferRepository,
   examRepository,
@@ -7,11 +8,8 @@ import {
 import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { readScriptPhaseSummary } from "../../../engine/learningProgressReader";
 import { recordLessonCompletion } from "../../../engine/tracker";
-import {
-  getNextScriptLesson,
-  SCRIPT_PASS_THRESHOLD_PCT,
-  ScriptLessonDeck,
-} from "../engine/scriptCurriculum";
+import { useAppStore } from "../../../store/useAppStore";
+import { getNextScriptLesson, ScriptLessonDeck } from "../engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../engine/scriptExamEngine";
 import type { SpeakStepResult } from "../components/ScriptSpeakStage";
 import type { ScriptLessonSummaryMeta } from "../hooks/useScriptLessonController";
@@ -87,8 +85,10 @@ export async function completeScriptLessonSession({
 
   const totalBase = Math.max(1, deck.totalQuizQuestions);
   const accuracyPct = Math.round((finalCorrect / totalBase) * 100);
-  const lessonXp = finalCorrect * 3 + (accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT ? 10 : 0);
-  let passed = isRemediationMode || isWeakMode ? true : accuracyPct >= SCRIPT_PASS_THRESHOLD_PCT;
+  const level = useAppStore.getState().examLevel;
+  const isPassingRun = finalCorrect >= getRequiredCorrect(level, totalBase);
+  const lessonXp = finalCorrect * 3 + (isPassingRun ? 10 : 0);
+  let passed = isRemediationMode || isWeakMode || isPassingRun;
   let scriptProgress: ScriptLessonSummaryMeta["scriptProgress"];
 
   try {
@@ -98,7 +98,7 @@ export async function completeScriptLessonSession({
       const res = studyContentRepository.recordScriptLessonCompletion(
         deck.lesson.id,
         accuracyPct,
-        SCRIPT_PASS_THRESHOLD_PCT
+        isPassingRun
       );
       passed = res.passed;
       const phaseSummary = readScriptPhaseSummary();
@@ -125,6 +125,7 @@ export async function completeScriptLessonSession({
     passed,
     isEarned: passed && isEarnedResult(accuracyPct, 100),
     earnedXp: lessonXp + finalSpeakBonusXp,
+    requirement: { level, correct: finalCorrect, total: totalBase },
     scriptProgress,
   };
 }

@@ -295,7 +295,7 @@ export class StudyContentRepository extends BaseRepository {
   public recordScriptLessonCompletion(
     lessonId: string,
     scorePct: number,
-    passThresholdPct = 80
+    isPassingRun: boolean
   ): { passed: boolean; isFirstPass: boolean; bestScore: number } {
     const key = `script_lesson_${lessonId}`;
     const clamped = Math.max(0, Math.min(100, Math.round(scorePct)));
@@ -307,7 +307,7 @@ export class StudyContentRepository extends BaseRepository {
 
     const nextBest = Math.max(existing?.bestScore ?? 0, clamped);
     const alreadyCompleted = existing?.status === "completed";
-    const passed = alreadyCompleted || clamped >= passThresholdPct;
+    const passed = alreadyCompleted || isPassingRun;
     const nextStatus: StudyMilestoneStatus = passed ? "completed" : "in_progress";
     const nowMs = Date.now();
 
