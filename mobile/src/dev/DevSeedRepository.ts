@@ -49,6 +49,7 @@ import {
   classifyReviewLogs,
   rebuildItemPillars,
 } from "../core/db/repositories/srsMaintenanceQueries";
+import { phaseExamKey } from "../engine/learningPathMeta";
 import { MAX_SAVE_OFFERS } from "../features/backup/model/saveOfferPolicy";
 import { MAX_STORE_REVIEW_PROMPTS } from "../features/store-review/model/storeReviewPolicy";
 import { DevApplyMode, DevScriptExamState, ResolvedDevExperienceProfile } from "./devProfileTypes";
@@ -366,7 +367,7 @@ export class DevSeedRepository extends BaseRepository {
       // 4. Seed phase exam results
       for (const phaseId of profile.passedPhaseExams) {
         examRows.push({
-          examKey: `phase_${phaseId}`,
+          examKey: phaseExamKey(phaseId),
           examType: "phase",
           passed: 1,
           bestScore: 90,

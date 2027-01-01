@@ -14,6 +14,7 @@ import {
   getDisplayPhaseNumber,
   getLearningPath,
   isActivePathLesson,
+  phaseExamKey,
 } from "./learningPathMeta";
 import {
   ChapterLockInfo,
@@ -62,7 +63,7 @@ export function resolveLearningProgress(
     .sort((a, b) => a.orderIndex - b.orderIndex);
 
   const pathPhases = getLearningPath().phases;
-  const isPhaseExamPassed = (phaseId: number) => Boolean(examResults[`phase_${phaseId}`]?.passed);
+  const isPhaseExamPassed = (phaseId: number) => Boolean(examResults[phaseExamKey(phaseId)]?.passed);
 
   // An early phase exam moves the learner on without any learned word, so it counts as progress.
   const hasAnyRegularProgress =
@@ -103,8 +104,8 @@ export function resolveLearningProgress(
           )
         : null;
 
-    const phaseExamKey = `phase_${phase.id}`;
-    const phaseExam = examResults[phaseExamKey];
+    const examKey = phaseExamKey(phase.id);
+    const phaseExam = examResults[examKey];
     const phaseExamPassed = isPhaseExamPassed(phase.id);
     const isPhaseExamUnlocked = isPhaseUnlocked && !isScriptGateActive;
 
@@ -134,7 +135,7 @@ export function resolveLearningProgress(
       resumedChapters: phaseExamPassed ? lessons.length - passedChapters - skippedChapters : 0,
       totalChapters: lessons.length,
       allChaptersPassed,
-      phaseExamKey,
+      phaseExamKey: examKey,
       phaseExamPassed,
       phaseExamNeedsRemediation: !phaseExamPassed && Boolean(phaseExam?.needsRemediation),
       phaseExamBestScore: phaseExam ? phaseExam.bestScore : null,

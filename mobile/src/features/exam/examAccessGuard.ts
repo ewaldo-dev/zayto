@@ -1,10 +1,9 @@
 import { ExamType } from "../../db/schema";
 import { LessonWithProgress } from "../../core/db/repositories";
-import { findLearningPhase } from "../../engine/learningPathMeta";
+import { findLearningPhase, parsePhaseExamKey } from "../../engine/learningPathMeta";
 import { LearningProgressSnapshot } from "../../engine/learningProgress";
 
 const STRICT_CHAPTER_KEY_RE = /^chapter_([a-z0-9_-]+)$/;
-const STRICT_PHASE_KEY_RE = /^phase_([1-9]\d*)$/;
 
 export interface ParsedExamKey {
   examType: ExamType;
@@ -18,12 +17,9 @@ export function parseStrictExamKey(rawKey: string): ParsedExamKey | null {
   if (chapterMatch) {
     return { examType: "chapter", targetId: chapterMatch[1] };
   }
-  const phaseMatch = STRICT_PHASE_KEY_RE.exec(trimmed);
-  if (phaseMatch) {
-    if (!findLearningPhase(Number(phaseMatch[1]))) return null;
-    return { examType: "phase", targetId: phaseMatch[1] };
-  }
-  return null;
+  const phaseId = parsePhaseExamKey(trimmed);
+  if (phaseId === null || !findLearningPhase(phaseId)) return null;
+  return { examType: "phase", targetId: String(phaseId) };
 }
 
 export interface ExamAccessCheck {

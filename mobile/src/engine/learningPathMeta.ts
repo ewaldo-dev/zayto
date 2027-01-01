@@ -17,6 +17,25 @@ export function findLearningPhase(phaseId: number): LearningPhase | null {
   return getLearningPath().phases.find((phase) => phase.id === phaseId) ?? null;
 }
 
+/** The exam of Part 1 (the script). That part is not a phase of the learning path. */
+export const SCRIPT_PHASE_EXAM_KEY = "phase_script";
+
+/** The key of a phase exam in `exam_results` and `exam_sessions`. */
+export function phaseExamKey(phaseId: number): string {
+  return `phase_${phaseId}`;
+}
+
+/** The phase id of a phase exam key, or null for any other key, `phase_script` included. */
+export function parsePhaseExamKey(examKey: string): number | null {
+  const match = /^phase_([1-9]\d*)$/.exec(examKey);
+  return match ? Number(match[1]) : null;
+}
+
+/** True for every phase exam, `phase_script` included. */
+export function isAnyPhaseExamKey(examKey: string): boolean {
+  return examKey === SCRIPT_PHASE_EXAM_KEY || parsePhaseExamKey(examKey) !== null;
+}
+
 export function isActivePathLesson(lesson: { coursePart: number; orderIndex: number }): boolean {
   return lesson.coursePart > 0 && lesson.orderIndex < PARKED_LESSON_MIN_ORDER_INDEX;
 }
@@ -27,6 +46,12 @@ export function findLearningPhaseForOrder(orderIndex: number): LearningPhase | n
       (phase) => orderIndex >= phase.minOrder && orderIndex <= phase.maxOrder
     ) ?? null
   );
+}
+
+/** The phase exam that covers this chapter, or null for a chapter outside the path. */
+export function findPhaseExamKeyForOrder(orderIndex: number): string | null {
+  const phase = findLearningPhaseForOrder(orderIndex);
+  return phase ? phaseExamKey(phase.id) : null;
 }
 
 export const SHORT_LESSON_TITLES: Record<number, string> = {

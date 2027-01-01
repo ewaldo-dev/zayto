@@ -45,7 +45,11 @@ import {
   SentenceWordLink,
 } from "../../../engine/dialogueSelector";
 import { deriveChapterState, type ChapterState } from "../../../engine/chapterStateModel";
-import { findLearningPhaseForOrder, LESSON_ROUND_WORDS } from "../../../engine/learningPathMeta";
+import {
+  findLearningPhaseForOrder,
+  findPhaseExamKeyForOrder,
+  LESSON_ROUND_WORDS,
+} from "../../../engine/learningPathMeta";
 import { SkippedCheckRepository } from "./SkippedCheckRepository";
 import { findRecommendedLessonIds } from "../../../engine/skippedCheckModel";
 
@@ -176,8 +180,8 @@ export class LessonRepository extends BaseRepository {
     );
 
     const states = pathLessons.flatMap((lesson) => {
-      const phase = findLearningPhaseForOrder(lesson.orderIndex);
-      if (phase && examByKey.get(`phase_${phase.id}`)?.passed) return [];
+      const phaseKey = findPhaseExamKeyForOrder(lesson.orderIndex);
+      if (phaseKey && examByKey.get(phaseKey)?.passed) return [];
       const counts = countsByLesson.get(lesson.id);
       if (!counts || counts.total === 0) return [];
       const exam = examByKey.get(`chapter_${lesson.id}`);

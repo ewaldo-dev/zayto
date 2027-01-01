@@ -1,7 +1,7 @@
 import { like } from "drizzle-orm";
 import { type LessonRow, studyMilestones } from "../../../db/schema";
 import { CHAPTER_RESUMED_MILESTONE_PREFIX } from "../../../engine/chapterStateModel";
-import { findLearningPhaseForOrder, isActivePathLesson } from "../../../engine/learningPathMeta";
+import { findPhaseExamKeyForOrder, isActivePathLesson } from "../../../engine/learningPathMeta";
 import type { MasteryStatus } from "../../../engine/srsMastery";
 import type { SuraytDrizzleDb } from "./BaseRepository";
 import type { LessonWordProgressRow } from "./lessonWordQueries";
@@ -37,12 +37,15 @@ export function findSkippedLessonIds(
   examByKey: ReadonlyMap<string, { passed: number }>,
   resumedLessonIds: ReadonlySet<string>
 ): Set<string> {
-  const skipped = lessons.filter(
-    ({ id, orderIndex }) =>
-      examByKey.get(`phase_${findLearningPhaseForOrder(orderIndex)?.id}`)?.passed &&
+  const skipped = lessons.filter(({ id, orderIndex }) => {
+    const examKey = findPhaseExamKeyForOrder(orderIndex);
+    return (
+      examKey !== null &&
+      examByKey.get(examKey)?.passed &&
       !examByKey.get(`chapter_${id}`)?.passed &&
       !resumedLessonIds.has(id)
-  );
+    );
+  });
   return new Set(skipped.map((lesson) => lesson.id));
 }
 

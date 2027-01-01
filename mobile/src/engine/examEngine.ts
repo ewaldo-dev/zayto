@@ -7,6 +7,7 @@ import {
   findLearningPhase,
   findLearningPhaseForOrder,
   getDisplayPhaseNumber,
+  phaseExamKey,
 } from "./learningPathMeta";
 import {
   buildDialogueExamOptions,
@@ -255,7 +256,7 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
   });
 
   return {
-    examKey: `phase_${phase.id}`,
+    examKey: phaseExamKey(phase.id),
     examType: "phase",
     title: `Fasetoets ${getDisplayPhaseNumber(phase.id)}: ${phase.title}`,
     subtitle: `Hoofdstuk ${phase.minOrder} t/m ${phase.maxOrder}`,

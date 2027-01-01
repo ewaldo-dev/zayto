@@ -3,9 +3,14 @@ import {
   ScriptLessonDefinition,
   ScriptPhaseSummary,
 } from "../features/alphabet/engine/scriptCurriculum";
-import { SCRIPT_PHASE_EXAM_KEY } from "../features/alphabet/engine/scriptExamEngine";
 import { ChapterState, deriveChapterState } from "./chapterStateModel";
-import { findLearningPhase, getShortLessonTitle, LearningPhase } from "./learningPathMeta";
+import {
+  findLearningPhase,
+  getShortLessonTitle,
+  LearningPhase,
+  parsePhaseExamKey,
+  SCRIPT_PHASE_EXAM_KEY,
+} from "./learningPathMeta";
 
 export type LockReason =
   | "script_phase_incomplete"
@@ -225,8 +230,8 @@ export function resolveSessionMeta(
     };
   }
 
-  if (session.examKey.startsWith("phase_")) {
-    const phaseId = Number(session.examKey.slice("phase_".length));
+  const phaseId = parsePhaseExamKey(session.examKey);
+  if (phaseId !== null) {
     const phase = findLearningPhase(phaseId);
     if (phase) {
       return {

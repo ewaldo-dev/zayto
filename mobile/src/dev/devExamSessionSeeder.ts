@@ -9,7 +9,7 @@ import {
   PHASE_EXAM_QUESTION_COUNT,
   PHASE_EXAM_TIME_LIMIT_SEC,
 } from "../engine/examEngine";
-import { LEARNING_PHASES } from "../engine/learningPathMeta";
+import { LEARNING_PHASES, phaseExamKey } from "../engine/learningPathMeta";
 import {
   buildQuestionForWord,
   CHAPTER_EXAM_MODALITIES,
@@ -86,7 +86,7 @@ export function applyUnfinishedExamSeeding(
 
   new ExamRepository(db).saveActiveSession({
     examKey:
-      config.phase !== undefined ? `phase_${config.phase}` : `chapter_${rows[0].lessonId}`,
+      config.phase !== undefined ? phaseExamKey(config.phase) : `chapter_${rows[0].lessonId}`,
     examType: shape.examType,
     questionsJson: JSON.stringify(questions),
     answersJson: JSON.stringify(answers),
