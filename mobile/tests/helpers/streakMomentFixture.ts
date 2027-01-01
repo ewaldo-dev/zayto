@@ -6,6 +6,7 @@ export function makeStreakMoment(overrides: Partial<StreakMoment> = {}): StreakM
     kind: "daily",
     currentStreak: 3,
     restDays: 0,
+    restDayEarnedToday: false,
     coveredDates: [],
     lastActiveDateIso: "2027-01-20",
     todayIso: "2027-01-20",

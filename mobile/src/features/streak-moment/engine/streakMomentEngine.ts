@@ -34,7 +34,7 @@ function readNextMoment(nowMs: number): StreakMoment | null {
       nowMs,
     });
     if (!isDue) return null;
-    const { currentStreak, restDays, coveredDates, lastActiveDateIso } = stats;
+    const { currentStreak, restDays, restDayEarnedToday, coveredDates, lastActiveDateIso } = stats;
     const kind = resolveMomentKind({
       currentStreak,
       activeLearningDays: trackerRepository.countActiveLearningDays(),
@@ -43,6 +43,7 @@ function readNextMoment(nowMs: number): StreakMoment | null {
       kind,
       currentStreak,
       restDays,
+      restDayEarnedToday,
       coveredDates,
       lastActiveDateIso,
       todayIso,

@@ -167,6 +167,7 @@ export const useAppStore = create<AppState>((set) => ({
   longestStreak: 0,
   restDays: 0,
   practicedToday: false,
+  restDayEarnedToday: false,
   coveredDates: [],
   lastActiveDateIso: null,
 

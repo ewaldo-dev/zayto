@@ -1,5 +1,11 @@
-import { formatDayCountNl, formatRestDaysNl } from "../../../core/progress/dayStatusModel";
-import { type StreakSummary, toDayNumber, toIsoDate } from "../../../engine/streakModel";
+import { formatDayCountNl } from "../../../core/progress/dayStatusModel";
+import {
+  MAX_REST_DAYS,
+  PRACTICE_DAYS_PER_REST_DAY,
+  type StreakSummary,
+  toDayNumber,
+  toIsoDate,
+} from "../../../engine/streakModel";
 import { STORE_REVIEW_QUIET_MS } from "../../store-review/model/storeReviewPolicy";
 
 /** `return` is a new streak of a learner who practised on earlier days. */
@@ -7,7 +13,7 @@ export type StreakMomentKind = "first" | "return" | "milestone" | "daily";
 
 type StreakDays = Pick<
   StreakSummary,
-  "currentStreak" | "restDays" | "coveredDates" | "lastActiveDateIso"
+  "currentStreak" | "restDays" | "restDayEarnedToday" | "coveredDates" | "lastActiveDateIso"
 >;
 
 /** What the streak screen shows, fixed when it opens. */
@@ -72,6 +78,11 @@ export function resolveMomentKind({
   return isMilestone ? "milestone" : "daily";
 }
 
+function findNextMilestone(days: number): number {
+  const nextYear = (Math.floor(days / YEAR_DAYS) + 1) * YEAR_DAYS;
+  return MILESTONES.find((milestone) => milestone > days) ?? nextYear;
+}
+
 /** After a break the number stands still, so nothing looks like starting over from zero. */
 export function resolveNumberRoll(
   kind: StreakMomentKind,
@@ -96,7 +107,9 @@ export function buildStreakWeek({
   coveredDates,
   lastActiveDateIso,
   todayIso,
-}: Omit<StreakDays, "restDays"> & { todayIso: string }): StreakWeekDay[] {
+}: Pick<StreakDays, "currentStreak" | "coveredDates" | "lastActiveDateIso"> & {
+  todayIso: string;
+}): StreakWeekDay[] {
   const today = toDayNumber(todayIso) ?? 0;
   const lastActive = (lastActiveDateIso && toDayNumber(lastActiveDateIso)) || today;
   const streakStart = lastActive - (currentStreak + coveredDates.length - 1);
@@ -114,10 +127,34 @@ export function buildStreakWeek({
   });
 }
 
+/** The week row in one sentence for a screen reader. Every day is counted once. */
+export function formatStreakWeekNl(days: readonly StreakWeekDay[]): string {
+  const count = (status: StreakWeekDay["status"]) =>
+    days.filter((day) => day.status === status).length;
+  const [practiced, rest, upcoming] = [count("practiced"), count("rest"), count("upcoming")];
+  const parts = [
+    `${practiced} geoefend`,
+    rest > 0 && `${rest} ${rest === 1 ? "rustdag" : "rustdagen"}`,
+    upcoming > 0 && `${upcoming} ${upcoming === 1 ? "komt" : "komen"} nog`,
+  ].filter(Boolean);
+  return `${upcoming > 0 ? "Deze" : "Laatste"} ${days.length} dagen: ${parts.join(", ")}`;
+}
+
+/** What comes next: a rest day while there is room for one, otherwise a round number. */
+function formatNextGoalNl(currentStreak: number, restDays: number): string {
+  const canSave = restDays < MAX_REST_DAYS;
+  const daysLeft = canSave
+    ? PRACTICE_DAYS_PER_REST_DAY - (currentStreak % PRACTICE_DAYS_PER_REST_DAY)
+    : findNextMilestone(currentStreak) - currentStreak;
+  const goal = canSave ? "je volgende rustdag" : findNextMilestone(currentStreak);
+  return `Nog ${daysLeft} ${daysLeft === 1 ? "oefendag" : "oefendagen"} tot ${goal}.`;
+}
+
 export function resolveStreakMessageNl({
   kind,
   currentStreak,
   restDays,
+  restDayEarnedToday,
   coveredDates,
   todayIso,
 }: Omit<StreakDays, "lastActiveDateIso"> & {
@@ -137,6 +174,6 @@ export function resolveStreakMessageNl({
       ? "Je had 2 rustdagen. Je reeks loopt door."
       : "Gisteren was een rustdag. Je reeks loopt door.";
   }
-  if (restDays > 1) return `Je hebt ${restDays} rustdagen gespaard.`;
-  return formatRestDaysNl({ restDays, currentStreak }) ?? "";
+  if (restDayEarnedToday) return "Je hebt een rustdag verdiend.";
+  return formatNextGoalNl(currentStreak, restDays);
 }

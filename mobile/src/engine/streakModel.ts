@@ -1,13 +1,15 @@
 const DAY_MS = 86_400_000;
 
 export const PRACTICE_DAYS_PER_REST_DAY = 5;
-const MAX_REST_DAYS = 2;
+export const MAX_REST_DAYS = 2;
 
 export interface StreakSummary {
   currentStreak: number;
   longestStreak: number;
   /** Saved rest days that will cover the next missed days on their own. */
   restDays: number;
+  /** Today is a fifth day and there was still room to save a rest day. */
+  restDayEarnedToday: boolean;
   practicedToday: boolean;
   /** Missed days inside the current streak that a rest day covered, oldest first. */
   coveredDates: string[];
@@ -38,6 +40,7 @@ export function deriveStreak(activeDatesAsc: readonly string[], todayIso: string
   let streak = 0;
   let longestStreak = 0;
   let restDays = 0;
+  let restDayEarnedToday = false;
   let coveredDates: string[] = [];
   let practicedToday = false;
   let lastActive: number | null = null;
@@ -61,7 +64,10 @@ export function deriveStreak(activeDatesAsc: readonly string[], todayIso: string
     if (day === null || day > today + 1) continue;
     settleMissedDaysBefore(day);
     streak += 1;
-    if (streak % PRACTICE_DAYS_PER_REST_DAY === 0) restDays = Math.min(MAX_REST_DAYS, restDays + 1);
+    if (streak % PRACTICE_DAYS_PER_REST_DAY === 0 && restDays < MAX_REST_DAYS) {
+      restDays += 1;
+      if (day === today) restDayEarnedToday = true;
+    }
     longestStreak = Math.max(longestStreak, streak);
     if (day === today) practicedToday = true;
     lastActive = day;
@@ -72,6 +78,7 @@ export function deriveStreak(activeDatesAsc: readonly string[], todayIso: string
     currentStreak: streak,
     longestStreak,
     restDays,
+    restDayEarnedToday,
     practicedToday,
     coveredDates,
     lastActiveDateIso: lastActive === null ? null : toIsoDate(lastActive),

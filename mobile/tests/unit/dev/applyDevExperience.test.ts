@@ -28,6 +28,7 @@ describe("applyDevExperienceOnStartup", () => {
       kind: "first",
       currentStreak: 1,
       restDays: 0,
+      restDayEarnedToday: false,
       coveredDates: [],
       lastActiveDateIso: "2027-01-20",
       todayIso: "2027-01-20",

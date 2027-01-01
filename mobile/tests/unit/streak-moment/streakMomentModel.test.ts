@@ -3,6 +3,7 @@ import {
   buildStreakWeek,
   formatStreakCaptionNl,
   formatStreakHeadingNl,
+  formatStreakWeekNl,
   isStreakMomentDue,
   resolveMomentKind,
   resolveNumberRoll,
@@ -203,6 +204,29 @@ describe("buildStreakWeek", () => {
   });
 });
 
+describe("formatStreakWeekNl", () => {
+  test.each<[string, string[], string]>([
+    ["day 1", [TODAY], "Deze 7 dagen: 1 geoefend, 6 komen nog"],
+    ["day 6", datesUntil(TODAY, 6), "Deze 7 dagen: 6 geoefend, 1 komt nog"],
+    ["day 7", datesUntil(TODAY, 7), "Laatste 7 dagen: 7 geoefend"],
+    [
+      "a rest day",
+      [...datesUntil("2027-01-18", 9), TODAY],
+      "Laatste 7 dagen: 6 geoefend, 1 rustdag",
+    ],
+    [
+      "two rest days",
+      [...datesUntil("2027-01-17", 10), TODAY],
+      "Laatste 7 dagen: 5 geoefend, 2 rustdagen",
+    ],
+  ])("%s", (_name, dates, expected) => {
+    const text = formatStreakWeekNl(weekOf(dates, TODAY));
+    expect(text).toBe(expected);
+    const counts = text.split(": ")[1].match(/\d+/g) ?? [];
+    expect(counts.reduce((sum, count) => sum + Number(count), 0)).toBe(7);
+  });
+});
+
 describe("resolveStreakMessageNl", () => {
   const message = (activeDates: string[], kind: StreakMomentKind) =>
     resolveStreakMessageNl({ ...deriveStreak(activeDates, TODAY), kind, todayIso: TODAY });
@@ -233,22 +257,31 @@ describe("resolveStreakMessageNl", () => {
       "day 2",
       datesUntil(TODAY, 2),
       "daily",
-      "Nog 3 oefendagen en je spaart een rustdag",
+      "Nog 3 oefendagen tot je volgende rustdag.",
     ],
-    [
-      "one saved",
-      datesUntil(TODAY, 5),
-      "daily",
-      "1 rustdag gespaard. Die vangt een gemiste dag vanzelf op.",
-    ],
-    ["two saved", datesUntil(TODAY, 12), "daily", "Je hebt 2 rustdagen gespaard."],
+    ["day 4", datesUntil(TODAY, 4), "daily", "Nog 1 oefendag tot je volgende rustdag."],
+    ["a rest day earned", datesUntil(TODAY, 5), "daily", "Je hebt een rustdag verdiend."],
+    ["the second one earned", datesUntil(TODAY, 10), "daily", "Je hebt een rustdag verdiend."],
+    ["one saved", datesUntil(TODAY, 6), "daily", "Nog 4 oefendagen tot je volgende rustdag."],
+    ["two saved", datesUntil(TODAY, 12), "daily", "Nog 2 oefendagen tot 14."],
+    ["two saved, a fifth day", datesUntil(TODAY, 15), "daily", "Nog 15 oefendagen tot 30."],
+    ["one day before a milestone", datesUntil(TODAY, 49), "daily", "Nog 1 oefendag tot 50."],
+    ["past the last round number", datesUntil(TODAY, 201), "daily", "Nog 164 oefendagen tot 365."],
+    ["past a year", datesUntil(TODAY, 366), "daily", "Nog 364 oefendagen tot 730."],
   ])("%s", (_name, dates, kind, expected) => {
     expect(message(dates, kind)).toBe(expected);
   });
 
   test("a rest day further back is no news any more", () => {
     const dates = [...datesUntil("2027-01-17", 5), ...datesUntil(TODAY, 2)];
-    expect(message(dates, "daily")).toBe("Nog 3 oefendagen en je spaart een rustdag");
+    expect(message(dates, "daily")).toBe("Nog 3 oefendagen tot je volgende rustdag.");
+  });
+
+  test("two ordinary days in a row never say the same", () => {
+    for (let count = 2; count <= 60; count += 1) {
+      const [day, next] = [count, count + 1].map((days) => message(datesUntil(TODAY, days), "daily"));
+      expect(next).not.toBe(day);
+    }
   });
 
   test("no situation speaks of loss, pressure, or a broken streak", () => {
