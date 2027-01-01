@@ -80,7 +80,7 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
           </Text>
           <HeroCta
             label={isRem ? "Fouten oefenen" : "Start toets"}
-            veil={isRem}
+            cutout={isRem}
             fill={ctaBg}
             ink={ctaInk}
           />

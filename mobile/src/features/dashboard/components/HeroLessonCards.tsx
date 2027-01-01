@@ -86,7 +86,7 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
         label={
           completedCount > 0 ? "Ga verder" : "Start les"
         }
-        veil
+        cutout
         // contrast-allow: white-pill
         fill={theme.onPrimary}
         // contrast-allow: white-pill
@@ -165,7 +165,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
 
       <HeroCta
         label={isStarted ? "Ga verder" : "Start les"}
-        veil
+        cutout
         // contrast-allow: white-pill
         fill={theme.onPrimary}
         // contrast-allow: white-pill

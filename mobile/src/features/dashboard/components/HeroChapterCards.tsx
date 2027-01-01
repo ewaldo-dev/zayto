@@ -76,7 +76,7 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
           <Text style={styles.heroHint}>Speel je toets weer vrij</Text>
           <HeroCta
             label="Oefen fouten"
-            veil
+            cutout
             // contrast-allow: white-pill
             fill={theme.onTerracotta}
             // contrast-allow: white-pill
@@ -136,7 +136,7 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
           </Text>
           <HeroCta
             label="Start toets"
-            veil
+            cutout
             // contrast-allow: white-pill
             fill={theme.onPrimary}
             // contrast-allow: white-pill

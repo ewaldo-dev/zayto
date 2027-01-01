@@ -6,7 +6,6 @@ import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
 import type { LearningNextAction } from "../../../src/engine/learningProgress";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme, withAlpha } from "../../../src/theme/colors";
-import { HERO_CTA_VEIL_ALPHA } from "../../../src/features/dashboard/components/heroCardStyles";
 import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import { DashboardHeroCard } from "../../../src/features/dashboard/components/DashboardHeroCard";
 
@@ -76,6 +75,16 @@ const SESSION: ActiveExamSessionSummary = {
 };
 
 jest.mock("expo-router", () => ({ useIsFocused: () => true }));
+
+const HIDDEN = { includeHiddenElements: true };
+
+function collectProps(node: unknown): Record<string, unknown>[] {
+  const { props, children } = node as { props: Record<string, unknown>; children: unknown[] | null };
+  return [
+    props,
+    ...(children ?? []).flatMap((child) => (typeof child === "string" ? [] : collectProps(child))),
+  ];
+}
 
 const HANDLERS = {
   onOpenLesson: jest.fn(),
@@ -437,7 +446,7 @@ describe("DashboardHeroCard primary button", () => {
 });
 
 describe("DashboardHeroCard button copy", () => {
-  test("uses 19pt text on the veil and drops the arrow", async () => {
+  test("uses 19pt text and drops the arrow", async () => {
     const view = await render(
       <DashboardHeroCard
         firstRoundNewWords={null}
@@ -508,7 +517,7 @@ describe("DashboardHeroCard lava", () => {
   });
 });
 
-describe("DashboardHeroCard veil button", () => {
+describe("DashboardHeroCard cutout button", () => {
   const exam = {
     lesson: makeLesson(20),
     examKey: "chapter_lesson_20",
@@ -538,19 +547,30 @@ describe("DashboardHeroCard veil button", () => {
       "Fouten oefenen",
       { kind: "script_phase_exam", examKey: "phase_script", needsRemediation: true },
     ],
-  ] as [string, LearningNextAction][])("%s is a dark veil with white text", async (label, action) => {
+  ] as [string, LearningNextAction][])("%s is white with see-through letters", async (label, action) => {
     const view = await renderCard(action);
-    const cta = StyleSheet.flatten(view.getByTestId("hero-cta").props.style);
+    const button = view.getByTestId("hero-cta");
+    const cta = StyleSheet.flatten(button.props.style);
     const text = StyleSheet.flatten(view.getByText(label).props.style);
 
-    expect(cta.backgroundColor).toBe(withAlpha(theme().celebrationBackdrop, HERO_CTA_VEIL_ALPHA));
-    expect(cta).not.toHaveProperty("shadowOpacity");
-    expect(text.color).toBe(theme().onSolid);
-    const button = within(view.getByTestId("hero-cta"));
-    const rim = button.getByTestId("glass-rim", { includeHiddenElements: true });
-    expect(StyleSheet.flatten(rim.props.style).borderRadius).toBe(12);
-    // Large text, so the button reads at a glance.
+    // The white is drawn by the SVG; a background here would fill the letters again.
+    expect(cta).not.toHaveProperty("backgroundColor");
+    // Not "transparent": Android can draw that in the default black, over the cut-out letters.
+    expect(text.color).toBe(withAlpha(theme().onPrimary, 0.01));
     expect(text.fontSize).toBeGreaterThanOrEqual(19);
+
+    await fireEvent(within(button).getByTestId("cutout", HIDDEN), "layout", {
+      nativeEvent: { layout: { width: 280, height: 48, x: 0, y: 0 } },
+    });
+    const props = [view.toJSON()].flat().flatMap(collectProps);
+    const letters = props.find((p) => p.svgText === label);
+    const fill = props.find((p) => p.mask !== undefined);
+
+    expect(letters).toMatchObject({ fill: "black", x: 140, textAnchor: "middle" });
+    // The white starts where the 1.5dp rim ends: no gap, so the rim is the button's own border.
+    expect(fill).toMatchObject({ fill: theme().onPrimary, x: 1.5, y: 1.5, width: 277, height: 45, rx: 10.5 });
+    const rim = within(button).getByTestId("glass-rim", HIDDEN);
+    expect(StyleSheet.flatten(rim.props.style).borderRadius).toBe(12);
   });
 
   test("the other cards keep their solid button", async () => {
@@ -564,7 +584,7 @@ describe("DashboardHeroCard veil button", () => {
     expect(cta.backgroundColor).toBe(theme().onSaffron);
   });
 
-  test("reduce transparency brings back the solid button", async () => {
+  test("reduce transparency brings back the solid button with inked text", async () => {
     jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(true);
     const view = await renderCard(lesson);
 
@@ -575,14 +595,15 @@ describe("DashboardHeroCard veil button", () => {
     );
   });
 
-  test("a failed transparency check keeps the veil", async () => {
+  test("a failed transparency check keeps the see-through letters", async () => {
     jest
       .spyOn(AccessibilityInfo, "isReduceTransparencyEnabled")
       .mockRejectedValue(new Error("unsupported"));
     const view = await renderCard(lesson);
 
     const cta = StyleSheet.flatten(view.getByTestId("hero-cta").props.style);
-    expect(cta.backgroundColor).toBe(withAlpha(theme().celebrationBackdrop, HERO_CTA_VEIL_ALPHA));
+    expect(cta).not.toHaveProperty("backgroundColor");
+    expect(view.getByTestId("cutout", HIDDEN)).toBeTruthy();
   });
 });
 

@@ -11,8 +11,7 @@ const HERO_SERTO_LINE_HEIGHT_SCALE = 1.38;
 /** Shared by the card and the lava layer behind it. */
 export const HERO_CARD_RADIUS = 22;
 export const HERO_CTA_RADIUS = 12;
-/** Dark veil of the button on the lava cards: it sinks in, and the glass rim lights its edge. */
-export const HERO_CTA_VEIL_ALPHA = 0.18;
+export const HERO_CTA_CUTOUT_FONT_SIZE = 19;
 
 function buildHeroCardStyles(theme: SuryoyeTheme) {
   const solidBorder = withAlpha(theme.onSolid, 0.2);
@@ -23,7 +22,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
   return StyleSheet.create({
     heroCard: {
       borderRadius: HERO_CARD_RADIUS,
-      padding: 16,
+      padding: 14,
       marginBottom: 12,
       elevation: 4,
       shadowOffset: { width: 0, height: 6 },
@@ -35,7 +34,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       flexWrap: "wrap",
       justifyContent: "space-between",
       alignItems: "center",
-      marginBottom: 8,
+      marginBottom: 4,
       columnGap: 8,
       rowGap: 6,
     },
@@ -65,7 +64,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       lineHeight: 19,
       color: theme.onSolidMuted,
       marginTop: 4,
-      marginBottom: 12,
+      marginBottom: 8,
     },
     heroSuraytRow: {
       flexDirection: "row",
@@ -77,7 +76,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       paddingHorizontal: 1,
       paddingBottom: 0,
       lineHeight: Math.round(
-        (getSertoTextStyle("hero").fontSize ?? 0) * HERO_SERTO_LINE_HEIGHT_SCALE
+        (getSertoTextStyle("xl").fontSize ?? 0) * HERO_SERTO_LINE_HEIGHT_SCALE
       ),
     },
     scriptTilesRow: {
@@ -86,7 +85,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       alignItems: "center",
       gap: 8,
       marginTop: 4,
-      marginBottom: 14,
+      marginBottom: 8,
     },
     scriptPreviewTile: {
       minWidth: 48,
@@ -135,7 +134,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       fontSize: 13,
       color: theme.onSolidMuted,
       marginTop: 3,
-      marginBottom: 12,
+      marginBottom: 8,
     },
     heroCta: {
       flexDirection: "row",
@@ -151,7 +150,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
     heroProgressWrap: {
       gap: 6,
       marginTop: 4,
-      marginBottom: 12,
+      marginBottom: 8,
     },
     heroProgressMeta: {
       fontFamily: SURAYT_FONTS.latinBold,
@@ -165,7 +164,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       alignItems: "center",
       gap: 6,
       marginTop: 4,
-      marginBottom: 12,
+      marginBottom: 8,
     },
     recoveryStepActive: {
       width: 18,
@@ -206,11 +205,11 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       flexShrink: 1,
     },
     heroFooter: {
-      gap: 8,
+      gap: 6,
     },
     heroFooterSpaced: {
-      gap: 8,
-      marginTop: 4,
+      gap: 6,
+      marginTop: 0,
     },
     heroHint: {
       fontFamily: SURAYT_FONTS.latinRegular,
@@ -218,9 +217,12 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       lineHeight: 17,
       color: theme.onSolidMuted,
     },
-    heroCtaVeil: { backgroundColor: withAlpha(theme.celebrationBackdrop, HERO_CTA_VEIL_ALPHA) },
-    // 19pt bold counts as large text, which the veil needs to stay readable.
-    heroCtaVeilText: { fontSize: 19 },
+    // The letters are holes in the SVG face; this text only gives the button its size and name.
+    // Nearly clear instead of "transparent", which Android can draw black; screen readers still read it.
+    heroCtaCutoutText: {
+      fontSize: HERO_CTA_CUTOUT_FONT_SIZE,
+      color: withAlpha(theme.onPrimary, 0.01),
+    },
     heroCtaText: {
       fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 16,

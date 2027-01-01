@@ -2,8 +2,11 @@ import { render, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import type { LearningNextAction } from "../../../src/engine/learningProgress";
+import { createHeroCardStyles } from "../../../src/features/dashboard/components/heroCardStyles";
 import { DashboardHeroCard } from "../../../src/features/dashboard/components/DashboardHeroCard";
 import { useAppStore } from "../../../src/store/useAppStore";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
+import { getSertoTextStyle, SURAYT_FONTS } from "../../../src/theme/typography";
 
 jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
@@ -72,12 +75,16 @@ test.each(ACTIONS)("%s hero stacks Surayt under the Dutch title", async (_kind, 
   const surayt = view.getByTestId("hero-surayt");
   expect(within(surayt).getByText("Muklo")).toBeTruthy();
   const serto = within(surayt).getByText(/\u0721/);
-  // Large, so the Serto and its vowel marks carry the subtitle; Latin wraps below if needed.
-  const { fontSize, lineHeight, paddingHorizontal } = StyleSheet.flatten(serto.props.style);
+  const sertoText = StyleSheet.flatten(serto.props.style);
+  const { fontSize, lineHeight, paddingHorizontal } = sertoText;
+  // The greeting's font and size, with no weight that could make Android pick a system font.
+  expect(sertoText.fontFamily).toBe(SURAYT_FONTS.sertoRegular);
+  expect(sertoText.fontWeight).toBeUndefined();
+  expect(sertoText.includeFontPadding).toBe(true);
+  expect(fontSize).toBe(getSertoTextStyle("xl").fontSize);
   // Tighter than the app-wide 1.55, on this card only, to cut the white under the word.
   expect(lineHeight).toBeGreaterThanOrEqual(fontSize * 1.3);
   expect(lineHeight).toBeLessThanOrEqual(fontSize * 1.4);
-  expect(fontSize).toBeGreaterThanOrEqual(48);
   // Tight on both sides, but never zero: Android clips Serto swashes without any padding.
   expect(paddingHorizontal).toBeGreaterThan(0);
   expect(paddingHorizontal).toBeLessThanOrEqual(1);
@@ -90,6 +97,18 @@ test.each(ACTIONS)("%s hero stacks Surayt under the Dutch title", async (_kind, 
     flexWrap: "wrap",
     columnGap: 0,
   });
+});
+
+test("the hero keeps its inner spacing tight", () => {
+  const styles = createHeroCardStyles(buildSuryoyeTheme("light"));
+
+  expect(styles.heroCard.padding).toBe(14);
+  expect(styles.heroTopRow.marginBottom).toBe(4);
+  expect(styles.heroSubText.marginBottom).toBe(8);
+  expect(styles.scriptTilesRow.marginBottom).toBe(8);
+  expect(styles.recoveryStepsRow.marginBottom).toBe(8);
+  expect(styles.heroFooter.gap).toBe(6);
+  expect(styles.heroFooterSpaced).toMatchObject({ gap: 6, marginTop: 0 });
 });
 
 test.each([

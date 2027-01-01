@@ -9,7 +9,12 @@ import { LessonWithProgress } from "../../../core/db/repositories";
 import { getShortLessonTitle } from "../../../engine/learningPathMeta";
 import { ScriptLessonId } from "../../alphabet/engine/scriptCurriculum";
 import type { LessonRouteParams } from "../../lesson/model/lessonCompletionModel";
-import { createHeroCardStyles, HERO_CTA_RADIUS } from "./heroCardStyles";
+import {
+  createHeroCardStyles,
+  HERO_CTA_CUTOUT_FONT_SIZE,
+  HERO_CTA_RADIUS,
+} from "./heroCardStyles";
+import { HeroCutoutFill } from "./HeroCutoutFill";
 import { GlassRim, useReduceTransparency } from "../../../components/decor/GlassRim";
 
 export interface DashboardHeroActionHandlers {
@@ -45,7 +50,7 @@ export const HeroTitleBlock: React.FC<HeroTitleBlockProps> = ({ titleNl, lesson,
         {showSerto && (
           <DualScriptText
             serto={serto}
-            variant="hero"
+            variant="xl"
             color={ink}
             align="left"
             style={styles.heroSerto}
@@ -72,26 +77,37 @@ interface HeroCtaProps {
   fill: string;
   ink: string;
   icon?: LucideIcon;
-  /** Dark veil over the lava; `fill` and `ink` are the solid fallback for reduced transparency. */
-  veil?: boolean;
+  /** White with see-through letters over the lava; `ink` is for reduced transparency. */
+  cutout?: boolean;
 }
 
 /** The one primary action of a hero card. Visual only: the card around it is the button. */
-export const HeroCta: React.FC<HeroCtaProps> = ({ label, fill, ink, icon: Icon, veil }) => {
+export const HeroCta: React.FC<HeroCtaProps> = ({ label, fill, ink, icon: Icon, cutout }) => {
   const theme = useSuryoyeTheme();
   const styles = createHeroCardStyles(theme);
   const isReducedTransparency = useReduceTransparency();
-  const isVeil = veil === true && !isReducedTransparency;
-  const color = isVeil ? theme.onSolid : ink;
+  const isCutout = cutout === true && !isReducedTransparency;
 
   return (
     <View
       testID="hero-cta"
-      style={[styles.heroCta, isVeil ? styles.heroCtaVeil : { backgroundColor: fill }]}
+      style={[styles.heroCta, !isCutout && { backgroundColor: fill }]}
     >
-      {isVeil && <GlassRim radius={HERO_CTA_RADIUS} glow={false} />}
-      {Icon && <Icon size={15} color={color} />}
-      <Text style={[styles.heroCtaText, isVeil && styles.heroCtaVeilText, { color }]}>{label}</Text>
+      {isCutout && (
+        <>
+          <HeroCutoutFill
+            label={label}
+            color={fill}
+            fontSize={HERO_CTA_CUTOUT_FONT_SIZE}
+            radius={HERO_CTA_RADIUS}
+          />
+          <GlassRim radius={HERO_CTA_RADIUS} glow={false} />
+        </>
+      )}
+      {Icon && <Icon size={15} color={ink} />}
+      <Text style={[styles.heroCtaText, isCutout ? styles.heroCtaCutoutText : { color: ink }]}>
+        {label}
+      </Text>
     </View>
   );
 };

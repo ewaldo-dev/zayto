@@ -1,6 +1,5 @@
 import fs from "node:fs";
 import path from "node:path";
-import { HERO_CTA_VEIL_ALPHA } from "../../../src/features/dashboard/components/heroCardStyles";
 import { LEVEL_TIERS } from "../../../src/engine/levels";
 import { resolveNoticeBoxColors, resolvePillColors } from "@suryoye-ui";
 import { buildSuryoyeTheme, ThemeMode } from "../../../src/theme/colors";
@@ -80,16 +79,16 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
     }
   });
 
-  test("white button text stays >= 4.5:1 on the dark hero veil", () => {
-    const rgb = [1, 3, 5].map((i) => parseInt(theme.celebrationBackdrop.slice(i, i + 2), 16));
-    const lavas = [theme.heroLavaDeep, theme.heroLavaWarm, theme.heroLavaClayWarm];
-    for (const behind of [theme.primary, theme.terracotta, ...lavas]) {
-      const veil = compositeToHex(`rgba(${rgb.join(", ")}, ${HERO_CTA_VEIL_ALPHA})`, behind);
-      expect(contrastRatio(theme.onSolid, veil)).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
-      // Darker than what lies behind it, never a white wash.
-      expect(contrastRatio(theme.onSolid, veil)).toBeGreaterThan(
-        contrastRatio(theme.onSolid, behind)
-      );
+  test("letters cut out of the white button stay >= 4.5:1 against what shows through", () => {
+    for (const behind of [
+      theme.primary,
+      theme.terracotta,
+      theme.heroLavaDeep,
+      theme.heroLavaWarm,
+      theme.heroLavaClayDeep,
+      theme.heroLavaClayWarm,
+    ]) {
+      expect(contrastRatio(theme.onPrimary, behind)).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
     }
   });
 
