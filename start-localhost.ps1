@@ -1,4 +1,4 @@
-<# Run this by using: ./start-localhost.ps1 -HostMode lan and additionaly for better audio: cd mobile && npm run dev:audio
+<#
 .SYNOPSIS
     Starts the Zayto Expo development server for both desktop localhost and mobile devices.
 
@@ -12,8 +12,8 @@
     Port for the Metro dev server. Defaults to 8081.
 
 .PARAMETER HostMode
-    Expo host mode: 'lan' (default, works on desktop localhost + mobile on same Wi-Fi),
-    'tunnel' (works across networks or behind strict firewalls), or 'localhost' (PC / USB adb reverse only).
+    Expo host mode: 'localhost' (default, PC / USB adb reverse only), 'lan' (works on desktop
+    localhost + mobile on same Wi-Fi), or 'tunnel' (works across networks or behind strict firewalls).
 
 .PARAMETER HostIp
     Optional explicit LAN IPv4 address for REACT_NATIVE_PACKAGER_HOSTNAME when using 'lan' mode.
@@ -35,6 +35,14 @@
 
 .EXAMPLE
     .\start-localhost.ps1 -Web -Clear -Port 8082
+
+.NOTES
+    On a phone, start with:
+        .\start-localhost.ps1 -HostMode lan
+
+    For better audio, also run this in a second terminal:
+        cd mobile
+        npm run dev:audio
 #>
 [CmdletBinding()]
 param(
