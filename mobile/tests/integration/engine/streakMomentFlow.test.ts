@@ -414,7 +414,8 @@ describe("level-up, streak, result, offer", () => {
     expect(await offersOfLaterDays()).toEqual(["exam_level", "save", null]);
   });
 
-  test("restored progress without practice on record still gets its save offer", () => {
+  test.each([[[]], [[1]]])("restored progress with days %j gets its save offer", (daysAgo) => {
+    seedDays(...daysAgo);
     store().setSaveOfferArmed(true);
     expect(claimPostSessionOffer()).toBe("save");
   });

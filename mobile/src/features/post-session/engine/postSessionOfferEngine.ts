@@ -6,10 +6,9 @@ import { claimExamLevelOffer } from "./examLevelOfferEngine";
 
 export type PostSessionOffer = "exam_level" | "reminder" | "save";
 
-/** Zero days means restored progress without practice on record, which is no first day either. */
 function isFirstPracticeDay(): boolean {
   try {
-    return trackerRepository.countActiveLearningDays() === 1;
+    return trackerRepository.countActiveLearningDays() <= 1;
   } catch (err) {
     console.warn("Failed to count the practised days:", err);
     return true;
@@ -18,7 +17,9 @@ function isFirstPracticeDay(): boolean {
 
 function claimFirstDueOffer(nowMs: number): PostSessionOffer | null {
   // The others are not stored as seen, so they come after a session on a later day.
-  if (isFirstPracticeDay()) return claimReminderOffer(nowMs) ? "reminder" : null;
+  // Only a session arms the reminder; restored progress gets its save offer at once.
+  const isAfterSession = useAppStore.getState().reminderOfferArmed;
+  if (isAfterSession && isFirstPracticeDay()) return claimReminderOffer(nowMs) ? "reminder" : null;
   if (claimExamLevelOffer()) return "exam_level";
   if (claimReminderOffer(nowMs)) return "reminder";
   return claimSaveOffer(nowMs) ? "save" : null;
