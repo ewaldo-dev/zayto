@@ -1,0 +1,377 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 1240" width="390" height="1240" role="img" aria-label="Verbeterde mockup van het Voortgang-scherm">
+  <defs>
+    <clipPath id="screen-clip">
+      <rect x="0" y="0" width="390" height="1240" rx="32" />
+    </clipPath>
+
+    <clipPath id="fase2-clip">
+      <rect x="20" y="668" width="350" height="350" rx="18" />
+    </clipPath>
+
+    <filter id="card-shadow" x="-6%" y="-6%" width="112%" height="116%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#1F1C18" flood-opacity="0.045" />
+    </filter>
+
+    <linearGradient id="bottom-fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAF7F2" stop-opacity="0" />
+      <stop offset="100%" stop-color="#FAF7F2" stop-opacity="1" />
+    </linearGradient>
+
+    <style>
+      .sans { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    </style>
+  </defs>
+
+  <g clip-path="url(#screen-clip)">
+    
+    <rect x="0" y="0" width="390" height="1240" fill="#FAF7F2" />
+
+    
+    <g class="sans">
+      <text x="24" y="29" font-size="14" font-weight="600" fill="#1F1C18">23:37</text>
+
+      
+      <g transform="translate(278, 18)" fill="#1F1C18">
+        <rect x="0" y="7" width="2.5" height="4" rx="0.8" />
+        <rect x="4" y="5" width="2.5" height="6" rx="0.8" />
+        <rect x="8" y="2.5" width="2.5" height="8.5" rx="0.8" />
+        <rect x="12" y="0" width="2.5" height="11" rx="0.8" />
+      </g>
+
+      
+      <g transform="translate(300, 18)" fill="none" stroke="#1F1C18" stroke-width="1.6" stroke-linecap="round">
+        <path d="M1 3.5 C4.5 0.5 10.5 0.5 14 3.5" />
+        <path d="M3.5 6.5 C5.8 4.5 9.2 4.5 11.5 6.5" />
+        <circle cx="7.5" cy="9.8" r="1" fill="#1F1C18" stroke="none" />
+      </g>
+
+      
+      <g transform="translate(322, 18)">
+        <rect x="0" y="0.5" width="22" height="11" rx="2.5" fill="none" stroke="#1F1C18" stroke-width="1.3" />
+        <rect x="2" y="2.5" width="11" height="7" rx="1" fill="#D99B26" />
+        <rect x="23" y="3.5" width="1.8" height="5" rx="0.8" fill="#1F1C18" />
+        <text x="29" y="10.5" font-size="11.5" font-weight="600" fill="#1F1C18">53%</text>
+      </g>
+    </g>
+
+    
+    <g class="sans">
+      <text x="20" y="80" font-size="28" font-weight="700" letter-spacing="-0.5" fill="#1F1C18">Voortgang</text>
+
+      
+      <circle cx="350" cy="70" r="20" fill="#F3EFE7" stroke="#E5DFD5" stroke-width="1" />
+      <g transform="translate(339, 59)" fill="none" stroke="#3A3732" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="3.2" />
+        <path d="M11 3.5 V5.2 M11 16.8 V18.5 M3.5 11 H5.2 M16.8 11 H18.5 M5.7 5.7 L6.9 6.9 M15.1 15.1 L16.3 16.3 M16.3 5.7 L15.1 6.9 M6.9 15.1 L5.7 16.3" />
+      </g>
+    </g>
+
+    
+    <g class="sans">
+      <rect x="20" y="106" width="350" height="208" rx="18" fill="#FFFFFF" stroke="#E6E1D7" stroke-width="1" filter="url(#card-shadow)" />
+
+      
+      <g transform="translate(68, 160)">
+        <circle cx="0" cy="0" r="34" fill="none" stroke="#EAE4DA" stroke-width="5" />
+        
+        <circle cx="0" cy="0" r="34" fill="none" stroke="#4A5D43" stroke-width="5" stroke-linecap="round" stroke-dasharray="166 214" transform="rotate(-90)" />
+        
+        <circle cx="0" cy="0" r="25" fill="#9E741E" />
+        <circle cx="0" cy="0" r="21" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1" />
+        
+        <path d="M-8 9 V-1 A8 8 0 0 1 8 -1 V9" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+        <circle cx="0" cy="-11" r="2" fill="#FFFFFF" />
+        <rect x="-4" y="0" width="8" height="9" rx="1.5" fill="rgba(255,255,255,0.28)" />
+      </g>
+
+      
+      <rect x="118" y="122" width="66" height="22" rx="11" fill="#ECEAE2" />
+      <text x="151" y="137" text-anchor="middle" font-size="11.5" font-weight="700" fill="#3B4D36">Niveau 7</text>
+
+      <text x="118" y="164" font-size="17.5" font-weight="700" fill="#1F1C18">Mšamšono: Hoeder</text>
+      <text x="118" y="183" font-size="13" font-weight="400" fill="#57534C">Nog 181 XP tot niveau 8</text>
+
+      
+      <text x="118" y="205" font-size="12.5" font-weight="500" fill="#1F1C18">Vandaag: 2055 / 60 XP</text>
+      <rect x="262" y="191" width="62" height="19" rx="9.5" fill="#E6EFE3" />
+      <text x="293" y="204" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2E5233">Behaald</text>
+
+      <line x1="36" y1="222" x2="354" y2="222" stroke="#EFEAE1" stroke-width="1" />
+
+      
+      <rect x="36" y="234" width="154" height="50" rx="12" fill="#F4F0E8" />
+      <g transform="translate(48, 244)" fill="none" stroke="#4A5D43" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6.5 1.5 C6.5 1.5 10.5 5 10.5 8.5 A4 4 0 0 1 2.5 8.5 C2.5 6.8 3.6 5.2 4.5 4.2 C4.5 5.4 5.3 6 6 6 C6.7 6 7.5 4.6 6.5 1.5 Z" />
+      </g>
+      <text x="66" y="256" font-size="16" font-weight="700" fill="#1F1C18">3 dagen</text>
+      <text x="48" y="274" font-size="12" font-weight="400" fill="#57534C">Reeks</text>
+
+      
+      <rect x="200" y="234" width="154" height="50" rx="12" fill="#F4F0E8" />
+      <g transform="translate(212, 244)" fill="none" stroke="#4A5D43" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="1.5" y="1.5" width="10" height="11" rx="2" />
+        <path d="M4.5 7 L6.2 8.7 L9.2 5.3" />
+      </g>
+      <text x="230" y="256" font-size="16" font-weight="700" fill="#1F1C18">92</text>
+      <text x="212" y="274" font-size="12" font-weight="400" fill="#57534C">Woorden geleerd</text>
+
+      
+      <g transform="translate(36, 292)" fill="none" stroke="#57534C" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9.5 6.8 A4.8 4.8 0 1 1 5.2 2.5 A3.8 3.8 0 0 0 9.5 6.8 Z" />
+      </g>
+      <text x="53" y="303" font-size="12.5" font-weight="400" fill="#57534C">Nog 2 oefendagen en je spaart een rustdag</text>
+    </g>
+
+    
+    <g class="sans">
+      <rect x="20" y="330" width="350" height="184" rx="18" fill="#FFFFFF" stroke="#E6E1D7" stroke-width="1" filter="url(#card-shadow)" />
+
+      <text x="36" y="358" font-size="16" font-weight="700" fill="#1F1C18">Deze week</text>
+      <text x="354" y="358" text-anchor="end" font-size="13" font-weight="600" fill="#4A5D43">3529 XP (53 min)</text>
+
+      
+      <line x1="51" y1="396" x2="339" y2="396" stroke="#E2DDD3" stroke-width="2" />
+
+      
+      <circle cx="51" cy="396" r="5" fill="#FFFFFF" stroke="#C5BEB2" stroke-width="1.8" />
+      <circle cx="99" cy="396" r="5" fill="#FFFFFF" stroke="#C5BEB2" stroke-width="1.8" />
+      <circle cx="147" cy="396" r="5" fill="#FFFFFF" stroke="#C5BEB2" stroke-width="1.8" />
+      <circle cx="195" cy="396" r="5" fill="#FFFFFF" stroke="#C5BEB2" stroke-width="1.8" />
+
+      
+      <g transform="translate(243, 396)">
+        <line x1="0" y1="0" x2="0" y2="-8" stroke="#4A5D43" stroke-width="2" stroke-linecap="round" />
+        <ellipse cx="-4.5" cy="-9.5" rx="4.2" ry="2.6" transform="rotate(-25 -4.5 -9.5)" fill="#4A5D43" />
+        <ellipse cx="4.5" cy="-9.5" rx="4.2" ry="2.6" transform="rotate(25 4.5 -9.5)" fill="#4A5D43" />
+        <circle cx="0" cy="-10.5" r="3" fill="#7C1D33" />
+      </g>
+
+      
+      <g transform="translate(291, 396)">
+        <line x1="0" y1="0" x2="0" y2="-8" stroke="#4A5D43" stroke-width="2" stroke-linecap="round" />
+        <ellipse cx="0" cy="-11" rx="3.4" ry="4.5" fill="#5C7553" />
+      </g>
+
+      
+      <g transform="translate(339, 396)">
+        <circle cx="0" cy="0" r="17" fill="#FAF4F5" stroke="#7C1D33" stroke-width="1.8" />
+        <line x1="0" y1="5" x2="0" y2="-3" stroke="#4A5D43" stroke-width="2" stroke-linecap="round" />
+        <ellipse cx="-4.5" cy="-4.5" rx="4.2" ry="2.6" transform="rotate(-25 -4.5 -4.5)" fill="#4A5D43" />
+        <ellipse cx="4.5" cy="-4.5" rx="4.2" ry="2.6" transform="rotate(25 4.5 -4.5)" fill="#4A5D43" />
+        <circle cx="0" cy="-5.5" r="3" fill="#7C1D33" />
+      </g>
+
+      
+      <text x="51" y="428" text-anchor="middle" font-size="12" font-weight="500" fill="#57534C">Vr</text>
+      <text x="99" y="428" text-anchor="middle" font-size="12" font-weight="500" fill="#57534C">Za</text>
+      <text x="147" y="428" text-anchor="middle" font-size="12" font-weight="500" fill="#57534C">Zo</text>
+      <text x="195" y="428" text-anchor="middle" font-size="12" font-weight="500" fill="#57534C">Ma</text>
+      <text x="243" y="428" text-anchor="middle" font-size="12" font-weight="500" fill="#57534C">Di</text>
+      <text x="291" y="428" text-anchor="middle" font-size="12" font-weight="500" fill="#57534C">Wo</text>
+      <text x="339" y="428" text-anchor="middle" font-size="12" font-weight="700" fill="#7C1D33">Do</text>
+
+      
+      <polygon points="333,447 339,439 345,447" fill="#F4F0E8" />
+      <rect x="36" y="446" width="318" height="36" rx="10" fill="#F4F0E8" />
+      <text x="48" y="468" font-size="13" font-weight="600" fill="#1F1C18">Donderdag (vandaag)</text>
+      <text x="342" y="468" text-anchor="end" font-size="13" font-weight="500" fill="#57534C">2055 XP · 34 min</text>
+
+      
+      <g transform="translate(36, 498)">
+        <circle cx="5" cy="0" r="3.5" fill="#FFFFFF" stroke="#B8B0A4" stroke-width="1.4" />
+        <text x="13" y="3.5" font-size="11" font-weight="400" fill="#57534C">Geen activiteit</text>
+
+        <g transform="translate(106, 2)">
+          <line x1="0" y1="2" x2="0" y2="-3" stroke="#4A5D43" stroke-width="1.5" />
+          <ellipse cx="0" cy="-4.5" rx="2.3" ry="3" fill="#5C7553" />
+        </g>
+        <text x="114" y="3.5" font-size="11" font-weight="400" fill="#57534C">Geoefend</text>
+
+        <g transform="translate(182, 2)">
+          <line x1="0" y1="2" x2="0" y2="-2.5" stroke="#4A5D43" stroke-width="1.5" />
+          <ellipse cx="-3" cy="-3.5" rx="2.8" ry="1.8" transform="rotate(-25 -3 -3.5)" fill="#4A5D43" />
+          <ellipse cx="3" cy="-3.5" rx="2.8" ry="1.8" transform="rotate(25 3 -3.5)" fill="#4A5D43" />
+          <circle cx="0" cy="-4" r="2" fill="#7C1D33" />
+        </g>
+        <text x="191" y="3.5" font-size="11" font-weight="400" fill="#57534C">Doel behaald</text>
+      </g>
+    </g>
+
+    
+    <g class="sans">
+      <text x="20" y="552" font-size="20" font-weight="700" letter-spacing="-0.3" fill="#1F1C18">Jouw leerpaspoort</text>
+      <text x="20" y="572" font-size="13.5" font-weight="400" fill="#57534C">Elke fase groeit mee met je voortgang</text>
+    </g>
+
+    
+    <g class="sans">
+      <rect x="20" y="588" width="350" height="66" rx="16" fill="#F3EFE7" stroke="#E2DCD1" stroke-width="1" />
+      <circle cx="48" cy="621" r="14" fill="#4A5D43" />
+      <path d="M42.5 621 L46.2 624.8 L53.8 617" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+
+      <text x="74" y="616" font-size="15" font-weight="600" fill="#1F1C18">Deel 1: Het schrift</text>
+      <text x="74" y="635" font-size="12.5" font-weight="400" fill="#57534C">Aangetoond op 29 dec 2026</text>
+
+      <rect x="244" y="621" width="38" height="19" rx="9.5" fill="#E3ECE0" />
+      <text x="263" y="634" text-anchor="middle" font-size="11" font-weight="700" fill="#2E5233">92%</text>
+
+      <path d="M342 618 L347 623 L352 618" fill="none" stroke="#57534C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+
+    
+    <g class="sans">
+      <rect x="20" y="668" width="350" height="350" rx="18" fill="#FFFFFF" stroke="#E6E1D7" stroke-width="1" filter="url(#card-shadow)" />
+
+      
+      <g clip-path="url(#fase2-clip)">
+        <rect x="20" y="668" width="4" height="350" fill="#7C1D33" />
+      </g>
+
+      
+      <g transform="translate(48, 701)">
+        <circle cx="0" cy="0" r="14" fill="none" stroke="#EAE4DA" stroke-width="2.6" />
+        <circle cx="0" cy="0" r="14" fill="none" stroke="#7C1D33" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="66 88" transform="rotate(-90)" />
+        <circle cx="0" cy="0" r="3" fill="#7C1D33" />
+      </g>
+
+      <text x="74" y="697" font-size="15.5" font-weight="700" fill="#1F1C18">Fase 2: Eerste gesprekken</text>
+      <text x="74" y="716" font-size="13" font-weight="400" fill="#57534C">3/4 hoofdstukken</text>
+      <path d="M342 704 L347 699 L352 704" fill="none" stroke="#57534C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+
+      <line x1="36" y1="734" x2="354" y2="734" stroke="#EFEAE1" stroke-width="1" />
+
+      
+      <text x="36" y="756" font-size="13.5" font-weight="700" fill="#1F1C18">Hoofdstukken</text>
+      <text x="354" y="756" text-anchor="end" font-size="13" font-weight="600" fill="#7C1D33">Naar leerpad ›</text>
+
+      
+      <rect x="36" y="768" width="75" height="8" rx="4" fill="#4A5D43" />
+      <rect x="117" y="768" width="75" height="8" rx="4" fill="#4A5D43" />
+      <rect x="198" y="768" width="75" height="8" rx="4" fill="#4A5D43" />
+      <rect x="279" y="768" width="75" height="8" rx="4" fill="#E6E1D7" />
+      <rect x="279" y="768" width="60" height="8" rx="4" fill="#4A5D43" />
+
+      <line x1="36" y1="792" x2="354" y2="792" stroke="#EFEAE1" stroke-width="1" />
+
+      
+      <text x="36" y="814" font-size="13.5" font-weight="700" fill="#1F1C18">Woordenschat</text>
+      <text x="354" y="814" text-anchor="end" font-size="12.5" font-weight="500" fill="#57534C">Nog 8 tot 100</text>
+
+      
+      <rect x="36" y="826" width="318" height="10" rx="5" fill="#EFEAE0" />
+      
+      <rect x="36" y="826" width="56" height="10" rx="4" fill="#C7C0B4" />
+      
+      <rect x="94" y="826" width="196" height="10" rx="2" fill="#C98A2B" />
+      
+      <rect x="292" y="826" width="14" height="10" rx="2" fill="#5C7553" />
+      
+      <rect x="308" y="826" width="12" height="10" rx="2" fill="#1F3B24" />
+
+      
+      <rect x="36" y="848" width="10" height="10" rx="3" fill="#C7C0B4" />
+      <text x="52" y="857" font-size="12.5" fill="#57534C"><tspan font-weight="700" fill="#1F1C18">19</tspan> Aan het oefenen</text>
+
+      <rect x="198" y="848" width="10" height="10" rx="3" fill="#C98A2B" />
+      <text x="214" y="857" font-size="12.5" fill="#57534C"><tspan font-weight="700" fill="#1F1C18">68</tspan> In opbouw</text>
+
+      <rect x="36" y="870" width="10" height="10" rx="3" fill="#5C7553" />
+      <text x="52" y="879" font-size="12.5" fill="#57534C"><tspan font-weight="700" fill="#1F1C18">3</tspan> Bijna beheerst</text>
+
+      <rect x="198" y="870" width="10" height="10" rx="3" fill="#1F3B24" />
+      <text x="214" y="879" font-size="12.5" fill="#57534C"><tspan font-weight="700" fill="#1F1C18">2</tspan> Beheerst</text>
+
+      <text x="36" y="904" font-size="12.5" font-weight="600" fill="#57534C">Wat betekenen deze stappen? ›</text>
+
+      <line x1="36" y1="920" x2="354" y2="920" stroke="#EFEAE1" stroke-width="1" />
+
+      
+      <rect x="36" y="936" width="318" height="66" rx="14" fill="#FAF7F2" stroke="#E8E2D7" stroke-width="1" />
+      <rect x="48" y="949" width="40" height="40" rx="12" fill="#F4E6E9" />
+      <g transform="translate(58, 959)" fill="none" stroke="#7C1D33" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="10" cy="10" r="8" />
+        <line x1="10" y1="6.5" x2="10" y2="10.5" />
+        <circle cx="10" cy="13.5" r="0.6" fill="#7C1D33" />
+      </g>
+
+      <text x="100" y="965" font-size="14.5" font-weight="700" fill="#1F1C18">Moeilijke woorden</text>
+      <text x="100" y="984" font-size="12.5" font-weight="400" fill="#57534C">10 woorden · Open in Oefenen</text>
+
+      <path d="M334 964 L339 969 L334 974" fill="none" stroke="#7C1D33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+    </g>
+
+    
+    <g class="sans">
+      <rect x="20" y="1034" width="350" height="66" rx="16" fill="#F6F3EC" stroke="#D9D3C7" stroke-width="1.2" stroke-dasharray="5 3" />
+      <circle cx="48" cy="1067" r="14" fill="#FFFFFF" stroke="#DDD7CC" stroke-width="1" />
+      <g transform="translate(42.5, 1061)" fill="none" stroke="#6E685F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="1.5" y="5" width="8" height="6" rx="1.5" />
+        <path d="M3.3 5 V3.5 A2.2 2.2 0 0 1 7.7 3.5 V5" />
+      </g>
+      <text x="74" y="1063" font-size="14.5" font-weight="600" fill="#57534C">Fase 3: Eerste zinnen &amp; praatjes</text>
+      <text x="74" y="1082" font-size="12.5" font-weight="400" fill="#6E685F">0/4 hoofdstukken</text>
+
+      
+      <rect x="20" y="1112" width="350" height="66" rx="16" fill="#F6F3EC" stroke="#D9D3C7" stroke-width="1.2" stroke-dasharray="5 3" />
+      <circle cx="48" cy="1145" r="14" fill="#FFFFFF" stroke="#DDD7CC" stroke-width="1" />
+      <g transform="translate(42.5, 1139)" fill="none" stroke="#6E685F" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="1.5" y="5" width="8" height="6" rx="1.5" />
+        <path d="M3.3 5 V3.5 A2.2 2.2 0 0 1 7.7 3.5 V5" />
+      </g>
+      <text x="74" y="1141" font-size="14.5" font-weight="600" fill="#57534C">Fase 4: Dagelijks leven</text>
+    </g>
+
+    
+    <rect x="0" y="1118" width="390" height="32" fill="url(#bottom-fade)" />
+
+    
+    <g class="sans">
+      <rect x="0" y="1150" width="390" height="90" fill="#FFFFFF" />
+      <line x1="0" y1="1150" x2="390" y2="1150" stroke="#EAE5DC" stroke-width="1" />
+
+      
+      <g transform="translate(27, 1162)" fill="none" stroke="#57534C" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 10.5 L12 4 L20 10.5 V19 A1.5 1.5 0 0 1 18.5 20.5 H5.5 A1.5 1.5 0 0 1 4 19 Z" />
+        <path d="M9.5 20.5 V14 H14.5 V20.5" />
+      </g>
+      <text x="39" y="1206" text-anchor="middle" font-size="11.5" font-weight="500" fill="#57534C">Start</text>
+
+      
+      <g transform="translate(105, 1162)" fill="none" stroke="#57534C" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="8.5" />
+        <polygon points="15.2,8.8 13.4,13.4 8.8,15.2 10.6,10.6" />
+      </g>
+      <text x="117" y="1206" text-anchor="middle" font-size="11.5" font-weight="500" fill="#57534C">Leerpad</text>
+
+      
+      <g transform="translate(183, 1162)" fill="none" stroke="#57534C" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="12,4.5 20,9 12,13.5 4,9" />
+        <path d="M4 13.5 L12 18 L20 13.5" />
+      </g>
+      <text x="195" y="1206" text-anchor="middle" font-size="11.5" font-weight="500" fill="#57534C">Oefenen</text>
+
+      
+      <g transform="translate(261, 1162)" fill="none" stroke="#57534C" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 6.5 C10 5 6.5 4.8 4 5.5 V18.5 C6.5 17.8 10 18 12 19.5" />
+        <path d="M12 6.5 C14 5 17.5 4.8 20 5.5 V18.5 C17.5 17.8 14 18 12 19.5 Z" />
+      </g>
+      <text x="273" y="1206" text-anchor="middle" font-size="11.5" font-weight="500" fill="#57534C">Naslag</text>
+
+      
+      <rect x="321" y="1158" width="60" height="32" rx="16" fill="#F4E6E9" />
+      <g transform="translate(339, 1162)" fill="none" stroke="#7C1D33" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.5 19.5 H19.5" />
+        <path d="M7.5 19.5 V13" />
+        <path d="M12 19.5 V7" />
+        <path d="M16.5 19.5 V10.5" />
+      </g>
+      <text x="351" y="1206" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7C1D33">Voortgang</text>
+
+      
+      <rect x="145" y="1226" width="100" height="4" rx="2" fill="#D4CEC3" />
+    </g>
+  </g>
+
+  
+  <rect x="0.5" y="0.5" width="389" height="1239" rx="32" fill="none" stroke="#E2DCD1" stroke-width="1" />
+</svg>
