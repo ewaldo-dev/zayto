@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import { ArrowRight, Award, Lock } from "lucide-react-native";
+import { Award, Lock } from "lucide-react-native";
 import { Pill } from "@suryoye-ui";
 import { formatExamRequirementNl } from "../../../core/config/examLevelOptions";
 import { PHASE_EXAM_QUESTION_COUNT } from "../../../engine/examEngine";
@@ -9,7 +9,7 @@ import { useSuryoyeTheme } from "../../../theme/colors";
 import { LearningNextAction } from "../../../engine/learningProgress";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { SCRIPT_PHASE_EXAM_QUESTIONS } from "../../alphabet/engine/scriptExamEngine";
-import { DashboardHeroActionHandlers, HeroSecondaryLessonLink } from "./HeroCardParts";
+import { DashboardHeroActionHandlers, HeroCta, HeroSecondaryLessonLink } from "./HeroCardParts";
 import { createHeroCardStyles } from "./heroCardStyles";
 
 type ScriptPhaseExamAction = Extract<LearningNextAction, { kind: "script_phase_exam" }>;
@@ -64,18 +64,13 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
             : "Bewijs je schriftbeheersing op 4 pijlers en ontgrendel Deel 2."}
         </Text>
 
-        <View style={styles.heroFooterRow}>
+        <View style={styles.heroFooter}>
           <Text style={[styles.heroHint, { color: mutedInk }]}>
             {isRem
               ? "Speel je toets weer vrij"
               : formatExamRequirementNl(examLevel, SCRIPT_PHASE_EXAM_QUESTIONS)}
           </Text>
-          <View style={[styles.heroCtaBtn, { backgroundColor: ctaBg }]}>
-            <Text style={[styles.heroCtaText, { color: ctaInk }]}>
-              {isRem ? "Fouten oefenen" : "Start toets"}
-            </Text>
-            <ArrowRight size={15} color={ctaInk} />
-          </View>
+          <HeroCta label={isRem ? "Fouten oefenen" : "Start toets"} fill={ctaBg} ink={ctaInk} />
         </View>
       </Pressable>
     </View>
@@ -130,18 +125,17 @@ export const PhaseExamHeroCard: React.FC<PhaseExamHeroCardProps> = ({
             : action.phase.promise}
         </Text>
 
-        <View style={styles.heroFooterRow}>
+        <View style={styles.heroFooter}>
           <Text style={[styles.heroHint, { color: theme.onSaffronMuted }]}>
             {action.needsRemediation
               ? "5 gerichte vragen"
               : formatExamRequirementNl(examLevel, PHASE_EXAM_QUESTION_COUNT)}
           </Text>
-          <View style={[styles.heroCtaBtn, { backgroundColor: theme.onSaffron }]}>
-            <Text style={[styles.heroCtaText, { color: theme.onSaffronInk }]}>
-              {action.needsRemediation ? "Oefen fouten" : "Start fasetoets"}
-            </Text>
-            <ArrowRight size={15} color={theme.onSaffronInk} />
-          </View>
+          <HeroCta
+            label={action.needsRemediation ? "Oefen fouten" : "Start fasetoets"}
+            fill={theme.onSaffron}
+            ink={theme.onSaffronInk}
+          />
         </View>
       </Pressable>
 

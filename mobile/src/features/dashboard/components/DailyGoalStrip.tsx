@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Check, ChevronRight } from "lucide-react-native";
 import { CircularProgressRing, SurfaceCard } from "@suryoye-ui";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
@@ -7,6 +7,9 @@ import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
+
+/** Below this width the value gets smaller text, so it stays next to the ring. */
+const NARROW_WIDTH = 360;
 
 interface DailyGoalStripProps {
   onPress: () => void;
@@ -16,9 +19,10 @@ interface DailyGoalStripProps {
 
 /**
  * Compact Daily Goal Bento tile on the Dashboard.
- * - 0 XP: empty ring with a neutral count (`0/30 XP`), never what is still missing (Guardrail #1).
- * - 1% to 99%: saffron SVG ring + single compact value (`30/100 XP` or `Nog 45 XP`).
- * - >= 100%: closed olive SVG ring with center Check icon + honest earned XP (`144 XP`).
+ * The value is always the XP against the goal (`55/100 XP`), also past the goal.
+ * - 0 XP: empty ring with a neutral count, never what is still missing (Guardrail #1).
+ * - 1% to 99%: saffron SVG ring.
+ * - >= 100%: closed olive SVG ring with center Check icon.
  */
 export const DailyGoalStrip: React.FC<DailyGoalStripProps> = ({
   onPress,
@@ -31,7 +35,9 @@ export const DailyGoalStrip: React.FC<DailyGoalStripProps> = ({
   const todayXp = todayXpProp ?? storeTodayXp;
   const dailyGoalXp = dailyGoalXpProp ?? storeDailyGoalXp;
 
+  const { width } = useWindowDimensions();
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
+  const valueNl = `${daily.todayXp}/${daily.dailyGoalXp}\u00a0XP`;
   const ringFillColor = daily.reached ? theme.oliveIndicator : theme.saffronIndicator;
   const a11yLabel = daily.reached
     ? `Dagdoel behaald, ${daily.metaNl}`
@@ -66,7 +72,15 @@ export const DailyGoalStrip: React.FC<DailyGoalStripProps> = ({
             {daily.reached ? <Check size={15} strokeWidth={2.5} color={theme.oliveText} /> : null}
           </CircularProgressRing>
 
-          <Text style={[styles.value, { color: theme.textPrimary }]}>{daily.compactValueNl}</Text>
+          <Text
+            style={[
+              styles.value,
+              width < NARROW_WIDTH && styles.valueNarrow,
+              { color: theme.textPrimary },
+            ]}
+          >
+            {valueNl}
+          </Text>
         </View>
       </View>
     </SurfaceCard>
@@ -82,7 +96,7 @@ const styles = StyleSheet.create({
   inner: {
     flex: 1,
     justifyContent: "space-between",
-    gap: 10,
+    gap: 8,
   },
   headerRow: {
     flexDirection: "row",
@@ -101,7 +115,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     alignItems: "center",
-    columnGap: 10,
+    columnGap: 8,
     rowGap: 6,
     minHeight: 38,
   },
@@ -113,5 +127,8 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexShrink: 1,
     minWidth: 56,
+  },
+  valueNarrow: {
+    fontSize: 12,
   },
 });

@@ -45,7 +45,7 @@ describe("DailyGoalStrip", () => {
     expect(serialized).toContain(theme.borderStrong);
   });
 
-  test("switches to single Small-Area value at 50%-99% and invokes onPress", async () => {
+  test("keeps the goal visible at 50%-99% and invokes onPress", async () => {
     useAppStore.setState({ todayXp: 55, dailyGoalXp: 100 });
     const onPress = jest.fn();
 
@@ -57,15 +57,24 @@ describe("DailyGoalStrip", () => {
       "Dagdoel: 55 / 100 XP, 55%. Nog 45 XP tot je dagdoel"
     );
     expect(getByText("Dagdoel", { includeHiddenElements: true })).toBeTruthy();
-    expect(getByText("Nog 45 XP", { includeHiddenElements: true })).toBeTruthy();
-    expect(queryByText("55 / 100 XP", { includeHiddenElements: true })).toBeNull();
+    expect(getByText("55/100 XP", { includeHiddenElements: true })).toBeTruthy();
+    expect(queryByText(/Nog 45 XP/, { includeHiddenElements: true })).toBeNull();
 
     fireEvent.press(button);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  test("wraps the value under the ring instead of truncating it", async () => {
+    useAppStore.setState({ todayXp: 2055, dailyGoalXp: 60 });
+    const { getByText } = await render(<DailyGoalStrip onPress={jest.fn()} />);
+
+    const value = getByText("2055/60 XP", { includeHiddenElements: true });
+    expect(value.props.numberOfLines).toBeUndefined();
+    expect(StyleSheet.flatten(value.parent?.props.style)).toMatchObject({ flexWrap: "wrap" });
+  });
+
   test.each(["light", "dark"] as const)(
-    "renders closed olive ring with honest earned XP and no duplicate Behaald copy at >= 100% (%s mode)",
+    "renders closed olive ring with XP against the goal and no duplicate Behaald copy at >= 100% (%s mode)",
     async (mode) => {
       useAppStore.setState({ themeMode: mode, todayXp: 144, dailyGoalXp: 100 });
       const theme = buildSuryoyeTheme(mode);
@@ -92,7 +101,7 @@ describe("DailyGoalStrip", () => {
       expect(cardStyle.borderColor).toBe(theme.border);
 
       expect(getByText("Dagdoel", { includeHiddenElements: true })).toBeTruthy();
-      expect(getByText("144 XP", { includeHiddenElements: true })).toBeTruthy();
+      expect(getByText("144/100 XP", { includeHiddenElements: true })).toBeTruthy();
       expect(queryByText("Behaald", { includeHiddenElements: true })).toBeNull();
       expect(queryByText("Dagdoel behaald", { includeHiddenElements: true })).toBeNull();
 

@@ -1,7 +1,10 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { ArrowRight, Lock, type LucideIcon } from "lucide-react-native";
+import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
+import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { LessonWithProgress } from "../../../core/db/repositories";
 import { getShortLessonTitle } from "../../../engine/learningPathMeta";
 import { ScriptLessonId } from "../../alphabet/engine/scriptCurriculum";
@@ -16,6 +19,73 @@ export interface DashboardHeroActionHandlers {
   onOpenLearnPath: () => void;
   onExamExpired?: () => void;
 }
+
+interface HeroTitleBlockProps {
+  titleNl: string;
+  lesson: LessonWithProgress;
+  ink: string;
+}
+
+/** Dutch title over the full width, with a large Serto title underneath. */
+export const HeroTitleBlock: React.FC<HeroTitleBlockProps> = ({ titleNl, lesson, ink }) => {
+  const theme = useSuryoyeTheme();
+  const styles = createHeroCardStyles(theme);
+  const scriptMode = useAppStore((s) => s.scriptMode);
+  const serto = cleanSertoDisplay(lesson.titleSuraytSerto);
+  const latin = cleanLatinDisplay(lesson.titleSuraytLat);
+  const showSerto = scriptMode !== "latin_only" && Boolean(serto);
+  // Without Serto the Latin stays, so the subtitle is never empty.
+  const showLatin = (scriptMode !== "serto_only" || !showSerto) && Boolean(latin);
+
+  return (
+    <View>
+      <Text style={styles.heroMainTitle}>{titleNl}</Text>
+      <View testID="hero-surayt" style={styles.heroSuraytRow}>
+        {showSerto && (
+          <DualScriptText
+            serto={serto}
+            variant="hero"
+            color={ink}
+            align="left"
+            style={styles.heroSerto}
+            forceMode="serto_only"
+            cleanAnnotations={false}
+          />
+        )}
+        {showLatin && (
+          <DualScriptText
+            latin={latin}
+            variant="lg"
+            color={ink}
+            forceMode="latin_only"
+            cleanAnnotations={false}
+          />
+        )}
+      </View>
+    </View>
+  );
+};
+
+interface HeroCtaProps {
+  label: string;
+  fill: string;
+  ink: string;
+  icon?: LucideIcon;
+}
+
+/** The one primary action of a hero card. Visual only: the card around it is the button. */
+export const HeroCta: React.FC<HeroCtaProps> = ({ label, fill, ink, icon: Icon }) => {
+  const theme = useSuryoyeTheme();
+  const styles = createHeroCardStyles(theme);
+
+  return (
+    <View testID="hero-cta" style={[styles.heroCta, { backgroundColor: fill }]}>
+      {Icon && <Icon size={15} color={ink} />}
+      <Text style={[styles.heroCtaText, { color: ink }]}>{label}</Text>
+      <ArrowRight size={16} color={ink} />
+    </View>
+  );
+};
 
 interface HeroSecondaryRowProps {
   label: string;

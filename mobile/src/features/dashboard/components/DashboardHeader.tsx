@@ -187,7 +187,7 @@ export function DashboardHeader({
 
 const styles = StyleSheet.create({
   heroHeader: {
-    marginBottom: 12,
+    marginBottom: 10,
     rowGap: 6,
   },
   topBar: {

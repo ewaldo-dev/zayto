@@ -310,17 +310,17 @@ const styles = StyleSheet.create({
   scrollContent: {
     ...centeredContentStyle,
     paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 28,
+    paddingTop: 6,
+    paddingBottom: 20,
   },
   progressBentoRow: {
     flexDirection: "row",
     gap: 12,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   scriptShortcuts: {
     gap: 8,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   shortcutPrompt: {
     fontFamily: SURAYT_FONTS.latinRegular,

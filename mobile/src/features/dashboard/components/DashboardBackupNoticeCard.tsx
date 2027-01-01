@@ -57,7 +57,7 @@ export const DashboardBackupNoticeCard: React.FC<DashboardBackupNoticeCardProps>
 
 const styles = StyleSheet.create({
   card: {
-    marginBottom: 14,
+    marginBottom: 12,
   },
   actions: {
     flexDirection: "row",

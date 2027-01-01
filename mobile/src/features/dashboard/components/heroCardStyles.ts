@@ -1,6 +1,12 @@
 import { StyleSheet } from "react-native";
 import { SuryoyeTheme, withAlpha } from "../../../theme/colors";
-import { SURAYT_FONTS } from "../../../theme/typography";
+import { getSertoTextStyle, SURAYT_FONTS } from "../../../theme/typography";
+
+/**
+ * Tighter than `SERTO_LINE_HEIGHT_SCALE` (1.55) to cut the white under the large hero word.
+ * A chosen trade-off for this card only: vowel marks can clip on Android.
+ */
+const HERO_SERTO_LINE_HEIGHT_SCALE = 1.38;
 
 function buildHeroCardStyles(theme: SuryoyeTheme) {
   const solidBorder = withAlpha(theme.onSolid, 0.2);
@@ -12,8 +18,8 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
   return StyleSheet.create({
     heroCard: {
       borderRadius: 22,
-      padding: 18,
-      marginBottom: 14,
+      padding: 16,
+      marginBottom: 12,
       elevation: 4,
       shadowOffset: { width: 0, height: 6 },
       shadowOpacity: 0.22,
@@ -44,9 +50,9 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
     },
     heroMainTitle: {
       fontFamily: SURAYT_FONTS.latinBold,
-      fontSize: 20,
+      fontSize: 21,
+      lineHeight: 27,
       color: theme.onSolid,
-      marginTop: 2,
     },
     heroSubText: {
       fontFamily: SURAYT_FONTS.latinRegular,
@@ -54,7 +60,20 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       lineHeight: 19,
       color: theme.onSolidMuted,
       marginTop: 4,
-      marginBottom: 16,
+      marginBottom: 12,
+    },
+    heroSuraytRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      columnGap: 0,
+    },
+    heroSerto: {
+      paddingHorizontal: 1,
+      paddingBottom: 0,
+      lineHeight: Math.round(
+        (getSertoTextStyle("hero").fontSize ?? 0) * HERO_SERTO_LINE_HEIGHT_SCALE
+      ),
     },
     scriptTilesRow: {
       flexDirection: "row",
@@ -111,63 +130,37 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       fontSize: 13,
       color: theme.onSolidMuted,
       marginTop: 3,
-      marginBottom: 16,
+      marginBottom: 12,
     },
-    heroCtaFull: {
+    heroCta: {
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",
       width: "100%",
-      minHeight: 46,
+      minHeight: 48,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
       borderRadius: 999,
       gap: 8,
     },
-    heroTitleNl: {
-      fontFamily: SURAYT_FONTS.latinBold,
-      fontSize: 16,
-      color: theme.onSolid,
-      marginTop: 8,
-    },
     heroProgressWrap: {
-      flexDirection: "column",
       gap: 6,
-      marginTop: 12,
-      marginBottom: 16,
-    },
-    heroProgressMetaRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      alignItems: "center",
-      justifyContent: "space-between",
-      columnGap: 8,
-      rowGap: 4,
-    },
-    heroProgressDuration: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 3,
-      flexShrink: 0,
+      marginTop: 4,
+      marginBottom: 12,
     },
     heroProgressMeta: {
       fontFamily: SURAYT_FONTS.latinBold,
-      fontSize: 11,
+      fontSize: 12,
+      lineHeight: 17,
       color: theme.onSolidMuted,
-      flexShrink: 1,
-      minWidth: 0,
-    },
-    heroProgressDurationText: {
-      fontFamily: SURAYT_FONTS.latinBold,
-      fontSize: 11,
-      color: theme.onSolidMuted,
-      flexShrink: 0,
     },
     recoveryStepsRow: {
       flexDirection: "row",
       flexWrap: "wrap",
       alignItems: "center",
       gap: 6,
-      marginTop: 12,
-      marginBottom: 16,
+      marginTop: 4,
+      marginBottom: 12,
     },
     recoveryStepActive: {
       width: 18,
@@ -207,41 +200,24 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       color: theme.onSolidMuted,
       flexShrink: 1,
     },
-    heroFooterRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      justifyContent: "space-between",
-      alignItems: "center",
-      gap: 10,
+    heroFooter: {
+      gap: 8,
     },
-    heroFooterRowSpaced: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      justifyContent: "space-between",
-      alignItems: "center",
-      gap: 10,
-      marginTop: 16,
+    heroFooterSpaced: {
+      gap: 8,
+      marginTop: 4,
     },
     heroHint: {
       fontFamily: SURAYT_FONTS.latinRegular,
       fontSize: 12,
+      lineHeight: 17,
       color: theme.onSolidMuted,
-      flexGrow: 1,
-      flexShrink: 1,
-    },
-    heroCtaBtn: {
-      flexDirection: "row",
-      alignItems: "center",
-      marginLeft: "auto",
-      paddingHorizontal: 15,
-      paddingVertical: 9,
-      borderRadius: 999,
-      gap: 6,
-      flexShrink: 0,
     },
     heroCtaText: {
       fontFamily: SURAYT_FONTS.latinBold,
-      fontSize: 13,
+      fontSize: 14,
+      flexShrink: 1,
+      textAlign: "center",
     },
     secondaryEscapeRow: {
       flexDirection: "row",

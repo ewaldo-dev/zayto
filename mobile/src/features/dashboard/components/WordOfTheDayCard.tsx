@@ -16,17 +16,23 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
   const theme = useSuryoyeTheme();
 
   return (
-    <SurfaceCard padding="none" style={[styles.wotdCard, { borderLeftColor: theme.terracotta }]}>
-      <View style={styles.wotdTopRow}>
-        <View style={styles.wotdKickerRow}>
-          <Text style={[styles.wotdKicker, { color: theme.terracottaText }]}>WOORD VAN DE DAG</Text>
-          <Pill size="xs" tone="neutral" uppercase label={word.category} />
-        </View>
+    <SurfaceCard style={styles.wotdCard}>
+      <View style={styles.wotdKickerRow}>
+        <Text style={[styles.wotdKicker, { color: theme.terracottaText }]}>WOORD VAN DE DAG</Text>
+        <Pill size="xs" tone="neutral" uppercase label={word.category} />
       </View>
 
       <View style={styles.wotdMainRow}>
-        <View style={styles.wotdTextCol}>
-          <DualScriptText serto={word.suraytSerto} latin={word.suraytLat} variant="2xl" bold />
+        <View testID="word-of-the-day-block" style={styles.wotdTextCol}>
+          <DualScriptText serto={word.suraytSerto} latin={word.suraytLat} variant="xl" bold />
+          <Text style={[styles.wotdTranslation, { color: theme.textPrimary }]}>
+            {word.translationNl}
+          </Text>
+          {word.rootRadicals && (
+            <Text style={[styles.wotdRoot, { color: theme.terracottaText }]}>
+              Wortel: {word.rootRadicals}
+            </Text>
+          )}
         </View>
 
         <BoundAudioIconButton
@@ -40,37 +46,14 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
           }
         />
       </View>
-
-      <View
-        style={[
-          styles.wotdFooter,
-          { backgroundColor: theme.surface, borderTopColor: theme.border },
-        ]}
-      >
-        <Text style={[styles.wotdTranslation, { color: theme.textPrimary }]}>
-          {word.translationNl}
-        </Text>
-        {word.rootRadicals && (
-          <Text style={[styles.wotdRoot, { color: theme.terracottaText }]}>
-            Wortel: {word.rootRadicals}
-          </Text>
-        )}
-      </View>
     </SurfaceCard>
   );
 };
 
 const styles = StyleSheet.create({
   wotdCard: {
-    borderLeftWidth: 4,
-    marginTop: 4,
-  },
-  wotdTopRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 18,
-    paddingTop: 14,
+    paddingVertical: 12,
+    gap: 6,
   },
   wotdKickerRow: {
     flexDirection: "row",
@@ -78,32 +61,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
     columnGap: 8,
     rowGap: 4,
-    flexShrink: 1,
-    minWidth: 0,
   },
   wotdKicker: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 10, letterSpacing: 1.1 },
   wotdMainRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 18,
-    paddingVertical: 14,
+    gap: 12,
   },
   wotdTextCol: {
     flex: 1,
     minWidth: 0,
-    paddingRight: 12,
   },
-  wotdFooter: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    alignItems: "baseline",
-    gap: 6,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
+  wotdTranslation: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 15,
+    lineHeight: 21,
+    marginTop: 4,
   },
-  wotdTranslation: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, flexShrink: 1, minWidth: 0 },
-  wotdRoot: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12, flexShrink: 0 },
+  wotdRoot: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 12, lineHeight: 17 },
 });

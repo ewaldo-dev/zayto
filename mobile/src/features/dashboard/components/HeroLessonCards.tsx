@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import { ArrowRight, Award, Clock, Layers, RotateCcw } from "lucide-react-native";
+import { Award, Layers, RotateCcw } from "lucide-react-native";
 import { Pill, SmoothProgressBar } from "@suryoye-ui";
 import {
   computeVisibleProgressPct,
@@ -8,7 +8,6 @@ import {
 } from "../../../core/progress/goalGradientModel";
 import { useSuryoyeTheme, withAlpha } from "../../../theme/colors";
 import { padSertoText } from "../../../theme/typography";
-import { ScriptSplitRow } from "../../../components/typography/ScriptSplitRow";
 import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
 import { LearningNextAction } from "../../../engine/learningProgress";
 import {
@@ -16,12 +15,13 @@ import {
   getLessonRoundMeta,
   getShortLessonTitle,
 } from "../../../engine/learningPathMeta";
+import { describeLessonStart, showsFirstRound } from "../../../engine/lessonStartModel";
 import {
-  describeLessonStart,
-  formatFirstRoundNl,
-  showsFirstRound,
-} from "../../../engine/lessonStartModel";
-import { DashboardHeroActionHandlers, HeroSecondaryRow } from "./HeroCardParts";
+  DashboardHeroActionHandlers,
+  HeroCta,
+  HeroSecondaryRow,
+  HeroTitleBlock,
+} from "./HeroCardParts";
 import { createHeroCardStyles } from "./heroCardStyles";
 
 type ScriptLessonAction = Extract<LearningNextAction, { kind: "script_lesson" }>;
@@ -78,14 +78,15 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
       <Text style={styles.scriptHeroTitle}>{lesson.dashboardTitleNl}</Text>
       <Text style={styles.scriptHeroActivity}>{lesson.shortActivityNl}</Text>
 
-      <View style={[styles.heroCtaFull, { backgroundColor: theme.onPrimary }]}>
-        {/* contrast-allow: white-pill */}
-        <Text style={[styles.heroCtaText, { color: theme.primary }]}>
-          {completedCount > 0 ? `Ga verder met les ${lesson.order}` : `Start les ${lesson.order}`}
-        </Text>
-        {/* contrast-allow: white-pill */}
-        <ArrowRight size={16} color={theme.primary} />
-      </View>
+      <HeroCta
+        label={
+          completedCount > 0 ? `Ga verder met les ${lesson.order}` : `Start les ${lesson.order}`
+        }
+        // contrast-allow: white-pill
+        fill={theme.onPrimary}
+        // contrast-allow: white-pill
+        ink={theme.primary}
+      />
     </Pressable>
   );
 };
@@ -105,11 +106,21 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
   const styles = createHeroCardStyles(theme);
   const { lesson } = action;
   const { isStarted, headStartNl } = describeLessonStart(lesson);
-  const firstRoundNl =
-    firstRoundNewWords && showsFirstRound(lesson) ? formatFirstRoundNl(firstRoundNewWords) : "";
   const roundMeta = getLessonRoundMeta(lesson.learnedWords, lesson.totalWords);
   const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
   const estMinutes = estimateRoundMinutes(lesson.totalWords, lesson.learnedWords);
+  const firstRoundNl =
+    firstRoundNewWords && showsFirstRound(lesson)
+      ? `Eerste ronde: ${firstRoundNewWords} ${firstRoundNewWords === 1 ? "woord" : "woorden"}`
+      : null;
+  const startedNl = isStarted ? `${lesson.learnedWords}/${lesson.totalWords} woorden` : null;
+  const metaNl = [startedNl ?? headStartNl ?? firstRoundNl, `± ${estMinutes} min`]
+    .filter(Boolean)
+    .join(", ");
+  const lastRoundNl =
+    isStarted && roundMeta.currentRound >= roundMeta.totalRounds
+      ? formatChapterRoundMetaNl(roundMeta.currentRound, roundMeta.totalRounds, "before_round")
+      : null;
 
   return (
     <Pressable
@@ -126,19 +137,10 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
       ]}
     >
       <View style={styles.heroTopRow}>
-        <Text style={styles.heroKicker}>{isStarted ? "GA VERDER" : "VOLGENDE LES"}</Text>
+        <Text style={styles.heroKicker}>LES {lesson.orderIndex}</Text>
       </View>
 
-      <ScriptSplitRow
-        testID="hero-script-split"
-        latin={lesson.titleSuraytLat}
-        serto={lesson.titleSuraytSerto}
-        color={theme.onPrimary}
-      />
-
-      <Text style={styles.heroTitleNl}>
-        Les {lesson.orderIndex}: {shortTitle}
-      </Text>
+      <HeroTitleBlock titleNl={shortTitle} lesson={lesson} ink={theme.onPrimary} />
 
       <View style={styles.heroProgressWrap}>
         {(isStarted || headStartNl) && (
@@ -150,40 +152,17 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
             height={6}
           />
         )}
-        <View style={styles.heroProgressMetaRow}>
-          <Text style={styles.heroProgressMeta}>
-            {isStarted
-              ? formatChapterRoundMetaNl(
-                  roundMeta.currentRound,
-                  roundMeta.totalRounds,
-                  "before_round"
-                )
-              : (headStartNl ?? firstRoundNl)}
-          </Text>
-          <View style={styles.heroProgressDuration}>
-            <Clock size={11} color={theme.onPrimaryMuted} />
-            <Text style={styles.heroProgressDurationText}>± {estMinutes} min</Text>
-          </View>
-        </View>
+        {lastRoundNl && <Text style={styles.heroProgressMeta}>{lastRoundNl}</Text>}
+        <Text style={styles.heroProgressMeta}>{metaNl}</Text>
       </View>
 
-      <View style={styles.heroFooterRow}>
-        {!headStartNl && (
-          <Text style={styles.heroHint}>
-            {isStarted
-              ? `${lesson.learnedWords} van ${lesson.totalWords} woorden`
-              : `${lesson.totalWords} ${lesson.totalWords === 1 ? "woord" : "woorden"} in deze les`}
-          </Text>
-        )}
-        <View style={[styles.heroCtaBtn, { backgroundColor: theme.onPrimary }]}>
-          {/* contrast-allow: white-pill */}
-          <Text style={[styles.heroCtaText, { color: theme.primary }]}>
-            {isStarted ? "Ga verder" : "Start les"}
-          </Text>
-          {/* contrast-allow: white-pill */}
-          <ArrowRight size={15} color={theme.primary} />
-        </View>
-      </View>
+      <HeroCta
+        label={isStarted ? "Ga verder" : "Start les"}
+        // contrast-allow: white-pill
+        fill={theme.onPrimary}
+        // contrast-allow: white-pill
+        ink={theme.primary}
+      />
     </Pressable>
   );
 };
@@ -244,14 +223,16 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
           Houd je Surayt scherp met gespreide herhaling.
         </Text>
 
-        <View style={styles.heroFooterRow}>
+        <View style={styles.heroFooter}>
           <Text style={styles.heroHint}>Blijf op niveau</Text>
-          <View style={[styles.heroCtaBtn, { backgroundColor: theme.onOlive }]}>
-            {/* contrast-allow: white-pill */}
-            <Layers size={14} color={theme.olive} />
-            {/* contrast-allow: white-pill */}
-            <Text style={[styles.heroCtaText, { color: theme.olive }]}>Oefen flashcards</Text>
-          </View>
+          <HeroCta
+            label="Oefen flashcards"
+            // contrast-allow: white-pill
+            fill={theme.onOlive}
+            // contrast-allow: white-pill
+            ink={theme.olive}
+            icon={Layers}
+          />
         </View>
       </Pressable>
 

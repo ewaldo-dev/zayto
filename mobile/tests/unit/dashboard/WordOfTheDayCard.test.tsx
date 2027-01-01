@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render } from "@testing-library/react-native";
+import { fireEvent, render, within } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { triggerImpactHaptic } from "../../../src/core/utils/hapticsUtils";
 import { WordOfTheDayCard } from "../../../src/features/dashboard/components/WordOfTheDayCard";
@@ -63,12 +63,38 @@ describe("WordOfTheDayCard", () => {
     expect(mockTogglePronunciation).not.toHaveBeenCalled();
   });
 
-  test("keeps the terracotta accent on the shared card shell", async () => {
+  test("shares the plain card shell of the other Start cards", async () => {
     const { toJSON } = await render(<WordOfTheDayCard word={SAMPLE_WORDS[0]} />);
-    expect(StyleSheet.flatten(toJSON()?.props.style)).toMatchObject({
+    const style = StyleSheet.flatten(toJSON()?.props.style);
+    expect(style).toMatchObject({
       borderRadius: 16,
-      borderLeftWidth: 4,
-      borderLeftColor: SURYOYE_PALETTE.light.terracotta,
+      borderWidth: 1,
+      borderColor: SURYOYE_PALETTE.light.border,
+    });
+    expect(style.borderLeftWidth).toBeUndefined();
+  });
+
+  test("lets translation and root wrap in full", async () => {
+    const word = {
+      ...SAMPLE_WORDS[0],
+      translationNl: "het huis van mijn opa",
+      rootRadicals: "byt",
+    };
+    const { getByText } = await render(<WordOfTheDayCard word={word} />);
+
+    expect(getByText("het huis van mijn opa").props.numberOfLines).toBeUndefined();
+    expect(getByText("Wortel: byt").props.numberOfLines).toBeUndefined();
+  });
+
+  test("centres the audio button beside the whole word block", async () => {
+    const word = { ...SAMPLE_WORDS[0], translationNl: "huis" };
+    const { getByTestId } = await render(<WordOfTheDayCard word={word} />);
+
+    const block = getByTestId("word-of-the-day-block");
+    expect(within(block).getByText("huis")).toBeTruthy();
+    expect(StyleSheet.flatten(block.parent?.props.style)).toMatchObject({
+      flexDirection: "row",
+      alignItems: "center",
     });
   });
 });

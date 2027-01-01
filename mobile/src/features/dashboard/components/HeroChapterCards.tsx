@@ -5,9 +5,14 @@ import { formatExamRequirementNl } from "../../../core/config/examLevelOptions";
 import { CHAPTER_EXAM_QUESTION_COUNT } from "../../../engine/examEngine";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
-import { ScriptSplitRow } from "../../../components/typography/ScriptSplitRow";
+import { getShortLessonTitle } from "../../../engine/learningPathMeta";
 import { LearningNextAction } from "../../../engine/learningProgress";
-import { DashboardHeroActionHandlers, HeroSecondaryLessonLink } from "./HeroCardParts";
+import {
+  DashboardHeroActionHandlers,
+  HeroCta,
+  HeroSecondaryLessonLink,
+  HeroTitleBlock,
+} from "./HeroCardParts";
 import { createHeroCardStyles } from "./heroCardStyles";
 
 type RemediateExamAction = Extract<LearningNextAction, { kind: "remediate_exam" }>;
@@ -44,14 +49,11 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
           </View>
         </View>
 
-        <ScriptSplitRow
-          testID="hero-script-split"
-          latin={lesson.titleSuraytLat}
-          serto={lesson.titleSuraytSerto}
-          color={theme.onTerracotta}
+        <HeroTitleBlock
+          titleNl={getShortLessonTitle(lesson.orderIndex, lesson.titleNl)}
+          lesson={lesson}
+          ink={theme.onTerracotta}
         />
-
-        <Text style={styles.heroTitleNl}>{lesson.titleNl}</Text>
 
         <View style={styles.recoveryStepsRow}>
           <View style={[styles.recoveryStepActive, { backgroundColor: theme.onTerracotta }]}>
@@ -66,14 +68,15 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
           <Text style={styles.recoveryStepMuted}>Herkansing</Text>
         </View>
 
-        <View style={styles.heroFooterRow}>
+        <View style={styles.heroFooter}>
           <Text style={styles.heroHint}>Speel je toets weer vrij</Text>
-          <View style={[styles.heroCtaBtn, { backgroundColor: theme.onTerracotta }]}>
-            {/* contrast-allow: white-pill */}
-            <Text style={[styles.heroCtaText, { color: theme.terracotta }]}>Oefen fouten</Text>
-            {/* contrast-allow: white-pill */}
-            <ArrowRight size={15} color={theme.terracotta} />
-          </View>
+          <HeroCta
+            label="Oefen fouten"
+            // contrast-allow: white-pill
+            fill={theme.onTerracotta}
+            // contrast-allow: white-pill
+            ink={theme.terracotta}
+          />
         </View>
       </Pressable>
 
@@ -114,25 +117,23 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
           </View>
         </View>
 
-        <ScriptSplitRow
-          testID="hero-script-split"
-          latin={lesson.titleSuraytLat}
-          serto={lesson.titleSuraytSerto}
-          color={theme.onPrimary}
+        <HeroTitleBlock
+          titleNl={getShortLessonTitle(lesson.orderIndex, lesson.titleNl)}
+          lesson={lesson}
+          ink={theme.onPrimary}
         />
 
-        <Text style={styles.heroTitleNl}>{lesson.titleNl}</Text>
-
-        <View style={styles.heroFooterRowSpaced}>
+        <View style={styles.heroFooterSpaced}>
           <Text style={styles.heroHint}>
             {formatExamRequirementNl(examLevel, CHAPTER_EXAM_QUESTION_COUNT)}
           </Text>
-          <View style={[styles.heroCtaBtn, { backgroundColor: theme.onPrimary }]}>
-            {/* contrast-allow: white-pill */}
-            <Text style={[styles.heroCtaText, { color: theme.primary }]}>Start toets</Text>
-            {/* contrast-allow: white-pill */}
-            <ArrowRight size={15} color={theme.primary} />
-          </View>
+          <HeroCta
+            label="Start toets"
+            // contrast-allow: white-pill
+            fill={theme.onPrimary}
+            // contrast-allow: white-pill
+            ink={theme.primary}
+          />
         </View>
       </Pressable>
 

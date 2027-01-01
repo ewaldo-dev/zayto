@@ -1,12 +1,13 @@
 import { render, within } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import type { LearningNextAction } from "../../../src/engine/learningProgress";
 import { DashboardHeroCard } from "../../../src/features/dashboard/components/DashboardHeroCard";
+import { useAppStore } from "../../../src/store/useAppStore";
 
 jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
   ClipboardCheck: () => null,
-  Clock: () => null,
   Lock: () => null,
 }));
 
@@ -42,34 +43,60 @@ const HANDLERS = {
   onOpenLearnPath: jest.fn(),
 };
 
+const EXAM_PARTS = {
+  lesson: LESSON,
+  examKey: "chapter_lesson_10",
+  secondaryLesson: null,
+  lockNoteNl: null,
+};
+
 const ACTIONS: [string, LearningNextAction][] = [
   ["lesson", { kind: "lesson", lesson: LESSON, phase: null }],
-  [
-    "remediate_exam",
-    {
-      kind: "remediate_exam",
-      lesson: LESSON,
-      examKey: "chapter_lesson_10",
-      secondaryLesson: null,
-      lockNoteNl: null,
-    },
-  ],
-  [
-    "chapter_exam",
-    {
-      kind: "chapter_exam",
-      lesson: LESSON,
-      examKey: "chapter_lesson_10",
-      secondaryLesson: null,
-      lockNoteNl: null,
-    },
-  ],
+  ["remediate_exam", { kind: "remediate_exam", ...EXAM_PARTS }],
+  ["chapter_exam", { kind: "chapter_exam", ...EXAM_PARTS }],
 ];
 
-test.each(ACTIONS)("%s hero puts Latin left and Serto right", async (_kind, action) => {
-  const view = await render(
-    <DashboardHeroCard firstRoundNewWords={null} action={action} {...HANDLERS} />
-  );
-  expect(within(view.getByTestId("hero-script-split-left")).getByText("Muklo")).toBeTruthy();
-  expect(within(view.getByTestId("hero-script-split-serto")).getByText(/\u0721/)).toBeTruthy();
+const renderHero = (action: LearningNextAction) =>
+  render(<DashboardHeroCard firstRoundNewWords={null} action={action} {...HANDLERS} />);
+
+afterEach(() => {
+  useAppStore.setState({ scriptMode: "dual" });
+});
+
+test.each(ACTIONS)("%s hero stacks Surayt under the Dutch title", async (_kind, action) => {
+  const view = await renderHero(action);
+
+  expect(view.getByText("Water, brood & gastvrijheid")).toBeTruthy();
+  const surayt = view.getByTestId("hero-surayt");
+  expect(within(surayt).getByText("Muklo")).toBeTruthy();
+  const serto = within(surayt).getByText(/\u0721/);
+  // Large, so the Serto and its vowel marks carry the subtitle; Latin wraps below if needed.
+  const { fontSize, lineHeight, paddingHorizontal } = StyleSheet.flatten(serto.props.style);
+  // Tighter than the app-wide 1.55, on this card only, to cut the white under the word.
+  expect(lineHeight).toBeGreaterThanOrEqual(fontSize * 1.3);
+  expect(lineHeight).toBeLessThanOrEqual(fontSize * 1.4);
+  expect(fontSize).toBeGreaterThanOrEqual(48);
+  // Tight on both sides, but never zero: Android clips Serto swashes without any padding.
+  expect(paddingHorizontal).toBeGreaterThan(0);
+  expect(paddingHorizontal).toBeLessThanOrEqual(1);
+  // The line height already leaves room for the vowel marks below, so no extra padding there.
+  expect(StyleSheet.flatten(serto.props.style).paddingBottom).toBe(0);
+  const latinStyle = StyleSheet.flatten(within(surayt).getByText("Muklo").props.style);
+  expect(latinStyle.fontSize).toBeGreaterThanOrEqual(19);
+  expect(StyleSheet.flatten(surayt.props.style)).toMatchObject({
+    flexDirection: "row",
+    flexWrap: "wrap",
+    columnGap: 0,
+  });
+});
+
+test.each([
+  ["latin_only", "Muklo", /\u0721/],
+  ["serto_only", /\u0721/, "Muklo"],
+] as const)("the hero follows the %s script setting", async (scriptMode, shown, hidden) => {
+  useAppStore.setState({ scriptMode });
+  const view = await renderHero(ACTIONS[0][1]);
+
+  expect(view.getByText(shown)).toBeTruthy();
+  expect(view.queryByText(hidden)).toBeNull();
 });
