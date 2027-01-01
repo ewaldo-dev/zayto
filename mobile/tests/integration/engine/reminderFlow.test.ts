@@ -79,6 +79,7 @@ beforeEach(async () => {
 
 describe("offers after a session", () => {
   test("offers reminders first and the save step after the next session", () => {
+    addActiveDays("2026-12-27", "2026-12-28");
     arm();
     expect(claimPostSessionOffer(NOW)).toBe("reminder");
     expect(claimPostSessionOffer(NOW)).toBeNull();

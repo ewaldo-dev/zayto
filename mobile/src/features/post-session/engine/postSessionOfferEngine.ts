@@ -28,8 +28,9 @@ function claimFirstDueOffer(nowMs: number): PostSessionOffer | null {
 /**
  * Returns the offer the caller must open now, already counted as shown. One per session: the exam
  * level, then the reminder, then the save offer, and what is left waits for the next passed
- * session. The whole first practice day offers only the reminder. Restored progress arms only the save offer. An open level-up or streak screen, or a
- * session that is just being left, keeps them waiting; see `usePostSessionOfferGate`.
+ * session. The whole first practice day offers only the reminder. Restored progress arms only the
+ * save offer. An open level-up or streak screen, or a session that is just being left, keeps them
+ * waiting; see `usePostSessionOfferGate`.
  */
 export function claimPostSessionOffer(nowMs: number = Date.now()): PostSessionOffer | null {
   const store = useAppStore.getState();
