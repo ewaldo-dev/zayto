@@ -11,7 +11,12 @@ describe("TabScreenHeader", () => {
     const container = row?.parent;
 
     expect(title.props.children).toBe("Leerpad");
-    expect(StyleSheet.flatten(row?.props.style).minHeight).toBe(44);
+    // With flexWrap the line only centres in the 44dp row through alignContent, which keeps a
+    // 36dp button on the right level with the one on Start.
+    expect(StyleSheet.flatten(row?.props.style)).toMatchObject({
+      minHeight: 44,
+      alignContent: "center",
+    });
 
     const containerStyle = StyleSheet.flatten(container?.props.style);
     expect(containerStyle.paddingTop).toBe(10);
