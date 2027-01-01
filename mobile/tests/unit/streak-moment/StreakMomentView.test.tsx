@@ -470,6 +470,12 @@ describe("small screens and large text", () => {
     expect(area.marginTop).toBeCloseTo(marginTop, 5);
   });
 
+  test("flying leaves pass behind the bubble, so its text stays readable", async () => {
+    const view = await openModal(FIRST_DAY);
+    const area = StyleSheet.flatten(view.getByTestId("streak-moment-bubble").parent?.props.style);
+    expect(area.zIndex).toBe(1);
+  });
+
   test("the button stays below the scrolling part, above the navigation bar", async () => {
     setWindow(320, 568, 2);
     const view = await openModal(YEAR);

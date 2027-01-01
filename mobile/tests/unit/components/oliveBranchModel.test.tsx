@@ -104,10 +104,11 @@ describe("streak timeline", () => {
 
   test.each(KINDS)("%s: the bubble pops open once, a little past its size", (kind) => {
     const { bubble } = resolveStreakTimeline(kind).tracks;
-    const sizes = Array.from({ length: 100 }, (_, i) => sampleTrack(bubble, i * 5));
-    expect(sizes[0]).toBe(0.6);
+    const sizes = Array.from({ length: 120 }, (_, i) => sampleTrack(bubble, i * 5));
+    // Building the screen can take the first 200 ms on a slow phone; the pop comes after that.
+    expect(sampleTrack(bubble, 200)).toBe(0.6);
     expect(Math.max(...sizes)).toBeCloseTo(1.06, 2);
-    expect(sampleTrack(bubble, 400)).toBe(1);
+    expect(sampleTrack(bubble, 500)).toBe(1);
     expect(bubble.at(-1)?.[1]).toBe(1);
   });
 

@@ -210,7 +210,8 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1 },
   scroll: { flex: 1 },
   content: { flexGrow: 1, alignItems: "center", justifyContent: "center", paddingTop: 8, paddingBottom: 16 },
-  bubbleArea: { alignItems: "center", paddingBottom: TAIL_SIZE / 2 + 3 },
+  /** Above the scene: leaves fly behind the text. */
+  bubbleArea: { zIndex: 1, alignItems: "center", paddingBottom: TAIL_SIZE / 2 + 3 },
   bubble: {
     minHeight: 44,
     justifyContent: "center",
