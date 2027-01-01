@@ -19,20 +19,13 @@ export const EXAM_LEVEL_OFFER_CLOSED_ROW = {
  * passed since the choice exists. Stays on this device.
  */
 export class ExamLevelOfferRepository extends BaseRepository {
-  private readValue(): string | undefined {
-    return this.db
+  public isWaiting(): boolean {
+    const value = this.db
       .select({ value: appMeta.value })
       .from(appMeta)
       .where(eq(appMeta.key, EXAM_LEVEL_OFFER_META_KEY))
       .get()?.value;
-  }
-
-  public isClosed(): boolean {
-    return this.readValue() === CLOSED;
-  }
-
-  public isWaiting(): boolean {
-    return this.readValue() === WAITING;
+    return value === WAITING;
   }
 
   /** Never reopens a choice that was already seen. */

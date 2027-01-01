@@ -1,3 +1,4 @@
+import { trackerRepository } from "../../../core/db/repositories";
 import { useAppStore } from "../../../store/useAppStore";
 import { claimSaveOffer } from "../../backup/engine/saveOfferEngine";
 import { claimReminderOffer } from "../../reminders/engine/reminderOfferEngine";
@@ -5,7 +6,19 @@ import { claimExamLevelOffer } from "./examLevelOfferEngine";
 
 export type PostSessionOffer = "exam_level" | "reminder" | "save";
 
+/** Zero days means restored progress without practice on record, which is no first day either. */
+function isFirstPracticeDay(): boolean {
+  try {
+    return trackerRepository.countActiveLearningDays() === 1;
+  } catch (err) {
+    console.warn("Failed to count the practised days:", err);
+    return true;
+  }
+}
+
 function claimFirstDueOffer(nowMs: number): PostSessionOffer | null {
+  // The others are not stored as seen, so they come after a session on a later day.
+  if (isFirstPracticeDay()) return claimReminderOffer(nowMs) ? "reminder" : null;
   if (claimExamLevelOffer()) return "exam_level";
   if (claimReminderOffer(nowMs)) return "reminder";
   return claimSaveOffer(nowMs) ? "save" : null;
@@ -14,7 +27,7 @@ function claimFirstDueOffer(nowMs: number): PostSessionOffer | null {
 /**
  * Returns the offer the caller must open now, already counted as shown. One per session: the exam
  * level, then the reminder, then the save offer, and what is left waits for the next passed
- * session. Restored progress arms only the save offer. An open level-up or streak screen, or a
+ * session. The whole first practice day offers only the reminder. Restored progress arms only the save offer. An open level-up or streak screen, or a
  * session that is just being left, keeps them waiting; see `usePostSessionOfferGate`.
  */
 export function claimPostSessionOffer(nowMs: number = Date.now()): PostSessionOffer | null {

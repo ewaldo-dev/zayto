@@ -78,13 +78,7 @@ export function openStreakMoment(nowMs: number = Date.now()): void {
   if (!store.streakMoment.armed || isLevelUpWaiting()) return;
   const moment = claimNextMoment(nowMs);
   store.setStreakMoment({ armed: false, earned: false });
-  if (!moment) return;
-  if (moment.kind === "first") {
-    // After the first day of practice only the reminder is offered; the rest waits its turn.
-    store.setExamLevelOfferArmed(false);
-    store.setSaveOfferArmed(false);
-  }
-  store.setActiveStreakMoment(moment);
+  if (moment) store.setActiveStreakMoment(moment);
 }
 
 export function closeStreakMoment(): void {

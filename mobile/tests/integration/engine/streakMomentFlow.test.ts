@@ -5,6 +5,7 @@ import { dailyActivity } from "../../../src/db/schema";
 import { toLocalIsoDate } from "../../../src/core/utils/localDate";
 import {
   chapterStoryRepository,
+  examLevelOfferRepository,
   progressBackupRepository,
   reminderRepository,
   storeReviewRepository,
@@ -12,7 +13,7 @@ import {
   trackerRepository,
 } from "../../../src/core/db/repositories";
 import { LEVEL_TIERS } from "../../../src/engine/levels";
-import { endSession, signalSessionEnd } from "../../../src/engine/sessionFeedback";
+import { endSession, leaveSession, signalSessionEnd } from "../../../src/engine/sessionFeedback";
 import {
   recordExerciseAttempt,
   recordLessonCompletion,
@@ -24,6 +25,7 @@ import { hydrateStoreFromReplacedProgress } from "../../../src/features/backup/e
 import { claimPostSessionOffer } from "../../../src/features/post-session/engine/postSessionOfferEngine";
 import { usePostSessionOfferGate } from "../../../src/features/post-session/hooks/usePostSessionOfferGate";
 import {
+  arriveFromSession,
   closeLevelUp,
   closeStreakMoment,
 } from "../../../src/features/streak-moment/engine/streakMomentEngine";
@@ -364,6 +366,57 @@ describe("level-up, streak, result, offer", () => {
       offers.push(claimPostSessionOffer(), claimPostSessionOffer());
     }
     expect(offers).toEqual(["exam_level", null, "save", null, null, null]);
+  });
+
+  /** Closes whatever covers the result and returns what the learner is then offered. */
+  const nextOffer = () => {
+    closeLevelUp();
+    closeStreakMoment();
+    return claimPostSessionOffer();
+  };
+
+  /** One passed session on each later day. */
+  async function offersOfLaterDays() {
+    const offers = [];
+    for (const day of [21, 22, 23]) {
+      at(new Date(2027, 0, day, 12, 0));
+      await recordLessonCompletion(15);
+      endSession(true);
+      offers.push(nextOffer());
+    }
+    return offers;
+  }
+
+  test("day one: a second passed session brings no exam level or save offer", async () => {
+    await finishScriptLesson(0, { finalCorrect: 2 });
+    endSession(false);
+    nextOffer();
+    await playFirstScriptLesson();
+    expect(nextOffer()).toBe("reminder");
+    await finishScriptLesson(1);
+    endSession(true);
+    expect(nextOffer()).toBeNull();
+    expect(examLevelOfferRepository.isWaiting()).toBe(true);
+    expect(store().saveOffer.shownCount).toBe(0);
+    expect(await offersOfLaterDays()).toEqual(["exam_level", "save", null]);
+  });
+
+  test("day one: leaving halfway and then passing a lesson", async () => {
+    await answer(true);
+    await leaveSession(
+      { firstTryCorrect: 1, firstTryTotal: 1, spokenCount: 0, hasRightAnswer: true },
+      jest.fn()
+    );
+    arriveFromSession();
+    expect(nextOffer()).toBe("reminder");
+    await playFirstScriptLesson();
+    expect(nextOffer()).toBeNull();
+    expect(await offersOfLaterDays()).toEqual(["exam_level", "save", null]);
+  });
+
+  test("restored progress without practice on record still gets its save offer", () => {
+    store().setSaveOfferArmed(true);
+    expect(claimPostSessionOffer()).toBe("save");
   });
 
   test.each([
