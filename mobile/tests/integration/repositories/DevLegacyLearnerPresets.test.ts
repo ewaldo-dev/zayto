@@ -71,4 +71,21 @@ describe("presets for learners of the old path", () => {
     expect(restored?.currentIndex).toBe(5);
     expect(restored?.shouldFinalizeInitial).toBe(false);
   });
+
+  test("phase_exam_half_done stores a phase exam that can still be resumed", async () => {
+    const { db, passedKeys } = await seed("phase_exam_half_done");
+
+    expect(passedKeys).not.toContain("phase_1");
+    const rows = db.select().from(schema.examSessions).all();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ examKey: "phase_1", examType: "phase" });
+    const restored = tryRestoreExamSession(
+      { ...rows[0], examLevel: rows[0].examLevel! },
+      evaluateExam as never,
+      NOW.getTime()
+    );
+    expect(restored?.questions).toHaveLength(20);
+    expect(restored?.currentIndex).toBe(8);
+    expect(restored?.shouldFinalizeInitial).toBe(false);
+  });
 });

@@ -221,6 +221,11 @@ export const DEV_PRESETS = {
     level: 3,
     unfinishedExam: { chapter: 3, answeredCount: 5 },
   }),
+  phase_exam_half_done: chapterPreset(PHASE_1_END, {
+    level: 5,
+    passedPhaseExams: [],
+    unfinishedExam: { phase: 1, answeredCount: 8 },
+  }),
   mid_course: atChapter(15, "ready_for_exam", { level: 9, todayXp: 80, streakDays: 14 }),
   part_2_done: chapterPreset(PART_2_CORE_END, { level: 12, todayXp: 85, streakDays: 18 }),
   almost_done: atChapter(MAX_ACTIVE_CHAPTER_ORDER, "ready_for_exam", {

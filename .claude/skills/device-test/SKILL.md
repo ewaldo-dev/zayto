@@ -59,6 +59,7 @@ npm run device -- run streak --only <scenario>      # screenshots in .verify/str
 | Old-path learner at chapter 19 | `phase_4_done` |
 | Two chapter exams still open | `two_exams_open` |
 | Chapter exam left halfway (resume within four minutes) | `exam_half_done` |
+| Phase exam left halfway (resume within seven minutes) | `phase_exam_half_done` |
 | Checks of skipped words in a lesson, recommended chapter | `skipped_word_check` |
 | Due reviews and difficult words | `review_due` |
 | Practice row on Start: today's mistakes, then reviews | `missed_today` |
