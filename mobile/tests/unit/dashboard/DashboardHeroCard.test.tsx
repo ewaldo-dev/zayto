@@ -79,7 +79,10 @@ jest.mock("expo-router", () => ({ useIsFocused: () => true }));
 const HIDDEN = { includeHiddenElements: true };
 
 function collectProps(node: unknown): Record<string, unknown>[] {
-  const { props, children } = node as { props: Record<string, unknown>; children: unknown[] | null };
+  const { props, children } = node as {
+    props: Record<string, unknown>;
+    children: unknown[] | null;
+  };
   return [
     props,
     ...(children ?? []).flatMap((child) => (typeof child === "string" ? [] : collectProps(child))),
@@ -463,28 +466,31 @@ describe("DashboardHeroCard button copy", () => {
   test.each([
     [0, "Start les"],
     [2, "Ga verder"],
-  ])("a script lesson after %i done says %s, the number stays in the kicker", async (done, label) => {
-    const view = await render(
-      <DashboardHeroCard
-        firstRoundNewWords={null}
-        action={{
-          kind: "script_lesson",
-          lesson: SCRIPT_LESSONS[2],
-          completedCount: done,
-          totalCount: 6,
-        }}
-        {...HANDLERS}
-      />
-    );
+  ])(
+    "a script lesson after %i done says %s, the number stays in the kicker",
+    async (done, label) => {
+      const view = await render(
+        <DashboardHeroCard
+          firstRoundNewWords={null}
+          action={{
+            kind: "script_lesson",
+            lesson: SCRIPT_LESSONS[2],
+            completedCount: done,
+            totalCount: 6,
+          }}
+          {...HANDLERS}
+        />
+      );
 
-    expect(view.getByText("LES 3 VAN 6")).toBeTruthy();
-    expect(view.getByText(label)).toBeTruthy();
-    // Full ink: muted ink on a tile over the warm lava falls below 4.5:1.
-    const sound = view.getByText(SCRIPT_LESSONS[2].previewPairs[0].sound);
-    expect(StyleSheet.flatten(sound.props.style).color).toBe(
-      buildSuryoyeTheme(useAppStore.getState().themeMode === "dark" ? "dark" : "light").onSolid
-    );
-  });
+      expect(view.getByText("LES 3 VAN 6")).toBeTruthy();
+      expect(view.getByText(label)).toBeTruthy();
+      // Full ink: muted ink on a tile over the warm lava falls below 4.5:1.
+      const sound = view.getByText(SCRIPT_LESSONS[2].previewPairs[0].sound);
+      expect(StyleSheet.flatten(sound.props.style).color).toBe(
+        buildSuryoyeTheme(useAppStore.getState().themeMode === "dark" ? "dark" : "light").onSolid
+      );
+    }
+  );
 });
 
 describe("DashboardHeroCard lava", () => {
@@ -501,20 +507,26 @@ describe("DashboardHeroCard lava", () => {
     [true, { kind: "chapter_exam", ...exam }],
     [true, { kind: "remediate_exam", ...exam }],
     [true, { kind: "script_phase_exam", examKey: "phase_script", needsRemediation: true }],
-    [false, { kind: "resume_exam", session: SESSION, remainingSec: 65, titleNl: "T", subtitleNl: "S" }],
+    [
+      false,
+      { kind: "resume_exam", session: SESSION, remainingSec: 65, titleNl: "T", subtitleNl: "S" },
+    ],
     [false, { kind: "script_phase_exam", examKey: "phase_script", needsRemediation: false }],
-  ] as [boolean, LearningNextAction][])("has lava only on a bordeaux or terracotta card: %s, %j", async (moves, action) => {
-    const view = await render(
-      <DashboardHeroCard firstRoundNewWords={null} action={action} {...HANDLERS} />
-    );
+  ] as [boolean, LearningNextAction][])(
+    "has lava only on a bordeaux or terracotta card: %s, %j",
+    async (moves, action) => {
+      const view = await render(
+        <DashboardHeroCard firstRoundNewWords={null} action={action} {...HANDLERS} />
+      );
 
-    expect(view.queryByTestId("lava", { includeHiddenElements: true }) !== null).toBe(moves);
-    // The glass rim needs the lava behind it, so the two always go together.
-    // One around the card and one around its button.
-    expect(view.queryAllByTestId("glass-rim", { includeHiddenElements: true })).toHaveLength(
-      moves ? 2 : 0
-    );
-  });
+      expect(view.queryByTestId("lava", { includeHiddenElements: true }) !== null).toBe(moves);
+      // The glass rim needs the lava behind it, so the two always go together.
+      // One around the card and one around its button.
+      expect(view.queryAllByTestId("glass-rim", { includeHiddenElements: true })).toHaveLength(
+        moves ? 2 : 0
+      );
+    }
+  );
 });
 
 describe("DashboardHeroCard cutout button", () => {
@@ -540,38 +552,51 @@ describe("DashboardHeroCard cutout button", () => {
 
   test.each([
     ["Ga verder", lesson],
-    ["Start les", { kind: "script_lesson", lesson: SCRIPT_LESSONS[0], completedCount: 0, totalCount: 6 }],
+    [
+      "Start les",
+      { kind: "script_lesson", lesson: SCRIPT_LESSONS[0], completedCount: 0, totalCount: 6 },
+    ],
     ["Start toets", { kind: "chapter_exam", ...exam }],
     ["Oefen fouten", { kind: "remediate_exam", ...exam }],
     [
       "Fouten oefenen",
       { kind: "script_phase_exam", examKey: "phase_script", needsRemediation: true },
     ],
-  ] as [string, LearningNextAction][])("%s is white with see-through letters", async (label, action) => {
-    const view = await renderCard(action);
-    const button = view.getByTestId("hero-cta");
-    const cta = StyleSheet.flatten(button.props.style);
-    const text = StyleSheet.flatten(view.getByText(label).props.style);
+  ] as [string, LearningNextAction][])(
+    "%s is white with see-through letters",
+    async (label, action) => {
+      const view = await renderCard(action);
+      const button = view.getByTestId("hero-cta");
+      const cta = StyleSheet.flatten(button.props.style);
+      const text = StyleSheet.flatten(view.getByText(label).props.style);
 
-    // The white is drawn by the SVG; a background here would fill the letters again.
-    expect(cta).not.toHaveProperty("backgroundColor");
-    // Not "transparent": Android can draw that in the default black, over the cut-out letters.
-    expect(text.color).toBe(withAlpha(theme().onPrimary, 0.01));
-    expect(text.fontSize).toBeGreaterThanOrEqual(19);
+      // The white is drawn by the SVG; a background here would fill the letters again.
+      expect(cta).not.toHaveProperty("backgroundColor");
+      // Not "transparent": Android can draw that in the default black, over the cut-out letters.
+      expect(text.color).toBe(withAlpha(theme().onPrimary, 0.01));
+      expect(text.fontSize).toBeGreaterThanOrEqual(19);
 
-    await fireEvent(within(button).getByTestId("cutout", HIDDEN), "layout", {
-      nativeEvent: { layout: { width: 280, height: 48, x: 0, y: 0 } },
-    });
-    const props = [view.toJSON()].flat().flatMap(collectProps);
-    const letters = props.find((p) => p.svgText === label);
-    const fill = props.find((p) => p.mask !== undefined);
+      await fireEvent(within(button).getByTestId("cutout", HIDDEN), "layout", {
+        nativeEvent: { layout: { width: 280, height: 48, x: 0, y: 0 } },
+      });
+      const props = [view.toJSON()].flat().flatMap(collectProps);
+      const letters = props.find((p) => p.svgText === label);
+      const fill = props.find((p) => p.mask !== undefined);
 
-    expect(letters).toMatchObject({ fill: "black", x: 140, textAnchor: "middle" });
-    // The white starts where the 1.5dp rim ends: no gap, so the rim is the button's own border.
-    expect(fill).toMatchObject({ fill: theme().onPrimary, x: 1.5, y: 1.5, width: 277, height: 45, rx: 10.5 });
-    const rim = within(button).getByTestId("glass-rim", HIDDEN);
-    expect(StyleSheet.flatten(rim.props.style).borderRadius).toBe(12);
-  });
+      expect(letters).toMatchObject({ fill: "black", x: 140, textAnchor: "middle" });
+      // The white starts where the 1.5dp rim ends: no gap, so the rim is the button's own border.
+      expect(fill).toMatchObject({
+        fill: theme().onPrimary,
+        x: 1.5,
+        y: 1.5,
+        width: 277,
+        height: 45,
+        rx: 10.5,
+      });
+      const rim = within(button).getByTestId("glass-rim", HIDDEN);
+      expect(StyleSheet.flatten(rim.props.style).borderRadius).toBe(12);
+    }
+  );
 
   test("the other cards keep their solid button", async () => {
     const view = await renderCard({

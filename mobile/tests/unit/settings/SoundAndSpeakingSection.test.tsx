@@ -55,7 +55,9 @@ describe("SoundAndSpeakingSection", () => {
 
   test("pauses speaking, autoplay, and sound during silent practice, not vibration", async () => {
     useAppStore.setState({ reviewSilentMode: true });
-    const view = await render(<SoundAndSpeakingSection ctrl={controls(true)} pausedAlert="Gepauzeerd" shows={() => true} />);
+    const view = await render(
+      <SoundAndSpeakingSection ctrl={controls(true)} pausedAlert="Gepauzeerd" shows={() => true} />
+    );
     expect(view.getAllByText("Gepauzeerd")).toHaveLength(3);
     const soundRow = view.getByLabelText("Geluidseffecten");
     expect(soundRow.props.accessibilityState).toMatchObject({ checked: true, disabled: true });

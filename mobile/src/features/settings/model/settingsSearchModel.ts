@@ -53,9 +53,7 @@ function matchesWithTypo(token: string, word: string): boolean {
   if (isWithinOneTypo(token, word)) return true;
   if (token.length < TYPO_PREFIX_MIN_LENGTH || word.length <= token.length) return false;
   // The start of a longer word, as in a compound: one letter more or less moves where it ends.
-  return [-1, 0, 1].some((offset) =>
-    isWithinOneTypo(token, word.slice(0, token.length + offset))
-  );
+  return [-1, 0, 1].some((offset) => isWithinOneTypo(token, word.slice(0, token.length + offset)));
 }
 
 const normalizedIndexCache = new WeakMap<

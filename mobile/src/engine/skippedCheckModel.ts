@@ -56,7 +56,11 @@ export function parseSkippedCheckState(raw: string | undefined): SkippedCheckSta
   const checked: Record<string, { lessonId: string; wrong: boolean }> = {};
   if (isRecord(value.checked)) {
     for (const [wordId, entry] of Object.entries(value.checked)) {
-      if (isRecord(entry) && typeof entry.lessonId === "string" && typeof entry.wrong === "boolean") {
+      if (
+        isRecord(entry) &&
+        typeof entry.lessonId === "string" &&
+        typeof entry.wrong === "boolean"
+      ) {
         checked[wordId] = { lessonId: entry.lessonId, wrong: entry.wrong };
       }
     }
