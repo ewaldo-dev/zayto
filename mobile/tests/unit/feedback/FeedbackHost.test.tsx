@@ -1,6 +1,9 @@
 import { Text } from "react-native";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import { FeedbackHost } from "../../../src/features/feedback/components/FeedbackHost";
+import { useScreenshotFeedbackTrigger } from "../../../src/features/feedback/hooks/useScreenshotFeedbackTrigger";
+import { useShakeFeedbackTrigger } from "../../../src/features/feedback/hooks/useShakeFeedbackTrigger";
+import { makeStreakMoment } from "../../helpers/streakMomentFixture";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockSubmit = jest.fn();
@@ -54,6 +57,24 @@ async function openAndFailSubmit() {
   await waitFor(() => expect(view.getByText("Opslaan mislukt")).toBeTruthy());
   return view;
 }
+
+test("shake and screenshot feedback wait while the streak screen is open", async () => {
+  useAppStore.setState({ legalAccepted: true, feedbackShakeEnabled: true });
+  await render(
+    <FeedbackHost>
+      <Text>App</Text>
+    </FeedbackHost>
+  );
+  const areAllowed = () => [
+    jest.mocked(useShakeFeedbackTrigger).mock.lastCall?.[0],
+    jest.mocked(useScreenshotFeedbackTrigger).mock.lastCall?.[0],
+  ];
+  expect(areAllowed()).toEqual([true, true]);
+  await act(async () => useAppStore.setState({ activeStreakMoment: makeStreakMoment() }));
+  expect(areAllowed()).toEqual([false, false]);
+  await act(async () => useAppStore.setState({ activeStreakMoment: null }));
+  expect(areAllowed()).toEqual([true, true]);
+});
 
 describe("FeedbackHost failed submissions", () => {
   beforeEach(() => {

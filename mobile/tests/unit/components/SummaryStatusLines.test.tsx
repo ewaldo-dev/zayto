@@ -13,6 +13,11 @@ jest.mock("../../../src/features/store-review/hooks/useStoreReviewPrompt", () =>
   useStoreReviewPrompt: jest.fn(),
 }));
 
+let mockIsStreakNext = false;
+jest.mock("../../../src/features/streak-moment/engine/streakMomentEngine", () => ({
+  isStreakMomentNext: () => mockIsStreakNext,
+}));
+
 const noop = jest.fn();
 const snapshot = {
   lessonId: "lesson_03_slomo",
@@ -128,12 +133,29 @@ describe("active day line in session summaries", () => {
       const serialized = JSON.stringify(active.toJSON());
       const lineAt = serialized.indexOf("Vandaag actief, reeks van 1 dag");
       expect(lineAt).toBeGreaterThan(serialized.indexOf('"progressbar"'));
+      expect(
+        active.getByTestId("streak-twig-active", { includeHiddenElements: true })
+      ).toBeTruthy();
       expect(active.queryByText("Dagdoel behaald")).toBeNull();
       await active.unmount();
 
       useAppStore.setState({ practicedToday: false });
       const inactive = await render(summary);
       expect(inactive.queryByText(/Vandaag actief/)).toBeNull();
+    }
+  );
+
+  test.each(SUMMARIES)(
+    "the %s summary keeps it back when the streak screen follows",
+    async (_, summary) => {
+      useAppStore.setState({ todayXp: 20, currentStreak: 1, practicedToday: true });
+      mockIsStreakNext = true;
+      const view = await render(summary);
+      mockIsStreakNext = false;
+      // It stays away once the streak screen is closed, so nothing jumps under the learner.
+      await view.rerender(summary);
+      expect(view.queryByText(/Vandaag actief/)).toBeNull();
+      expect(view.getByRole("progressbar")).toBeTruthy();
     }
   );
 

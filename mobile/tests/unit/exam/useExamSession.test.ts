@@ -519,12 +519,14 @@ describe("useExamSession", () => {
   });
 
   it.each([
-    ["passed", true, ["record", "end:true"]],
+    ["passed", true, ["record", "end:true:exam"]],
     ["failed", false, ["record", "signal:false"]],
   ])("signals a %s exam once, after recording it", async (_label, isCorrect, expected) => {
     const order: string[] = [];
     jest.mocked(signalSessionEnd).mockImplementation((passed) => order.push(`signal:${passed}`));
-    jest.mocked(endSession).mockImplementation((earned) => order.push(`end:${earned}`));
+    jest.mocked(endSession).mockImplementation((earned, kind) =>
+      order.push(`end:${earned}:${kind}`)
+    );
     const persistOutcome = jest.fn(async () => {
       await Promise.resolve();
       order.push("record");
@@ -542,7 +544,7 @@ describe("useExamSession", () => {
     const { result } = await renderHook(() => useExamSession(makeConfig({ persistOutcome })));
     await act(async () => result.current.submitAnswer(true));
     await act(async () => result.current.submitAnswer(true));
-    expect(jest.mocked(endSession).mock.calls).toEqual([[true]]);
+    expect(jest.mocked(endSession).mock.calls).toEqual([[true, "exam"]]);
     warnSpy.mockRestore();
   });
 });

@@ -51,6 +51,40 @@ describe("endSession", () => {
   });
 });
 
+describe("the streak moment after a session", () => {
+  const streakMoment = () => useAppStore.getState().streakMoment;
+  const pendingLevelUp = { fromLevel: 1, toLevel: 2, tier: LEVEL_TIERS[0], totalXp: 100 };
+
+  beforeEach(() => {
+    useAppStore.setState({
+      pendingLevelUp: null,
+      showLevelUpModal: false,
+      streakMoment: { armed: false, earned: false },
+    });
+  });
+  afterEach(() => useAppStore.getState().dismissLevelUp());
+
+  test.each([true, false])("practice arms it and remembers earned: %s", (earned) => {
+    endSession(earned);
+    expect(streakMoment()).toEqual({ armed: true, earned });
+  });
+
+  test("a waiting level-up takes this session", () => {
+    useAppStore.setState({ pendingLevelUp, streakMoment: { armed: true, earned: true } });
+    endSession(true);
+    expect(streakMoment().armed).toBe(false);
+  });
+
+  test.each<[string, () => void]>([
+    ["a passed exam", () => endSession(true, "exam")],
+    ["a failed exam", () => signalSessionEnd(false)],
+  ])("%s drops one that still waited", (_name, finish) => {
+    useAppStore.setState({ streakMoment: { armed: true, earned: true } });
+    finish();
+    expect(streakMoment().armed).toBe(false);
+  });
+});
+
 describe("signalSessionEnd", () => {
   beforeEach(() => {
     jest.clearAllMocks();

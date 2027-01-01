@@ -57,6 +57,7 @@ describe("@suryoye-ui public API", () => {
     expect(ui.LevelUpEmblem).toBeDefined();
     expect(ui.NavRowCard).toBeDefined();
     expect(ui.NoticeBox).toBeDefined();
+    expect(ui.OliveBranchGrowth).toBeDefined();
     expect(ui.OliveCelebration).toBeDefined();
     expect(ui.OliveTwig).toBeDefined();
     expect(ui.OpenSettingsButton).toBeDefined();
@@ -81,6 +82,7 @@ describe("@suryoye-ui public API", () => {
     expect(ui.SheetOptionRow).toBeDefined();
     expect(ui.SmoothProgressBar).toBeDefined();
     expect(ui.StatusLine).toBeDefined();
+    expect(ui.StreakTwigIcon).toBeDefined();
     expect(ui.SummaryStatTile).toBeDefined();
     expect(ui.SurfaceCard).toBeDefined();
     expect(ui.SuryoyeButton).toBeDefined();
