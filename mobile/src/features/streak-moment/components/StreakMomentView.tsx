@@ -1,8 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import { usePathname } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
+import React from "react";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { type SharedValue } from "react-native-reanimated";
 import {
   OliveBranchGrowth,
@@ -11,11 +9,9 @@ import {
   useStreakGrowthMotion,
 } from "@suryoye-ui";
 import { NavigationBarStrip } from "@/components/shell/NavigationBarStrip";
-import { useAppStore } from "@/store/useAppStore";
 import { useSuryoyeTheme } from "@/theme/colors";
 import { RADII, TABULAR_NUMS } from "@/theme/tokens";
 import { SURAYT_FONTS } from "@/theme/typography";
-import { dropStreakMoment, finishStreakMoment } from "../engine/streakMomentEngine";
 import { useStreakMomentHaptics } from "../hooks/useStreakMomentHaptics";
 import {
   buildStreakWeek,
@@ -28,8 +24,6 @@ import {
 } from "../model/streakMomentModel";
 import { StreakWeekRow } from "./StreakWeekRow";
 
-/** A second tap on the result may not close this screen before it was seen. */
-const EARLY_TAP_MS = 300;
 const LARGE_TEXT_SCALE = 1.3;
 const NUMBER_HEIGHT = 76;
 const NUMBER_MAX_SCALE = 1.2;
@@ -39,26 +33,6 @@ function resolveSceneHeight(width: number, height: number, fontScale: number): n
   if (width < 360) return 148;
   // Tall phones have room for a larger branch, as far as the width allows.
   return height < 720 ? 184 : Math.min(224, Math.round((width - 32) * 0.589));
-}
-
-/** Runs once when the learner leaves, not during the first moment on screen. */
-function useLeaveStreakMoment(): () => void {
-  const openedAtRef = useRef(Number.POSITIVE_INFINITY);
-  useEffect(() => {
-    openedAtRef.current = performance.now();
-  }, []);
-  return () => {
-    if (performance.now() - openedAtRef.current >= EARLY_TAP_MS) finishStreakMoment();
-  };
-}
-
-/** A tapped reminder or link opened another screen, so the waiting action is out of date. */
-function useDropOnRouteChange(): void {
-  const pathname = usePathname();
-  const [openedOn] = useState(pathname);
-  useEffect(() => {
-    if (pathname !== openedOn) dropStreakMoment();
-  }, [pathname, openedOn]);
 }
 
 interface StreakNumberProps {
@@ -103,7 +77,8 @@ function StreakNumber({ clock, kind, days }: StreakNumberProps) {
   );
 }
 
-const StreakMomentBody: React.FC<{ moment: StreakMoment; onLeave: () => void }> = ({
+/** The streak after the first practice of the day, shown inside `CelebrationModal` (ADR-026). */
+export const StreakMomentView: React.FC<{ moment: StreakMoment; onLeave: () => void }> = ({
   moment,
   onLeave,
 }) => {
@@ -200,35 +175,6 @@ const StreakMomentBody: React.FC<{ moment: StreakMoment; onLeave: () => void }> 
       </View>
     </Animated.View>
   );
-};
-
-const StreakMomentContent: React.FC<{ moment: StreakMoment }> = ({ moment }) => {
-  const theme = useSuryoyeTheme();
-  const leave = useLeaveStreakMoment();
-  useDropOnRouteChange();
-
-  return (
-    <Modal
-      testID="streak-moment-modal"
-      visible
-      transparent
-      animationType="none"
-      statusBarTranslucent
-      navigationBarTranslucent
-      onRequestClose={leave}
-    >
-      <StatusBar style={theme.isDark ? "light" : "dark"} animated />
-      <SafeAreaProvider>
-        <StreakMomentBody moment={moment} onLeave={leave} />
-      </SafeAreaProvider>
-    </Modal>
-  );
-};
-
-/** Shown between a practice result and the next screen, once a day (ADR-026). */
-export const StreakMomentModal: React.FC = () => {
-  const moment = useAppStore((s) => s.activeStreakMoment);
-  return moment ? <StreakMomentContent moment={moment} /> : null;
 };
 
 const TAIL_SIZE = 14;

@@ -50,8 +50,6 @@ let nextXpGainId = 1;
 interface WaitingStreakMoment {
   armed: boolean;
   earned: boolean;
-  /** The session also reached a new level; only the very first day then still shows the streak. */
-  hadLevelUp?: boolean;
 }
 
 export interface OnboardingDraft {
@@ -84,7 +82,7 @@ interface AppState extends UserPreferences, SyncedUserStats {
   sessionEndSeq: number;
   /** Transient: what the streak pill on Start last showed for today, `null` before that. */
   streakShownActive: boolean | null;
-  /** Transient: a practice session ended, so leaving its result may open the streak screen. */
+  /** Transient: a practice session ended, so the streak screen may open over its result. */
   streakMoment: WaitingStreakMoment;
   /** Transient: what the open streak screen shows. */
   activeStreakMoment: StreakMoment | null;
@@ -105,7 +103,7 @@ interface AppState extends UserPreferences, SyncedUserStats {
   reminder: ReminderState;
   /** Transient: a session was passed since the last chance to offer reminders. */
   reminderOfferArmed: boolean;
-  /** Transient: the first script lesson was just passed, so the pass mark may be offered. */
+  /** Transient: a session was passed since the last chance to offer the pass mark. */
   examLevelOfferArmed: boolean;
   /** Transient: `null` until the OS was asked for the first time after app start. */
   reminderDelivery: ReminderDelivery | null;
@@ -219,7 +217,7 @@ export const useAppStore = create<AppState>((set) => ({
   setReminderDelivery: (delivery) => set({ reminderDelivery: delivery }),
   setExamLevelOfferArmed: (armed) => set({ examLevelOfferArmed: armed }),
   setPostSessionOffersArmed: (armed) =>
-    set({ saveOfferArmed: armed, reminderOfferArmed: armed, examLevelOfferArmed: false }),
+    set({ saveOfferArmed: armed, reminderOfferArmed: armed, examLevelOfferArmed: armed }),
   setFeedbackShakeEnabled: (enabled) => set({ feedbackShakeEnabled: enabled }),
   setCrashReportingEnabled: (enabled) => set({ crashReportingEnabled: enabled }),
   setPendingFeedbackCount: (count) => set({ pendingFeedbackCount: count }),

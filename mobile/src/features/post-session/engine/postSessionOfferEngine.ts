@@ -1,37 +1,27 @@
 import { useAppStore } from "../../../store/useAppStore";
-import { claimSaveOffer, isSaveOfferDue } from "../../backup/engine/saveOfferEngine";
-import { claimReminderOffer, isReminderOfferDue } from "../../reminders/engine/reminderOfferEngine";
-import { claimExamLevelOffer, isExamLevelOfferDue } from "./examLevelOfferEngine";
+import { claimSaveOffer } from "../../backup/engine/saveOfferEngine";
+import { claimReminderOffer } from "../../reminders/engine/reminderOfferEngine";
+import { claimExamLevelOffer } from "./examLevelOfferEngine";
 
 export type PostSessionOffer = "exam_level" | "reminder" | "save";
 
-function isLevelUpWaiting(): boolean {
-  const { showLevelUpModal, pendingLevelUp } = useAppStore.getState();
-  return showLevelUpModal || pendingLevelUp !== null;
-}
-
-/** True when `claimPostSessionOffer` would return an offer now. Only looks. */
-export function isPostSessionOfferDue(nowMs: number = Date.now()): boolean {
-  if (isLevelUpWaiting()) return false;
-  return isExamLevelOfferDue() || isReminderOfferDue(nowMs) || isSaveOfferDue(nowMs);
+function claimFirstDueOffer(nowMs: number): PostSessionOffer | null {
+  if (claimExamLevelOffer()) return "exam_level";
+  if (claimReminderOffer(nowMs)) return "reminder";
+  return claimSaveOffer(nowMs) ? "save" : null;
 }
 
 /**
- * Returns the offer the caller must open now, already counted as shown. The exam level comes after
- * the first lesson only and leaves the reminder for the screen after it. With either of them the
- * save offer waits for the next passed session. Restored progress arms only the save
- * offer. An open level-up keeps both waiting; see `usePostSessionOfferGate`.
+ * Returns the offer the caller must open now, already counted as shown. One per session: the exam
+ * level, then the reminder, then the save offer, and what is left waits for the next passed
+ * session. Restored progress arms only the save offer. An open level-up or streak screen keeps
+ * them waiting; see `usePostSessionOfferGate`.
  */
 export function claimPostSessionOffer(nowMs: number = Date.now()): PostSessionOffer | null {
-  if (isLevelUpWaiting()) return null;
   const store = useAppStore.getState();
-  if (claimExamLevelOffer()) {
-    store.setSaveOfferArmed(false);
-    return "exam_level";
-  }
-  if (claimReminderOffer(nowMs)) {
-    store.setSaveOfferArmed(false);
-    return "reminder";
-  }
-  return claimSaveOffer(nowMs) ? "save" : null;
+  if (store.showLevelUpModal || store.pendingLevelUp !== null) return null;
+  if (store.activeStreakMoment !== null) return null;
+  const offer = claimFirstDueOffer(nowMs);
+  store.setPostSessionOffersArmed(false);
+  return offer;
 }

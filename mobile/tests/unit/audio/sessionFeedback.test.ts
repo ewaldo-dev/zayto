@@ -6,8 +6,12 @@ import { suraytAudio } from "../../../src/engine/audio";
 import { playCue } from "../../../src/engine/feedbackSounds";
 import { LEVEL_TIERS } from "../../../src/engine/levels";
 import { endSession, signalSessionEnd } from "../../../src/engine/sessionFeedback";
+import { openStreakMoment } from "../../../src/features/streak-moment/engine/streakMomentEngine";
 import { useAppStore } from "../../../src/store/useAppStore";
 
+jest.mock("../../../src/features/streak-moment/engine/streakMomentEngine", () => ({
+  openStreakMoment: jest.fn(),
+}));
 jest.mock("../../../src/engine/audio", () => ({ suraytAudio: { stop: jest.fn() } }));
 jest.mock("../../../src/engine/feedbackSounds", () => ({ playCue: jest.fn() }));
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
@@ -51,37 +55,32 @@ describe("endSession", () => {
   });
 });
 
-describe("the streak moment after a session", () => {
+describe("the streak screen after a session", () => {
   const streakMoment = () => useAppStore.getState().streakMoment;
-  const pendingLevelUp = { fromLevel: 1, toLevel: 2, tier: LEVEL_TIERS[0], totalXp: 100 };
 
   beforeEach(() => {
+    jest.clearAllMocks();
     useAppStore.setState({
       pendingLevelUp: null,
       showLevelUpModal: false,
       streakMoment: { armed: false, earned: false },
     });
   });
-  afterEach(() => useAppStore.getState().dismissLevelUp());
 
-  test.each([true, false])("practice arms it and remembers earned: %s", (earned) => {
+  test.each([true, false])("practice asks for it, with earned: %s", (earned) => {
     endSession(earned);
     expect(streakMoment()).toEqual({ armed: true, earned });
-  });
-
-  test("a waiting level-up is remembered, as only the very first day still shows the streak", () => {
-    useAppStore.setState({ pendingLevelUp });
-    endSession(true);
-    expect(streakMoment()).toEqual({ armed: true, earned: true, hadLevelUp: true });
+    expect(openStreakMoment).toHaveBeenCalledTimes(1);
   });
 
   test.each<[string, () => void]>([
     ["a passed exam", () => endSession(true, "exam")],
     ["a failed exam", () => signalSessionEnd(false)],
-  ])("%s drops one that still waited", (_name, finish) => {
+  ])("%s does not, and drops one that still waited", (_name, finish) => {
     useAppStore.setState({ streakMoment: { armed: true, earned: true } });
     finish();
     expect(streakMoment().armed).toBe(false);
+    expect(openStreakMoment).not.toHaveBeenCalled();
   });
 });
 

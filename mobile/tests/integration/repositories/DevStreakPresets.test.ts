@@ -20,13 +20,10 @@ import { getLevelProgress } from "../../../src/engine/levels";
 import { endSession } from "../../../src/engine/sessionFeedback";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../src/engine/tracker";
 import { hydrateStoreFromReplacedProgress } from "../../../src/features/backup/engine/hydrateStoreFlags";
-import { isPostSessionOfferDue } from "../../../src/features/post-session/engine/postSessionOfferEngine";
+import { claimPostSessionOffer } from "../../../src/features/post-session/engine/postSessionOfferEngine";
 import { loadReviewBatch } from "../../../src/features/review/model/reviewBatchLoader";
 import { MAX_STORE_REVIEW_PROMPTS } from "../../../src/features/store-review/model/storeReviewPolicy";
-import {
-  finishStreakMoment,
-  leaveThroughStreakMoment,
-} from "../../../src/features/streak-moment/engine/streakMomentEngine";
+import { closeStreakMoment } from "../../../src/features/streak-moment/engine/streakMomentEngine";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 jest.mock("../../../src/db/client", () => ({ getDb: jest.fn() }));
@@ -62,7 +59,7 @@ describe("presets for the streak screen, on the bundled content", () => {
     hydrateStoreFromReplacedProgress();
   };
 
-  /** The round behind "Herhaal 1 kaart" on Start, until the result is left. */
+  /** The round behind "Herhaal 1 kaart" on Start, which ends with the streak screen over its result. */
   const practise = async () => {
     const batch = loadReviewBatch("due", true, false, []);
     expect(batch.steps).toHaveLength(1);
@@ -76,9 +73,9 @@ describe("presets for the streak screen, on the bundled content", () => {
     });
     await recordLessonCompletion(15);
     endSession(true);
-    const offerDue = isPostSessionOfferDue();
-    leaveThroughStreakMoment(() => undefined);
-    return { offerDue, moment: store().activeStreakMoment };
+    const moment = store().activeStreakMoment;
+    closeStreakMoment();
+    return { offer: claimPostSessionOffer(), moment };
   };
 
   beforeEach(async () => {
@@ -88,7 +85,7 @@ describe("presets for the streak screen, on the bundled content", () => {
   });
 
   afterEach(() => {
-    finishStreakMoment();
+    closeStreakMoment();
     useAppStore.setState(useAppStore.getInitialState(), true);
     sqlDb.close();
     jest.useRealTimers();
@@ -100,12 +97,12 @@ describe("presets for the streak screen, on the bundled content", () => {
       apply(preset);
       expect(studyContentRepository.getOnboardingPreferences().completed).toBe(true);
       const { level: levelBefore, xpRemaining } = getLevelProgress(store().totalXp);
-      // Day 1 starts at zero like a real learner, and there the streak follows a level-up.
+      // Day 1 starts at zero like a real learner.
       if (kind !== "first") expect(xpRemaining).toBeGreaterThan(200);
 
-      const { offerDue, moment } = await practise();
+      const { offer, moment } = await practise();
 
-      expect(offerDue).toBe(false);
+      expect(offer).toBeNull();
       expect(moment).toMatchObject({ kind, currentStreak: streak, coveredDates });
       expect(getLevelProgress(store().totalXp).level).toBe(levelBefore);
       // An asked-for store review would keep the streak screen away for ten minutes.
@@ -119,7 +116,6 @@ describe("presets for the streak screen, on the bundled content", () => {
   test("the same preset shows the screen again on the same day", async () => {
     apply("streak_day_5");
     expect((await practise()).moment).not.toBeNull();
-    finishStreakMoment();
     expect(streakMomentRepository.getLastShownIso()).toBe("2027-01-20");
 
     apply("streak_day_5");

@@ -2,7 +2,7 @@ import { deleteBackupSnapshotFile } from "../core/backup/progressBackupStorage";
 import { hydrateUserPreferencesFromDb } from "../core/preferences/userPreferencesActions";
 import { getLevelProgress } from "../engine/levels";
 import { SCRIPT_LESSONS } from "../features/alphabet/engine/scriptCurriculum";
-import { dropStreakMoment } from "../features/streak-moment/engine/streakMomentEngine";
+import { closeStreakMoment } from "../features/streak-moment/engine/streakMomentEngine";
 import { useAppStore } from "../store/useAppStore";
 import { computeProfileFingerprint, resolveDevExperienceConfig } from "./devConfigResolver";
 import { DevSeedApplySummary, DevSeedRepository } from "./DevSeedRepository";
@@ -34,7 +34,7 @@ export function applyDevExperienceOnStartup(): DevSeedApplySummary | null {
   const summary = devSeedRepository.applyProfile(profile, fingerprint);
   hydrateUserPreferencesFromDb();
   // Fast Refresh can apply a preset while the store still holds the previous session.
-  dropStreakMoment();
+  closeStreakMoment();
   useAppStore.getState().setStreakMoment({ armed: false, earned: false });
   const levelProg = getLevelProgress(summary.totalXp);
 

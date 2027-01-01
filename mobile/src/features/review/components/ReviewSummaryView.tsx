@@ -9,10 +9,10 @@ import {
   SummaryStatTile,
   SuryoyeButton,
 } from "@suryoye-ui";
+import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
 import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
-import { useResultDayLine } from "../../streak-moment/hooks/useResultDayLine";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
@@ -48,7 +48,7 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
-  const activeToday = useResultDayLine();
+  const activeToday = useAppStore(formatActiveTodayNl);
   const currentStreak = useAppStore((s) => s.currentStreak);
   const remainingDueCount = remainingWordDueCount + remainingScriptDueCount;
   const remainingLabel =

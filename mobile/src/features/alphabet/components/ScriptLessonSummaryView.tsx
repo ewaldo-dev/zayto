@@ -9,17 +9,16 @@ import {
   SummaryStatTile,
   SuryoyeButton,
 } from "@suryoye-ui";
+import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
 import {
   computeVisibleProgressPct,
   formatDailyGoalProgressNl,
   formatMilestoneProximityNl,
 } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
-import { useResultDayLine } from "../../streak-moment/hooks/useResultDayLine";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";
 import { ScriptLessonSummaryMeta } from "../hooks/useScriptLessonController";
-import { useFirstLessonResultProgress } from "../../post-session/hooks/useFirstLessonProgress";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
@@ -52,13 +51,12 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
-  const activeToday = useResultDayLine();
+  const activeToday = useAppStore(formatActiveTodayNl);
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const passedThisRun = summaryMeta.passed;
   const { isEarned } = summaryMeta;
   const isNothingSpoken = isSpeakingCatchUpMode && !isEarned;
   const { olive, fromPct } = useSessionCelebration({ sessionXp: summaryMeta.earnedXp });
-  const flowProgressPct = useFirstLessonResultProgress();
   const { scriptProgress, spokenCoverage } = summaryMeta;
   const showScriptProgress =
     !isRemediationMode && !isWeakMode && !isSpeakingCatchUpMode && Boolean(scriptProgress);
@@ -114,7 +112,6 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
 
   return (
     <ResultSummaryLayout
-      flowProgressPct={flowProgressPct}
       hero={
         <ResultHero
           icon={

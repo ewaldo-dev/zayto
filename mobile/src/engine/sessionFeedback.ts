@@ -1,4 +1,5 @@
 import { triggerImpactHaptic, triggerNotificationHaptic } from "../core/utils/hapticsUtils";
+import { openStreakMoment } from "../features/streak-moment/engine/streakMomentEngine";
 import { useAppStore } from "../store/useAppStore";
 import { suraytAudio } from "./audio";
 import { playCue } from "./feedbackSounds";
@@ -22,17 +23,16 @@ export function signalSessionEnd(passed: boolean): void {
 }
 
 /**
- * Ends a session after its result was recorded. Celebrates only an earned one. Practice lets the
- * streak screen follow its result; after a level-up only on the very first day.
+ * Ends a session after its result was recorded. Celebrates only an earned one. Over the result
+ * comes a level-up first, and then the streak screen after the first practice of the day.
  */
 export function endSession(earned: boolean, kind: "practice" | "exam" = "practice"): void {
   signalSessionEnd(earned);
-  const hasLevelUp = Boolean(useAppStore.getState().pendingLevelUp);
-  if (kind === "practice") {
-    const levelUp = hasLevelUp ? { hadLevelUp: true } : {};
-    useAppStore.getState().setStreakMoment({ armed: true, earned, ...levelUp });
-  }
+  const store = useAppStore.getState();
   // The last step leaves its sound to the end, so a session that is not earned needs one too.
-  if (!earned && !hasLevelUp) playCue("completion-1");
-  useAppStore.getState().triggerPendingLevelUp();
+  if (!earned && !store.pendingLevelUp) playCue("completion-1");
+  store.triggerPendingLevelUp();
+  if (kind === "exam") return;
+  store.setStreakMoment({ armed: true, earned });
+  openStreakMoment();
 }

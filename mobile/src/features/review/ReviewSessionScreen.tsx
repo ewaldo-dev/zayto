@@ -31,7 +31,6 @@ import {
 import { SessionMutedPill } from "../quiz/components/SessionTopBarPills";
 import { WordQuizStimulus } from "../quiz/components/WordQuizStimulus";
 import { getWordQuizPromptLabel } from "../quiz/model/quizPromptLabels";
-import { useSummaryExit } from "../streak-moment/hooks/useSummaryExit";
 import { ReviewSummaryView } from "./components/ReviewSummaryView";
 import { ScriptReviewPromptCard } from "./components/ScriptReviewPromptCard";
 import { isScriptReviewStep } from "./model/reviewBatchBuilder";
@@ -61,20 +60,16 @@ export default function ReviewSessionScreen() {
   const missedWordIds = useMemo(() => parseMissedWordIds(params.words), [params.words]);
   const ctrl = useReviewSessionController(mode, silentMode, missedWordIds);
 
-  // The lesson summary confirms the result itself. A new level is celebrated here first.
+  // The lesson summary confirms the result itself. A new level and the streak screen come first.
   const returnsToLesson = params.from === "lesson" && ctrl.isCompleted;
-  const isLevelUpOpen = useAppStore((s) => s.showLevelUpModal);
+  const isCovered = useAppStore((s) => s.showLevelUpModal || s.activeStreakMoment !== null);
   const hasReturnedRef = useRef(false);
   useEffect(() => {
-    if (!returnsToLesson || isLevelUpOpen || hasReturnedRef.current) return;
+    if (!returnsToLesson || isCovered || hasReturnedRef.current) return;
     hasReturnedRef.current = true;
     handleBack();
-  }, [returnsToLesson, isLevelUpOpen, handleBack]);
+  }, [returnsToLesson, isCovered, handleBack]);
 
-  const { leave } = useSummaryExit({
-    isActive: ctrl.isCompleted && !returnsToLesson,
-    onBack: handleBack,
-  });
   const exitGuard = useSessionExitGuard({
     enabled: ctrl.hasSessionProgress,
     title: "Oefening stoppen?",
@@ -110,8 +105,8 @@ export default function ReviewSessionScreen() {
         sessionXp={ctrl.sessionXp}
         remainingWordDueCount={ctrl.remainingWordDueCount}
         remainingScriptDueCount={ctrl.remainingScriptDueCount}
-        onNextRound={() => leave(ctrl.startNewRound)}
-        onFinish={() => leave(handleBack)}
+        onNextRound={ctrl.startNewRound}
+        onFinish={handleBack}
       />
     );
   }

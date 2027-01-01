@@ -11,7 +11,6 @@ import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { SessionMutedPill } from "../quiz/components/SessionTopBarPills";
-import { useSummaryExit } from "../streak-moment/hooks/useSummaryExit";
 import { buildPrimaryWordWriteTarget } from "../writing/engine/writingTargetBuilder";
 import { LessonSummaryView } from "./components/LessonSummaryView";
 import { LessonStageView } from "./components/LessonStageView";
@@ -57,11 +56,6 @@ export default function LessonScreen() {
     title: ctrl.exitTitle,
     message: ctrl.exitMessage,
     onConfirmExit: safeBack,
-  });
-
-  const { leave } = useSummaryExit({
-    isActive: ctrl.isCompleted && Boolean(ctrl.completionResolution),
-    onBack: safeBack,
   });
 
   const goToLearnPath = useCallback(() => {
@@ -137,8 +131,8 @@ export default function LessonScreen() {
         sessionXp={ctrl.sessionXp}
         isTransitioning={isNavigating}
         missedWords={missedWords}
-        onPrimaryAction={() => leave(() => void handlePrimaryAction())}
-        onSecondaryAction={() => leave(handleSecondaryAction)}
+        onPrimaryAction={handlePrimaryAction}
+        onSecondaryAction={handleSecondaryAction}
       />
     );
   }

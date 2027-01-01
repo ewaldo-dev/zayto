@@ -10,10 +10,10 @@ import {
   SuryoyeButton,
 } from "@suryoye-ui";
 import type { StoryCompletionResult } from "../../../core/db/repositories";
+import { formatActiveTodayNl } from "../../../core/progress/dayStatusModel";
 import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { useAppStore } from "../../../store/useAppStore";
-import { useResultDayLine } from "../../streak-moment/hooks/useResultDayLine";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
@@ -43,7 +43,7 @@ export const StoryCompletionView: React.FC<StoryCompletionViewProps> = ({
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
-  const activeToday = useResultDayLine();
+  const activeToday = useAppStore(formatActiveTodayNl);
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const allRight = correctCount === totalCount;
   const awardedXp = completionResult?.awardedXp ?? 0;

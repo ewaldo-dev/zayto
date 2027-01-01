@@ -3,10 +3,11 @@ import { act, fireEvent, render, within } from "@testing-library/react-native";
 import { useReducedMotion } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { triggerStreakHaptic } from "../../../src/core/utils/hapticsUtils";
-import { StreakMomentModal } from "../../../src/features/streak-moment/components/StreakMomentModal";
+import { CelebrationModal } from "../../../src/components/shell/CelebrationModal";
+import { LEVEL_TIERS } from "../../../src/engine/levels";
 import {
-  dropStreakMoment,
-  finishStreakMoment,
+  closeLevelUp,
+  closeStreakMoment,
 } from "../../../src/features/streak-moment/engine/streakMomentEngine";
 import type { StreakMoment } from "../../../src/features/streak-moment/model/streakMomentModel";
 import { useAppStore } from "../../../src/store/useAppStore";
@@ -41,8 +42,8 @@ jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerStreakHaptic: jest.fn(),
 }));
 jest.mock("../../../src/features/streak-moment/engine/streakMomentEngine", () => ({
-  finishStreakMoment: jest.fn(),
-  dropStreakMoment: jest.fn(),
+  closeStreakMoment: jest.fn(),
+  closeLevelUp: jest.fn(),
 }));
 
 const HIDDEN = { includeHiddenElements: true };
@@ -54,7 +55,7 @@ const closeModal = () => useAppStore.setState({ activeStreakMoment: null });
 
 async function openModal(overrides: Partial<StreakMoment> = {}) {
   useAppStore.setState({ activeStreakMoment: makeStreakMoment(overrides) });
-  return render(<StreakMomentModal />);
+  return render(<CelebrationModal />);
 }
 
 /** Lets `ms` pass for timers, the wall clock, and the animation. */
@@ -78,8 +79,7 @@ beforeEach(() => {
     return { remove: jest.fn() };
   }) as never);
   mockPathname = "/lesson/lesson_03_slomo";
-  jest.mocked(finishStreakMoment).mockImplementation(closeModal);
-  jest.mocked(dropStreakMoment).mockImplementation(closeModal);
+  jest.mocked(closeStreakMoment).mockImplementation(closeModal);
   jest.mocked(useReducedMotion).mockReturnValue(false);
   installSteppedClock();
   setWindow(360, 640);
@@ -97,7 +97,7 @@ afterEach(async () => {
 
 describe("what the streak screen says", () => {
   test("shows nothing without a claimed moment", async () => {
-    const view = await render(<StreakMomentModal />);
+    const view = await render(<CelebrationModal />);
     expect(view.queryByTestId("streak-moment-modal")).toBeNull();
     expect(mockStatusBar).not.toHaveBeenCalled();
   });
@@ -127,7 +127,7 @@ describe("what the streak screen says", () => {
   ])("%j", async (moment, caption, heading, message) => {
     const view = await openModal(moment);
     await pass(3100);
-    await view.rerender(<StreakMomentModal />);
+    await view.rerender(<CelebrationModal />);
     expect(view.getByText(caption)).toBeTruthy();
     expect(view.getByRole("header").props.accessibilityLabel).toBe(heading);
     expect(view.getByText(new RegExp(`^${message}`))).toBeTruthy();
@@ -140,7 +140,7 @@ describe("what the streak screen says", () => {
     const view = await openModal(FIRST_DAY);
     for (let at = 0; at < 3100; at += 100) {
       await pass(100);
-      await view.rerender(<StreakMomentModal />);
+      await view.rerender(<CelebrationModal />);
       const number = view.getByTestId("streak-moment-number", HIDDEN);
       expect(number).not.toHaveTextContent(/[-\u2212]/);
     }
@@ -197,10 +197,10 @@ describe("leaving", () => {
     await press(view);
     await pass(290);
     await press(view);
-    expect(finishStreakMoment).not.toHaveBeenCalled();
+    expect(closeStreakMoment).not.toHaveBeenCalled();
     await pass(20);
     await press(view);
-    expect(finishStreakMoment).toHaveBeenCalledTimes(1);
+    expect(closeStreakMoment).toHaveBeenCalledTimes(1);
     expect(view.queryByTestId("streak-moment-modal")).toBeNull();
   });
 
@@ -210,19 +210,58 @@ describe("leaving", () => {
     expect(button.props.accessibilityState?.disabled ?? false).toBe(false);
   });
 
-  test("another route closes the screen without the old action", async () => {
+  test("another route closes the screen", async () => {
     const view = await openModal();
     await pass(400);
     mockPathname = "/review-session";
-    await view.rerender(<StreakMomentModal />);
-    expect(dropStreakMoment).toHaveBeenCalledTimes(1);
-    expect(finishStreakMoment).not.toHaveBeenCalled();
+    await view.rerender(<CelebrationModal />);
+    expect(closeStreakMoment).toHaveBeenCalledTimes(1);
   });
 
   test("the same route keeps it open", async () => {
     const view = await openModal();
-    await view.rerender(<StreakMomentModal />);
-    expect(dropStreakMoment).not.toHaveBeenCalled();
+    await view.rerender(<CelebrationModal />);
+    expect(closeStreakMoment).not.toHaveBeenCalled();
+  });
+});
+
+describe("after a level-up", () => {
+  const openLevelUp = () =>
+    useAppStore.setState({
+      showLevelUpModal: true,
+      pendingLevelUp: { fromLevel: 1, toLevel: 2, tier: LEVEL_TIERS[0], totalXp: 100 },
+    });
+  const openStreakInstead = () =>
+    useAppStore.setState({
+      showLevelUpModal: false,
+      pendingLevelUp: null,
+      activeStreakMoment: makeStreakMoment(FIRST_DAY),
+    });
+  afterEach(() => useAppStore.setState({ showLevelUpModal: false, pendingLevelUp: null }));
+
+  test("the streak takes over the same native modal, which never closes in between", async () => {
+    openLevelUp();
+    jest.mocked(closeLevelUp).mockImplementation(openStreakInstead);
+    const view = await render(<CelebrationModal />);
+    const modal = view.getByTestId("level-up-modal");
+    await fireEvent.press(view.getByTestId("level-up-continue-btn"));
+    expect(view.queryByTestId("level-up-modal")).toBeNull();
+    expect(view.getByTestId("streak-moment-modal")).toBe(modal);
+    expect(view.getByTestId("streak-moment-number", HIDDEN)).toBeTruthy();
+  });
+
+  test("its own 300 ms start when it opens, also for Android back", async () => {
+    openLevelUp();
+    const view = await render(<CelebrationModal />);
+    await pass(1000);
+    await act(async () => openStreakInstead());
+    const back = () =>
+      act(async () => view.getByTestId("streak-moment-modal").props.onRequestClose());
+    await back();
+    expect(closeStreakMoment).not.toHaveBeenCalled();
+    await pass(310);
+    await back();
+    expect(closeStreakMoment).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -234,7 +273,7 @@ describe("haptics on the clock of the animation", () => {
   ])("%s plays its full score once", async (_name, moment, expected) => {
     const view = await openModal(moment);
     await pass(1700);
-    await view.rerender(<StreakMomentModal />);
+    await view.rerender(<CelebrationModal />);
     await pass(1500);
     expect(cues()).toEqual(expected);
   });
@@ -255,7 +294,7 @@ describe("haptics on the clock of the animation", () => {
     const view = await openModal(moment);
     await pass(500);
     await fireEvent.press(view.getByTestId("streak-moment-continue-btn"));
-    expect(finishStreakMoment).toHaveBeenCalledTimes(1);
+    expect(closeStreakMoment).toHaveBeenCalledTimes(1);
     await pass(3000);
     expect(cues()).toEqual([]);
   });
@@ -344,7 +383,7 @@ describe.each(["light", "dark"] as const)("contrast of what is drawn (%s)", (mod
     useAppStore.setState({ themeMode: mode });
     const view = await openModal({ currentStreak: 5, coveredDates: ["2027-01-19"] });
     await pass(2000);
-    await view.rerender(<StreakMomentModal />);
+    await view.rerender(<CelebrationModal />);
     const styleOf = (id: string) => StyleSheet.flatten(view.getByTestId(id, HIDDEN).props.style);
     return { view, styleOf, page: String(styleOf("streak-moment-backdrop").backgroundColor) };
   }

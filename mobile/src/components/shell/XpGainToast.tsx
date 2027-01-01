@@ -85,7 +85,7 @@ export function resolveXpToastTier(amount: number, pulseSeq: number): XpToastTie
 /**
  * Global non-blocking containerless floating XP reward typography anchored below the top bar
  * on the right. Uses WCAG 2.1 AA goldText with a subtle background-colored halo, scales across
- * three calm intensity tiers, respects reduced motion, and stays hidden during LevelUpModal.
+ * three calm intensity tiers, respects reduced motion, and stays hidden during a level-up.
  */
 export const XpGainToast: React.FC = () => {
   const theme = useSuryoyeTheme();

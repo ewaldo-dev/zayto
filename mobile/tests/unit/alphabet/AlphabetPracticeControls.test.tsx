@@ -18,8 +18,6 @@ jest.mock("lucide-react-native", () => new Proxy({}, { get: () => () => null }))
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => ({}),
   useRouter: () => ({}),
-  useNavigation: () => ({ setOptions: jest.fn() }),
-  useFocusEffect: jest.fn(),
 }));
 jest.mock("../../../src/hooks/useSessionExitGuard", () => ({
   useSessionExitGuard: () => ({ requestExit: jest.fn() }),

@@ -1,44 +1,26 @@
 import React, { useEffect } from "react";
-import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
-import { StatusBar } from "expo-status-bar";
-import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated from "react-native-reanimated";
 import { LevelUpEmblem, SuryoyeButton, useLevelUpMotion } from "@suryoye-ui";
 import { triggerImpactHaptic, triggerNotificationHaptic } from "@/core/utils/hapticsUtils";
 import { playCue } from "@/engine/feedbackSounds";
-import { useAppStore } from "@/store/useAppStore";
+import type { LevelTier } from "@/engine/levels";
 import { useSuryoyeTheme } from "@/theme/colors";
 import { padSertoText, SURAYT_FONTS } from "@/theme/typography";
 import { NavigationBarStrip } from "./NavigationBarStrip";
 
-export const LevelUpModal: React.FC = () => {
-  const pendingLevelUp = useAppStore((s) => s.pendingLevelUp);
-  const showLevelUpModal = useAppStore((s) => s.showLevelUpModal);
-  const dismissLevelUp = useAppStore((s) => s.dismissLevelUp);
-
-  if (!showLevelUpModal || !pendingLevelUp) {
-    return null;
-  }
-
-  return (
-    <LevelUpModalContent
-      toLevel={pendingLevelUp.toLevel}
-      tier={pendingLevelUp.tier}
-      dismissLevelUp={dismissLevelUp}
-    />
-  );
-};
-
-interface LevelUpModalContentProps {
+interface LevelUpViewProps {
   toLevel: number;
-  tier: NonNullable<ReturnType<typeof useAppStore.getState>["pendingLevelUp"]>["tier"];
-  dismissLevelUp: () => void;
+  tier: LevelTier;
+  onContinue: () => void;
 }
 
-const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
+/** The new level, shown inside `CelebrationModal`. */
+export const LevelUpView: React.FC<LevelUpViewProps> = ({
   toLevel,
   tier,
-  dismissLevelUp,
+  onContinue,
 }) => {
   const theme = useSuryoyeTheme();
   const insets = useSafeAreaInsets();
@@ -100,7 +82,7 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
             testID="level-up-continue-btn"
             label="Doorgaan"
             variant="saffron"
-            onPress={dismissLevelUp}
+            onPress={onContinue}
             haptic="selection"
             style={styles.continueBtn}
           />
@@ -109,23 +91,6 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
     </Animated.View>
   );
 };
-
-const LevelUpModalContent: React.FC<LevelUpModalContentProps> = (props) => (
-  <Modal
-    testID="level-up-modal"
-    visible
-    transparent
-    animationType="none"
-    statusBarTranslucent
-    navigationBarTranslucent
-    onRequestClose={props.dismissLevelUp}
-  >
-    <StatusBar style="light" animated />
-    <SafeAreaProvider>
-      <LevelUpModalBody {...props} />
-    </SafeAreaProvider>
-  </Modal>
-);
 
 const styles = StyleSheet.create({
   backdrop: {

@@ -23,7 +23,6 @@ jest.mock("react-native-safe-area-context", () => {
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ id: "x" }),
   useRouter: () => ({}),
-  useNavigation: () => ({ setOptions: jest.fn() }),
   useFocusEffect: jest.fn(),
 }));
 jest.mock("../../../src/hooks/useSessionExitGuard", () => ({

@@ -48,7 +48,6 @@ jest.mock("../../../src/hooks/useRootAppBootstrap", () => ({
 jest.mock("../../../src/components/shell/AudioErrorBanner", () => ({
   AudioErrorBanner: () => null,
 }));
-jest.mock("../../../src/components/shell/LevelUpModal", () => ({ LevelUpModal: () => null }));
 jest.mock("../../../src/components/shell/XpGainToast", () => ({ XpGainToast: () => null }));
 jest.mock("../../../src/components/errors/AppErrorView", () => ({ AppErrorView: () => null }));
 jest.mock("../../../src/components/errors/RootErrorBoundary", () => ({

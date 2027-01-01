@@ -9,7 +9,6 @@ import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
-import { useSummaryExit } from "../streak-moment/hooks/useSummaryExit";
 import { StoryCompletionView } from "./components/StoryCompletionView";
 import { StoryComprehensionView } from "./components/StoryComprehensionView";
 import { StoryIntroView } from "./components/StoryIntroView";
@@ -34,8 +33,6 @@ export default function ChapterStoryScreen() {
   const handleBack = useCallback(() => {
     navigateBackOrReplace(router, "/(tabs)/learn");
   }, [router]);
-
-  const { leave } = useSummaryExit({ isActive: ctrl.phase === "complete", onBack: handleBack });
 
   const hasUnfinishedQuestions =
     ctrl.phase === "questions" && Object.keys(ctrl.answersByQuestionId).length > 0;
@@ -81,9 +78,9 @@ export default function ChapterStoryScreen() {
         totalCount={ctrl.shuffledQuestions.length}
         correctCount={ctrl.correctAnswersCount}
         completionResult={ctrl.completionResult}
-        onFinishToPath={() => leave(handleBack)}
-        onOpenPostReview={() => leave(ctrl.handleOpenPostCompletionReview)}
-        onRestartStory={() => leave(ctrl.handleRestartStory)}
+        onFinishToPath={handleBack}
+        onOpenPostReview={ctrl.handleOpenPostCompletionReview}
+        onRestartStory={ctrl.handleRestartStory}
       />
     );
   }

@@ -64,16 +64,18 @@ beforeEach(async () => {
 afterAll(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
 describe("the exam level after the first lesson", () => {
-  test("comes before the reminder, and the save step waits for a next lesson", async () => {
+  test("is the only offer of its session; the reminder and the save step follow one by one", async () => {
     await finishLesson();
     closeLevelUp();
     expect(claimPostSessionOffer(NOW)).toBe("exam_level");
     expect(examLevelOfferRepository.isClosed()).toBe(true);
-    expect(claimPostSessionOffer(NOW)).toBe("reminder");
     expect(claimPostSessionOffer(NOW)).toBeNull();
-    await finishLesson(1);
-    closeLevelUp();
-    expect(claimPostSessionOffer(NOW)).toBe("save");
+    for (const [index, offer] of [[1, "reminder"] as const, [2, "save"] as const]) {
+      await finishLesson(index);
+      closeLevelUp();
+      expect(claimPostSessionOffer(NOW)).toBe(offer);
+      expect(claimPostSessionOffer(NOW)).toBeNull();
+    }
   });
 
   test("waits for a level-up", async () => {

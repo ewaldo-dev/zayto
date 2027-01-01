@@ -1,10 +1,6 @@
 import * as progressBackupStorage from "../../../src/core/backup/progressBackupStorage";
 import { applyDevExperienceOnStartup } from "../../../src/dev/applyDevExperience";
 import { DevSeedRepository } from "../../../src/dev/DevSeedRepository";
-import {
-  finishStreakMoment,
-  leaveThroughStreakMoment,
-} from "../../../src/features/streak-moment/engine/streakMomentEngine";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 jest.mock("../../../src/dev/devStartupConfig", () => ({
@@ -42,10 +38,6 @@ describe("applyDevExperienceOnStartup", () => {
 
     expect(useAppStore.getState().activeStreakMoment).toBeNull();
     expect(useAppStore.getState().streakMoment).toEqual({ armed: false, earned: false });
-    const nextAction = jest.fn();
-    leaveThroughStreakMoment(nextAction);
-    finishStreakMoment();
-    expect(nextAction).toHaveBeenCalledTimes(1);
   });
 
   test("deletes the stale backup snapshot before it applies a preset", () => {
