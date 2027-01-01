@@ -34,7 +34,11 @@ describe("buildSkippedCheckStep", () => {
   });
 
   test("fills up from the rest of the phase when the chapter is too small", () => {
-    const step = buildSkippedCheckStep(candidate("a"), [word("a"), word("b")], ["c", "d"].map(word));
+    const step = buildSkippedCheckStep(
+      candidate("a"),
+      [word("a"), word("b")],
+      ["c", "d"].map(word)
+    );
     expect(optionIds(step).sort()).toEqual(["a", "b", "c", "d"]);
     expect(step.optionPool?.map((w) => w.id)).toEqual(["a", "b", "c", "d"]);
   });

@@ -13,10 +13,7 @@ import {
 import { buildScriptDisplayModeOptions } from "../../../core/config/scriptDisplayModeOptions";
 import { buildSpeakingModeOptions } from "../../../core/config/speakingModeOptions";
 import { BACKUP_SCREEN_TITLE_NL } from "../../backup/model/backupCopy";
-import {
-  REMINDER_PRESETS,
-  REMINDER_SETTING_TITLE_NL,
-} from "../../reminders/model/reminderPresets";
+import { REMINDER_PRESETS, REMINDER_SETTING_TITLE_NL } from "../../reminders/model/reminderPresets";
 import type { SettingsSearchEntry } from "./settingsSearchModel";
 
 export type SettingsRowId =
@@ -54,11 +51,11 @@ export const SETTINGS_SECTION_TITLES_NL = {
 
 const { lessons, sound, daily, progress, help, about, privacy } = SETTINGS_SECTION_TITLES_NL;
 
-const entry = (
-  section: string,
-  title: string,
-  ...keywords: string[]
-): SettingsSearchEntry => ({ section, title, keywords });
+const entry = (section: string, title: string, ...keywords: string[]): SettingsSearchEntry => ({
+  section,
+  title,
+  keywords,
+});
 
 export const SETTINGS_SEARCH_INDEX: Record<SettingsRowId, SettingsSearchEntry> = {
   scriptMode: entry(

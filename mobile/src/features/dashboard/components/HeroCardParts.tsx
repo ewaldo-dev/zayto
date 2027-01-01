@@ -9,11 +9,7 @@ import { LessonWithProgress } from "../../../core/db/repositories";
 import { getShortLessonTitle } from "../../../engine/learningPathMeta";
 import { ScriptLessonId } from "../../alphabet/engine/scriptCurriculum";
 import type { LessonRouteParams } from "../../lesson/model/lessonCompletionModel";
-import {
-  createHeroCardStyles,
-  HERO_CTA_CUTOUT_FONT_SIZE,
-  HERO_CTA_RADIUS,
-} from "./heroCardStyles";
+import { createHeroCardStyles, HERO_CTA_CUTOUT_FONT_SIZE, HERO_CTA_RADIUS } from "./heroCardStyles";
 import { GlassRim } from "@suryoye-ui";
 import { useReduceTransparency } from "../../../hooks/useReduceTransparency";
 import { HeroCutoutFill } from "./HeroCutoutFill";
@@ -90,10 +86,7 @@ export const HeroCta: React.FC<HeroCtaProps> = ({ label, fill, ink, icon: Icon, 
   const isCutout = cutout === true && !isReducedTransparency;
 
   return (
-    <View
-      testID="hero-cta"
-      style={[styles.heroCta, !isCutout && { backgroundColor: fill }]}
-    >
+    <View testID="hero-cta" style={[styles.heroCta, !isCutout && { backgroundColor: fill }]}>
       {isCutout && (
         <>
           <HeroCutoutFill

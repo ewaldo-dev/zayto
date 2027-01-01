@@ -7,7 +7,7 @@ import {
   missedWordsRepository,
   skippedCheckRepository,
 } from "../../../src/core/db/repositories";
-import { srsCards, srsReviewLogs } from "../../../src/db/schema";
+import { srsCards, srsReviewLogs, appMeta } from "../../../src/db/schema";
 import {
   computeProfileFingerprint,
   resolveDevExperienceConfig,
@@ -18,7 +18,6 @@ import {
   findSkippedLessonIds,
 } from "../../../src/core/db/repositories/lessonProgressCounts";
 import { MISSED_WORDS_RECOVERED_META_KEY } from "../../../src/core/db/repositories/MissedWordsRepository";
-import { appMeta } from "../../../src/db/schema";
 import type { WordLessonStep } from "../../../src/engine/lessonSession";
 import {
   buildRetryLessonStep,
@@ -133,7 +132,11 @@ describe("checking skipped words in ordinary lessons", () => {
 });
 
 describe("countLessonWords with a checked word", () => {
-  const lessons = ["lesson_02", "lesson_07"].map((id, idx) => ({ id, orderIndex: 2 + idx * 5, coursePart: 1 }));
+  const lessons = ["lesson_02", "lesson_07"].map((id, idx) => ({
+    id,
+    orderIndex: 2 + idx * 5,
+    coursePart: 1,
+  }));
   const row = (lessonId: string, wordId: string, learned = 0) => ({
     lessonId,
     wordId,

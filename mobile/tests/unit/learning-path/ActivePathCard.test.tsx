@@ -17,9 +17,7 @@ describe("ActivePathCard decoration", () => {
         onPress={jest.fn()}
       />
     );
-    const theme = buildSuryoyeTheme(
-      useAppStore.getState().themeMode === "dark" ? "dark" : "light"
-    );
+    const theme = buildSuryoyeTheme(useAppStore.getState().themeMode === "dark" ? "dark" : "light");
     const tints = JSON.stringify(view.toJSON());
 
     expect(tints).toContain(theme.heroLavaClayWarm);

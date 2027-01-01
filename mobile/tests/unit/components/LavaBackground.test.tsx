@@ -118,9 +118,7 @@ describe("LavaBackground", () => {
         .map((p) => p.stopColor)
         .filter(Boolean);
     };
-    const theme = buildSuryoyeTheme(
-      useAppStore.getState().themeMode === "dark" ? "dark" : "light"
-    );
+    const theme = buildSuryoyeTheme(useAppStore.getState().themeMode === "dark" ? "dark" : "light");
 
     expect(new Set(await colorsOf())).toEqual(new Set([theme.heroLavaDeep, theme.heroLavaWarm]));
     expect(new Set(await colorsOf("terracotta"))).toEqual(

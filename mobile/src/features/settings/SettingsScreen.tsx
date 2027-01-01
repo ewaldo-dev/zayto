@@ -47,10 +47,7 @@ import { SoundAndSpeakingSection } from "./components/SoundAndSpeakingSection";
 import { SpeakingModeSheet } from "./components/SpeakingModeSheet";
 import { useSettingsController } from "./hooks/useSettingsController";
 import { useSettingsSearch } from "./hooks/useSettingsSearch";
-import {
-  getAvailableSettingsRows,
-  SETTINGS_SECTION_TITLES_NL,
-} from "./model/settingsSearchIndex";
+import { getAvailableSettingsRows, SETTINGS_SECTION_TITLES_NL } from "./model/settingsSearchIndex";
 
 /**
  * Grouped settings screen (/settings) hosting feedback controls, privacy

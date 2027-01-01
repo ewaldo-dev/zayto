@@ -37,9 +37,12 @@ describe("GlassRim", () => {
   test("draws nothing before it knows the card size", async () => {
     const view = await render(<GlassRim radius={22} />);
 
-    expect([view.toJSON()].flat().flatMap(collectProps).some((p) => p.rx !== undefined)).toBe(
-      false
-    );
+    expect(
+      [view.toJSON()]
+        .flat()
+        .flatMap(collectProps)
+        .some((p) => p.rx !== undefined)
+    ).toBe(false);
   });
 
   test("follows the card corners with a bright rim that fades in the middle", async () => {

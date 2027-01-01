@@ -35,7 +35,11 @@ interface SoundAndSpeakingSectionProps {
  * Settings card for sound and speaking. The rows that silent practice pauses sit right below its
  * switch; vibration comes last, since web leaves it out.
  */
-export function SoundAndSpeakingSection({ ctrl, pausedAlert, shows }: SoundAndSpeakingSectionProps) {
+export function SoundAndSpeakingSection({
+  ctrl,
+  pausedAlert,
+  shows,
+}: SoundAndSpeakingSectionProps) {
   const theme = useSuryoyeTheme();
   const soundEffects = useAppStore((s) => s.soundEffects);
   const haptics = useAppStore((s) => s.haptics);

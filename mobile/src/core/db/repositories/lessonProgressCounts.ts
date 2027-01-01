@@ -77,12 +77,7 @@ export function countLessonWords(
   checkedWordIds: ReadonlySet<string> = new Set()
 ): Map<string, LessonWordCounts> {
   const orderByLesson = new Map(lessons.map((lesson) => [lesson.id, lesson.orderIndex]));
-  const teachingLessonIds = findTeachingLessonIds(
-    rows,
-    lessons,
-    skippedLessonIds,
-    checkedWordIds
-  );
+  const teachingLessonIds = findTeachingLessonIds(rows, lessons, skippedLessonIds, checkedWordIds);
 
   const firstOrderByWord = new Map<string, number>();
   for (const { lessonId, wordId } of rows) {
