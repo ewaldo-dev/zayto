@@ -1,75 +1,23 @@
 import React, { useEffect } from "react";
-import { Modal, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
-import { StatusBar } from "expo-status-bar";
-import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated from "react-native-reanimated";
 import { LevelUpEmblem, SuryoyeButton, useLevelUpMotion } from "@suryoye-ui";
 import { triggerImpactHaptic, triggerNotificationHaptic } from "@/core/utils/hapticsUtils";
 import { playCue } from "@/engine/feedbackSounds";
-import { useAppStore } from "@/store/useAppStore";
+import type { LevelTier } from "@/engine/levels";
 import { useSuryoyeTheme } from "@/theme/colors";
 import { padSertoText, SURAYT_FONTS } from "@/theme/typography";
+import { NavigationBarStrip } from "./NavigationBarStrip";
 
-export const LevelUpModal: React.FC = () => {
-  const pendingLevelUp = useAppStore((s) => s.pendingLevelUp);
-  const showLevelUpModal = useAppStore((s) => s.showLevelUpModal);
-  const dismissLevelUp = useAppStore((s) => s.dismissLevelUp);
-
-  if (!showLevelUpModal || !pendingLevelUp) {
-    return null;
-  }
-
-  return (
-    <LevelUpModalContent
-      toLevel={pendingLevelUp.toLevel}
-      tier={pendingLevelUp.tier}
-      dismissLevelUp={dismissLevelUp}
-    />
-  );
-};
-
-interface LevelUpModalContentProps {
+interface LevelUpViewProps {
   toLevel: number;
-  tier: NonNullable<ReturnType<typeof useAppStore.getState>["pendingLevelUp"]>["tier"];
-  dismissLevelUp: () => void;
+  tier: LevelTier;
+  onContinue: () => void;
 }
 
-/** Android's button bar is 48dp; the gesture bar stays well below this and adapts its own color. */
-const BUTTON_NAVIGATION_MIN_INSET = 32;
-
-/**
- * The app theme draws dark Android system buttons and a modal cannot change that from JS, so the
- * area behind them stays light on this dark screen. The buttons sit at a side in landscape.
- */
-const NavigationBarStrip: React.FC = () => {
-  const theme = useSuryoyeTheme();
-  const { bottom, left, right } = useSafeAreaInsets();
-  if (Platform.OS !== "android") return null;
-
-  const placement =
-    bottom > BUTTON_NAVIGATION_MIN_INSET
-      ? { bottom: 0, left: 0, right: 0, height: bottom }
-      : right > BUTTON_NAVIGATION_MIN_INSET
-        ? { top: 0, bottom: 0, right: 0, width: right }
-        : left > BUTTON_NAVIGATION_MIN_INSET
-          ? { top: 0, bottom: 0, left: 0, width: left }
-          : null;
-  if (!placement) return null;
-
-  return (
-    <View
-      testID="level-up-navigation-bar"
-      pointerEvents="none"
-      style={[styles.navigationBarStrip, placement, { backgroundColor: theme.onSolid }]}
-    />
-  );
-};
-
-const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
-  toLevel,
-  tier,
-  dismissLevelUp,
-}) => {
+/** The new level, shown inside `CelebrationModal`. */
+export const LevelUpView: React.FC<LevelUpViewProps> = ({ toLevel, tier, onContinue }) => {
   const theme = useSuryoyeTheme();
   const insets = useSafeAreaInsets();
   const { clock, backdropStyle, textStyle } = useLevelUpMotion();
@@ -92,7 +40,7 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
       testID="level-up-backdrop"
       style={[styles.backdrop, { backgroundColor: theme.celebrationBackdrop }, backdropStyle]}
     >
-      <NavigationBarStrip />
+      <NavigationBarStrip testID="level-up-navigation-bar" />
 
       <ScrollView
         style={styles.scroll}
@@ -130,7 +78,7 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
             testID="level-up-continue-btn"
             label="Doorgaan"
             variant="saffron"
-            onPress={dismissLevelUp}
+            onPress={onContinue}
             haptic="selection"
             style={styles.continueBtn}
           />
@@ -140,28 +88,10 @@ const LevelUpModalBody: React.FC<LevelUpModalContentProps> = ({
   );
 };
 
-const LevelUpModalContent: React.FC<LevelUpModalContentProps> = (props) => (
-  <Modal
-    testID="level-up-modal"
-    visible
-    transparent
-    animationType="none"
-    statusBarTranslucent
-    navigationBarTranslucent
-    onRequestClose={props.dismissLevelUp}
-  >
-    <StatusBar style="light" animated />
-    <SafeAreaProvider>
-      <LevelUpModalBody {...props} />
-    </SafeAreaProvider>
-  </Modal>
-);
-
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
   },
-  navigationBarStrip: { position: "absolute" },
   scroll: {
     flex: 1,
     width: "100%",

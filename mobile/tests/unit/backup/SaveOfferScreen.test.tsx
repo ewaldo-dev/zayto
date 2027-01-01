@@ -50,7 +50,7 @@ jest.mock("../../../src/core/backup/progressBackupStorage", () => ({
 jest.mock("../../../src/core/db/repositories", () => ({
   examRepository: { getAllResults: () => ({}) },
   reminderRepository: {},
-  trackerRepository: {},
+  trackerRepository: { countActiveLearningDays: () => 2 },
   saveOfferRepository: { recordShown: () => ({ shownCount: 1, lastShownAtMs: 5 }) },
   storeReviewRepository: { getState: () => ({ lastPromptedAtMs: mockLastReviewPromptAtMs }) },
 }));

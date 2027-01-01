@@ -8,7 +8,6 @@ jest.mock("lucide-react-native", () => ({
   ChevronRight: () => null,
   CircleCheck: () => null,
   ClipboardCheck: () => null,
-  Flame: () => null,
   RotateCcw: () => null,
   Route: () => null,
   Sparkles: () => null,

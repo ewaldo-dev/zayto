@@ -3,6 +3,8 @@ import * as Haptics from "expo-haptics";
 
 export type NotificationHapticKind = "success" | "warning" | "error";
 export type ImpactHapticKind = "light" | "medium" | "heavy";
+/** Pulses of the streak screen, which stay lighter than the ones after an answer. */
+export type StreakHapticKind = "leaf" | "check" | "milestone";
 
 function resolveImpactStyle(kind: ImpactHapticKind): Haptics.ImpactFeedbackStyle {
   switch (kind) {
@@ -66,5 +68,26 @@ export function triggerNotificationHaptic(kind: NotificationHapticKind = "succes
     void Promise.resolve(Haptics.notificationAsync?.(resolveNotificationType(kind))).catch(
       () => {}
     );
+  } catch {}
+}
+
+function playStreakPulse(kind: StreakHapticKind): Promise<void> {
+  if (Platform.OS === "android") {
+    const { Clock_Tick, Context_Click, Confirm } = Haptics.AndroidHaptics;
+    const pulses = { leaf: Clock_Tick, check: Context_Click, milestone: Confirm };
+    return Haptics.performAndroidHapticsAsync(pulses[kind]);
+  }
+  if (kind === "milestone") {
+    return Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  }
+  const { Soft, Medium } = Haptics.ImpactFeedbackStyle;
+  return Haptics.impactAsync(kind === "leaf" ? Soft : Medium);
+}
+
+/** Triggers one pulse of the streak screen without rejecting on unsupported devices. */
+export function triggerStreakHaptic(kind: StreakHapticKind): void {
+  if (!canTriggerHaptics()) return;
+  try {
+    void Promise.resolve(playStreakPulse(kind)).catch(() => {});
   } catch {}
 }

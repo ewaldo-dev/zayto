@@ -10,11 +10,20 @@ interface OliveBurstProps {
   /** Part of the full height that the pieces reach. */
   rise?: number;
   theme: SuryoyeTheme;
+  pieceTestID?: string;
 }
 
-function OlivePieceView({ burst, index, clock, rise, theme }: OliveBurstProps & { index: number }) {
+function OlivePieceView({
+  burst,
+  index,
+  clock,
+  rise,
+  theme,
+  pieceTestID = "olive-piece",
+}: OliveBurstProps & { index: number }) {
   const [, , , size, , , , kind] = burst.pieces[index];
   const isOlive = kind === 2;
+  const leafColor = [theme.oliveIndicator, theme.railCompleted, undefined, theme.saffron][kind];
   const height = isOlive ? size : size * 0.55;
   // A rounded View cannot be an ellipse, so an olive is a stretched circle.
   const stretch = isOlive ? 1.25 : 1;
@@ -32,7 +41,7 @@ function OlivePieceView({ burst, index, clock, rise, theme }: OliveBurstProps & 
   });
   return (
     <Animated.View
-      testID="olive-piece"
+      testID={pieceTestID}
       style={[
         styles.piece,
         { width: size, height, marginLeft: -size / 2, marginTop: -height / 2 },
@@ -41,7 +50,7 @@ function OlivePieceView({ burst, index, clock, rise, theme }: OliveBurstProps & 
           : {
               borderTopRightRadius: height,
               borderBottomLeftRadius: height,
-              backgroundColor: kind === 1 ? theme.railCompleted : theme.oliveIndicator,
+              backgroundColor: leafColor,
             },
         move,
       ]}

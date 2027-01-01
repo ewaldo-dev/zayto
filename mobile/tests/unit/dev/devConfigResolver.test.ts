@@ -464,6 +464,28 @@ describe("resolveDevExperienceConfig", () => {
     expect(computeProfileFingerprint(profile).length).toBeGreaterThan(0);
   });
 
+  test("applies a streak preset from the environment and tracks its end and closed offers", () => {
+    const env = {
+      EXPO_PUBLIC_DEV_SEED_ENABLED: "true",
+      EXPO_PUBLIC_DEV_PRESET: "streak_rest_day",
+      EXPO_PUBLIC_DEV_APPLY_MODE: "always",
+    };
+    const profile = resolveDevExperienceConfig(baseDisabled, env);
+    expect(profile).toMatchObject({
+      enabled: true,
+      applyMode: "always",
+      streakDays: 5,
+      streakEndedDaysAgo: 2,
+      todayXp: 0,
+      offersClosed: true,
+    });
+    const fingerprint = computeProfileFingerprint(profile);
+    for (const change of [{ streakEndedDaysAgo: 1 }, { offersClosed: false }]) {
+      const other = resolveDevExperienceConfig({ ...baseDisabled, ...change }, env);
+      expect(computeProfileFingerprint(other)).not.toBe(fingerprint);
+    }
+  });
+
   test("rejects prototype keys and unknown preset names safely as a full no-op", () => {
     const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
     for (const candidate of ["__proto__", "constructor", "toString", "valueOf", "nonexistent"]) {

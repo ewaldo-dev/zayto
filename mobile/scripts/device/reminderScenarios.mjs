@@ -416,7 +416,7 @@ export const REMINDER_SEEDS = [
 ];
 
 /** Runs all chosen scenarios, also after a failure, and throws when at least one failed. */
-export async function runReminderScenarios({ scenarios, createDevice }) {
+export async function runScenarios({ label, scenarios, createDevice }) {
   const results = [];
   for (const { name, run } of scenarios) {
     const startedAt = Date.now();
@@ -431,11 +431,11 @@ export async function runReminderScenarios({ scenarios, createDevice }) {
     }
     const seconds = Math.round((Date.now() - startedAt) / 1000);
     results.push({ name, seconds, error });
-    console.log(`[reminders] ${error ? "FAIL" : "ok"} ${name} (${seconds}s)`);
+    console.log(`[${label}] ${error ? "FAIL" : "ok"} ${name} (${seconds}s)`);
     if (error) console.error(`  ${error.message}`);
   }
   const failed = results.filter(({ error }) => error);
-  console.log(`[reminders] ${results.length - failed.length} of ${results.length} passed`);
+  console.log(`[${label}] ${results.length - failed.length} of ${results.length} passed`);
   if (failed.length > 0) {
     throw new Error(`Failed scenarios: ${failed.map(({ name }) => name).join(", ")}`);
   }

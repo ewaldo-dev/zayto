@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { BackHandler } from "react-native";
-import { type Href, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { navigateBackOrReplace } from "../engine/backNavigation";
 
 /** Where the learner was heading when an offer came in between. */
@@ -14,28 +14,15 @@ export type PostSessionDestination = {
  * Exit of a full-screen offer after a session. Leaving, also with the Android back button,
  * always continues to where the learner was heading: the next lesson when one was
  * requested, otherwise back. `isBlocked` keeps the screen open while a system dialog runs.
- * `resolveNextOffer` may put one more offer before that destination. Every way out shares one
- * lock, so only the first tap or back press counts.
+ * Every way out shares one lock, so only the first tap or back press counts.
  */
-export function usePostSessionExit(
-  isBlocked: boolean,
-  resolveNextOffer?: (destination: PostSessionDestination) => Href | null
-) {
+export function usePostSessionExit(isBlocked: boolean) {
   const router = useRouter();
   const { nextScriptLessonId, nextLessonId, exitTo } =
     useLocalSearchParams<PostSessionDestination>();
   const leavingRef = useRef(false);
 
   const goOn = useCallback(() => {
-    const nextOffer = resolveNextOffer?.({
-      ...(nextScriptLessonId && { nextScriptLessonId }),
-      ...(nextLessonId && { nextLessonId }),
-      ...(exitTo && { exitTo }),
-    });
-    if (nextOffer) {
-      router.replace(nextOffer);
-      return;
-    }
     if (nextLessonId) {
       router.replace({ pathname: "/lesson/[id]", params: { id: nextLessonId } });
       return;
@@ -45,7 +32,7 @@ export function usePostSessionExit(
       return;
     }
     navigateBackOrReplace(router, exitTo === "learn" ? "/(tabs)/learn" : "/(tabs)");
-  }, [exitTo, nextLessonId, nextScriptLessonId, resolveNextOffer, router]);
+  }, [exitTo, nextLessonId, nextScriptLessonId, router]);
 
   /** Leaves once `prepare` succeeds; when it returns false the screen stays usable. */
   const leaveAfter = useCallback(

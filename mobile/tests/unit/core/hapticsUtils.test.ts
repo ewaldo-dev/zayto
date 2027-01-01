@@ -5,6 +5,7 @@ import {
   triggerImpactHaptic,
   triggerNotificationHaptic,
   triggerSelectionHaptic,
+  triggerStreakHaptic,
 } from "../../../src/core/utils/hapticsUtils";
 
 describe("hapticsUtils", () => {
@@ -44,6 +45,52 @@ describe("hapticsUtils", () => {
       3,
       Haptics.NotificationFeedbackType.Error
     );
+  });
+
+  describe("triggerStreakHaptic", () => {
+    const pulses = () => [
+      ...jest.mocked(Haptics.impactAsync).mock.calls,
+      ...jest.mocked(Haptics.notificationAsync).mock.calls,
+      ...jest.mocked(Haptics.performAndroidHapticsAsync).mock.calls,
+    ];
+
+    test.each([
+      ["ios", "leaf", "soft"],
+      ["ios", "check", "medium"],
+      ["ios", "milestone", "success"],
+      ["android", "leaf", "clock-tick"],
+      ["android", "check", "context-click"],
+      ["android", "milestone", "confirm"],
+    ] as const)("%s: %s is one %s pulse", (os, cue, expected) => {
+      Object.defineProperty(Platform, "OS", { value: os, configurable: true });
+      triggerStreakHaptic(cue);
+      expect(pulses()).toEqual([[expected]]);
+      expect(Haptics.performAndroidHapticsAsync).toHaveBeenCalledTimes(os === "android" ? 1 : 0);
+    });
+
+    test("stays silent on web and with haptics off", () => {
+      Object.defineProperty(Platform, "OS", { value: "web", configurable: true });
+      triggerStreakHaptic("leaf");
+      Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
+      setHapticsEnabled(false);
+      triggerStreakHaptic("check");
+      expect(pulses()).toEqual([]);
+    });
+
+    test("never throws on a phone without these pulses", async () => {
+      Object.defineProperty(Platform, "OS", { value: "android", configurable: true });
+      jest
+        .mocked(Haptics.performAndroidHapticsAsync)
+        .mockImplementationOnce(() => {
+          throw new Error("Unsupported");
+        })
+        .mockRejectedValueOnce(new Error("Unavailable"));
+      expect(() => triggerStreakHaptic("leaf")).not.toThrow();
+      triggerStreakHaptic("check");
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(Haptics.performAndroidHapticsAsync).toHaveBeenCalledTimes(2);
+    });
   });
 
   test("stays silent while the learner has haptics off", () => {

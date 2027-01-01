@@ -10,8 +10,6 @@ const mockCreateElement = React.createElement;
 const mockText = Text;
 
 jest.mock("lucide-react-native", () => ({
-  Flame: ({ color, fill }: { color: string; fill?: string }) =>
-    mockCreateElement(mockText, { testID: "streak-flame" }, `${color}|${fill ?? "none"}`),
   Settings: ({ size, color }: { size?: number; color?: string }) =>
     mockCreateElement(mockText, { testID: "settings-icon" }, `${size}|${color}`),
 }));
@@ -44,6 +42,8 @@ function header({
 }
 
 const renderHeader = (opts?: HeaderRenderOptions) => render(header(opts));
+const twigOf = (view: Awaited<ReturnType<typeof renderHeader>>) =>
+  view.getByTestId(/^streak-twig-(active|open)$/, { includeHiddenElements: true }).props.testID;
 
 describe.each<ThemeMode>(["light", "dark"])("DashboardHeader streak states (%s)", (mode) => {
   const theme = buildSuryoyeTheme(mode);
@@ -56,27 +56,26 @@ describe.each<ThemeMode>(["light", "dark"])("DashboardHeader streak states (%s)"
     useAppStore.setState({ themeMode: "light" });
   });
 
-  test("uses a fiery filled flame without a check once today counts", async () => {
+  test("shows a green twig with an olive without a check once today counts", async () => {
     const view = await renderHeader({ currentStreak: 5, practicedToday: true });
     expect(view.getByLabelText("Reeks van 5 dagen, vandaag actief")).toBeTruthy();
     expect(view.queryByTestId("streak-check")).toBeNull();
-    expect(view.getByTestId("streak-flame").props.children).toBe(
-      `${theme.warningText}|${theme.saffron}`
-    );
+    expect(twigOf(view)).toBe("streak-twig-active");
+    expect(StyleSheet.flatten(view.getByText("5").props.style).color).toBe(theme.warningText);
   });
 
-  test("uses a muted outline flame without a check while an active streak is still open today", async () => {
+  test("shows an outline twig with a bud without a check while an active streak is still open today", async () => {
     const view = await renderHeader({ currentStreak: 1, practicedToday: false });
     expect(view.getByLabelText("Reeks van 1 dag, vandaag nog niet geoefend")).toBeTruthy();
     expect(view.queryByTestId("streak-check")).toBeNull();
-    expect(view.getByTestId("streak-flame").props.children).toBe(`${theme.textMuted}|none`);
+    expect(twigOf(view)).toBe("streak-twig-open");
   });
 
-  test("uses a muted outline flame when streak is 0", async () => {
+  test("shows an outline twig with a bud when streak is 0", async () => {
     const view = await renderHeader({ currentStreak: 0, practicedToday: false });
     expect(view.getByLabelText("Reeks van 0 dagen, vandaag nog niet geoefend")).toBeTruthy();
     expect(view.queryByTestId("streak-check")).toBeNull();
-    expect(view.getByTestId("streak-flame").props.children).toBe(`${theme.textMuted}|none`);
+    expect(twigOf(view)).toBe("streak-twig-open");
   });
 });
 
@@ -216,8 +215,17 @@ describe("DashboardHeader greeting modes and accessibility", () => {
   });
 });
 
-describe("DashboardHeader streak pulse", () => {
-  const pulses = () => jest.mocked(withTiming).mock.calls.map(([target]) => target);
+describe("DashboardHeader streak sway", () => {
+  /** A short sway: a turn away from rest and back to it. */
+  const expectOneSway = () => {
+    const calls = jest.mocked(withTiming).mock.calls;
+    const targets = calls.map(([target]) => Number(target));
+    expect(targets.some((target) => target !== 0)).toBe(true);
+    expect(targets.at(-1)).toBe(0);
+    const totalMs = calls.reduce((sum, [, config]) => sum + (config?.duration ?? 0), 0);
+    expect(totalMs).toBeGreaterThan(0);
+    expect(totalMs).toBeLessThanOrEqual(400);
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -226,52 +234,47 @@ describe("DashboardHeader streak pulse", () => {
     jest.mocked(useReducedMotion).mockReturnValue(false);
   });
 
-  test("opening Start does not pulse, active or not", async () => {
+  test("opening Start does not sway, active or not", async () => {
     await renderHeader({ currentStreak: 5, practicedToday: true });
     await renderHeader({ currentStreak: 5, practicedToday: true });
     await renderHeader({ currentStreak: 5, practicedToday: false });
     expect(withTiming).not.toHaveBeenCalled();
   });
 
-  test("pulses once within 240 ms when today starts to count", async () => {
-    const light = buildSuryoyeTheme("light");
+  test("sways once within 400 ms when today starts to count", async () => {
     const view = await renderHeader({ currentStreak: 4, practicedToday: false });
     await view.rerender(header({ currentStreak: 5, practicedToday: true }));
     await view.rerender(header({ currentStreak: 5, practicedToday: true }));
-    expect(pulses()).toEqual([1.12, 1]);
-    const durations = jest.mocked(withTiming).mock.calls.map(([, config]) => config?.duration ?? 0);
-    expect(durations.reduce((sum, ms) => sum + ms, 0)).toBe(240);
-    expect(view.getByTestId("streak-flame").props.children).toBe(
-      `${light.warningText}|${light.saffron}`
-    );
+    expectOneSway();
+    const streak = StyleSheet.flatten(view.getByTestId("dashboard-status-streak").props.style);
+    expect(JSON.stringify(streak.transform)).toContain("rotate");
+    expect(twigOf(view)).toBe("streak-twig-active");
   });
 
-  test("waits with the pulse until the learner is back on Start", async () => {
+  test("waits with the sway until the learner is back on Start", async () => {
     const view = await renderHeader({ currentStreak: 4, practicedToday: false });
     mockIsFocused = false;
     await view.rerender(header({ currentStreak: 5, practicedToday: true }));
     expect(withTiming).not.toHaveBeenCalled();
     mockIsFocused = true;
     await view.rerender(header({ currentStreak: 5, practicedToday: true }));
-    expect(pulses()).toEqual([1.12, 1]);
+    expectOneSway();
   });
 
-  test("pulses once when the way back opens a new Start screen", async () => {
+  test("sways once when the way back opens a new Start screen", async () => {
     await renderHeader({ currentStreak: 4, practicedToday: false });
     await renderHeader({ currentStreak: 5, practicedToday: true });
-    expect(pulses()).toEqual([1.12, 1]);
+    expectOneSway();
+    const { length } = jest.mocked(withTiming).mock.calls;
     await renderHeader({ currentStreak: 5, practicedToday: true });
-    expect(pulses()).toHaveLength(2);
+    expect(withTiming).toHaveBeenCalledTimes(length);
   });
 
-  test("reduced motion lights the flame without a pulse", async () => {
-    const light = buildSuryoyeTheme("light");
+  test("reduced motion lights the twig without a sway", async () => {
     jest.mocked(useReducedMotion).mockReturnValue(true);
     const view = await renderHeader({ currentStreak: 4, practicedToday: false });
     await view.rerender(header({ currentStreak: 5, practicedToday: true }));
-    expect(view.getByTestId("streak-flame").props.children).toBe(
-      `${light.warningText}|${light.saffron}`
-    );
+    expect(twigOf(view)).toBe("streak-twig-active");
     expect(withTiming).not.toHaveBeenCalled();
   });
 });

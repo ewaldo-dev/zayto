@@ -89,6 +89,11 @@ export interface DevPresetConfig {
   todayXp?: number;
   /** Consecutive active days ending today (>= 0). */
   streakDays?: number;
+  /**
+   * Days between the last active day of the streak and today (>= 1, default 1). Only for a streak
+   * without XP today: 2 leaves a rest day yesterday when enough days came before it.
+   */
+  streakEndedDaysAgo?: number;
   /** Alphabet / script phase state (lessons 1..6). */
   scriptPhase?: DevScriptPhaseConfig;
   /** Shorthand: marks chapters 1..N as "passed" (0..45). */
@@ -119,6 +124,8 @@ export interface DevPresetConfig {
   skippedCheck?: DevSkippedCheckConfig;
   /** Optional practice reminder choice and offer history (ADR-023). */
   reminder?: DevReminderConfig;
+  /** Counts every question after a session, and the store review, as already answered. */
+  offersClosed?: boolean;
 }
 
 export interface DevExperienceConfig<TPreset extends string = string> extends DevPresetConfig {
@@ -142,6 +149,7 @@ export interface ResolvedDevExperienceProfile<TPreset extends string = string> {
   totalXp: number;
   todayXp: number;
   streakDays: number;
+  streakEndedDaysAgo: number;
   scriptPhase: ResolvedScriptPhase;
   chapters: Record<number, DevChapterTargetState>;
   passedPhaseExams: number[];
@@ -152,4 +160,5 @@ export interface ResolvedDevExperienceProfile<TPreset extends string = string> {
   srsWordGroups: DevSrsWordGroup[];
   skippedCheck: DevSkippedCheckConfig | null;
   reminder: DevReminderConfig | null;
+  offersClosed: boolean;
 }

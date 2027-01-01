@@ -8,7 +8,6 @@ const mockView = (props: object) => <View {...props} />;
 
 jest.mock("lucide-react-native", () => ({
   BookCheck: () => null,
-  Flame: (props: object) => mockView({ testID: "flame", ...props }),
   Moon: () => null,
   Target: (props: object) => mockView({ testID: "goal-icon", ...props }),
 }));
@@ -17,6 +16,9 @@ jest.mock("react-native-svg", () => ({
   __esModule: true,
   default: (props: object) => mockView(props),
   Circle: (props: object) => mockView({ testID: "ring", ...props }),
+  Ellipse: (props: object) => mockView(props),
+  G: (props: object) => mockView(props),
+  Path: (props: object) => mockView(props),
 }));
 
 jest.mock("../../../src/components/suryoye-ui/display/LevelBadge", () => ({
@@ -204,17 +206,21 @@ describe("RankHeroCard", () => {
     });
 
     test.each([
-      [true, "oliveText"],
-      [false, "saffronText"],
-    ] as const)("streak flame with today active %s is %s", async (practicedToday, token) => {
+      [true, "streak-twig-active"],
+      [false, "streak-twig-open"],
+    ])("the streak twig with today active %s is %s", async (practicedToday, testId) => {
       const view = await renderStreak({
         todayXp: 0,
         currentStreak: 2,
         practicedToday,
         restDays: 0,
       });
-      expect(view.getAllByTestId("flame").at(-1)?.props.color).toBe(
-        buildSuryoyeTheme("light")[token]
+      const twigs = view.getAllByTestId(/^streak-twig-(active|open)$/, {
+        includeHiddenElements: true,
+      });
+      // While today is open, the invitation above the tile has a twig too.
+      expect(twigs.map((twig) => twig.props.testID)).toEqual(
+        Array(practicedToday ? 1 : 2).fill(testId)
       );
     });
 

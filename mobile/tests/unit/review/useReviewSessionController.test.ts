@@ -183,6 +183,21 @@ describe("useReviewSessionController final-card completion guard", () => {
     expect(result.current.sessionXp).toBe(sessionXp);
   });
 
+  test("the session so far counts first tries, and knows a right retry", async () => {
+    mockRecordExerciseAttempt.mockResolvedValue({ xpEarned: 0 });
+    const { result } = await renderHook(() => useReviewSessionController("struggle", true));
+    expect(result.current.hasSessionProgress).toBe(false);
+    await act(async () => result.current.handleTileSubmit(false));
+    const wrong = { firstTryCorrect: 0, firstTryTotal: 1, hasRightAnswer: false };
+    expect(result.current.sessionSoFar).toMatchObject(wrong);
+    await act(async () => result.current.handleNext());
+    await act(async () => result.current.handleTileSubmit(true));
+    expect(result.current.sessionSoFar).toMatchObject({ ...wrong, hasRightAnswer: true });
+    await act(async () => result.current.sessionSoFar.waitForAnswers());
+    await act(async () => result.current.startNewRound());
+    expect(result.current.sessionSoFar).toMatchObject({ firstTryTotal: 0, hasRightAnswer: false });
+  });
+
   describe("mistakes round", () => {
     const missed = [SAMPLE_WORDS[1].id, SAMPLE_WORDS[2].id];
     const start = (wordIds?: string[]) =>

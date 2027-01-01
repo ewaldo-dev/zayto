@@ -8,12 +8,10 @@ const OFFER_ROUTES = {
   save: "/save-progress",
 } as const satisfies Record<PostSessionOffer, string>;
 
-/** Route of an offer, which carries where the learner was heading until the last screen.
- * `series` marks a screen that follows the exam level, which then shows the bar of that series. */
+/** Route of an offer, which carries where the learner was heading. */
 export function buildPostSessionOfferHref(
   offer: PostSessionOffer,
-  destination: PostSessionDestination = {},
-  series?: "first_lesson"
+  destination: PostSessionDestination = {}
 ): Href {
-  return { pathname: OFFER_ROUTES[offer], params: { ...destination, ...(series && { series }) } };
+  return { pathname: OFFER_ROUTES[offer], params: { ...destination } };
 }

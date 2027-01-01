@@ -14,6 +14,7 @@ import { ReminderRepository } from "./ReminderRepository";
 import { ExamLevelOfferRepository } from "./ExamLevelOfferRepository";
 import { SaveOfferRepository } from "./SaveOfferRepository";
 import { StoreReviewRepository } from "./StoreReviewRepository";
+import { StreakMomentRepository } from "./StreakMomentRepository";
 import { StudyContentRepository } from "./StudyContentRepository";
 import { TrackerRepository } from "./TrackerRepository";
 import { UserPreferencesRepository } from "./UserPreferencesRepository";
@@ -133,6 +134,7 @@ export {
   STORE_REVIEW_META_KEY,
   StoreReviewState,
 } from "./StoreReviewRepository";
+export { STREAK_MOMENT_META_KEY, StreakMomentRepository } from "./StreakMomentRepository";
 export {
   UserPreferencesRepository,
   CompleteOnboardingInput,
@@ -162,6 +164,7 @@ export const reminderRepository = new ReminderRepository();
 export const examLevelOfferRepository = new ExamLevelOfferRepository();
 export const saveOfferRepository = new SaveOfferRepository();
 export const storeReviewRepository = new StoreReviewRepository();
+export const streakMomentRepository = new StreakMomentRepository();
 export const skippedCheckRepository = new SkippedCheckRepository();
 export const trackerRepository = new TrackerRepository();
 export const userPreferencesRepository = new UserPreferencesRepository();
