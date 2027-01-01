@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { AccessibilityInfo, Platform, Pressable, Text, View } from "react-native";
+import React from "react";
+import { Pressable, Text, View } from "react-native";
 import { ArrowRight, Lock, type LucideIcon } from "lucide-react-native";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { useAppStore } from "../../../store/useAppStore";
@@ -10,6 +10,7 @@ import { getShortLessonTitle } from "../../../engine/learningPathMeta";
 import { ScriptLessonId } from "../../alphabet/engine/scriptCurriculum";
 import type { LessonRouteParams } from "../../lesson/model/lessonCompletionModel";
 import { createHeroCardStyles } from "./heroCardStyles";
+import { useReduceTransparency } from "../../../components/decor/GlassRim";
 
 export interface DashboardHeroActionHandlers {
   onOpenLesson: (lessonId: string, params?: LessonRouteParams) => void;
@@ -73,31 +74,6 @@ interface HeroCtaProps {
   icon?: LucideIcon;
   /** White veil over the lava; `fill` and `ink` are the solid fallback for reduced transparency. */
   veil?: boolean;
-}
-
-/** iOS only: Android and web have no such setting, and a failed read counts as off. */
-export function useReduceTransparency(): boolean {
-  const [isReduced, setIsReduced] = useState(false);
-
-  useEffect(() => {
-    if (Platform.OS !== "ios") return;
-    let isMounted = true;
-    AccessibilityInfo.isReduceTransparencyEnabled?.()
-      ?.then((value) => {
-        if (isMounted) setIsReduced(value === true);
-      })
-      .catch(() => undefined);
-    const subscription = AccessibilityInfo.addEventListener?.(
-      "reduceTransparencyChanged",
-      (value) => setIsReduced(value === true)
-    );
-    return () => {
-      isMounted = false;
-      subscription?.remove?.();
-    };
-  }, []);
-
-  return isReduced;
 }
 
 /** The one primary action of a hero card. Visual only: the card around it is the button. */

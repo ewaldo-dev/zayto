@@ -13,9 +13,9 @@ import {
   HeroSecondaryLessonLink,
   HeroTitleBlock,
 } from "./HeroCardParts";
-import { createHeroCardStyles } from "./heroCardStyles";
-import { HeroGlassRim } from "./HeroGlassRim";
-import { HeroLavaBackground } from "./HeroLavaBackground";
+import { createHeroCardStyles, HERO_CARD_RADIUS } from "./heroCardStyles";
+import { GlassRim } from "../../../components/decor/GlassRim";
+import { LavaBackground } from "../../../components/decor/LavaBackground";
 
 type RemediateExamAction = Extract<LearningNextAction, { kind: "remediate_exam" }>;
 type ChapterExamAction = Extract<LearningNextAction, { kind: "chapter_exam" }>;
@@ -107,8 +107,8 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
 
   return (
     <View style={[styles.heroCard, { backgroundColor: theme.primary, shadowColor: theme.primary }]}>
-      <HeroLavaBackground />
-      <HeroGlassRim />
+      <LavaBackground radius={HERO_CARD_RADIUS} />
+      <GlassRim radius={HERO_CARD_RADIUS} />
       <Pressable
         onPress={() => onOpenExam(examKey)}
         accessibilityRole="button"

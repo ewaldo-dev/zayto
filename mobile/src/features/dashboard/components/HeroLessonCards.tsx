@@ -22,9 +22,9 @@ import {
   HeroSecondaryRow,
   HeroTitleBlock,
 } from "./HeroCardParts";
-import { createHeroCardStyles } from "./heroCardStyles";
-import { HeroGlassRim } from "./HeroGlassRim";
-import { HeroLavaBackground } from "./HeroLavaBackground";
+import { createHeroCardStyles, HERO_CARD_RADIUS } from "./heroCardStyles";
+import { GlassRim } from "../../../components/decor/GlassRim";
+import { LavaBackground } from "../../../components/decor/LavaBackground";
 
 type ScriptLessonAction = Extract<LearningNextAction, { kind: "script_lesson" }>;
 type LessonAction = Extract<LearningNextAction, { kind: "lesson" }>;
@@ -57,8 +57,8 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
         },
       ]}
     >
-      <HeroLavaBackground />
-      <HeroGlassRim />
+      <LavaBackground radius={HERO_CARD_RADIUS} />
+      <GlassRim radius={HERO_CARD_RADIUS} />
       <View style={styles.heroTopRow}>
         <Text style={styles.heroKicker}>
           LES {lesson.order} VAN {totalCount}
@@ -141,8 +141,8 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
         },
       ]}
     >
-      <HeroLavaBackground />
-      <HeroGlassRim />
+      <LavaBackground radius={HERO_CARD_RADIUS} />
+      <GlassRim radius={HERO_CARD_RADIUS} />
       <View style={styles.heroTopRow}>
         <Text style={styles.heroKicker}>LES {lesson.orderIndex}</Text>
       </View>

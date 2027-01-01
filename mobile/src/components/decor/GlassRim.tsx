@@ -1,9 +1,13 @@
-import { useId, useState } from "react";
-import { StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { useEffect, useId, useState } from "react";
+import {
+  AccessibilityInfo,
+  Platform,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
-import { useSuryoyeTheme } from "../../../theme/colors";
-import { useReduceTransparency } from "./HeroCardParts";
-import { HERO_CARD_RADIUS } from "./heroCardStyles";
+import { useSuryoyeTheme } from "../../theme/colors";
 
 const RIM_WIDTH = 1.5;
 /**
@@ -16,8 +20,33 @@ const GLOW = [
   { strokeWidth: 6, strokeOpacity: 0.08 },
 ];
 
+/** iOS only: Android and web have no such setting, and a failed read counts as off. */
+export function useReduceTransparency(): boolean {
+  const [isReduced, setIsReduced] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    let isMounted = true;
+    AccessibilityInfo.isReduceTransparencyEnabled?.()
+      ?.then((value) => {
+        if (isMounted) setIsReduced(value === true);
+      })
+      .catch(() => undefined);
+    const subscription = AccessibilityInfo.addEventListener?.(
+      "reduceTransparencyChanged",
+      (value) => setIsReduced(value === true)
+    );
+    return () => {
+      isMounted = false;
+      subscription?.remove?.();
+    };
+  }, []);
+
+  return isReduced;
+}
+
 /** The lit edge of a glass pane over the lava: bright top left, faint halfway, back at the end. */
-export function HeroGlassRim() {
+export function GlassRim({ radius }: { radius: number }) {
   const theme = useSuryoyeTheme();
   const isReducedTransparency = useReduceTransparency();
   const gradientId = `rim${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
@@ -37,12 +66,12 @@ export function HeroGlassRim() {
 
   return (
     <View
-      testID="hero-rim"
+      testID="glass-rim"
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       onLayout={handleLayout}
-      style={styles.clip}
+      style={[styles.clip, { borderRadius: radius }]}
     >
       {width > 0 && height > 0 && (
         <Svg width={width} height={height}>
@@ -60,7 +89,7 @@ export function HeroGlassRim() {
               y={0}
               width={width}
               height={height}
-              rx={HERO_CARD_RADIUS}
+              rx={radius}
               fill="none"
               stroke={color}
               {...glow}
@@ -71,7 +100,7 @@ export function HeroGlassRim() {
             y={inset}
             width={width - RIM_WIDTH}
             height={height - RIM_WIDTH}
-            rx={HERO_CARD_RADIUS - inset}
+            rx={radius - inset}
             fill="none"
             stroke={`url(#${gradientId})`}
             strokeWidth={RIM_WIDTH}
@@ -90,6 +119,5 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     overflow: "hidden",
-    borderRadius: HERO_CARD_RADIUS,
   },
 });

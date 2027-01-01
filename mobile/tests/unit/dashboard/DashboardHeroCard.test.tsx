@@ -498,9 +498,9 @@ describe("DashboardHeroCard lava", () => {
       <DashboardHeroCard firstRoundNewWords={null} action={action} {...HANDLERS} />
     );
 
-    expect(view.queryByTestId("hero-lava", { includeHiddenElements: true }) !== null).toBe(moves);
+    expect(view.queryByTestId("lava", { includeHiddenElements: true }) !== null).toBe(moves);
     // The glass rim needs the lava behind it, so the two always go together.
-    expect(view.queryByTestId("hero-rim", { includeHiddenElements: true }) !== null).toBe(moves);
+    expect(view.queryByTestId("glass-rim", { includeHiddenElements: true }) !== null).toBe(moves);
   });
 });
 

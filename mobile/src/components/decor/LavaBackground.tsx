@@ -12,8 +12,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
-import { useSuryoyeTheme } from "../../../theme/colors";
-import { HERO_CARD_RADIUS } from "./heroCardStyles";
+import { useSuryoyeTheme } from "../../theme/colors";
 
 /** Opacity in the middle of a blob; it fades to nothing at the edge. */
 const PEAK_OPACITY = 0.9;
@@ -118,10 +117,10 @@ function LavaBlob({ spec, isRunning }: { spec: BlobSpec; isRunning: boolean }) {
 }
 
 /**
- * Calm lava lamp behind a bordeaux hero card. Decoration only: it stands still with reduced
- * motion, when Start is not in view, and while the app is not active.
+ * Calm lava lamp behind a bordeaux card; `radius` is the card's corner. Decoration only: it stands still with reduced
+ * motion, when its screen is not in view, and while the app is not active.
  */
-export function HeroLavaBackground() {
+export function LavaBackground({ radius }: { radius: number }) {
   const isFocused = useIsFocused();
   const isAppActive = useIsAppActive();
   const reducedMotion = useReducedMotion();
@@ -129,11 +128,11 @@ export function HeroLavaBackground() {
 
   return (
     <View
-      testID="hero-lava"
+      testID="lava"
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={styles.clip}
+      style={[styles.clip, { borderRadius: radius }]}
     >
       {BLOBS.map((spec, index) => (
         <LavaBlob key={index} spec={spec} isRunning={isRunning} />
@@ -150,7 +149,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     overflow: "hidden",
-    borderRadius: HERO_CARD_RADIUS,
   },
   blob: {
     position: "absolute",

@@ -1,6 +1,6 @@
 import { fireEvent, render } from "@testing-library/react-native";
 import { AccessibilityInfo, StyleSheet } from "react-native";
-import { HeroGlassRim } from "../../../src/features/dashboard/components/HeroGlassRim";
+import { GlassRim } from "../../../src/components/decor/GlassRim";
 
 interface Node {
   props: Record<string, unknown>;
@@ -18,21 +18,21 @@ function collectProps(node: unknown): Record<string, unknown>[] {
 const HIDDEN = { includeHiddenElements: true };
 
 async function renderMeasured(width = 320, height = 240) {
-  const view = await render(<HeroGlassRim />);
-  await fireEvent(view.getByTestId("hero-rim", HIDDEN), "layout", {
+  const view = await render(<GlassRim radius={22} />);
+  await fireEvent(view.getByTestId("glass-rim", HIDDEN), "layout", {
     nativeEvent: { layout: { width, height, x: 0, y: 0 } },
   });
   const props = [view.toJSON()].flat().flatMap(collectProps);
   return { view, rects: props.filter((p) => p.rx !== undefined), props };
 }
 
-describe("HeroGlassRim", () => {
+describe("GlassRim", () => {
   afterEach(() => {
     jest.restoreAllMocks();
   });
 
   test("draws nothing before it knows the card size", async () => {
-    const view = await render(<HeroGlassRim />);
+    const view = await render(<GlassRim radius={22} />);
 
     expect([view.toJSON()].flat().flatMap(collectProps).some((p) => p.rx !== undefined)).toBe(
       false
@@ -65,7 +65,7 @@ describe("HeroGlassRim", () => {
 
   test("is a clipped decoration without touches", async () => {
     const { view } = await renderMeasured();
-    const rim = view.getByTestId("hero-rim", HIDDEN);
+    const rim = view.getByTestId("glass-rim", HIDDEN);
 
     expect(rim.props.pointerEvents).toBe("none");
     expect(rim.props.accessibilityElementsHidden).toBe(true);
@@ -78,8 +78,8 @@ describe("HeroGlassRim", () => {
 
   test("is gone with reduced transparency", async () => {
     jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(true);
-    const view = await render(<HeroGlassRim />);
+    const view = await render(<GlassRim radius={22} />);
 
-    expect(view.queryByTestId("hero-rim", HIDDEN)).toBeNull();
+    expect(view.queryByTestId("glass-rim", HIDDEN)).toBeNull();
   });
 });

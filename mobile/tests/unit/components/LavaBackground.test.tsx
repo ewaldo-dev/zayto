@@ -2,7 +2,7 @@ import { act, render } from "@testing-library/react-native";
 import { AppState, StyleSheet, type AppStateStatus } from "react-native";
 import { cancelAnimation, useReducedMotion, withTiming } from "react-native-reanimated";
 import { useIsFocused } from "expo-router";
-import { HeroLavaBackground } from "../../../src/features/dashboard/components/HeroLavaBackground";
+import { LavaBackground } from "../../../src/components/decor/LavaBackground";
 
 jest.mock("expo-router", () => ({ useIsFocused: jest.fn(() => true) }));
 
@@ -22,7 +22,7 @@ function collectProps(node: unknown): Record<string, unknown>[] {
 /** How often a blob was told to start drifting (the slow timing towards 1). */
 const driftStarts = () => jest.mocked(withTiming).mock.calls.filter(([to]) => to === 1).length;
 
-describe("HeroLavaBackground", () => {
+describe("LavaBackground", () => {
   let onAppState: (state: AppStateStatus) => void;
 
   beforeEach(() => {
@@ -36,7 +36,7 @@ describe("HeroLavaBackground", () => {
   });
 
   test("drifts three blobs while Start is in view", async () => {
-    await render(<HeroLavaBackground />);
+    await render(<LavaBackground radius={22} />);
 
     expect(driftStarts()).toBe(3);
     expect(cancelAnimation).not.toHaveBeenCalled();
@@ -47,7 +47,7 @@ describe("HeroLavaBackground", () => {
     ["another screen in front", () => jest.mocked(useIsFocused).mockReturnValue(false)],
   ])("stands still with %s", async (_case, arrange) => {
     arrange();
-    await render(<HeroLavaBackground />);
+    await render(<LavaBackground radius={22} />);
 
     expect(driftStarts()).toBe(0);
   });
@@ -55,7 +55,7 @@ describe("HeroLavaBackground", () => {
   test.each(["background", "inactive"] as const)(
     "stops when the app is %s and resumes after",
     async (state) => {
-      await render(<HeroLavaBackground />);
+      await render(<LavaBackground radius={22} />);
 
       await act(async () => onAppState(state));
       expect(cancelAnimation).toHaveBeenCalledTimes(3);
@@ -67,8 +67,8 @@ describe("HeroLavaBackground", () => {
   );
 
   test("moves far enough and is strong enough to be seen", async () => {
-    const view = await render(<HeroLavaBackground />);
-    await view.rerender(<HeroLavaBackground />);
+    const view = await render(<LavaBackground radius={22} />);
+    await view.rerender(<LavaBackground radius={22} />);
     const props = [view.toJSON()].flat().flatMap(collectProps);
 
     const travel = props
@@ -88,8 +88,8 @@ describe("HeroLavaBackground", () => {
   });
 
   test("stays behind the card: no touches, no screen reader, clipped to the card corners", async () => {
-    const view = await render(<HeroLavaBackground />);
-    const lava = view.getByTestId("hero-lava", { includeHiddenElements: true });
+    const view = await render(<LavaBackground radius={22} />);
+    const lava = view.getByTestId("lava", { includeHiddenElements: true });
 
     expect(lava.props.pointerEvents).toBe("none");
     expect(lava.props.accessibilityElementsHidden).toBe(true);
@@ -104,8 +104,8 @@ describe("HeroLavaBackground", () => {
   test("gives every gradient its own id, also across two cards", async () => {
     const view = await render(
       <>
-        <HeroLavaBackground />
-        <HeroLavaBackground />
+        <LavaBackground radius={22} />
+        <LavaBackground radius={22} />
       </>
     );
     const props = [view.toJSON()].flat().flatMap(collectProps);

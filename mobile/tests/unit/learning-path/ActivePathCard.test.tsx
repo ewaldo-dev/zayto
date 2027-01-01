@@ -1,0 +1,31 @@
+import { render } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
+import { ActivePathCard } from "../../../src/features/learning-path/components/ActivePathCard";
+import type { ActivePathCardTone } from "../../../src/features/learning-path/components/activePathCardModel";
+
+jest.mock("expo-router", () => ({ useIsFocused: () => true }));
+
+const HIDDEN = { includeHiddenElements: true };
+
+describe("ActivePathCard decoration", () => {
+  test.each<[ActivePathCardTone, boolean]>([
+    ["primary", true],
+    ["terracotta", false],
+    ["saffron", false],
+  ])("%s card has lava and glass rim: %s", async (tone, decorated) => {
+    const view = await render(
+      <ActivePathCard
+        model={{ tone, titleNl: "Je eerste 7 letters", accessibilityActionNl: "Start les" }}
+        onPress={jest.fn()}
+      />
+    );
+
+    for (const id of ["lava", "glass-rim"]) {
+      const layer = view.queryByTestId(id, HIDDEN);
+      expect(layer !== null).toBe(decorated);
+      if (layer) {
+        expect(StyleSheet.flatten(layer.props.style).borderRadius).toBe(18);
+      }
+    }
+  });
+});

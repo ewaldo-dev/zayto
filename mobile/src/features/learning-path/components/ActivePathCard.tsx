@@ -2,6 +2,8 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
 import { SmoothProgressBar } from "@suryoye-ui";
+import { GlassRim } from "../../../components/decor/GlassRim";
+import { LavaBackground } from "../../../components/decor/LavaBackground";
 import { computeVisibleProgressPct } from "../../../core/progress/goalGradientModel";
 import { useSuryoyeTheme, withAlpha } from "../../../theme/colors";
 import { padSertoText, SERTO_LINE_HEIGHT_SCALE, SURAYT_FONTS } from "../../../theme/typography";
@@ -12,6 +14,7 @@ interface ActivePathCardProps {
   onPress: () => void;
 }
 
+const CARD_RADIUS = 18;
 const SERTO_PREVIEW_FONT_SIZE = 18;
 const SERTO_PREVIEW_LINE_HEIGHT = Math.round(SERTO_PREVIEW_FONT_SIZE * SERTO_LINE_HEIGHT_SCALE);
 
@@ -61,6 +64,13 @@ export const ActivePathCard: React.FC<ActivePathCardProps> = ({ model, onPress }
 
   return (
     <View style={[styles.shell, { backgroundColor }]}>
+      {/* Behind the text, and only on bordeaux: the lava colours belong to it. */}
+      {model.tone === "primary" && (
+        <>
+          <LavaBackground radius={CARD_RADIUS} />
+          <GlassRim radius={CARD_RADIUS} />
+        </>
+      )}
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
@@ -129,7 +139,7 @@ export const ActivePathCard: React.FC<ActivePathCardProps> = ({ model, onPress }
 
 const styles = StyleSheet.create({
   shell: {
-    borderRadius: 18,
+    borderRadius: CARD_RADIUS,
     marginVertical: 4,
     elevation: 3,
     overflow: "hidden",
