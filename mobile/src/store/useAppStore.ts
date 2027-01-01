@@ -13,6 +13,7 @@ import {
 } from "../core/preferences/userPreferencesModel";
 import type { StreakSummary } from "../engine/streakModel";
 import { LevelUpEvent } from "../engine/levels";
+import type { StreakMoment } from "../features/streak-moment/model/streakMomentModel";
 
 export type { ScriptDisplayMode } from "../core/preferences/userPreferencesModel";
 export type ThemeMode = "light" | "dark";
@@ -75,6 +76,10 @@ interface AppState extends UserPreferences, SyncedUserStats {
   sessionEndSeq: number;
   /** Transient: what the streak pill on Start last showed for today, `null` before that. */
   streakShownActive: boolean | null;
+  /** Transient: a practice session ended, so leaving its result may open the streak screen. */
+  streakMoment: { armed: boolean; earned: boolean };
+  /** Transient: what the open streak screen shows. */
+  activeStreakMoment: StreakMoment | null;
   /** Transient: Android rebuilds the screen when the font size changes during onboarding. */
   onboardingDraft: OnboardingDraft | null;
 
@@ -135,6 +140,8 @@ interface AppState extends UserPreferences, SyncedUserStats {
   /** Counts a passed session. Its summary shows the XP, so the XP toast goes. */
   markSessionPassed: () => void;
   setStreakShownActive: (active: boolean) => void;
+  setStreakMoment: (moment: { armed: boolean; earned: boolean }) => void;
+  setActiveStreakMoment: (moment: StreakMoment | null) => void;
   setOnboardingDraft: (draft: OnboardingDraft | null) => void;
   emitXpGain: (amount: number) => void;
   clearXpGain: (id: number, pulseSeq: number) => void;
@@ -160,6 +167,8 @@ export const useAppStore = create<AppState>((set) => ({
   xpGainEvent: null,
   sessionEndSeq: 0,
   streakShownActive: null,
+  streakMoment: { armed: false, earned: false },
+  activeStreakMoment: null,
   onboardingDraft: null,
 
   legalAccepted: false,
@@ -252,6 +261,8 @@ export const useAppStore = create<AppState>((set) => ({
     set((state) => ({ sessionEndSeq: state.sessionEndSeq + 1, xpGainEvent: null })),
 
   setStreakShownActive: (active) => set({ streakShownActive: active }),
+  setStreakMoment: (moment) => set({ streakMoment: moment }),
+  setActiveStreakMoment: (moment) => set({ activeStreakMoment: moment }),
   setOnboardingDraft: (draft) => set({ onboardingDraft: draft }),
 
   emitXpGain: (amount) =>
