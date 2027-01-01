@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   Leaf,
   RotateCcw,
+  Route,
   Sparkles,
 } from "lucide-react-native";
 import {
@@ -154,7 +155,12 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   // The confirmation takes the place of the daily goal, so the summary never grows.
   const buildStatusLines = () => {
     if (!missedWords?.practicedCount) {
-      return buildSummaryStatusLines(activeToday, showChapterProgress ? daily : undefined);
+      const recommended = completionSnapshot?.recommendedTitleNl;
+      if (!recommended) {
+        return buildSummaryStatusLines(activeToday, showChapterProgress ? daily : undefined);
+      }
+      const text = `Aangeraden in je leerpad: ${recommended}`;
+      return [...buildSummaryStatusLines(activeToday), { icon: Route, text, reached: false }];
     }
     const text = `${formatMistakesNl(missedWords.practicedCount)} geoefend`;
     return [...buildSummaryStatusLines(activeToday), { icon: CircleCheck, text, reached: true }];

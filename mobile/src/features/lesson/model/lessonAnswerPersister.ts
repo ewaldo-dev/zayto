@@ -1,3 +1,4 @@
+import { missedWordsRepository, skippedCheckRepository } from "../../../core/db/repositories";
 import type { WordRow } from "../../../db/schema";
 import {
   buildOptionsForWord,
@@ -27,6 +28,11 @@ export async function persistLessonStepAttempt({
   d1OutcomesBySentence,
 }: PersistLessonStepParams): Promise<number> {
   if (!isSentenceLessonStep(step)) {
+    // A first correct check only waits for its second proof: no card, log, or XP (ADR-025).
+    if (step.check && !step.isRetry) {
+      const answer = { wordId: step.word.id, lessonId: step.check.lessonId, isCorrect };
+      if (!skippedCheckRepository.recordAnswer(answer)) return 0;
+    }
     const result = await recordExerciseAttempt({
       itemId: step.word.id,
       skillPillar: step.skillPillar,
@@ -35,6 +41,10 @@ export async function persistLessonStepAttempt({
       wasAssisted,
       isRetry: step.isRetry,
     });
+    // A word the learner never had is a discovery, not a mistake to practise again (ZAY-105).
+    if (step.check && step.isRetry && isCorrect) {
+      missedWordsRepository.markRecovered(step.word.id);
+    }
     return result.xpEarned;
   }
 
@@ -81,6 +91,7 @@ export function buildRetryLessonStep(
   if (isSentenceLessonStep(step)) {
     return null;
   }
+  const pool = step.optionPool ?? distractorPool;
   const isOptionStep = step.options.length > 0;
   const optMode = step.type === "nl_to_surayt" ? "surayt" : "nl";
   return {
@@ -88,8 +99,8 @@ export function buildRetryLessonStep(
     stepKey: `${step.stepKey}_retry_${Date.now()}`,
     isRetry: true,
     options:
-      isOptionStep && distractorPool
-        ? buildOptionsForWord(step.word, [...distractorPool], optMode, step.type === "audio_only")
+      isOptionStep && pool
+        ? buildOptionsForWord(step.word, [...pool], optMode, step.type === "audio_only")
         : [],
   };
 }

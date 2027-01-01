@@ -26,6 +26,7 @@ import {
 import { getLessonExitCopy } from "../model/lessonExitCopy";
 import { completeLessonRound } from "../model/lessonRoundCompletion";
 import { loadLessonRoundForMode } from "../model/lessonRoundLoader";
+import { addRetrySteps, isExplanationStep, isScoredStep } from "../model/skippedCheckSteps";
 import {
   autoPlayLessonStepAudio,
   playLessonStepAudio,
@@ -96,7 +97,7 @@ export function useLessonController(
   const handleAnswerFinalized = useCallback(
     (ctx: FinalizeAnswerContext) => {
       if (!currentStep) return;
-      if (!currentStep.isRetry) {
+      if (isScoredStep(currentStep)) {
         setFirstTryTotal((prev) => prev + 1);
         if (ctx.isCorrect) setFirstTryCorrect((prev) => prev + 1);
         else if (!isSentenceLessonStep(currentStep)) {
@@ -122,7 +123,7 @@ export function useLessonController(
       if (!ctx.isCorrect) {
         const retryStep = buildRetryLessonStep(currentStep, roundData?.distractorPool ?? null);
         if (retryStep) {
-          setSteps((prev) => [...prev, retryStep]);
+          setSteps((prev) => addRetrySteps(prev, currentIdx, currentStep, retryStep));
         } else {
           setResolvedStepCount((prev) => prev + 1);
         }
@@ -130,7 +131,7 @@ export function useLessonController(
         setResolvedStepCount((prev) => prev + 1);
       }
     },
-    [currentStep, roundData?.distractorPool]
+    [currentStep, currentIdx, roundData?.distractorPool]
   );
 
   // One check per round, whatever its outcome, so ordinary lessons read the progress only once.
@@ -259,7 +260,7 @@ export function useLessonController(
       if (lastAdvancedStepRef.current === stepId) return;
       lastAdvancedStepRef.current = stepId;
       if (currentStep?.type === "intro") quizState.completeStep();
-      if (!quizState.isAnswered && currentStep) {
+      if (!quizState.isAnswered && currentStep && !isExplanationStep(currentStep)) {
         setResolvedStepCount((prev) => prev + 1);
       }
       setCurrentIdx((prev) => prev + 1);

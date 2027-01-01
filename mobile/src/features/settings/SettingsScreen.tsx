@@ -45,6 +45,10 @@ import { BACKUP_SCREEN_TITLE_NL } from "../backup/model/backupCopy";
 import { ReminderSettingsRow } from "../reminders/components/ReminderSettingsRow";
 import { DailyGoalAndEffectsSection } from "./components/DailyGoalAndEffectsSection";
 import { ExamLevelSettingsRow } from "./components/ExamLevelSettingsRow";
+import {
+  SkippedCheckSettingsRow,
+  useHasSkippedChapters,
+} from "./components/SkippedCheckSettingsRow";
 import { GitHubIcon } from "./components/GitHubIcon";
 import { ScriptModeSheet } from "./components/ScriptModeSheet";
 import { SettingsSection } from "./components/SettingsSection";
@@ -57,6 +61,7 @@ import { useSettingsController } from "./hooks/useSettingsController";
  * toggles, hosted legal documents, attribution links, and open-source notices.
  */
 export default function SettingsScreen() {
+  const hasSkippedChapters = useHasSkippedChapters();
   const theme = useSuryoyeTheme();
   const ctrl = useSettingsController();
   const pausedAlert = ctrl.reviewSilentMode
@@ -126,6 +131,7 @@ export default function SettingsScreen() {
             onPress={ctrl.openScriptModeSheet}
           />
           <ExamLevelSettingsRow />
+          {hasSkippedChapters ? <SkippedCheckSettingsRow /> : null}
           {!ctrl.isWeb ? <ReminderSettingsRow /> : null}
         </SettingsSection>
 

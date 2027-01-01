@@ -46,6 +46,7 @@ const mockBack = jest.fn();
 const mockReplace = jest.fn();
 
 jest.mock("expo-router", () => ({
+  useFocusEffect: jest.fn(),
   useRouter: () => ({
     push: mockPush,
     back: mockBack,
@@ -70,6 +71,7 @@ jest.mock("expo-audio", () => ({
 }));
 
 jest.mock("../../../src/core/db/repositories", () => ({
+  skippedCheckRepository: { hasSkippedChapters: () => false },
   feedbackRepository: {
     setShakeEnabled: (...args: unknown[]) => mockSetShakeEnabled(...args),
     setCrashReportingEnabled: (...args: unknown[]) => mockSetCrashReportingEnabled(...args),

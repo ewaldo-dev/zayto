@@ -28,6 +28,7 @@ import { ExamTopBar } from "./components/ExamTopBar";
 import { ExamWarningBanner } from "./components/ExamWarningBanner";
 import { useExamController } from "./hooks/useExamController";
 import { useExamProctoring } from "./hooks/useExamProctoring";
+import { useAppStore } from "../../store/useAppStore";
 import { buildPhaseExamResultNoteNl } from "./model/examEntryModel";
 
 interface ExamScreenProps {
@@ -35,6 +36,7 @@ interface ExamScreenProps {
 }
 
 export default function ExamScreen({ entryProgress }: ExamScreenProps) {
+  const checksSkippedWords = useAppStore((s) => s.skippedWordCheck);
   const theme = useSuryoyeTheme();
   const router = useRouter();
   const { key } = useLocalSearchParams<{ key: string }>();
@@ -116,7 +118,8 @@ export default function ExamScreen({ entryProgress }: ExamScreenProps) {
         ? buildPhaseExamResultNoteNl(
             ctrl.evaluation.passed,
             examPhase,
-            examPhase !== null && examPhase === phases[phases.length - 1]
+            examPhase !== null && examPhase === phases[phases.length - 1],
+            checksSkippedWords
           )
         : undefined;
     let nextActionLabel: string | undefined;

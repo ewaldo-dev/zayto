@@ -68,7 +68,10 @@ export class MissedWordsRepository extends BaseRepository {
     return wordIds.filter((id) => !isRecoveredAfter(recoveredAt, id, missedAtMs));
   }
 
-  /** Keeps yesterday too, so a round that runs past midnight loses nothing. */
+  /**
+   * Keeps yesterday too, so a round that runs past midnight loses nothing. A missed check of a
+   * skipped word is marked here as well: it was never learned, so it is no mistake to practise.
+   */
   public markRecovered(wordId: string, nowMs = Date.now()): void {
     const oldestKept = getLocalMidnight(nowMs, -1);
     const kept = Object.entries(this.readRecovered()).filter(([, at]) => at >= oldestKept);

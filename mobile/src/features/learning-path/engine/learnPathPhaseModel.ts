@@ -90,7 +90,13 @@ export function buildChapterNodeModel(input: ChapterNodeModelInput): ChapterNode
     lesson,
     shortTitle: getShortLessonTitle(lesson.orderIndex, lesson.titleNl),
     roundMeta: getLessonRoundMeta(lesson.learnedWords, lesson.totalWords),
-    statusNoteNl: isSkipped ? "Overgeslagen" : isResumedInProgress ? "Bezig" : undefined,
+    statusNoteNl: isSkipped
+      ? lesson.isRecommended
+        ? "Overgeslagen, aangeraden"
+        : "Overgeslagen"
+      : isResumedInProgress
+        ? "Bezig"
+        : undefined,
     isSkipped,
     isLocked: lesson.displayStatus === "locked",
     isPassed,
