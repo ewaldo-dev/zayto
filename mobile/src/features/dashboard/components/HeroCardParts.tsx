@@ -1,5 +1,5 @@
-import React from "react";
-import { Pressable, Text, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { AccessibilityInfo, Platform, Pressable, Text, View } from "react-native";
 import { ArrowRight, Lock, type LucideIcon } from "lucide-react-native";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { useAppStore } from "../../../store/useAppStore";
@@ -71,17 +71,50 @@ interface HeroCtaProps {
   fill: string;
   ink: string;
   icon?: LucideIcon;
+  /** White veil over the lava; `fill` and `ink` are the solid fallback for reduced transparency. */
+  veil?: boolean;
+}
+
+/** iOS only: Android and web have no such setting, and a failed read counts as off. */
+function useReduceTransparency(): boolean {
+  const [isReduced, setIsReduced] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS !== "ios") return;
+    let isMounted = true;
+    AccessibilityInfo.isReduceTransparencyEnabled?.()
+      ?.then((value) => {
+        if (isMounted) setIsReduced(value === true);
+      })
+      .catch(() => undefined);
+    const subscription = AccessibilityInfo.addEventListener?.(
+      "reduceTransparencyChanged",
+      (value) => setIsReduced(value === true)
+    );
+    return () => {
+      isMounted = false;
+      subscription?.remove?.();
+    };
+  }, []);
+
+  return isReduced;
 }
 
 /** The one primary action of a hero card. Visual only: the card around it is the button. */
-export const HeroCta: React.FC<HeroCtaProps> = ({ label, fill, ink, icon: Icon }) => {
+export const HeroCta: React.FC<HeroCtaProps> = ({ label, fill, ink, icon: Icon, veil }) => {
   const theme = useSuryoyeTheme();
   const styles = createHeroCardStyles(theme);
+  const isReducedTransparency = useReduceTransparency();
+  const isVeil = veil === true && !isReducedTransparency;
+  const color = isVeil ? theme.onSolid : ink;
 
   return (
-    <View testID="hero-cta" style={[styles.heroCta, { backgroundColor: fill }]}>
-      {Icon && <Icon size={15} color={ink} />}
-      <Text style={[styles.heroCtaText, { color: ink }]}>{label}</Text>
+    <View
+      testID="hero-cta"
+      style={[styles.heroCta, isVeil ? styles.heroCtaVeil : { backgroundColor: fill }]}
+    >
+      {Icon && <Icon size={15} color={color} />}
+      <Text style={[styles.heroCtaText, isVeil && styles.heroCtaVeilText, { color }]}>{label}</Text>
     </View>
   );
 };

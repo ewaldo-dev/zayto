@@ -131,10 +131,11 @@ export const ChapterExamHeroCard: React.FC<ChapterExamHeroCardProps> = ({
           </Text>
           <HeroCta
             label="Start toets"
+            veil
             // contrast-allow: white-pill
             fill={theme.onPrimary}
             // contrast-allow: white-pill
-            ink={theme.primary}
+            ink={theme.heroLavaDeep}
           />
         </View>
       </Pressable>

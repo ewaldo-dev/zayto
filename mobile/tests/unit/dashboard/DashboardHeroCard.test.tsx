@@ -1,11 +1,12 @@
 import { act, fireEvent, render } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import type { ActiveExamSessionSummary } from "../../../src/core/db/repositories/ExamRepository";
 import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
 import type { LearningNextAction } from "../../../src/engine/learningProgress";
 import { useAppStore } from "../../../src/store/useAppStore";
-import { buildSuryoyeTheme } from "../../../src/theme/colors";
+import { buildSuryoyeTheme, withAlpha } from "../../../src/theme/colors";
+import { HERO_CTA_VEIL_ALPHA } from "../../../src/features/dashboard/components/heroCardStyles";
 import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import { DashboardHeroCard } from "../../../src/features/dashboard/components/DashboardHeroCard";
 
@@ -436,7 +437,7 @@ describe("DashboardHeroCard primary button", () => {
 });
 
 describe("DashboardHeroCard button copy", () => {
-  test("uses 16pt text and drops the arrow", async () => {
+  test("uses 19pt text on the veil and drops the arrow", async () => {
     const view = await render(
       <DashboardHeroCard
         firstRoundNewWords={null}
@@ -446,7 +447,7 @@ describe("DashboardHeroCard button copy", () => {
     );
 
     const label = view.getByText("Ga verder");
-    expect(StyleSheet.flatten(label.props.style).fontSize).toBe(16);
+    expect(StyleSheet.flatten(label.props.style).fontSize).toBe(19);
     expect(view.queryByTestId("icon-arrow", { includeHiddenElements: true })).toBeNull();
   });
 
@@ -498,6 +499,72 @@ describe("DashboardHeroCard lava", () => {
     );
 
     expect(view.queryByTestId("hero-lava", { includeHiddenElements: true }) !== null).toBe(moves);
+  });
+});
+
+describe("DashboardHeroCard veil button", () => {
+  const exam = {
+    lesson: makeLesson(20),
+    examKey: "chapter_lesson_20",
+    secondaryLesson: null,
+    lockNoteNl: null,
+  };
+  const theme = () =>
+    buildSuryoyeTheme(useAppStore.getState().themeMode === "dark" ? "dark" : "light");
+  const lesson: LearningNextAction = {
+    kind: "lesson",
+    lesson: makeLesson(20),
+    phase: LEARNING_PHASES[0],
+  };
+  const renderCard = (action: LearningNextAction) =>
+    render(<DashboardHeroCard firstRoundNewWords={null} action={action} {...HANDLERS} />);
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test.each([
+    ["Ga verder", lesson],
+    ["Start les", { kind: "script_lesson", lesson: SCRIPT_LESSONS[0], completedCount: 0, totalCount: 6 }],
+    ["Start toets", { kind: "chapter_exam", ...exam }],
+  ] as [string, LearningNextAction][])("%s is a white veil with white text", async (label, action) => {
+    const view = await renderCard(action);
+    const cta = StyleSheet.flatten(view.getByTestId("hero-cta").props.style);
+    const text = StyleSheet.flatten(view.getByText(label).props.style);
+
+    expect(cta.backgroundColor).toBe(withAlpha(theme().onSolid, HERO_CTA_VEIL_ALPHA));
+    expect(cta).not.toHaveProperty("shadowOpacity");
+    expect(text.color).toBe(theme().onSolid);
+    // Large text, so 3:1 is enough on the veil.
+    expect(text.fontSize).toBeGreaterThanOrEqual(19);
+  });
+
+  test("the other cards keep their solid button", async () => {
+    const view = await renderCard({ kind: "remediate_exam", ...exam });
+    const cta = StyleSheet.flatten(view.getByTestId("hero-cta").props.style);
+
+    expect(cta.backgroundColor).toBe(theme().onTerracotta);
+  });
+
+  test("reduce transparency brings back the solid button", async () => {
+    jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(true);
+    const view = await renderCard(lesson);
+
+    const cta = StyleSheet.flatten(view.getByTestId("hero-cta").props.style);
+    expect(cta.backgroundColor).toBe(theme().onPrimary);
+    expect(StyleSheet.flatten(view.getByText("Ga verder").props.style).color).toBe(
+      theme().heroLavaDeep
+    );
+  });
+
+  test("a failed transparency check keeps the veil", async () => {
+    jest
+      .spyOn(AccessibilityInfo, "isReduceTransparencyEnabled")
+      .mockRejectedValue(new Error("unsupported"));
+    const view = await renderCard(lesson);
+
+    const cta = StyleSheet.flatten(view.getByTestId("hero-cta").props.style);
+    expect(cta.backgroundColor).toBe(withAlpha(theme().onSolid, HERO_CTA_VEIL_ALPHA));
   });
 });
 

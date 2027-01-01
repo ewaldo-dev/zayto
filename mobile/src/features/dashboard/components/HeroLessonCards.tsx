@@ -84,10 +84,11 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
         label={
           completedCount > 0 ? "Ga verder" : "Start les"
         }
+        veil
         // contrast-allow: white-pill
         fill={theme.onPrimary}
         // contrast-allow: white-pill
-        ink={theme.primary}
+        ink={theme.heroLavaDeep}
       />
     </Pressable>
   );
@@ -161,10 +162,11 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
 
       <HeroCta
         label={isStarted ? "Ga verder" : "Start les"}
+        veil
         // contrast-allow: white-pill
         fill={theme.onPrimary}
         // contrast-allow: white-pill
-        ink={theme.primary}
+        ink={theme.heroLavaDeep}
       />
     </Pressable>
   );

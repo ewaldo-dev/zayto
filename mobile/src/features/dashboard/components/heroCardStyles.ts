@@ -10,6 +10,8 @@ const HERO_SERTO_LINE_HEIGHT_SCALE = 1.38;
 
 /** Shared by the card and the lava layer behind it. */
 export const HERO_CARD_RADIUS = 22;
+/** White veil of the button on the bordeaux cards: the letter tiles' look, a bit more solid. */
+export const HERO_CTA_VEIL_ALPHA = 0.24;
 
 function buildHeroCardStyles(theme: SuryoyeTheme) {
   const solidBorder = withAlpha(theme.onSolid, 0.2);
@@ -216,6 +218,9 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       lineHeight: 17,
       color: theme.onSolidMuted,
     },
+    heroCtaVeil: { backgroundColor: withAlpha(theme.onSolid, HERO_CTA_VEIL_ALPHA) },
+    // 19pt bold counts as large text, which the veil needs to stay readable.
+    heroCtaVeilText: { fontSize: 19 },
     heroCtaText: {
       fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 16,

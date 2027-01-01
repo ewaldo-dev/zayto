@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { HERO_CTA_VEIL_ALPHA } from "../../../src/features/dashboard/components/heroCardStyles";
 import { LEVEL_TIERS } from "../../../src/engine/levels";
 import { resolveNoticeBoxColors, resolvePillColors } from "@suryoye-ui";
 import { buildSuryoyeTheme, ThemeMode } from "../../../src/theme/colors";
@@ -76,6 +77,16 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
       // The script lesson tiles are a 14% veil of onSolid over whatever lies behind them.
       const tile = compositeToHex("rgba(252, 251, 247, 0.14)", lava);
       expect(contrastRatio(theme.onSolid, tile)).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+    }
+  });
+
+  test("white button text stays >= 3:1 (19pt bold is large text) on the hero veil", () => {
+    // Clearly more solid than the 14% letter tiles.
+    expect(HERO_CTA_VEIL_ALPHA).toBeGreaterThan(0.14);
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(theme.onSolid.slice(i, i + 2), 16));
+    for (const behind of [theme.primary, theme.heroLavaDeep, theme.heroLavaWarm]) {
+      const veil = compositeToHex(`rgba(${r}, ${g}, ${b}, ${HERO_CTA_VEIL_ALPHA})`, behind);
+      expect(contrastRatio(theme.onSolid, veil)).toBeGreaterThanOrEqual(WCAG_AA_NON_TEXT_RATIO);
     }
   });
 
