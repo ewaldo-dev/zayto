@@ -315,6 +315,14 @@ export function useReviewSessionController(
   const exitMessage = `Je beantwoorde ${exitItemLabel} blijven bewaard.`;
   const hasSessionProgress = !isCompleted && firstTryTotal > 0;
 
+  const sessionSoFar = {
+    firstTryCorrect,
+    firstTryTotal,
+    spokenCount: 0,
+    hasRightAnswer: quizState.hasRightAnswer,
+    waitForAnswers: quizState.waitForInFlightAnswer,
+  };
+
   const accuracy = firstTryTotal > 0 ? Math.round((firstTryCorrect / firstTryTotal) * 100) : 100;
 
   return {
@@ -349,6 +357,7 @@ export function useReviewSessionController(
     handleNext,
     startNewRound,
     hasSessionProgress,
+    sessionSoFar,
     exitMessage,
   };
 }

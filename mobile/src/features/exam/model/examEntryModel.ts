@@ -81,7 +81,8 @@ export function buildRepeatStartOutcomesNl(
 export function buildPhaseExamResultNoteNl(
   passed: boolean,
   phase: PhaseProgressSummary | null,
-  isLastPhase: boolean
+  isLastPhase: boolean,
+  checksSkippedWords = false
 ): string | undefined {
   if (!passed) return "Je lessen en woorden zijn niet veranderd.";
   // Without the stored result the next phase is not open, so never claim it.
@@ -94,5 +95,10 @@ export function buildPhaseExamResultNoteNl(
     phase.skippedChapters === 1
       ? "1 hoofdstuk overgeslagen, je vindt het terug in het leerpad."
       : `${phase.skippedChapters} hoofdstukken overgeslagen, je vindt ze terug in het leerpad.`;
-  return `${openedNl} ${skippedNl}`;
+  // The setting is still hidden before the first skip, so this is where the learner hears of it.
+  const checkNl =
+    checksSkippedWords && !isLastPhase
+      ? " Soms vragen we in een les zo'n woord. Uitzetten kan in Instellingen."
+      : "";
+  return `${openedNl} ${skippedNl}${checkNl}`;
 }

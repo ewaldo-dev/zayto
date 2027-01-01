@@ -205,7 +205,8 @@ export function shouldCollapsePhaseByDefault(
   ) {
     return false;
   }
-  return true;
+  // A recommendation the learner was pointed to may not hide inside a collapsed phase.
+  return !phase.lessons.some((l) => l.isRecommended && l.displayStatus === "skipped");
 }
 
 /**

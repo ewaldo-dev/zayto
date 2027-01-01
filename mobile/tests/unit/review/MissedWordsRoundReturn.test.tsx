@@ -1,6 +1,7 @@
 import { act, render } from "@testing-library/react-native";
 import ReviewSessionScreen from "../../../src/features/review/ReviewSessionScreen";
 import { useAppStore } from "../../../src/store/useAppStore";
+import { makeStreakMoment } from "../../helpers/streakMomentFixture";
 
 const mockBack = jest.fn();
 const mockRouter = { canGoBack: () => true, back: mockBack, replace: jest.fn() };
@@ -75,6 +76,14 @@ test("a new level is celebrated first; closing it goes back once", async () => {
   expect(mockBack).toHaveBeenCalledTimes(1);
   await act(async () => useAppStore.setState({ showLevelUpModal: true }));
   await act(async () => useAppStore.setState({ showLevelUpModal: false }));
+  expect(mockBack).toHaveBeenCalledTimes(1);
+});
+
+test("the streak screen after a round is seen first; closing it goes back once", async () => {
+  useAppStore.setState({ activeStreakMoment: makeStreakMoment() });
+  await render(<ReviewSessionScreen />);
+  expect(mockBack).not.toHaveBeenCalled();
+  await act(async () => useAppStore.setState({ activeStreakMoment: null }));
   expect(mockBack).toHaveBeenCalledTimes(1);
 });
 

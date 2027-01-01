@@ -10,6 +10,9 @@ import { LearnPathScriptPhase } from "../../../src/features/learning-path/compon
 import { useAppStore } from "../../../src/store/useAppStore";
 import { SURYOYE_PALETTE } from "../../../src/theme/colors";
 
+// The active card draws lava, which pauses when its screen is out of view.
+jest.mock("expo-router", () => ({ useIsFocused: () => true }));
+
 jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
   Award: () => null,

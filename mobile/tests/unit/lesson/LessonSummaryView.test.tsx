@@ -8,8 +8,8 @@ jest.mock("lucide-react-native", () => ({
   ChevronRight: () => null,
   CircleCheck: () => null,
   ClipboardCheck: () => null,
-  Flame: () => null,
   RotateCcw: () => null,
+  Route: () => null,
   Sparkles: () => null,
   Target: () => null,
 }));
@@ -60,6 +60,39 @@ describe("LessonSummaryView", () => {
 
     await fireEvent.press(getByText("Terug naar leerpad"));
     expect(onSecondary).toHaveBeenCalledTimes(1);
+  });
+
+  describe("recommended chapter", () => {
+    const TIP = "Aangeraden in je leerpad: Familie";
+
+    const renderTip = (practicedCount: number) => {
+      const snapshot = { ...baseSnapshot, learnedWords: 4, recommendedTitleNl: "Familie" };
+      return render(
+        <LessonSummaryView
+          resolution={resolveLessonCompletionState({ mode: "normal", snapshot })}
+          completionSnapshot={snapshot}
+          wordCount={4}
+          correctCount={4}
+          totalCount={4}
+          isEarned
+          sessionXp={40}
+          missedWords={{ openCount: 0, practicedCount, openPractice: jest.fn() }}
+          onPrimaryAction={jest.fn()}
+          onSecondaryAction={jest.fn()}
+        />
+      );
+    };
+
+    test("names it in place of the daily goal, and keeps the way back", async () => {
+      const { getByText } = await renderTip(0);
+      expect(getByText(TIP)).toBeTruthy();
+      expect(getByText("Terug naar leerpad")).toBeTruthy();
+    });
+
+    test("gives way to the confirmation of a mistakes round", async () => {
+      const { queryByText } = await renderTip(2);
+      expect(queryByText(TIP)).toBeNull();
+    });
   });
 
   describe("mistakes of this lesson", () => {

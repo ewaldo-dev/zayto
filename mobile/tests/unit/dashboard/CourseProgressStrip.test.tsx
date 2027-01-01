@@ -218,12 +218,13 @@ describe("CourseProgressStrip", () => {
     expect(serialized).toContain('"width":"80%"');
     expect(serialized).toContain('"width":"45%"');
     expect(serialized).toContain(theme.oliveIndicator);
-    expect(serialized).toContain(theme.borderStrong);
+    expect(serialized).toContain(theme.border);
+    expect(serialized).not.toContain(theme.borderStrong);
     expect(serialized).not.toContain(theme.primaryText);
   });
 
   test.each(["light", "dark"] as const)(
-    "renders elevated Bento SurfaceCard with single-family olive and borderStrong tracks (%s mode)",
+    "renders elevated Bento SurfaceCard with single-family olive and quiet border tracks (%s mode)",
     async (mode) => {
       useAppStore.setState({ themeMode: mode });
       const theme = buildSuryoyeTheme(mode);
@@ -257,8 +258,16 @@ describe("CourseProgressStrip", () => {
       expect(cardStyle.backgroundColor).toBe(theme.surfaceElevated);
       expect(cardStyle.borderColor).toBe(theme.border);
 
-      const serialized = JSON.stringify(toJSON());
-      expect(serialized).toContain(theme.borderStrong);
+      // The first script lesson is next: outlined and lightly tinted, with no fill yet.
+      const segments = collectStyles(toJSON()).filter((st) => st.flex === 1 && st.height);
+      expect(segments[0]).toMatchObject({
+        borderWidth: 1.5,
+        borderColor: theme.oliveIndicator,
+        backgroundColor: theme.oliveSoft,
+      });
+      expect(segments.slice(1).map((st) => st.backgroundColor)).toEqual(
+        Array(5).fill(theme.border)
+      );
     }
   );
 
@@ -294,12 +303,41 @@ describe("CourseProgressStrip", () => {
       const { toJSON } = await render(
         <CourseProgressStrip progress={snapshot} onPress={jest.fn()} />
       );
-      return collectStyles(toJSON()).filter((s) => s.borderColor === theme.primaryIndicator).length;
+      const styles = collectStyles(toJSON());
+      expect(styles.filter((s) => s.borderColor === theme.primaryIndicator)).toHaveLength(0);
+      return styles.filter((s) => s.borderColor === theme.oliveIndicator).length;
     };
 
     expect(await countActiveBorders("lesson_2")).toBe(1);
     expect(await countActiveBorders("lesson_1")).toBe(0);
     expect(await countActiveBorders("lesson_4", true)).toBe(0);
+  });
+
+  test("draws an active chapter with progress without an outline", async () => {
+    const theme = buildSuryoyeTheme("light");
+    const snapshot = makeSnapshot({
+      phaseIndex: 0,
+      passedChapters: 0,
+      totalChapters: 4,
+      customStates: [{ state: "in_progress", pct: 45 }],
+    });
+    const { toJSON } = await render(
+      <CourseProgressStrip progress={snapshot} onPress={jest.fn()} />
+    );
+    expect(collectStyles(toJSON()).filter((s) => s.borderWidth === 1.5)).toHaveLength(0);
+    expect(JSON.stringify(toJSON())).toContain(theme.oliveIndicator);
+  });
+
+  test.each([
+    [0, 4, 4],
+    [2, 6, 3],
+  ])("phase %i with %i chapters keeps segments %idp apart", async (idx, n, gap) => {
+    const snapshot = makeSnapshot({ phaseIndex: idx, passedChapters: 0, totalChapters: n });
+    const { toJSON } = await render(
+      <CourseProgressStrip progress={snapshot} onPress={jest.fn()} />
+    );
+    const row = collectStyles(toJSON()).find((s) => s.flexDirection === "row" && s.gap === gap);
+    expect(row).toMatchObject({ alignItems: "center" });
   });
 
   test.each([

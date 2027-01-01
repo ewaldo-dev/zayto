@@ -41,10 +41,11 @@ export function pickScenarios(scenarios, only) {
   return found;
 }
 
-/** Only the reminder route has scenarios; ignoring `--only` elsewhere would hide a typo. */
-export function assertOnlyAllowed(target, only, reminderRoute) {
-  if (only !== null && target !== reminderRoute) {
-    throw new Error(`--only works with "run ${reminderRoute}", not with "run ${target}".`);
+/** Some routes have scenarios; ignoring `--only` elsewhere would hide a typo. */
+export function assertOnlyAllowed(target, only, scenarioRoutes) {
+  if (only !== null && !scenarioRoutes.includes(target)) {
+    const allowed = scenarioRoutes.map((route) => `"run ${route}"`).join(" or ");
+    throw new Error(`--only works with ${allowed}, not with "run ${target}".`);
   }
 }
 

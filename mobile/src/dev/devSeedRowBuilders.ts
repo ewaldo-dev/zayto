@@ -411,7 +411,7 @@ export function buildDailyActivityRows(
   profile: ResolvedDevExperienceProfile,
   nowDate: Date
 ): (typeof dailyActivity.$inferInsert)[] {
-  const { totalXp, todayXp, streakDays } = profile;
+  const { totalXp, todayXp, streakDays, streakEndedDaysAgo } = profile;
 
   if (streakDays === 0) {
     if (totalXp === 0) return [];
@@ -464,13 +464,14 @@ export function buildDailyActivityRows(
   // streakDays >= 2: when todayXp === 0, shift all streakDays rows to end yesterday
   // so today is NOT marked active in TrackerRepository / AnalyticsRepository.
   const priorDays = todayXp === 0 ? streakDays : streakDays - 1;
+  const lastPriorDaysAgo = todayXp === 0 ? streakEndedDaysAgo : 1;
   const remainingXp = Math.max(0, totalXp - todayXp);
   const basePerPriorDay = Math.floor(remainingXp / priorDays);
   const remainder = remainingXp - basePerPriorDay * priorDays;
   const rows: (typeof dailyActivity.$inferInsert)[] = [];
 
   for (let i = priorDays - 1; i >= 0; i--) {
-    const offset = -(i + 1);
+    const offset = -(i + lastPriorDaysAgo);
     const isEarliest = i === priorDays - 1;
     const xpForDay = basePerPriorDay + (isEarliest ? remainder : 0);
     rows.push({

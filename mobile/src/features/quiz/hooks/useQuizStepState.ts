@@ -60,8 +60,10 @@ export function useQuizStepState({
     useAnswerAssistance();
   const {
     answered: giveAnswerFeedback,
+    checked: handleCheckAnswered,
     completed: completeStep,
     reset: resetAnswerFeedback,
+    hasRightAnswer,
   } = useAnswerFeedback();
 
   const isAnsweredRef = useRef(false);
@@ -249,10 +251,10 @@ export function useQuizStepState({
     handleSelectOption,
     handleTypingSubmit,
     handleTileSubmit,
-    /** For a silent check or a failed drawing: part of the run of answers, but not scored. */
-    handleCheckAnswered: giveAnswerFeedback,
+    handleCheckAnswered,
     handleWritingComplete,
     completeStep,
+    hasRightAnswer,
     waitForInFlightAnswer,
     markStepStarted,
     resetStepAnswerState,

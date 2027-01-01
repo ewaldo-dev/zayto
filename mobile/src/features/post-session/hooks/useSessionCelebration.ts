@@ -11,17 +11,18 @@ interface SessionCelebrationParams {
 }
 
 /**
- * The celebration of an earned session on its summary, fixed at the first render. A level-up on top of the summary
- * is the one celebration of that session, so the olive below it only shows its end pose.
+ * The celebration of an earned session on its summary, fixed at the first render. A level-up or the
+ * streak screen on top of the summary already celebrates that session, so the olive below it only
+ * shows its end pose.
  */
 export function useSessionCelebration({
   sessionXp,
   finishedChapterWords = false,
 }: SessionCelebrationParams) {
   const { height, fontScale } = useWindowDimensions();
-  const isLevelUpOpen = useAppStore((s) => s.showLevelUpModal);
-  const [isStill, setIsStill] = useState(isLevelUpOpen);
-  if (isLevelUpOpen && !isStill) setIsStill(true);
+  const isCovered = useAppStore((s) => s.showLevelUpModal || s.activeStreakMoment !== null);
+  const [isStill, setIsStill] = useState(isCovered);
+  if (isCovered && !isStill) setIsStill(true);
 
   const [{ timeline, fromPct }] = useState(() => {
     const { todayXp, dailyGoalXp, sessionEndSeq } = useAppStore.getState();

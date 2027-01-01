@@ -77,6 +77,18 @@ describe("useQuizStepState", () => {
     expect(result.current.sessionXp).toBe(10);
   });
 
+  test("a right silent check next to a wrong answer is no right answer", async () => {
+    const { result } = await renderHook(() =>
+      useQuizStepState({ hasActiveStep: true, persistAnswer: async () => 0 })
+    );
+    await act(async () => result.current.handleCheckAnswered(true));
+    await act(async () => result.current.finalizeAnswer(false));
+    expect(result.current.hasRightAnswer).toBe(false);
+    await act(async () => result.current.resetStepAnswerState());
+    await act(async () => result.current.finalizeAnswer(true));
+    expect(result.current.hasRightAnswer).toBe(true);
+  });
+
   test("prevents stale lastEarnedXp on next step while keeping same-session XP", async () => {
     const d1 = createDeferred<number>();
     const persistAnswer = jest.fn(() => d1.promise);

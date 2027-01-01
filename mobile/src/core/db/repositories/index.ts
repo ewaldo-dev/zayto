@@ -7,12 +7,14 @@ import { LessonRepository } from "./LessonRepository";
 import { MissedWordsRepository } from "./MissedWordsRepository";
 import { ProgressBackupRepository } from "./ProgressBackupRepository";
 import { ScriptSpeakingRepository } from "./ScriptSpeakingRepository";
+import { SkippedCheckRepository } from "./SkippedCheckRepository";
 import { SpeakingProgressRepository } from "./SpeakingProgressRepository";
 import { ReadingProgressRepository } from "./ReadingProgressRepository";
 import { ReminderRepository } from "./ReminderRepository";
 import { ExamLevelOfferRepository } from "./ExamLevelOfferRepository";
 import { SaveOfferRepository } from "./SaveOfferRepository";
 import { StoreReviewRepository } from "./StoreReviewRepository";
+import { StreakMomentRepository } from "./StreakMomentRepository";
 import { StudyContentRepository } from "./StudyContentRepository";
 import { TrackerRepository } from "./TrackerRepository";
 import { UserPreferencesRepository } from "./UserPreferencesRepository";
@@ -126,11 +128,13 @@ export {
 export { ReadingProgressRepository } from "./ReadingProgressRepository";
 export { EXAM_LEVEL_OFFER_META_KEY, ExamLevelOfferRepository } from "./ExamLevelOfferRepository";
 export { SaveOfferRepository, SaveOfferState } from "./SaveOfferRepository";
+export { SkippedCheckRepository, SkippedWordCandidate } from "./SkippedCheckRepository";
 export {
   StoreReviewRepository,
   STORE_REVIEW_META_KEY,
   StoreReviewState,
 } from "./StoreReviewRepository";
+export { STREAK_MOMENT_META_KEY, StreakMomentRepository } from "./StreakMomentRepository";
 export {
   UserPreferencesRepository,
   CompleteOnboardingInput,
@@ -160,6 +164,8 @@ export const reminderRepository = new ReminderRepository();
 export const examLevelOfferRepository = new ExamLevelOfferRepository();
 export const saveOfferRepository = new SaveOfferRepository();
 export const storeReviewRepository = new StoreReviewRepository();
+export const streakMomentRepository = new StreakMomentRepository();
+export const skippedCheckRepository = new SkippedCheckRepository();
 export const trackerRepository = new TrackerRepository();
 export const userPreferencesRepository = new UserPreferencesRepository();
 export type { TrackerStats } from "./activityStatsQueries";

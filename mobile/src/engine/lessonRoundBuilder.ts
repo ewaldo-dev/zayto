@@ -60,6 +60,12 @@ export interface WordLessonStep extends BaseLessonStep {
   type: WordLessonStepType;
   word: WordRow;
   sentence?: SentenceRow;
+  /** Asks a word of a skipped chapter (ADR-025); it counts neither for the round nor its score. */
+  check?: { lessonId: string };
+  /** Replaces the distractor pool of the round when the options are rebuilt. */
+  optionPool?: WordRow[];
+  /** The explanation after a wrong check: a card in between that is no step of the round. */
+  isExplanation?: boolean;
 }
 
 export interface DialogueLessonStep extends BaseLessonStep {

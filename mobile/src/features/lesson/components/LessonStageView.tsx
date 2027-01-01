@@ -50,6 +50,8 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
         overrideWithRetryLabel: Boolean(step.isRetry),
         isRefresher: Boolean(step.isRefresher),
         useUnvocalizedSerto: Boolean(step.useUnvocalizedSerto),
+        isCheck: "check" in step && Boolean(step.check),
+        isExplanation: "isExplanation" in step && Boolean(step.isExplanation),
       })
     : "";
 

@@ -1,6 +1,5 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Keyboard, StyleSheet, Text } from "react-native";
 import {
   AlertTriangle,
   BookOpen,
@@ -10,14 +9,11 @@ import {
   Info,
   LifeBuoy,
   MessageSquarePlus,
-  Mic,
   MicOff,
   Scale,
   ShieldCheck,
   Smartphone,
   Star,
-  Volume2,
-  VolumeX,
 } from "lucide-react-native";
 import {
   NoticeBox,
@@ -31,105 +27,73 @@ import {
   PREFERENCE_PAUSED_STATUS_NL,
   SCRIPT_MODE_SCOPE_SUBLABEL_NL,
   SCRIPT_MODE_SETTING_TITLE_NL,
-  SILENT_MODE_LABEL_NL,
-  SILENT_MODE_SUBLABEL_NL,
-  SPEAKING_SETTINGS_TITLE_NL,
 } from "../../core/config/learningPreferencesCopy";
 import { LEGAL_URLS, SOURCE_URLS } from "../../core/config/legalUrls";
 import { getScriptDisplayModeSummaryNl } from "../../core/config/scriptDisplayModeOptions";
-import { getSpeakingModeSummaryNl } from "../../core/config/speakingModeOptions";
 import { useSuryoyeTheme } from "../../theme/colors";
-import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { BACKUP_SCREEN_TITLE_NL } from "../backup/model/backupCopy";
-import { ReminderSettingsRow } from "../reminders/components/ReminderSettingsRow";
-import { DailyGoalAndEffectsSection } from "./components/DailyGoalAndEffectsSection";
+import { DailyPracticeSection } from "./components/DailyPracticeSection";
 import { ExamLevelSettingsRow } from "./components/ExamLevelSettingsRow";
+import {
+  SkippedCheckSettingsRow,
+  useHasSkippedChapters,
+} from "./components/SkippedCheckSettingsRow";
 import { GitHubIcon } from "./components/GitHubIcon";
 import { ScriptModeSheet } from "./components/ScriptModeSheet";
+import { SettingsSearchLayout } from "./components/SettingsSearchLayout";
 import { SettingsSection } from "./components/SettingsSection";
-import { SettingsTopBar } from "./components/SettingsTopBar";
+import { SoundAndSpeakingSection } from "./components/SoundAndSpeakingSection";
 import { SpeakingModeSheet } from "./components/SpeakingModeSheet";
 import { useSettingsController } from "./hooks/useSettingsController";
+import { useSettingsSearch } from "./hooks/useSettingsSearch";
+import { getAvailableSettingsRows, SETTINGS_SECTION_TITLES_NL } from "./model/settingsSearchIndex";
 
 /**
  * Grouped settings screen (/settings) hosting feedback controls, privacy
  * toggles, hosted legal documents, attribution links, and open-source notices.
  */
 export default function SettingsScreen() {
+  const hasSkippedChapters = useHasSkippedChapters();
   const theme = useSuryoyeTheme();
   const ctrl = useSettingsController();
+  const search = useSettingsSearch(
+    getAvailableSettingsRows({
+      isWeb: ctrl.isWeb,
+      hasSkippedChapters,
+      canReviewInStore: ctrl.canReviewInStore,
+    })
+  );
+  const { shows } = search;
+  /** For rows that open a sheet or a page: the keyboard would stay on top of it. */
+  const closingKeyboard = (open: () => void) => () => {
+    Keyboard.dismiss();
+    open();
+  };
   const pausedAlert = ctrl.reviewSilentMode
     ? `${PREFERENCE_PAUSED_STATUS_NL}. ${PREFERENCE_PAUSED_HINT_NL}.`
     : undefined;
   const scriptModeSublabel = `${getScriptDisplayModeSummaryNl(ctrl.scriptMode)}. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`;
 
   return (
-    <SafeAreaView
-      style={[styles.safeArea, { backgroundColor: theme.background }]}
-      edges={["top", "bottom"]}
-    >
-      <SettingsTopBar title="Instellingen" />
-
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <SettingsSection title="Leervoorkeuren">
-          <SettingsToggleRow
-            icon={
-              ctrl.reviewSilentMode ? (
-                <VolumeX size={19} color={theme.primaryText} />
-              ) : (
-                <Volume2 size={19} color={theme.textSecondary} />
-              )
-            }
-            label={SILENT_MODE_LABEL_NL}
-            sublabel={SILENT_MODE_SUBLABEL_NL}
-            value={ctrl.reviewSilentMode}
-            onValueChange={ctrl.handleToggleSilentMode}
-          />
-          <SettingsActionRow
-            icon={
-              ctrl.reviewSilentMode ? (
-                <MicOff size={19} color={theme.disabledText} />
-              ) : ctrl.scriptSpeakingMode === "silent" ? (
-                <MicOff size={19} color={theme.textSecondary} />
-              ) : (
-                <Mic size={19} color={theme.primaryText} />
-              )
-            }
-            label={SPEAKING_SETTINGS_TITLE_NL}
-            sublabel={getSpeakingModeSummaryNl(ctrl.scriptSpeakingMode)}
-            alert={pausedAlert}
-            disabled={ctrl.reviewSilentMode}
-            onPress={ctrl.openSpeakingSheet}
-          />
-          <SettingsToggleRow
-            icon={
-              ctrl.reviewSilentMode ? (
-                <VolumeX size={19} color={theme.disabledText} />
-              ) : ctrl.scriptAutoPlayAudio ? (
-                <Volume2 size={19} color={theme.primaryText} />
-              ) : (
-                <VolumeX size={19} color={theme.textSecondary} />
-              )
-            }
-            label="Uitspraak automatisch afspelen"
-            sublabel="Leest nieuwe letters in het schrift automatisch voor"
-            value={ctrl.scriptAutoPlayAudio}
-            onValueChange={ctrl.handleToggleAutoPlayAudio}
-            disabled={ctrl.reviewSilentMode}
-            alert={pausedAlert}
-          />
-          <SettingsActionRow
-            icon={<BookOpen size={19} color={theme.textSecondary} />}
-            label={SCRIPT_MODE_SETTING_TITLE_NL}
-            sublabel={scriptModeSublabel}
-            onPress={ctrl.openScriptModeSheet}
-          />
-          <ExamLevelSettingsRow />
-          {!ctrl.isWeb ? <ReminderSettingsRow /> : null}
+    <>
+      <SettingsSearchLayout search={search}>
+        <SettingsSection title={SETTINGS_SECTION_TITLES_NL.lessons}>
+          {shows("scriptMode") ? (
+            <SettingsActionRow
+              icon={<BookOpen size={19} color={theme.textSecondary} />}
+              label={SCRIPT_MODE_SETTING_TITLE_NL}
+              sublabel={scriptModeSublabel}
+              onPress={closingKeyboard(ctrl.openScriptModeSheet)}
+            />
+          ) : null}
+          {shows("examLevel") ? <ExamLevelSettingsRow /> : null}
+          {shows("skippedCheck") ? <SkippedCheckSettingsRow /> : null}
         </SettingsSection>
 
-        {ctrl.micRevokedNotice ? (
+        <SoundAndSpeakingSection ctrl={ctrl} pausedAlert={pausedAlert} shows={shows} />
+
+        {ctrl.micRevokedNotice && shows("speakingMode") ? (
           <NoticeBox
             tone="warning"
             icon={<MicOff size={15} color={theme.warningText} />}
@@ -145,32 +109,34 @@ export default function SettingsScreen() {
           </NoticeBox>
         ) : null}
 
-        <DailyGoalAndEffectsSection pausedAlert={pausedAlert} />
+        <DailyPracticeSection shows={shows} />
 
-        {!ctrl.isWeb ? (
-          <SettingsSection title="Je voortgang">
+        <SettingsSection title={SETTINGS_SECTION_TITLES_NL.progress}>
+          {shows("backup") ? (
             <SettingsActionRow
               icon={<HardDrive size={19} color={theme.primaryText} />}
               label={BACKUP_SCREEN_TITLE_NL}
               sublabel="Zelf opslaan en terugzetten"
               alert={ctrl.backupStatusText}
-              onPress={ctrl.openBackup}
+              onPress={closingKeyboard(ctrl.openBackup)}
             />
-          </SettingsSection>
-        ) : null}
+          ) : null}
+        </SettingsSection>
 
-        <SettingsSection title="Feedback en hulp">
-          <SettingsActionRow
-            icon={<MessageSquarePlus size={19} color={theme.primaryText} />}
-            label="Feedback of fout melden"
-            sublabel={
-              ctrl.isWeb
-                ? "Meld een fout, vertaling of idee"
-                : "Meld een fout, vertaling of idee (of schud met je telefoon)"
-            }
-            onPress={ctrl.requestOpenFeedbackModal}
-          />
-          {!ctrl.isWeb ? (
+        <SettingsSection title={SETTINGS_SECTION_TITLES_NL.help}>
+          {shows("feedback") ? (
+            <SettingsActionRow
+              icon={<MessageSquarePlus size={19} color={theme.primaryText} />}
+              label="Feedback of fout melden"
+              sublabel={
+                ctrl.isWeb
+                  ? "Meld een fout, vertaling of idee"
+                  : "Meld een fout, vertaling of idee (of schud met je telefoon)"
+              }
+              onPress={closingKeyboard(ctrl.requestOpenFeedbackModal)}
+            />
+          ) : null}
+          {shows("shakeFeedback") ? (
             <SettingsToggleRow
               icon={<Smartphone size={19} color={theme.textSecondary} />}
               label="Schudden voor feedback"
@@ -178,15 +144,17 @@ export default function SettingsScreen() {
               onValueChange={ctrl.handleToggleShake}
             />
           ) : null}
-          <SettingsActionRow
-            icon={<LifeBuoy size={19} color={theme.textSecondary} />}
-            label="Ondersteuning"
-            onPress={() => ctrl.openUrl(LEGAL_URLS.support)}
-            trailing="external"
-          />
+          {shows("support") ? (
+            <SettingsActionRow
+              icon={<LifeBuoy size={19} color={theme.textSecondary} />}
+              label="Ondersteuning"
+              onPress={closingKeyboard(() => ctrl.openUrl(LEGAL_URLS.support))}
+              trailing="external"
+            />
+          ) : null}
         </SettingsSection>
 
-        {ctrl.pendingCount > 0 ? (
+        {!search.isSearching && ctrl.pendingCount > 0 ? (
           <NoticeBox tone="warning" icon={<CloudUpload size={15} color={theme.warningText} />}>
             {ctrl.pendingCount === 1
               ? "1 melding wacht op internet"
@@ -194,7 +162,7 @@ export default function SettingsScreen() {
           </NoticeBox>
         ) : null}
 
-        {ctrl.failedCount > 0 ? (
+        {!search.isSearching && ctrl.failedCount > 0 ? (
           <NoticeBox
             tone="error"
             live
@@ -216,67 +184,81 @@ export default function SettingsScreen() {
           </NoticeBox>
         ) : null}
 
-        <SettingsSection title="Over Zayto">
-          {ctrl.canReviewInStore ? (
+        <SettingsSection title={SETTINGS_SECTION_TITLES_NL.about}>
+          {shows("storeReview") ? (
             <SettingsActionRow
               icon={<Star size={19} color={theme.primaryText} />}
               label={ctrl.storeReviewCopy.ctaTitle}
               sublabel={ctrl.storeReviewCopy.ctaSubtitle}
-              onPress={ctrl.openStoreReview}
+              onPress={closingKeyboard(ctrl.openStoreReview)}
               trailing="external"
             />
           ) : null}
-          <SettingsActionRow
-            icon={<Info size={19} color={theme.textSecondary} />}
-            label="Over Zayto en bronnen"
-            onPress={ctrl.openAbout}
-          />
-          <SettingsActionRow
-            icon={<BookOpen size={19} color={theme.textSecondary} />}
-            label="Open-source licenties"
-            onPress={ctrl.openLicenses}
-          />
-          <SettingsActionRow
-            icon={<GitHubIcon color={theme.textSecondary} />}
-            label="Broncode op GitHub"
-            sublabel="Zayto is open source"
-            onPress={() => ctrl.openUrl(SOURCE_URLS.githubRepo)}
-            trailing="external"
-          />
+          {shows("about") ? (
+            <SettingsActionRow
+              icon={<Info size={19} color={theme.textSecondary} />}
+              label="Over Zayto en bronnen"
+              onPress={closingKeyboard(ctrl.openAbout)}
+            />
+          ) : null}
+          {shows("licenses") ? (
+            <SettingsActionRow
+              icon={<BookOpen size={19} color={theme.textSecondary} />}
+              label="Open-source licenties"
+              onPress={closingKeyboard(ctrl.openLicenses)}
+            />
+          ) : null}
+          {shows("sourceCode") ? (
+            <SettingsActionRow
+              icon={<GitHubIcon color={theme.textSecondary} />}
+              label="Broncode op GitHub"
+              sublabel="Zayto is open source"
+              onPress={closingKeyboard(() => ctrl.openUrl(SOURCE_URLS.githubRepo))}
+              trailing="external"
+            />
+          ) : null}
         </SettingsSection>
 
-        <SettingsSection title="Privacy en gegevens">
-          <SettingsToggleRow
-            icon={<ShieldCheck size={19} color={theme.textSecondary} />}
-            label="Anonieme crashrapporten"
-            sublabel="Helpt fouten oplossen via Sentry EU (zonder persoonsgegevens)"
-            note="Ben je jonger dan 16 jaar? Vraag eerst toestemming aan een ouder of verzorger."
-            alert={
-              ctrl.needsRestart
-                ? "Volledige crashrapportage is actief na opnieuw opstarten van de app."
-                : undefined
-            }
-            value={ctrl.crashReportingEnabled}
-            onValueChange={ctrl.handleToggleCrashReporting}
-          />
-          <SettingsActionRow
-            icon={<FileText size={19} color={theme.textSecondary} />}
-            label="Privacyverklaring"
-            onPress={() => ctrl.openUrl(LEGAL_URLS.privacyPolicy)}
-            trailing="external"
-          />
-          <SettingsActionRow
-            icon={<Scale size={19} color={theme.textSecondary} />}
-            label="Gebruikersvoorwaarden"
-            onPress={() => ctrl.openUrl(LEGAL_URLS.termsOfUse)}
-            trailing="external"
-          />
+        <SettingsSection title={SETTINGS_SECTION_TITLES_NL.privacy}>
+          {shows("crashReports") ? (
+            <SettingsToggleRow
+              icon={<ShieldCheck size={19} color={theme.textSecondary} />}
+              label="Anonieme crashrapporten"
+              sublabel="Helpt fouten oplossen via Sentry EU (zonder persoonsgegevens)"
+              note="Ben je jonger dan 16 jaar? Vraag eerst toestemming aan een ouder of verzorger."
+              alert={
+                ctrl.needsRestart
+                  ? "Volledige crashrapportage is actief na opnieuw opstarten van de app."
+                  : undefined
+              }
+              value={ctrl.crashReportingEnabled}
+              onValueChange={ctrl.handleToggleCrashReporting}
+            />
+          ) : null}
+          {shows("privacyPolicy") ? (
+            <SettingsActionRow
+              icon={<FileText size={19} color={theme.textSecondary} />}
+              label="Privacyverklaring"
+              onPress={closingKeyboard(() => ctrl.openUrl(LEGAL_URLS.privacyPolicy))}
+              trailing="external"
+            />
+          ) : null}
+          {shows("terms") ? (
+            <SettingsActionRow
+              icon={<Scale size={19} color={theme.textSecondary} />}
+              label="Gebruikersvoorwaarden"
+              onPress={closingKeyboard(() => ctrl.openUrl(LEGAL_URLS.termsOfUse))}
+              trailing="external"
+            />
+          ) : null}
         </SettingsSection>
 
-        <Text style={[styles.versionFooter, { color: theme.textMuted }]}>
-          {`Zayto versie ${ctrl.appVersion}`}
-        </Text>
-      </ScrollView>
+        {search.isSearching ? null : (
+          <Text style={[styles.versionFooter, { color: theme.textMuted }]}>
+            {`Zayto versie ${ctrl.appVersion}`}
+          </Text>
+        )}
+      </SettingsSearchLayout>
 
       <SpeakingModeSheet
         visible={ctrl.speakingSheetOpen}
@@ -297,21 +279,11 @@ export default function SettingsScreen() {
         onSelectScriptMode={ctrl.handleSelectScriptMode}
         onClose={ctrl.closeScriptModeSheet}
       />
-    </SafeAreaView>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  scrollContent: {
-    ...centeredContentStyle,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 32,
-    gap: 18,
-  },
   versionFooter: {
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,

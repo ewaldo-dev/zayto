@@ -3,15 +3,15 @@ import { examLevelOfferRepository, examRepository } from "../../../core/db/repos
 import { useAppStore } from "../../../store/useAppStore";
 
 /**
- * True while the choice of the pass mark waits after the first passed script lesson. Only looks:
- * learners who know exams, chose another level, or saw the choice before are left alone.
+ * True after a passed session while the choice of the pass mark still waits, which starts with the
+ * first passed script lesson. Learners who know exams or chose another level are left alone.
  */
 export function isExamLevelOfferDue(): boolean {
   const { examLevelOfferArmed, examLevel } = useAppStore.getState();
   if (!examLevelOfferArmed || examLevel !== DEFAULT_EXAM_LEVEL) return false;
   try {
     return (
-      !examLevelOfferRepository.isClosed() &&
+      examLevelOfferRepository.isWaiting() &&
       Object.keys(examRepository.getAllResults()).length === 0
     );
   } catch (err) {

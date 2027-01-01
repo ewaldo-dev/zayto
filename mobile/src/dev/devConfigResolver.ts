@@ -105,6 +105,7 @@ function buildDisabledProfile(
     totalXp: 0,
     todayXp: 0,
     streakDays: 0,
+    streakEndedDaysAgo: 1,
     scriptPhase: { completedIds: [], skipped: false, examState: "not_taken", mastery: "none" },
     chapters: {},
     passedPhaseExams: [],
@@ -118,7 +119,9 @@ function buildDisabledProfile(
       listeningPassed: false,
     },
     srsWordGroups: [],
+    skippedCheck: null,
     reminder: null,
+    offersClosed: false,
   };
 }
 
@@ -287,6 +290,10 @@ export function resolveDevExperienceConfig(
     totalXp,
     todayXp,
     streakDays: effectiveStreakDays,
+    streakEndedDaysAgo: Math.max(
+      1,
+      Math.floor(fileConfig.streakEndedDaysAgo ?? presetBase?.streakEndedDaysAgo ?? 1)
+    ),
     scriptPhase,
     chapters,
     passedPhaseExams,
@@ -295,7 +302,9 @@ export function resolveDevExperienceConfig(
     welcomeBackPending,
     reviewDue,
     srsWordGroups: fileConfig.srsWordGroups ?? presetBase?.srsWordGroups ?? [],
+    skippedCheck: fileConfig.skippedCheck ?? presetBase?.skippedCheck ?? null,
     reminder: fileConfig.reminder ?? presetBase?.reminder ?? null,
+    offersClosed: Boolean(fileConfig.offersClosed ?? presetBase?.offersClosed ?? false),
   };
 }
 
@@ -308,6 +317,7 @@ export function computeProfileFingerprint(profile: ResolvedDevExperienceProfile)
     totalXp: profile.totalXp,
     todayXp: profile.todayXp,
     streakDays: profile.streakDays,
+    streakEndedDaysAgo: profile.streakEndedDaysAgo,
     scriptPhase: profile.scriptPhase,
     chapters: profile.chapters,
     passedPhaseExams: profile.passedPhaseExams,
@@ -315,6 +325,8 @@ export function computeProfileFingerprint(profile: ResolvedDevExperienceProfile)
     welcomeBackPending: profile.welcomeBackPending,
     reviewDue: profile.reviewDue,
     srsWordGroups: profile.srsWordGroups,
+    skippedCheck: profile.skippedCheck,
     reminder: profile.reminder,
+    offersClosed: profile.offersClosed,
   });
 }

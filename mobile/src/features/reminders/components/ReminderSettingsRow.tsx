@@ -1,3 +1,4 @@
+import { Keyboard } from "react-native";
 import { Bell, BellOff } from "lucide-react-native";
 import {
   NoticeBox,
@@ -79,7 +80,10 @@ export function ReminderSettingsRow() {
         label={REMINDER_SETTING_TITLE_NL}
         sublabel={reminders.summary}
         alert={reminders.statusText}
-        onPress={reminders.open}
+        onPress={() => {
+          Keyboard.dismiss();
+          reminders.open();
+        }}
       />
       <ReminderSheet {...reminders} />
     </>

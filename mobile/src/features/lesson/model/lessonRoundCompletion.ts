@@ -1,9 +1,15 @@
-import { examRepository, lessonRepository, LessonRoundData } from "../../../core/db/repositories";
+import {
+  examRepository,
+  lessonRepository,
+  LessonRoundData,
+  skippedCheckRepository,
+} from "../../../core/db/repositories";
 import {
   markProgressBackupDirty,
   scheduleDeferredProgressBackupSync,
 } from "../../../core/backup/progressBackupService";
 import { isEarnedResult } from "../../../core/progress/earnedResult";
+import { getShortLessonTitle } from "../../../engine/learningPathMeta";
 import { resolveRoundBonusXp } from "../../../engine/levels";
 import { recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
@@ -52,6 +58,17 @@ function readSnapshot(id: string, titleNl: string): LessonCompletionSnapshot | n
   }
 }
 
+function takeRecommendedTitle(): string | undefined {
+  try {
+    const lessonId = skippedCheckRepository.takeRecommendation();
+    const lesson = lessonId ? lessonRepository.getById(lessonId) : null;
+    return lesson ? getShortLessonTitle(lesson.orderIndex, lesson.titleNl) : undefined;
+  } catch (err) {
+    console.warn("Failed to read the chapter recommendation:", err);
+    return undefined;
+  }
+}
+
 /** Stores the result of a finished round and decides what the summary shows next. */
 export async function completeLessonRound({
   id,
@@ -93,8 +110,12 @@ export async function completeLessonRound({
     roundData.batchWords.length > 0 &&
     roundData.refresherWordIds.length === roundData.batchWords.length;
 
-  const snapshot =
+  const liveSnapshot =
     sessionMode === "normal" && id ? readSnapshot(id, roundData?.lesson.titleNl ?? "") : null;
+  const snapshot = liveSnapshot && {
+    ...liveSnapshot,
+    recommendedTitleNl: takeRecommendedTitle(),
+  };
 
   const isNothingSpoken = sessionMode === "speaking" && spokenCount === 0;
 
