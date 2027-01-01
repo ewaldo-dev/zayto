@@ -17,6 +17,21 @@ updates:
       # are upgraded deliberately via `npx expo install` to keep SDK compatibility.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # Expo SDK pins these (node_modules/expo/bundledNativeModules.json); a newer
+      # version breaks Jest or the native build. Upgrade via `npx expo install`.
+      - dependency-name: "@react-native-community/netinfo"
+      - dependency-name: "@sentry/react-native"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "react-native"
+      - dependency-name: "@react-native/*"
+      - dependency-name: "react-native-gesture-handler"
+      - dependency-name: "react-native-keyboard-controller"
+      - dependency-name: "react-native-reanimated"
+      - dependency-name: "react-native-svg"
+      - dependency-name: "react-native-view-shot"
+      - dependency-name: "react-native-web"
+      - dependency-name: "react-native-worklets"
 
   - package-ecosystem: "pip"
     directory: "/scraper"
