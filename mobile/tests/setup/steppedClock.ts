@@ -60,7 +60,7 @@ export function registerReaction(reaction: Reaction): () => void {
 
 /** Moves every running clock on by `ms`, one frame at a time. */
 export function advanceSteppedClock(ms: number, frameMs = 16): void {
-  for (let passed = 0; passed < ms; ) {
+  for (let passed = 0; passed < ms;) {
     const step = Math.min(frameMs, ms - passed);
     passed += step;
     for (const [target, timing] of [...running]) {
@@ -75,13 +75,11 @@ export function advanceSteppedClock(ms: number, frameMs = 16): void {
 
 export function installSteppedClock(): void {
   running.clear();
-  jest
-    .mocked(withTiming)
-    .mockImplementation(((to: number, config?: { duration?: number }) => ({
-      isSteppedTiming: true,
-      to,
-      duration: config?.duration ?? 300,
-    })) as never);
+  jest.mocked(withTiming).mockImplementation(((to: number, config?: { duration?: number }) => ({
+    isSteppedTiming: true,
+    to,
+    duration: config?.duration ?? 300,
+  })) as never);
   jest.mocked(cancelAnimation).mockImplementation((target) => {
     running.delete(target as SharedNumber);
   });

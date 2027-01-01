@@ -359,10 +359,12 @@ describe("haptics on the clock of the animation", () => {
 
   test("a pulse already on its way to the JS thread dies with the screen", async () => {
     const underway: (() => void)[] = [];
-    jest.mocked(scheduleOnRN).mockImplementation(((
-      fn: (...args: unknown[]) => void,
-      ...args: unknown[]
-    ) => void underway.push(() => fn(...args))) as never);
+    jest
+      .mocked(scheduleOnRN)
+      .mockImplementation(
+        ((fn: (...args: unknown[]) => void, ...args: unknown[]) =>
+          void underway.push(() => fn(...args))) as never
+      );
     try {
       const view = await openModal();
       await pass(768);
@@ -371,10 +373,10 @@ describe("haptics on the clock of the animation", () => {
       underway.forEach((run) => run());
       expect(cues()).toEqual([]);
     } finally {
-      jest.mocked(scheduleOnRN).mockImplementation(((
-        fn: (...args: unknown[]) => void,
-        ...args: unknown[]
-      ) => fn(...args)) as never);
+      jest
+        .mocked(scheduleOnRN)
+        .mockImplementation(((fn: (...args: unknown[]) => void, ...args: unknown[]) =>
+          fn(...args)) as never);
     }
   });
 
@@ -483,9 +485,7 @@ describe("small screens and large text", () => {
     expect(scroll.getByTestId("streak-moment-message")).toBeTruthy();
     expect(scroll.getByTestId("streak-week-row")).toBeTruthy();
     expect(scroll.queryByTestId("streak-moment-continue-btn")).toBeNull();
-    const button = StyleSheet.flatten(
-      view.getByTestId("streak-moment-continue-btn").props.style
-    );
+    const button = StyleSheet.flatten(view.getByTestId("streak-moment-continue-btn").props.style);
     expect(button.minHeight).toBeGreaterThanOrEqual(48);
   });
 });
@@ -538,9 +538,7 @@ describe.each(["light", "dark"] as const)("contrast of what is drawn (%s)", (mod
     const colorOf = (iso: string) =>
       over(String(styleOf(`streak-day-dot-${iso}`).backgroundColor ?? page), page);
     const iconOf = (iso: string, id: string) =>
-      String(
-        within(view.getByTestId(`streak-day-${iso}`)).getByTestId(id, HIDDEN).props.color
-      );
+      String(within(view.getByTestId(`streak-day-${iso}`)).getByTestId(id, HIDDEN).props.color);
     const marks = [
       ["2027-01-15", "streak-day-check", theme.onOlive],
       ["2027-01-19", "streak-day-rest", theme.oliveText],

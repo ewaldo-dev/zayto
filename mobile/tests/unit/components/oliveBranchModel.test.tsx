@@ -127,9 +127,7 @@ describe("streak timeline", () => {
     const at = Object.fromEntries(resolveStreakHapticScore(kind).map((c) => [c.cue, c.at]));
     // The leaf is nearly open and still growing, the check has just become readable.
     expect(sampleTrack(tracks.leaf, at.leaf)).toBeGreaterThanOrEqual(0.5);
-    expect(sampleTrack(tracks.leaf, at.leaf - 100)).toBeLessThan(
-      sampleTrack(tracks.leaf, at.leaf)
-    );
+    expect(sampleTrack(tracks.leaf, at.leaf - 100)).toBeLessThan(sampleTrack(tracks.leaf, at.leaf));
     expect(sampleTrack(tracks.check, at.check)).toBeGreaterThanOrEqual(0.5);
     expect(sampleTrack(tracks.check, at.check - 150)).toBeLessThan(0.5);
   });
