@@ -1,12 +1,6 @@
 import { StyleSheet } from "react-native";
 import { SuryoyeTheme, withAlpha } from "../../../theme/colors";
-import { getSertoTextStyle, SURAYT_FONTS } from "../../../theme/typography";
-
-/**
- * Tighter than `SERTO_LINE_HEIGHT_SCALE` (1.55) to cut the white under the large hero word.
- * A chosen trade-off for this card only: vowel marks can clip on Android.
- */
-const HERO_SERTO_LINE_HEIGHT_SCALE = 1.38;
+import { SURAYT_FONTS } from "../../../theme/typography";
 
 /** Shared by the card and the lava layer behind it. */
 export const HERO_CARD_RADIUS = 22;
@@ -71,13 +65,10 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       flexWrap: "wrap",
       alignItems: "center",
       columnGap: 0,
+      marginBottom: -4,
     },
     heroSerto: {
-      paddingHorizontal: 1,
-      paddingBottom: 0,
-      lineHeight: Math.round(
-        (getSertoTextStyle("xl").fontSize ?? 0) * HERO_SERTO_LINE_HEIGHT_SCALE
-      ),
+      marginLeft: -6,
     },
     scriptTilesRow: {
       flexDirection: "row",

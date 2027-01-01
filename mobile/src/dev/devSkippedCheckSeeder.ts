@@ -75,7 +75,9 @@ export function applySkippedCheckSeeding(
       .run();
   });
 
+  const value = JSON.stringify(state);
   db.insert(appMeta)
-    .values({ key: SKIPPED_CHECK_META_KEY, value: JSON.stringify(state) })
+    .values({ key: SKIPPED_CHECK_META_KEY, value })
+    .onConflictDoUpdate({ target: appMeta.key, set: { value } })
     .run();
 }

@@ -1,6 +1,6 @@
 import { fireEvent, render } from "@testing-library/react-native";
-import { AccessibilityInfo, StyleSheet } from "react-native";
-import { GlassRim } from "../../../src/components/decor/GlassRim";
+import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
+import { GlassRim } from "@suryoye-ui";
 
 interface Node {
   props: Record<string, unknown>;
@@ -17,8 +17,8 @@ function collectProps(node: unknown): Record<string, unknown>[] {
 
 const HIDDEN = { includeHiddenElements: true };
 
-async function renderMeasured(width = 320, height = 240) {
-  const view = await render(<GlassRim radius={22} />);
+async function renderMeasured(width = 320, height = 240, radius = 22) {
+  const view = await render(<GlassRim radius={radius} />);
   await fireEvent(view.getByTestId("glass-rim", HIDDEN), "layout", {
     nativeEvent: { layout: { width, height, x: 0, y: 0 } },
   });
@@ -27,7 +27,10 @@ async function renderMeasured(width = 320, height = 240) {
 }
 
 describe("GlassRim", () => {
+  const originalOs = Platform.OS;
+
   afterEach(() => {
+    Object.defineProperty(Platform, "OS", { value: originalOs, configurable: true });
     jest.restoreAllMocks();
   });
 
@@ -54,17 +57,13 @@ describe("GlassRim", () => {
     expect(stops).toEqual([0.75, 0.12, 0.5]);
   });
 
-  test("keeps the inner glow inside the 16dp padding, so it never sits under text", async () => {
+  test("uses a lightweight 3-layer inner glow inside the card padding", async () => {
     const { rects } = await renderMeasured();
     const glow = rects.slice(0, -1) as { strokeWidth: number; strokeOpacity: number }[];
 
-    const widths = glow.map((r) => r.strokeWidth).sort((x, y) => y - x);
-    expect(widths[0]).toBeLessThanOrEqual(32);
-    // Coarse steps show up as rings: each layer may reach at most 1dp further in than the next,
-    // and add too little light to have a visible edge.
-    widths.slice(1).forEach((width, i) => expect(widths[i] - width).toBeLessThanOrEqual(2));
-    expect(widths.at(-1)).toBeLessThanOrEqual(2);
-    expect(Math.max(...glow.map((r) => r.strokeOpacity))).toBeLessThanOrEqual(0.02);
+    expect(glow).toHaveLength(3);
+    expect(Math.max(...glow.map((r) => r.strokeWidth))).toBeLessThanOrEqual(24);
+    expect(Math.max(...glow.map((r) => r.strokeOpacity))).toBeLessThanOrEqual(0.08);
   });
 
   test("can leave out the glow, for a button too low to keep it off its text", async () => {
@@ -81,6 +80,27 @@ describe("GlassRim", () => {
     expect(rects[0]).toMatchObject({ rx: 11.25, strokeWidth: 1.5 });
   });
 
+  test("clamps SVG dimensions and radius to non-negative values for tiny layouts", async () => {
+    const { rects } = await renderMeasured(1, 1, 0);
+    const rim = rects.at(-1) as { width: number; height: number; rx: number };
+
+    expect(rim.width).toBeGreaterThanOrEqual(0);
+    expect(rim.height).toBeGreaterThanOrEqual(0);
+    expect(rim.rx).toBeGreaterThanOrEqual(0);
+  });
+
+  test("ignores subpixel layout jitter without changing measured SVG size", async () => {
+    const { view } = await renderMeasured(320.1, 240.2);
+    await fireEvent(view.getByTestId("glass-rim", HIDDEN), "layout", {
+      nativeEvent: { layout: { width: 320.3, height: 240.4, x: 0, y: 0 } },
+    });
+    const svgs = [view.toJSON()]
+      .flat()
+      .flatMap(collectProps)
+      .filter((p) => p.width === 320 && p.height === 240);
+    expect(svgs.length).toBeGreaterThan(0);
+  });
+
   test("is a clipped decoration without touches", async () => {
     const { view } = await renderMeasured();
     const rim = view.getByTestId("glass-rim", HIDDEN);
@@ -94,7 +114,8 @@ describe("GlassRim", () => {
     });
   });
 
-  test("is gone with reduced transparency", async () => {
+  test("is gone with reduced transparency on iOS", async () => {
+    Object.defineProperty(Platform, "OS", { value: "ios", configurable: true });
     jest.spyOn(AccessibilityInfo, "isReduceTransparencyEnabled").mockResolvedValue(true);
     const view = await render(<GlassRim radius={22} />);
 

@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { Award, Layers, RotateCcw } from "lucide-react-native";
-import { Pill, SmoothProgressBar } from "@suryoye-ui";
+import { GlassRim, LavaBackground, Pill, PressableScale, SmoothProgressBar } from "@suryoye-ui";
 import {
   computeVisibleProgressPct,
   formatChapterRoundMetaNl,
@@ -23,8 +23,6 @@ import {
   HeroTitleBlock,
 } from "./HeroCardParts";
 import { createHeroCardStyles, HERO_CARD_RADIUS } from "./heroCardStyles";
-import { GlassRim } from "../../../components/decor/GlassRim";
-import { LavaBackground } from "../../../components/decor/LavaBackground";
 
 type ScriptLessonAction = Extract<LearningNextAction, { kind: "script_lesson" }>;
 type LessonAction = Extract<LearningNextAction, { kind: "lesson" }>;
@@ -44,16 +42,16 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
   const extraCount = Math.max(0, lesson.previewTotalCount - lesson.previewPairs.length);
 
   return (
-    <Pressable
+    <PressableScale
       onPress={() => onOpenScriptLesson(lesson.id)}
       accessibilityRole="button"
-      style={({ pressed }) => [
+      borderRadius={HERO_CARD_RADIUS}
+      showPressTint={false}
+      style={[
         styles.heroCard,
         {
           backgroundColor: theme.primary,
           shadowColor: theme.primary,
-          opacity: pressed ? 0.94 : 1,
-          transform: [{ scale: pressed ? 0.985 : 1 }],
         },
       ]}
     >
@@ -83,16 +81,14 @@ export const ScriptLessonHeroCard: React.FC<ScriptLessonHeroCardProps> = ({
       <Text style={styles.scriptHeroActivity}>{lesson.shortActivityNl}</Text>
 
       <HeroCta
-        label={
-          completedCount > 0 ? "Ga verder" : "Start les"
-        }
+        label={completedCount > 0 ? "Ga verder" : "Start les"}
         cutout
         // contrast-allow: white-pill
         fill={theme.onPrimary}
         // contrast-allow: white-pill
         ink={theme.heroLavaDeep}
       />
-    </Pressable>
+    </PressableScale>
   );
 };
 
@@ -128,16 +124,16 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
       : null;
 
   return (
-    <Pressable
+    <PressableScale
       onPress={() => onOpenLesson(lesson.id)}
       accessibilityRole="button"
-      style={({ pressed }) => [
+      borderRadius={HERO_CARD_RADIUS}
+      showPressTint={false}
+      style={[
         styles.heroCard,
         {
           backgroundColor: theme.primary,
           shadowColor: theme.primary,
-          opacity: pressed ? 0.94 : 1,
-          transform: [{ scale: pressed ? 0.985 : 1 }],
         },
       ]}
     >
@@ -171,7 +167,7 @@ export const LessonHeroCard: React.FC<LessonHeroCardProps> = ({
         // contrast-allow: white-pill
         ink={theme.heroLavaDeep}
       />
-    </Pressable>
+    </PressableScale>
   );
 };
 

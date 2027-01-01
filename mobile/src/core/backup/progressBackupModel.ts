@@ -193,6 +193,7 @@ const VALID_ATTEMPT_TYPES = new Set<SrsAttemptType>([
   "extra_practice",
   "retry",
   "contextual_practice",
+  "skipped_check",
 ]);
 const VALID_SRS_STATUSES = new Set<LegacySrsStatus>(["new", "learning", "review", "mastered"]);
 const VALID_SKILL_PILLARS = new Set<SkillPillar>([

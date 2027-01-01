@@ -35,7 +35,8 @@ export function useSettingsSearch(available: readonly SettingsRowId[]) {
     return () => clearTimeout(timer);
   }, [isSearching, resultCount]);
 
-  const shows = (id: SettingsRowId) => (matches ?? new Set(available)).has(id);
+  const visible = matches ?? new Set(available);
+  const shows = (id: SettingsRowId) => visible.has(id);
 
   return { query, setQuery, isSearching, resultCount, shows };
 }

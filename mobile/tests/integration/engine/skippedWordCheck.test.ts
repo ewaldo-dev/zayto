@@ -13,7 +13,12 @@ import {
   resolveDevExperienceConfig,
 } from "../../../src/dev/devConfigResolver";
 import { DevSeedRepository } from "../../../src/dev/DevSeedRepository";
-import { countLessonWords } from "../../../src/core/db/repositories/lessonProgressCounts";
+import {
+  countLessonWords,
+  findSkippedLessonIds,
+} from "../../../src/core/db/repositories/lessonProgressCounts";
+import { MISSED_WORDS_RECOVERED_META_KEY } from "../../../src/core/db/repositories/MissedWordsRepository";
+import { appMeta } from "../../../src/db/schema";
 import type { WordLessonStep } from "../../../src/engine/lessonSession";
 import {
   buildRetryLessonStep,
@@ -84,17 +89,26 @@ describe("checking skipped words in ordinary lessons", () => {
     expect(skippedCheckRepository.readState().pending).toEqual({});
   });
 
-  test("books a mistake at once and keeps it out of today's mistakes after the retry", async () => {
+  test("books a mistake at once and never adds a skipped-word check to today's mistakes", async () => {
     const db = await seed();
     const [step] = loadSkippedCheckSteps("lesson_05", []);
     const wordId = step.word.id;
 
+    // Immediately after missing the check (e.g. if the learner exits before the retry),
+    // it must already stay out of missedWordsRepository without touching missed_words_recovered.
     await answer(step, false);
     expect(readCard(db, wordId)?.lapses).toBe(1);
-    expect(missedWordsRepository.getMissedTodayIds()).toContain(wordId);
+    expect(missedWordsRepository.getMissedTodayIds()).not.toContain(wordId);
+    expect(
+      db.select().from(appMeta).where(eq(appMeta.key, MISSED_WORDS_RECOVERED_META_KEY)).get()
+    ).toBeUndefined();
 
     const retry = buildRetryLessonStep(step, [step.word]) as WordLessonStep;
     expect(retry.options).toHaveLength(step.options.length);
+
+    // Even a missed retry must not leak the word into today's mistakes.
+    await answer(retry, false);
+    expect(missedWordsRepository.getMissedTodayIds()).not.toContain(wordId);
 
     await answer(retry, true);
     expect(isLearned(db, wordId)).toBe(true);
@@ -140,5 +154,21 @@ describe("countLessonWords with a checked word", () => {
 
     expect(count(new Set())).toBe(1);
     expect(count(new Set(["checked"]))).toBe(0);
+  });
+
+  test("treats a chapter with a failed exam before an early phase exam as skipped", () => {
+    const phaseLessons = [
+      { id: "lesson_01", orderIndex: 1, coursePart: 1 },
+      { id: "lesson_02", orderIndex: 2, coursePart: 1 },
+    ];
+    const exams = new Map([
+      ["phase_1", { passed: 1 }],
+      ["chapter_lesson_01", { passed: 1 }],
+      ["chapter_lesson_02", { passed: 0 }],
+    ]);
+
+    const skipped = findSkippedLessonIds(phaseLessons as never, exams, new Set());
+    expect(skipped.has("lesson_01")).toBe(false);
+    expect(skipped.has("lesson_02")).toBe(true);
   });
 });

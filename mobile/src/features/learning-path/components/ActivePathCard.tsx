@@ -1,9 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
-import { SmoothProgressBar } from "@suryoye-ui";
-import { GlassRim } from "../../../components/decor/GlassRim";
-import { LavaBackground } from "../../../components/decor/LavaBackground";
+import { GlassRim, LavaBackground, SmoothProgressBar } from "@suryoye-ui";
 import { computeVisibleProgressPct } from "../../../core/progress/goalGradientModel";
 import { useSuryoyeTheme, withAlpha } from "../../../theme/colors";
 import { padSertoText, SERTO_LINE_HEIGHT_SCALE, SURAYT_FONTS } from "../../../theme/typography";

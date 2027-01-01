@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { ArrowRight, ClipboardCheck, Lock } from "lucide-react-native";
+import { GlassRim, LavaBackground } from "@suryoye-ui";
 import { formatExamRequirementNl } from "../../../core/config/examLevelOptions";
 import { CHAPTER_EXAM_QUESTION_COUNT } from "../../../engine/examEngine";
 import { useAppStore } from "../../../store/useAppStore";
@@ -14,8 +15,6 @@ import {
   HeroTitleBlock,
 } from "./HeroCardParts";
 import { createHeroCardStyles, HERO_CARD_RADIUS } from "./heroCardStyles";
-import { GlassRim } from "../../../components/decor/GlassRim";
-import { LavaBackground } from "../../../components/decor/LavaBackground";
 
 type RemediateExamAction = Extract<LearningNextAction, { kind: "remediate_exam" }>;
 type ChapterExamAction = Extract<LearningNextAction, { kind: "chapter_exam" }>;

@@ -6,7 +6,11 @@ import { createHeroCardStyles } from "../../../src/features/dashboard/components
 import { DashboardHeroCard } from "../../../src/features/dashboard/components/DashboardHeroCard";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
-import { getSertoTextStyle, SURAYT_FONTS } from "../../../src/theme/typography";
+import {
+  getSertoTextStyle,
+  SERTO_LINE_HEIGHT_SCALE,
+  SURAYT_FONTS,
+} from "../../../src/theme/typography";
 
 jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
@@ -82,14 +86,9 @@ test.each(ACTIONS)("%s hero stacks Surayt under the Dutch title", async (_kind, 
   expect(sertoText.fontWeight).toBeUndefined();
   expect(sertoText.includeFontPadding).toBe(true);
   expect(fontSize).toBe(getSertoTextStyle("xl").fontSize);
-  // Tighter than the app-wide 1.55, on this card only, to cut the white under the word.
-  expect(lineHeight).toBeGreaterThanOrEqual(fontSize * 1.3);
-  expect(lineHeight).toBeLessThanOrEqual(fontSize * 1.4);
-  // Tight on both sides, but never zero: Android clips Serto swashes without any padding.
-  expect(paddingHorizontal).toBeGreaterThan(0);
-  expect(paddingHorizontal).toBeLessThanOrEqual(1);
-  // The line height already leaves room for the vowel marks below, so no extra padding there.
-  expect(StyleSheet.flatten(serto.props.style).paddingBottom).toBe(0);
+  // ADR-004: keep SERTO_LINE_HEIGHT_SCALE (1.55) and paddingHorizontal >= 6 so Android Skia never clips vowels/swashes.
+  expect(lineHeight).toBe(Math.round(fontSize * SERTO_LINE_HEIGHT_SCALE));
+  expect(paddingHorizontal).toBeGreaterThanOrEqual(6);
   const latinStyle = StyleSheet.flatten(within(surayt).getByText("Muklo").props.style);
   expect(latinStyle.fontSize).toBeGreaterThanOrEqual(19);
   expect(StyleSheet.flatten(surayt.props.style)).toMatchObject({

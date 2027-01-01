@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { Award, Lock } from "lucide-react-native";
-import { Pill } from "@suryoye-ui";
+import { GlassRim, LavaBackground, Pill } from "@suryoye-ui";
 import { formatExamRequirementNl } from "../../../core/config/examLevelOptions";
 import { PHASE_EXAM_QUESTION_COUNT } from "../../../engine/examEngine";
 import { useAppStore } from "../../../store/useAppStore";
@@ -10,8 +10,6 @@ import { LearningNextAction } from "../../../engine/learningProgress";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { SCRIPT_PHASE_EXAM_QUESTIONS } from "../../alphabet/engine/scriptExamEngine";
 import { DashboardHeroActionHandlers, HeroCta, HeroSecondaryLessonLink } from "./HeroCardParts";
-import { GlassRim } from "../../../components/decor/GlassRim";
-import { LavaBackground } from "../../../components/decor/LavaBackground";
 import { createHeroCardStyles, HERO_CARD_RADIUS } from "./heroCardStyles";
 
 type ScriptPhaseExamAction = Extract<LearningNextAction, { kind: "script_phase_exam" }>;

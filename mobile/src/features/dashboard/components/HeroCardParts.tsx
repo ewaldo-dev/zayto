@@ -14,8 +14,9 @@ import {
   HERO_CTA_CUTOUT_FONT_SIZE,
   HERO_CTA_RADIUS,
 } from "./heroCardStyles";
+import { GlassRim } from "@suryoye-ui";
+import { useReduceTransparency } from "../../../hooks/useReduceTransparency";
 import { HeroCutoutFill } from "./HeroCutoutFill";
-import { GlassRim, useReduceTransparency } from "../../../components/decor/GlassRim";
 
 export interface DashboardHeroActionHandlers {
   onOpenLesson: (lessonId: string, params?: LessonRouteParams) => void;

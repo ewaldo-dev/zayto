@@ -70,23 +70,33 @@ export class SkippedCheckRepository extends BaseRepository {
     currentLessonId: string,
     batchWordIds: readonly string[]
   ): SkippedWordCandidate[] {
-    const skipped = this.getSkippedLessons().filter((lesson) => lesson.id !== currentLessonId);
-    if (!skipped.length) return [];
+    const { passed, pathLessons, skipped } = this.readPathSnapshot();
+    const eligibleSkipped = skipped.filter((lesson) => lesson.id !== currentLessonId);
+    if (!eligibleSkipped.length) return [];
 
     const rows = queryLessonWordProgress(this.db, hasLessonWordsMapping(this.db));
     const wordIdsByLesson = new Map<string, string[]>();
     for (const { lessonId, wordId } of rows) {
       if (!lessonId) continue;
-      wordIdsByLesson.set(lessonId, [...(wordIdsByLesson.get(lessonId) ?? []), wordId]);
+      let list = wordIdsByLesson.get(lessonId);
+      if (!list) {
+        list = [];
+        wordIdsByLesson.set(lessonId, list);
+      }
+      list.push(wordId);
     }
 
+    const skippedIds = new Set(skipped.map((lesson) => lesson.id));
     const excluded = new Set([...batchWordIds, ...this.getAnsweredWordIds()]);
-    for (const lessonId of this.getOpenLessonIds(currentLessonId)) {
-      for (const wordId of wordIdsByLesson.get(lessonId) ?? []) excluded.add(wordId);
+    for (const wordId of wordIdsByLesson.get(currentLessonId) ?? []) excluded.add(wordId);
+    for (const { id } of pathLessons) {
+      if (!skippedIds.has(id) && !passed.has(`chapter_${id}`)) {
+        for (const wordId of wordIdsByLesson.get(id) ?? []) excluded.add(wordId);
+      }
     }
 
     const picked = new Map<string, { lessonId: string; lessonOrder: number }>();
-    for (const lesson of skipped) {
+    for (const lesson of eligibleSkipped) {
       for (const wordId of wordIdsByLesson.get(lesson.id) ?? []) {
         if (excluded.has(wordId) || picked.has(wordId)) continue;
         picked.set(wordId, { lessonId: lesson.id, lessonOrder: lesson.orderIndex });
@@ -142,26 +152,24 @@ export class SkippedCheckRepository extends BaseRepository {
     );
   }
 
-  /** The chapters that the learning path shows as skipped. */
-  private getSkippedLessons() {
+  private readPathSnapshot() {
     const passed = this.getPassedExamKeys();
-    if (![...passed].some((key) => key.startsWith("phase_"))) return [];
+    if (![...passed].some((key) => key.startsWith("phase_"))) {
+      return { passed, pathLessons: [], skipped: [] };
+    }
     const resumed = queryResumedLessonIds(this.db);
-    return this.getPathLessons().filter(
+    const pathLessons = this.getPathLessons();
+    const skipped = pathLessons.filter(
       ({ id, orderIndex }) =>
         passed.has(`phase_${findLearningPhaseForOrder(orderIndex)?.id}`) &&
         !passed.has(`chapter_${id}`) &&
         !resumed.has(id)
     );
+    return { passed, pathLessons, skipped };
   }
 
-  /** The open lesson and every chapter that is not passed and not skipped: still to be taught. */
-  private getOpenLessonIds(currentLessonId: string): string[] {
-    const passed = this.getPassedExamKeys();
-    const skipped = new Set(this.getSkippedLessons().map((lesson) => lesson.id));
-    const open = this.getPathLessons()
-      .filter(({ id }) => !skipped.has(id) && !passed.has(`chapter_${id}`))
-      .map((lesson) => lesson.id);
-    return [currentLessonId, ...open];
+  /** The chapters that the learning path shows as skipped. */
+  private getSkippedLessons() {
+    return this.readPathSnapshot().skipped;
   }
 }

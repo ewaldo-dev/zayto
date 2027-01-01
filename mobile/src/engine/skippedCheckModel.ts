@@ -35,7 +35,7 @@ export interface CheckAnswer {
   todayIso: string;
 }
 
-function isRecord(value: unknown): value is Record<string, never> {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -45,12 +45,28 @@ export function parseSkippedCheckState(raw: string | undefined): SkippedCheckSta
     value = JSON.parse(raw ?? "null");
   } catch {}
   if (!isRecord(value)) return EMPTY_SKIPPED_CHECK_STATE;
-  const { pending, checked, announced } = value as Partial<SkippedCheckState>;
-  return {
-    pending: isRecord(pending) ? pending : {},
-    checked: isRecord(checked) ? checked : {},
-    announced: Array.isArray(announced) ? announced : [],
-  };
+
+  const pending: Record<string, string> = {};
+  if (isRecord(value.pending)) {
+    for (const [wordId, dayIso] of Object.entries(value.pending)) {
+      if (typeof dayIso === "string") pending[wordId] = dayIso;
+    }
+  }
+
+  const checked: Record<string, { lessonId: string; wrong: boolean }> = {};
+  if (isRecord(value.checked)) {
+    for (const [wordId, entry] of Object.entries(value.checked)) {
+      if (isRecord(entry) && typeof entry.lessonId === "string" && typeof entry.wrong === "boolean") {
+        checked[wordId] = { lessonId: entry.lessonId, wrong: entry.wrong };
+      }
+    }
+  }
+
+  const announced = Array.isArray(value.announced)
+    ? value.announced.filter((id): id is string => typeof id === "string")
+    : [];
+
+  return { pending, checked, announced };
 }
 
 function countWrongByLesson(state: SkippedCheckState): Map<string, number> {

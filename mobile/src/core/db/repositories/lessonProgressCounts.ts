@@ -40,7 +40,7 @@ export function findSkippedLessonIds(
   const skipped = lessons.filter(
     ({ id, orderIndex }) =>
       examByKey.get(`phase_${findLearningPhaseForOrder(orderIndex)?.id}`)?.passed &&
-      !examByKey.has(`chapter_${id}`) &&
+      !examByKey.get(`chapter_${id}`)?.passed &&
       !resumedLessonIds.has(id)
   );
   return new Set(skipped.map((lesson) => lesson.id));

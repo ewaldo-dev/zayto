@@ -242,7 +242,12 @@ export type SrsStatus = "new" | "learning" | "review";
 export type LegacySrsStatus = SrsStatus | "mastered";
 export type SrsItemType = "word" | "sentence" | "conjugation" | "letter" | "vowel";
 /** How an answer relates to the planned reviews; only `scheduled` answers drive planning. */
-export type SrsAttemptType = "scheduled" | "extra_practice" | "retry" | "contextual_practice";
+export type SrsAttemptType =
+  | "scheduled"
+  | "extra_practice"
+  | "retry"
+  | "contextual_practice"
+  | "skipped_check";
 export type SkillPillar = "serto_reading" | "listening" | "vocabulary" | "grammar_roots";
 
 export const srsCards = sqliteTable(

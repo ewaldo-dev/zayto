@@ -16,7 +16,7 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
   const theme = useSuryoyeTheme();
 
   return (
-    <SurfaceCard style={styles.wotdCard}>
+    <SurfaceCard padding="sm" style={styles.wotdCard}>
       <View style={styles.wotdKickerRow}>
         <Text style={[styles.wotdKicker, { color: theme.terracottaText }]}>WOORD VAN DE DAG</Text>
         <Pill size="xs" tone="neutral" uppercase label={word.category} />
@@ -52,7 +52,6 @@ export const WordOfTheDayCard: React.FC<WordOfTheDayCardProps> = ({ word }) => {
 
 const styles = StyleSheet.create({
   wotdCard: {
-    paddingVertical: 12,
     gap: 6,
   },
   wotdKickerRow: {

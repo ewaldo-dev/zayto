@@ -38,6 +38,15 @@ describe("buildSkippedCheckStep", () => {
     expect(optionIds(step).sort()).toEqual(["a", "b", "c", "d"]);
     expect(step.optionPool?.map((w) => w.id)).toEqual(["a", "b", "c", "d"]);
   });
+
+  test("does not evaluate a lazy phase-word fallback when the chapter already has 4 options", () => {
+    const chapter = ["a", "b", "c", "d"].map(word);
+    const getPhaseWords = jest.fn(() => [word("z")]);
+    const step = buildSkippedCheckStep(candidate("a"), chapter, getPhaseWords);
+
+    expect(optionIds(step).sort()).toEqual(["a", "b", "c", "d"]);
+    expect(getPhaseWords).not.toHaveBeenCalled();
+  });
 });
 
 describe("insertSkippedCheckSteps", () => {

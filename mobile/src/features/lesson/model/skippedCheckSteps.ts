@@ -29,13 +29,14 @@ const MIXED_BLOCK_TYPES = new Set([
 export function buildSkippedCheckStep(
   candidate: SkippedWordCandidate,
   chapterWords: readonly WordRow[],
-  phaseWords: readonly WordRow[]
+  phaseWords: readonly WordRow[] | (() => readonly WordRow[])
 ): WordLessonStep {
   const { word, lessonId } = candidate;
   let optionPool = [...chapterWords];
   let options = buildOptionsForWord(word, optionPool, "nl", false);
   if (options.length < OPTION_COUNT) {
-    optionPool = [...optionPool, ...phaseWords];
+    const fallback = typeof phaseWords === "function" ? phaseWords() : phaseWords;
+    optionPool = [...optionPool, ...fallback];
     options = buildOptionsForWord(word, optionPool, "nl", false);
   }
   return {
@@ -120,17 +121,19 @@ export function loadSkippedCheckSteps(
       skippedCheckRepository.readState(),
       toLocalIsoDate(new Date(nowMs))
     );
-    const lessons = lessonRepository.getAllWithProgress();
     const batch = new Set(batchWordIds);
     return picked.map((candidate) => {
-      const phase = findLearningPhaseForOrder(candidate.lessonOrder);
-      const phaseWords = lessons
-        .filter((l) => findLearningPhaseForOrder(l.orderIndex)?.id === phase?.id)
-        .filter((l) => l.id !== candidate.lessonId && l.id !== lessonId)
-        .flatMap((l) => wordRepository.getForLesson(l.id))
-        .filter((w) => !batch.has(w.id));
       const chapterWords = wordRepository.getForLesson(candidate.lessonId);
-      return buildSkippedCheckStep(candidate, chapterWords, phaseWords);
+      const getPhaseWords = () => {
+        const phase = findLearningPhaseForOrder(candidate.lessonOrder);
+        if (!phase) return [];
+        return lessonRepository
+          .getByPhaseRange(phase.minOrder, phase.maxOrder)
+          .filter((l) => l.id !== candidate.lessonId && l.id !== lessonId)
+          .flatMap((l) => wordRepository.getForLesson(l.id))
+          .filter((w) => !batch.has(w.id));
+      };
+      return buildSkippedCheckStep(candidate, chapterWords, getPhaseWords);
     });
   } catch (err) {
     console.warn("Failed to pick skipped words to check:", err);

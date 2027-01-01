@@ -75,6 +75,8 @@ export interface RecordExerciseParams {
   /** The learner used a hint, an audio replay, or another try before answering correctly. */
   wasAssisted?: boolean;
   isRetry?: boolean;
+  /** When false, a missed answer is not tracked in MissedWordsRepository (e.g. skipped-word check). */
+  trackMissedWord?: boolean;
   immediateLevelUpModal?: boolean;
 }
 
@@ -126,6 +128,7 @@ function buildExerciseAttemptEntry(
         rating,
         isCorrect: params.isCorrect,
         isRetry: Boolean(params.isRetry),
+        trackMissedWord: params.trackMissedWord,
         responseTimeMs: params.responseTimeMs,
         nowMs,
         todayIso,

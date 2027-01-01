@@ -1,4 +1,4 @@
-import { missedWordsRepository, skippedCheckRepository } from "../../../core/db/repositories";
+import { skippedCheckRepository } from "../../../core/db/repositories";
 import type { WordRow } from "../../../db/schema";
 import {
   buildOptionsForWord,
@@ -40,11 +40,9 @@ export async function persistLessonStepAttempt({
       responseTimeMs,
       wasAssisted,
       isRetry: step.isRetry,
+      // A word the learner never had is a discovery, not a mistake to practise again (ZAY-105).
+      trackMissedWord: !step.check,
     });
-    // A word the learner never had is a discovery, not a mistake to practise again (ZAY-105).
-    if (step.check && step.isRetry && isCorrect) {
-      missedWordsRepository.markRecovered(step.word.id);
-    }
     return result.xpEarned;
   }
 

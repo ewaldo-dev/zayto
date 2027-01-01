@@ -58,6 +58,28 @@ function matchesWithTypo(token: string, word: string): boolean {
   );
 }
 
+const normalizedIndexCache = new WeakMap<
+  Readonly<Record<string, SettingsSearchEntry>>,
+  Map<string, readonly string[]>
+>();
+
+function getNormalizedWords(
+  index: Readonly<Record<string, SettingsSearchEntry>>,
+  id: string
+): readonly string[] {
+  let byId = normalizedIndexCache.get(index);
+  if (!byId) {
+    byId = new Map<string, readonly string[]>();
+    normalizedIndexCache.set(index, byId);
+  }
+  const cached = byId.get(id);
+  if (cached) return cached;
+  const { title, section, keywords } = index[id];
+  const words = normalizeSearchText([title, section, ...keywords].join(" ")).split(" ");
+  byId.set(id, words);
+  return words;
+}
+
 /**
  * The rows among `ids` that hold every word of the query, in the order of `ids`. Typos count only
  * when nothing matches as typed. Returns null when the query holds nothing to search for.
@@ -73,10 +95,7 @@ export function matchSettingsRows<Id extends string>(
   // Only filler words: search them, so the list does not jump back to every row.
   const tokens = meaningful.length ? meaningful : typed;
 
-  const rows = ids.map((id) => {
-    const { title, section, keywords } = index[id];
-    return { id, words: normalizeSearchText([title, section, ...keywords].join(" ")).split(" ") };
-  });
+  const rows = ids.map((id) => ({ id, words: getNormalizedWords(index, id) }));
   const matching = (matches: (token: string, word: string) => boolean) =>
     rows
       .filter(({ words }) => tokens.every((token) => words.some((word) => matches(token, word))))

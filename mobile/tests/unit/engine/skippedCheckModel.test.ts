@@ -100,4 +100,31 @@ describe("parseSkippedCheckState", () => {
       expect(parseSkippedCheckState(raw)).toEqual(EMPTY_SKIPPED_CHECK_STATE);
     }
   });
+
+  test("drops malformed inner entries from corrupted backup JSON without crashing", () => {
+    const raw = JSON.stringify({
+      pending: { ok: "2027-01-01", badNum: 123, badNull: null },
+      checked: {
+        ok: { lessonId: "l1", wrong: true },
+        badNull: null,
+        badLesson: { lessonId: 42, wrong: false },
+        badWrong: { lessonId: "l1", wrong: "yes" },
+      },
+      announced: ["l1", 99, null],
+    });
+    const parsed = parseSkippedCheckState(raw);
+    expect(parsed).toEqual({
+      pending: { ok: "2027-01-01" },
+      checked: { ok: { lessonId: "l1", wrong: true } },
+      announced: ["l1"],
+    });
+    expect(() => findRecommendedLessonIds(parsed)).not.toThrow();
+    expect(() =>
+      selectSkippedCheckWords(
+        [candidate("ok", "l1", 1), candidate("badNum", "l1", 1)],
+        parsed,
+        "2027-01-02"
+      )
+    ).not.toThrow();
+  });
 });
