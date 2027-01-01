@@ -1,0 +1,405 @@
+{
+  "header": "44 van 45 hoofdstukken behaald",
+  "jumpTarget": {
+    "targetKey": "lesson_24d_communicatie_verdieping",
+    "labelNl": "Naar hoofdstuk 45"
+  },
+  "nextAction": {
+    "kind": "chapter_exam",
+    "lesson": "lesson_24d_communicatie_verdieping",
+    "examKey": "chapter_lesson_24d_communicatie_verdieping",
+    "secondaryLesson": null,
+    "lockNoteNl": null
+  },
+  "activeLessonId": "lesson_24d_communicatie_verdieping",
+  "activePhaseExamKey": null,
+  "openPhaseExam": {
+    "examKey": "phase_9",
+    "displayPhaseNum": 10,
+    "needsRemediation": false,
+    "remediationLessonId": "lesson_24d_communicatie_verdieping"
+  },
+  "currentPhaseId": 9,
+  "isScriptGateActive": false,
+  "counts": [
+    44,
+    45,
+    8,
+    9,
+    1,
+    1
+  ],
+  "parts": [
+    {
+      "partNumber": 2,
+      "labels": [
+        "Basiscursus",
+        "Basis",
+        "DEEL 2: BASISCURSUS",
+        "34/34 hoofdstukken, gem. 92%"
+      ],
+      "phaseIds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "progressRatio": 1,
+      "isUnlocked": true,
+      "hasActiveTarget": false,
+      "isCollapsed": true
+    },
+    {
+      "partNumber": 3,
+      "labels": [
+        "Verdieping",
+        "Verdieping",
+        "DEEL 3: VERDIEPING",
+        "10/11 hoofdstukken, gem. 92%"
+      ],
+      "phaseIds": [
+        8,
+        9
+      ],
+      "progressRatio": 0.8461538461538461,
+      "isUnlocked": true,
+      "hasActiveTarget": true,
+      "isCollapsed": false
+    }
+  ],
+  "phases": [
+    {
+      "id": 1,
+      "title": "Eerste gesprekken",
+      "promise": "De belangrijkste losse kernwoorden: begroeten, familie, eten en thuis.",
+      "examKey": "phase_1",
+      "exam": {
+        "passed": true,
+        "score": 90,
+        "ready": false,
+        "early": false,
+        "unlocked": true,
+        "lockMessage": null
+      },
+      "isLockedOnScreen": false,
+      "chapters": [
+        "lesson_03_slomo: passed, 24/24, 0 mastered",
+        "lesson_04_iqartho: passed, 24/24, 0 mastered",
+        "lesson_10_muklo: passed, 27/27, 0 mastered",
+        "lesson_06_bayto: passed, 24/24, 0 mastered"
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Eerste zinnen & praatjes",
+      "promise": "Combineer je kernwoorden tot echte zinnen over voorstellen, familie en klokkijken.",
+      "examKey": "phase_2",
+      "exam": {
+        "passed": true,
+        "score": 90,
+        "ready": false,
+        "early": false,
+        "unlocked": true,
+        "lockMessage": null
+      },
+      "isLockedOnScreen": false,
+      "chapters": [
+        "lesson_03b_voorstellen: passed, 25/25, 0 mastered",
+        "lesson_04b_familie_zinnen: passed, 27/27, 0 mastered",
+        "lesson_10b_aan_tafel: passed, 30/30, 0 mastered",
+        "lesson_08_zabno: passed, 30/30, 0 mastered"
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Dagelijks leven",
+      "promise": "Verdiep je alledaagse woordenschat: straat, diaspora, wonen, keuken en afspreken.",
+      "examKey": "phase_3",
+      "exam": {
+        "passed": true,
+        "score": 90,
+        "ready": false,
+        "early": false,
+        "unlocked": true,
+        "lockMessage": null
+      },
+      "isLockedOnScreen": false,
+      "chapters": [
+        "lesson_03c_kennismaken: passed, 22/22, 0 mastered",
+        "lesson_04c_familie_verdieping: passed, 56/56, 0 mastered",
+        "lesson_06b_wonen: passed, 67/67, 0 mastered",
+        "lesson_10c_keuken: passed, 58/58, 0 mastered",
+        "lesson_08b_afspreken: passed, 32/32, 0 mastered",
+        "lesson_14_su-taxtor: passed, 22/22, 0 mastered"
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Lichaam, bellen & school",
+      "promise": "Leer kernwoorden voor het lichaam, bellen met familie, school, kalender en kleding.",
+      "examKey": "phase_4",
+      "exam": {
+        "passed": true,
+        "score": 90,
+        "ready": false,
+        "early": false,
+        "unlocked": true,
+        "lockMessage": null
+      },
+      "isLockedOnScreen": false,
+      "chapters": [
+        "lesson_07_suqo: passed, 32/32, 0 mastered",
+        "lesson_14b_bellen: passed, 27/27, 0 mastered",
+        "lesson_05_madrasto: passed, 28/28, 0 mastered",
+        "lesson_09_surgodo: passed, 92/92, 0 mastered",
+        "lesson_11_jule-w-gawne: passed, 32/32, 0 mastered"
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Gesprekken & praktijk",
+      "promise": "Oefen zinnen bij de dokter, tijdens het leren, kleding kopen, dorpsbezoek en feesten.",
+      "examKey": "phase_5",
+      "exam": {
+        "passed": true,
+        "score": 90,
+        "ready": false,
+        "early": false,
+        "unlocked": true,
+        "lockMessage": null
+      },
+      "isLockedOnScreen": false,
+      "chapters": [
+        "lesson_07b_lichaam_basis: passed, 33/33, 0 mastered",
+        "lesson_14c_dokter: passed, 27/27, 0 mastered",
+        "lesson_05b_leren: passed, 28/28, 0 mastered",
+        "lesson_11b_winkelen: passed, 33/33, 0 mastered",
+        "lesson_12_mazracto: passed, 111/111, 0 mastered",
+        "lesson_13_cedo-zcuro: passed, 53/53, 0 mastered"
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Verdieping alledaags leven",
+      "promise": "Breid uit met planning, klachten, schoolvakken, kleding en vrije tijd.",
+      "examKey": "phase_6",
+      "exam": {
+        "passed": true,
+        "score": 90,
+        "ready": false,
+        "early": false,
+        "unlocked": true,
+        "lockMessage": null
+      },
+      "isLockedOnScreen": false,
+      "chapters": [
+        "lesson_08c_tijd_verdieping: passed, 35/35, 0 mastered",
+        "lesson_07c_pijn_klachten: passed, 34/34, 0 mastered",
+        "lesson_05c_onderwijs: passed, 29/29, 0 mastered",
+        "lesson_11c_kledingkast: passed, 33/33, 0 mastered",
+        "lesson_15_spor: passed, 60/60, 0 mastered"
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Rijke gesprekken",
+      "promise": "Praat over gezondheid, studie, stijl en huwelijk.",
+      "examKey": "phase_7",
+      "exam": {
+        "passed": true,
+        "score": 90,
+        "ready": false,
+        "early": false,
+        "unlocked": true,
+        "lockMessage": null
+      },
+      "isLockedOnScreen": false,
+      "chapters": [
+        "lesson_07d_lichaam_verdieping: passed, 34/34, 0 mastered",
+        "lesson_05d_school_verdieping: passed, 30/30, 0 mastered",
+        "lesson_11d_stijl: passed, 34/34, 0 mastered",
+        "lesson_16_tlobo-w-gworo: passed, 70/70, 0 mastered"
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Reizen & wereld",
+      "promise": "Reis naar Tur Abdin, praat over klimaat, studie en de diaspora.",
+      "examKey": "phase_8",
+      "exam": {
+        "passed": true,
+        "score": 90,
+        "ready": false,
+        "early": false,
+        "unlocked": true,
+        "lockMessage": null
+      },
+      "isLockedOnScreen": false,
+      "chapters": [
+        "lesson_17_mazlo-l-turabdin: passed, 55/55, 0 mastered",
+        "lesson_18_muzogo-w-maye: passed, 70/70, 0 mastered",
+        "lesson_19_me-turabdin-l-berlin: passed, 114/114, 0 mastered",
+        "lesson_20_yulfono: passed, 83/83, 0 mastered"
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Vloeiend spreken",
+      "promise": "Spreek vloeiend over verkeer, vrije tijd, eten, media en moderne communicatie.",
+      "examKey": "phase_9",
+      "exam": {
+        "passed": false,
+        "score": null,
+        "ready": false,
+        "early": true,
+        "unlocked": true,
+        "lockMessage": null
+      },
+      "isLockedOnScreen": false,
+      "chapters": [
+        "lesson_21_sohdutho-du-qloco: passed, 105/105, 0 mastered",
+        "lesson_22_zabno-xalyo: passed, 105/105, 0 mastered",
+        "lesson_23_muklo-w-mastyo: passed, 97/97, 0 mastered",
+        "lesson_24_mutoyo: passed, 32/32, 0 mastered",
+        "lesson_24b_digitaal: passed, 33/33, 0 mastered",
+        "lesson_24c_gesprek_media: passed, 33/33, 0 mastered",
+        "lesson_24d_communicatie_verdieping: ready_for_exam, 33/33, 0 mastered"
+      ]
+    }
+  ],
+  "passport": [
+    {
+      "key": "stage_script",
+      "kind": "script",
+      "titleNl": "Deel 1: Het schrift",
+      "status": "completed",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": "96%",
+      "summaryMetaNl": "Behaald op <datum>",
+      "progressRatio": 1,
+      "scriptLessonsDone": 6,
+      "scriptLessonsTotal": 6
+    },
+    {
+      "key": "stage_phase_1",
+      "kind": "phase",
+      "titleNl": "Fase 2: Eerste gesprekken",
+      "status": "completed",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": "90%",
+      "summaryMetaNl": "Behaald op <datum>",
+      "activeLessonId": null,
+      "progressRatio": 1,
+      "phaseId": 1
+    },
+    {
+      "key": "stage_phase_2",
+      "kind": "phase",
+      "titleNl": "Fase 3: Eerste zinnen & praatjes",
+      "status": "completed",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": "90%",
+      "summaryMetaNl": "Behaald op <datum>",
+      "activeLessonId": null,
+      "progressRatio": 1,
+      "phaseId": 2
+    },
+    {
+      "key": "stage_phase_3",
+      "kind": "phase",
+      "titleNl": "Fase 4: Dagelijks leven",
+      "status": "completed",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": "90%",
+      "summaryMetaNl": "Behaald op <datum>",
+      "activeLessonId": null,
+      "progressRatio": 1,
+      "phaseId": 3
+    },
+    {
+      "key": "stage_phase_4",
+      "kind": "phase",
+      "titleNl": "Fase 5: Lichaam, bellen & school",
+      "status": "completed",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": "90%",
+      "summaryMetaNl": "Behaald op <datum>",
+      "activeLessonId": null,
+      "progressRatio": 1,
+      "phaseId": 4
+    },
+    {
+      "key": "stage_phase_5",
+      "kind": "phase",
+      "titleNl": "Fase 6: Gesprekken & praktijk",
+      "status": "completed",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": "90%",
+      "summaryMetaNl": "Behaald op <datum>",
+      "activeLessonId": null,
+      "progressRatio": 1,
+      "phaseId": 5
+    },
+    {
+      "key": "stage_phase_6",
+      "kind": "phase",
+      "titleNl": "Fase 7: Verdieping alledaags leven",
+      "status": "completed",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": "90%",
+      "summaryMetaNl": "Behaald op <datum>",
+      "activeLessonId": null,
+      "progressRatio": 1,
+      "phaseId": 6
+    },
+    {
+      "key": "stage_phase_7",
+      "kind": "phase",
+      "titleNl": "Fase 8: Rijke gesprekken",
+      "status": "completed",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": "90%",
+      "summaryMetaNl": "Behaald op <datum>",
+      "activeLessonId": null,
+      "progressRatio": 1,
+      "phaseId": 7
+    },
+    {
+      "key": "stage_phase_8",
+      "kind": "phase",
+      "titleNl": "Fase 9: Reizen & wereld",
+      "status": "completed",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": "90%",
+      "summaryMetaNl": "Behaald op <datum>",
+      "activeLessonId": null,
+      "progressRatio": 1,
+      "phaseId": 8
+    },
+    {
+      "key": "stage_phase_9",
+      "kind": "phase",
+      "titleNl": "Fase 10: Vloeiend spreken",
+      "status": "active",
+      "defaultExpanded": true,
+      "showVocabOverview": true,
+      "stampLabelNl": null,
+      "summaryMetaNl": "6/7 hoofdstukken",
+      "activeLessonId": "lesson_24d_communicatie_verdieping",
+      "progressRatio": 0.8571428571428571,
+      "phaseId": 9
+    }
+  ]
+}

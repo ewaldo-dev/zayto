@@ -1,0 +1,399 @@
+{
+  "header": "Deel 1: 3/6 lessen voor Fasetoets 1",
+  "jumpTarget": {
+    "targetKey": "script_04_joining_forms",
+    "labelNl": "Naar schriftles S4"
+  },
+  "nextAction": {
+    "kind": "script_lesson",
+    "lesson": "script_04_joining_forms",
+    "completedCount": 3,
+    "totalCount": 6
+  },
+  "activeLessonId": null,
+  "activePhaseExamKey": null,
+  "openPhaseExam": null,
+  "currentPhaseId": 1,
+  "isScriptGateActive": true,
+  "counts": [
+    0,
+    45,
+    0,
+    9,
+    0,
+    0
+  ],
+  "parts": [
+    {
+      "partNumber": 2,
+      "labels": [
+        "Basiscursus",
+        "Basis",
+        "DEEL 2: BASISCURSUS",
+        "0/34 hoofdstukken, 0 fasetoetsen"
+      ],
+      "phaseIds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "progressRatio": 0,
+      "isUnlocked": false,
+      "hasActiveTarget": false,
+      "isCollapsed": false
+    },
+    {
+      "partNumber": 3,
+      "labels": [
+        "Verdieping",
+        "Verdieping",
+        "DEEL 3: VERDIEPING",
+        "0/11 hoofdstukken, 0 fasetoetsen"
+      ],
+      "phaseIds": [
+        8,
+        9
+      ],
+      "progressRatio": 0,
+      "isUnlocked": false,
+      "hasActiveTarget": false,
+      "isCollapsed": false
+    }
+  ],
+  "phases": [
+    {
+      "id": 1,
+      "title": "Eerste gesprekken",
+      "promise": "De belangrijkste losse kernwoorden: begroeten, familie, eten en thuis.",
+      "examKey": "phase_1",
+      "exam": {
+        "passed": false,
+        "score": null,
+        "ready": false,
+        "early": false,
+        "unlocked": false,
+        "lockMessage": "Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      },
+      "isLockedOnScreen": true,
+      "chapters": [
+        "lesson_03_slomo: locked, 0/24, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_04_iqartho: locked, 0/24, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_10_muklo: locked, 0/27, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_06_bayto: locked, 0/24, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Eerste zinnen & praatjes",
+      "promise": "Combineer je kernwoorden tot echte zinnen over voorstellen, familie en klokkijken.",
+      "examKey": "phase_2",
+      "exam": {
+        "passed": false,
+        "score": null,
+        "ready": false,
+        "early": false,
+        "unlocked": false,
+        "lockMessage": "Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      },
+      "isLockedOnScreen": true,
+      "chapters": [
+        "lesson_03b_voorstellen: locked, 0/25, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_04b_familie_zinnen: locked, 0/27, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_10b_aan_tafel: locked, 0/30, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_08_zabno: locked, 0/30, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Dagelijks leven",
+      "promise": "Verdiep je alledaagse woordenschat: straat, diaspora, wonen, keuken en afspreken.",
+      "examKey": "phase_3",
+      "exam": {
+        "passed": false,
+        "score": null,
+        "ready": false,
+        "early": false,
+        "unlocked": false,
+        "lockMessage": "Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      },
+      "isLockedOnScreen": true,
+      "chapters": [
+        "lesson_03c_kennismaken: locked, 0/22, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_04c_familie_verdieping: locked, 0/56, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_06b_wonen: locked, 0/67, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_10c_keuken: locked, 0/58, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_08b_afspreken: locked, 0/32, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_14_su-taxtor: locked, 0/22, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Lichaam, bellen & school",
+      "promise": "Leer kernwoorden voor het lichaam, bellen met familie, school, kalender en kleding.",
+      "examKey": "phase_4",
+      "exam": {
+        "passed": false,
+        "score": null,
+        "ready": false,
+        "early": false,
+        "unlocked": false,
+        "lockMessage": "Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      },
+      "isLockedOnScreen": true,
+      "chapters": [
+        "lesson_07_suqo: locked, 0/32, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_14b_bellen: locked, 0/27, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_05_madrasto: locked, 0/28, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_09_surgodo: locked, 0/92, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_11_jule-w-gawne: locked, 0/32, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Gesprekken & praktijk",
+      "promise": "Oefen zinnen bij de dokter, tijdens het leren, kleding kopen, dorpsbezoek en feesten.",
+      "examKey": "phase_5",
+      "exam": {
+        "passed": false,
+        "score": null,
+        "ready": false,
+        "early": false,
+        "unlocked": false,
+        "lockMessage": "Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      },
+      "isLockedOnScreen": true,
+      "chapters": [
+        "lesson_07b_lichaam_basis: locked, 0/33, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_14c_dokter: locked, 0/27, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_05b_leren: locked, 0/28, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_11b_winkelen: locked, 0/33, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_12_mazracto: locked, 0/111, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_13_cedo-zcuro: locked, 0/53, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Verdieping alledaags leven",
+      "promise": "Breid uit met planning, klachten, schoolvakken, kleding en vrije tijd.",
+      "examKey": "phase_6",
+      "exam": {
+        "passed": false,
+        "score": null,
+        "ready": false,
+        "early": false,
+        "unlocked": false,
+        "lockMessage": "Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      },
+      "isLockedOnScreen": true,
+      "chapters": [
+        "lesson_08c_tijd_verdieping: locked, 0/35, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_07c_pijn_klachten: locked, 0/34, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_05c_onderwijs: locked, 0/29, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_11c_kledingkast: locked, 0/33, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_15_spor: locked, 0/60, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Rijke gesprekken",
+      "promise": "Praat over gezondheid, studie, stijl en huwelijk.",
+      "examKey": "phase_7",
+      "exam": {
+        "passed": false,
+        "score": null,
+        "ready": false,
+        "early": false,
+        "unlocked": false,
+        "lockMessage": "Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      },
+      "isLockedOnScreen": true,
+      "chapters": [
+        "lesson_07d_lichaam_verdieping: locked, 0/34, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_05d_school_verdieping: locked, 0/30, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_11d_stijl: locked, 0/34, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_16_tlobo-w-gworo: locked, 0/70, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Reizen & wereld",
+      "promise": "Reis naar Tur Abdin, praat over klimaat, studie en de diaspora.",
+      "examKey": "phase_8",
+      "exam": {
+        "passed": false,
+        "score": null,
+        "ready": false,
+        "early": false,
+        "unlocked": false,
+        "lockMessage": "Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      },
+      "isLockedOnScreen": true,
+      "chapters": [
+        "lesson_17_mazlo-l-turabdin: locked, 0/55, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_18_muzogo-w-maye: locked, 0/70, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_19_me-turabdin-l-berlin: locked, 0/114, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_20_yulfono: locked, 0/83, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Vloeiend spreken",
+      "promise": "Spreek vloeiend over verkeer, vrije tijd, eten, media en moderne communicatie.",
+      "examKey": "phase_9",
+      "exam": {
+        "passed": false,
+        "score": null,
+        "ready": false,
+        "early": false,
+        "unlocked": false,
+        "lockMessage": "Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      },
+      "isLockedOnScreen": true,
+      "chapters": [
+        "lesson_21_sohdutho-du-qloco: locked, 0/105, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_22_zabno-xalyo: locked, 0/105, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_23_muklo-w-mastyo: locked, 0/97, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_24_mutoyo: locked, 0/32, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_24b_digitaal: locked, 0/33, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_24c_gesprek_media: locked, 0/33, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen.",
+        "lesson_24d_communicatie_verdieping: locked, 0/33, 0 mastered, script_phase_incomplete: Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+      ]
+    }
+  ],
+  "passport": [
+    {
+      "key": "stage_script",
+      "kind": "script",
+      "titleNl": "Deel 1: Het schrift",
+      "status": "active",
+      "defaultExpanded": true,
+      "showVocabOverview": false,
+      "stampLabelNl": null,
+      "summaryMetaNl": "22/38 tekens geleerd",
+      "progressRatio": 0.5789473684210527,
+      "scriptLessonsDone": 3,
+      "scriptLessonsTotal": 6
+    },
+    {
+      "key": "stage_phase_1",
+      "kind": "phase",
+      "titleNl": "Fase 2: Eerste gesprekken",
+      "status": "upcoming",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": null,
+      "summaryMetaNl": "0/4 hoofdstukken",
+      "activeLessonId": null,
+      "progressRatio": 0,
+      "phaseId": 1
+    },
+    {
+      "key": "stage_phase_2",
+      "kind": "phase",
+      "titleNl": "Fase 3: Eerste zinnen & praatjes",
+      "status": "upcoming",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": null,
+      "summaryMetaNl": "0/4 hoofdstukken",
+      "activeLessonId": null,
+      "progressRatio": 0,
+      "phaseId": 2
+    },
+    {
+      "key": "stage_phase_3",
+      "kind": "phase",
+      "titleNl": "Fase 4: Dagelijks leven",
+      "status": "upcoming",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": null,
+      "summaryMetaNl": "0/6 hoofdstukken",
+      "activeLessonId": null,
+      "progressRatio": 0,
+      "phaseId": 3
+    },
+    {
+      "key": "stage_phase_4",
+      "kind": "phase",
+      "titleNl": "Fase 5: Lichaam, bellen & school",
+      "status": "upcoming",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": null,
+      "summaryMetaNl": "0/5 hoofdstukken",
+      "activeLessonId": null,
+      "progressRatio": 0,
+      "phaseId": 4
+    },
+    {
+      "key": "stage_phase_5",
+      "kind": "phase",
+      "titleNl": "Fase 6: Gesprekken & praktijk",
+      "status": "upcoming",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": null,
+      "summaryMetaNl": "0/6 hoofdstukken",
+      "activeLessonId": null,
+      "progressRatio": 0,
+      "phaseId": 5
+    },
+    {
+      "key": "stage_phase_6",
+      "kind": "phase",
+      "titleNl": "Fase 7: Verdieping alledaags leven",
+      "status": "upcoming",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": null,
+      "summaryMetaNl": "0/5 hoofdstukken",
+      "activeLessonId": null,
+      "progressRatio": 0,
+      "phaseId": 6
+    },
+    {
+      "key": "stage_phase_7",
+      "kind": "phase",
+      "titleNl": "Fase 8: Rijke gesprekken",
+      "status": "upcoming",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": null,
+      "summaryMetaNl": "0/4 hoofdstukken",
+      "activeLessonId": null,
+      "progressRatio": 0,
+      "phaseId": 7
+    },
+    {
+      "key": "stage_phase_8",
+      "kind": "phase",
+      "titleNl": "Fase 9: Reizen & wereld",
+      "status": "upcoming",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": null,
+      "summaryMetaNl": "0/4 hoofdstukken",
+      "activeLessonId": null,
+      "progressRatio": 0,
+      "phaseId": 8
+    },
+    {
+      "key": "stage_phase_9",
+      "kind": "phase",
+      "titleNl": "Fase 10: Vloeiend spreken",
+      "status": "upcoming",
+      "defaultExpanded": false,
+      "showVocabOverview": false,
+      "stampLabelNl": null,
+      "summaryMetaNl": "0/7 hoofdstukken",
+      "activeLessonId": null,
+      "progressRatio": 0,
+      "phaseId": 9
+    }
+  ]
+}
