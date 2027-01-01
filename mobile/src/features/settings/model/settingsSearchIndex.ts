@@ -67,7 +67,7 @@ export const SETTINGS_SEARCH_INDEX: Record<SettingsRowId, SettingsSearchEntry> =
   examLevel: entry(
     lessons,
     EXAM_LEVEL_TITLE_NL,
-    "examen fasetoets slagen cijfer percentage moeilijkheid",
+    "examen fasetoets schriftles schriftlessen slagen cijfer percentage moeilijkheid",
     ...EXAM_LEVELS.map(getExamLevelSummaryNl)
   ),
   skippedCheck: entry(lessons, "Overgeslagen woorden controleren", "fasetoets herhalen"),

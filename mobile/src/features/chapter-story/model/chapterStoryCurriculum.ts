@@ -1,5 +1,3 @@
-import type { LearningPathDefinition } from "../../../engine/learningPathDefinition";
-import { getLearningPath } from "../../../engine/learningPathMeta";
 
 export interface StoryComprehensionQuestion {
   id: string;
@@ -27,7 +25,7 @@ export interface ChapterStoryDefinition {
  * the learner's top-down schema (who, general situation) and must never reveal or
  * hint at the answer to either of its two comprehension questions.
  */
-const STORY_CONTENTS: readonly Omit<ChapterStoryDefinition, "afterLessonId">[] = [
+export const STORY_CONTENTS: readonly Omit<ChapterStoryDefinition, "afterLessonId">[] = [
   {
     id: "story_04_iqartho",
     sourceSection: "1.4.1",
@@ -464,22 +462,3 @@ const STORY_CONTENTS: readonly Omit<ChapterStoryDefinition, "afterLessonId">[] =
     ],
   },
 ];
-
-const storiesByPath = new WeakMap<LearningPathDefinition, readonly ChapterStoryDefinition[]>();
-
-/** The stories of the current learning path, in story order. Same objects for the same path. */
-export function getChapterStories(): readonly ChapterStoryDefinition[] {
-  const path = getLearningPath();
-  let stories = storiesByPath.get(path);
-  if (!stories) {
-    stories = STORY_CONTENTS.flatMap((content) => {
-      const afterLessonId = path.storyPlacements[content.id];
-      return afterLessonId ? [{ ...content, afterLessonId }] : [];
-    });
-    storiesByPath.set(path, stories);
-  }
-  return stories;
-}
-
-/** For tests. App code calls `getChapterStories()`, because this list never changes path. */
-export const CHAPTER_STORIES = getChapterStories();

@@ -5,7 +5,10 @@ import {
   formatExamEffortNl,
 } from "../../../core/config/examLevelOptions";
 import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
-import { getLearningPath } from "../../../engine/learningPathMeta";
+import {
+  getFirstCurriculumPartLabelNl,
+  getLearningPath,
+} from "../../../engine/learningPathMeta";
 import {
   buildExamScoreRows,
   type ExamScoreRow,
@@ -61,7 +64,7 @@ export function buildScriptEarlyOutcomesNl(
       SCRIPT_PLACEMENT_EXAM_QUESTIONS,
       SCRIPT_PLACEMENT_EXAM_TIME_LIMIT_SEC
     ),
-    `Gehaald: Deel 2 gaat open en je slaat ${skippedNl} over`,
+    `Gehaald: ${getFirstCurriculumPartLabelNl()} gaat open en je slaat ${skippedNl} over`,
     "Niet gehaald: wat je al kunt, wordt afgevinkt",
   ];
 }
@@ -84,8 +87,8 @@ export function buildScriptRepeatCopyNl(
       introNl: "Je hebt het schrift al overgeslagen. Je kunt Fasetoets 1 doen om te oefenen.",
       outcomesNl: [
         effortNl,
-        "Deel 2 is al open",
-        "Niet gehaald: Deel 2 blijft open en je fouten komen terug in de herhaling",
+        `${getFirstCurriculumPartLabelNl()} is al open`,
+        `Niet gehaald: ${getFirstCurriculumPartLabelNl()} blijft open en je fouten komen terug in de herhaling`,
       ],
     };
   }
@@ -94,7 +97,7 @@ export function buildScriptRepeatCopyNl(
     outcomesNl: [
       effortNl,
       formatBestScoreNl(summary.phaseExamBestScore, summary.phaseExamPassedLevel),
-      "Niet gehaald: Deel 2 blijft open en je fouten komen terug in de herhaling",
+      `Niet gehaald: ${getFirstCurriculumPartLabelNl()} blijft open en je fouten komen terug in de herhaling`,
     ],
   };
 }
@@ -126,8 +129,8 @@ function buildFailedSubtitleNl(result: ScriptExamResult): string {
   const { reasonNl } = result;
   if (result.isRepeat) {
     return reasonNl
-      ? `${reasonNl} Deel 2 blijft open.`
-      : "Deel 2 blijft open. Je fouten komen terug in de herhaling.";
+      ? `${reasonNl} ${getFirstCurriculumPartLabelNl()} blijft open.`
+      : `${getFirstCurriculumPartLabelNl()} blijft open. Je fouten komen terug in de herhaling.`;
   }
   if (result.mode === "phase") {
     return reasonNl ?? "Oefen eerst je fouten. Daarna kun je de toets opnieuw doen.";
@@ -195,7 +198,7 @@ interface ScriptRouteCopy {
 /** What passing Fasetoets 1 did to Part 1, for the eye and as one screen reader label. */
 export function buildScriptRouteCopyNl(lessonsDone: number, lessonsTotal: number): ScriptRouteCopy {
   const [nextPart] = getLearningPath().parts;
-  const nextPartTitleNl = `Deel ${nextPart.partNumber}: ${nextPart.titleNl}`;
+  const nextPartTitleNl = `${getFirstCurriculumPartLabelNl()}: ${nextPart.titleNl}`;
   const toLabelNl = (statusNl: string) =>
     `Deel 1: Het schrift, ${statusNl}. ${nextPartTitleNl}, hier begin je.`;
   const skippedChapters = Math.max(0, lessonsTotal - lessonsDone);

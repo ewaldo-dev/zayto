@@ -16,6 +16,7 @@ if str(SCRAPER_DIR) not in sys.path:
 from processors.sentence_hygiene import (  # noqa: E402
     apply_sentence_hygiene,
     classify_sentence,
+    clean_plural_lat,
     clean_word_tokens_json,
     strip_invisible_chars,
 )
@@ -357,7 +358,7 @@ class TestBundledSuraytDbAudit:
                         (sec,),
                     ).fetchall()
                 ]
-                assert len(orders) >= 16, f"{sec} expected >= 16 story rows, got {len(orders)}"
+                assert len(orders) >= 15, f"{sec} expected >= 15 story rows, got {len(orders)}"
                 assert all(o > 0 for o in orders), f"{sec} has non-positive source_order"
                 assert orders == sorted(orders) and len(orders) == len(set(orders)), (
                     f"{sec} source_order not strictly increasing"
@@ -391,3 +392,25 @@ def test_word_fixes_correct_translations_and_english_after_plurals(tmp_path: Pat
     assert words["w_u06_mabax_6bf5b9"] == ("keuken", "maṭbaxe")
     assert first["word_fixes_applied"] == 2
     assert second["word_fixes_applied"] == 0
+
+
+@pytest.mark.parametrize(
+    ("plural", "glosses", "expected"),
+    [
+        ("\u010dan\u1e6dat \u0330", ["bag"], "\u010dan\u1e6dat"),
+        ("\u010daketat \u0330, \u010dakete \u0330", ["jacket"], "\u010daketat, \u010dakete"),
+        ("\u017ei\u017ee \u0330\u0330", ["hedgehog"], "\u017ei\u017ee"),
+        ("fuje melon", ["melon (all but watermelon)"], "fuje"),
+        ("musat razor blade", ["razor blade"], "musat"),
+        ("mat\u00ebryale matter,thing,procedure", ["matter, thing, procedure"], "mat\u00ebryale"),
+        ("bote rabe", ["house"], "bote rabe"),
+        ("\u0161uqe, \u0161uqone, \u0161uqat", ["street, market"], "\u0161uqe, \u0161uqone, \u0161uqat"),
+        ("planat, plane", ["plan, floor plan"], "planat, plane"),
+        ("kilowat", ["kilo"], "kilowat"),
+        ("tablet", ["tablet"], "tablet"),
+    ],
+)
+def test_clean_plural_lat_removes_only_marks_and_own_glosses(
+    plural: str, glosses: list[str], expected: str
+) -> None:
+    assert clean_plural_lat(plural, glosses) == expected

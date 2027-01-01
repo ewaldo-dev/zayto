@@ -4,7 +4,9 @@ import {
   buildScriptLessonActiveCardModel,
 } from "../../../src/features/learning-path/components/activePathCardModel";
 import { findIllegalTitleCaps } from "../../helpers/dutchTitleCase";
-import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
+import { getLearningPath } from "../../../src/engine/learningPathMeta";
+
+const LEARNING_PHASES = getLearningPath().phases;
 
 describe("activePathCardModel", () => {
   it("separates task type and chapter number into kicker so chapter exam title never gets a prefix", () => {

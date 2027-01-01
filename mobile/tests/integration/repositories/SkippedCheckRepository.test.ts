@@ -1,3 +1,4 @@
+import { ne } from "drizzle-orm";
 import { setupTrackerDb as setupDb } from "../../setup/trackerHarness";
 import { seedSampleAlphabet, seedSampleCurriculum } from "./devSeedTestHelpers";
 import {
@@ -11,6 +12,7 @@ import {
 import type { DevStartupConfig } from "../../../src/dev/devPresets";
 import { DevSeedRepository } from "../../../src/dev/DevSeedRepository";
 import { markChapterResumedIfSkipped } from "../../../src/engine/chapterResume";
+import { examResults } from "../../../src/db/schema";
 
 jest.mock("../../../src/db/client", () => ({
   getDb: jest.fn(),
@@ -36,6 +38,19 @@ describe("SkippedCheckRepository", () => {
     await seed("phase_1_done");
     expect(skippedCheckRepository.hasSkippedChapters()).toBe(false);
     expect(skippedCheckRepository.getCandidates("lesson_05", [])).toEqual([]);
+  });
+
+  test("reads no chapters after only Fasetoets 1", async () => {
+    const db = await seed("phase_1_done");
+    db.delete(examResults).where(ne(examResults.examKey, "phase_script")).run();
+    db.insert(examResults)
+      .values({ examKey: "phase_script", examType: "phase", passed: 1 })
+      .onConflictDoNothing()
+      .run();
+    const select = jest.spyOn(db, "select");
+    expect(skippedCheckRepository.hasSkippedChapters()).toBe(false);
+    expect(select).toHaveBeenCalledTimes(1);
+    select.mockRestore();
   });
 
   test("offers only unanswered words of skipped chapters", async () => {

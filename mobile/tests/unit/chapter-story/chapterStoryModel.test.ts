@@ -7,10 +7,7 @@ import type {
 import type { SentenceRow } from "../../../src/db/schema";
 import { getLearningPath } from "../../../src/engine/learningPathMeta";
 import {
-  CHAPTER_STORIES,
   getChapterStories,
-} from "../../../src/features/chapter-story/model/chapterStoryCurriculum";
-import {
   buildShuffledStoryQuestions,
   buildStorySentenceViewModel,
   canShowModalSentenceNl,
@@ -22,6 +19,8 @@ import {
   resolveChapterStoryStatus,
   resolveSentenceNlVisibility,
 } from "../../../src/features/chapter-story/model/chapterStoryModel";
+
+const CHAPTER_STORIES = getChapterStories();
 
 const SAMPLE_SENTENCE: SentenceRow = {
   id: "s_u06_a6281465ac",

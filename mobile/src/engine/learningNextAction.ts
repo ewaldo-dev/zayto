@@ -49,8 +49,7 @@ export function resolveNextAction({
       ? "Haal eerst een toets om het volgende hoofdstuk vrij te spelen."
       : null;
 
-  // Priority 1 & 2: In-progress exam sessions (valid remaining time vs. expired)
-  let primaryAction: LearningNextAction | null = null;
+  // Priority 1: an exam session with time left. Priority 2: a session whose time ran out.
   const pathSessions = activeSessions.filter(
     (session) =>
       !playableLessons.some(
@@ -71,33 +70,32 @@ export function resolveNextAction({
     const liveSession = withRemaining.find((s) => s.remainingSec > 0);
     if (liveSession) {
       const meta = resolveSessionMeta(liveSession.session, playableLessons);
-      primaryAction = {
+      return {
         kind: "resume_exam",
         session: liveSession.session,
         remainingSec: liveSession.remainingSec,
         ...meta,
       };
-    } else {
-      const expired = withRemaining[0];
-      const meta = resolveSessionMeta(expired.session, playableLessons);
-      primaryAction = {
-        kind: "expired_exam",
-        session: expired.session,
-        ...meta,
-      };
     }
+    const expired = withRemaining[0];
+    const meta = resolveSessionMeta(expired.session, playableLessons);
+    return {
+      kind: "expired_exam",
+      session: expired.session,
+      ...meta,
+    };
   }
 
   // Priority 3: Part 1 (Het Schrift + Fasetoets 1) when active for learners without prior regular progress
-  if (!primaryAction && isScriptGateActive && scriptPhase) {
+  if (isScriptGateActive && scriptPhase) {
     if (scriptPhase.isPhaseExamReady) {
-      primaryAction = {
+      return {
         kind: "script_phase_exam",
         examKey: scriptPhase.phaseExamKey,
         needsRemediation: scriptPhase.phaseExamNeedsRemediation,
       };
     } else if (scriptPhase.activeLesson) {
-      primaryAction = {
+      return {
         kind: "script_lesson",
         lesson: scriptPhase.activeLesson,
         completedCount: scriptPhase.completedCount,
@@ -107,10 +105,10 @@ export function resolveNextAction({
   }
 
   // Priority 4: Earliest unlocked, unpassed phase exam
-  if (!primaryAction && readyPhaseExams.length > 0) {
+  if (readyPhaseExams.length > 0) {
     const targetPhase = readyPhaseExams[0];
     const lastLessonInPhase = targetPhase.lessons[targetPhase.lessons.length - 1];
-    primaryAction = {
+    return {
       kind: "phase_exam",
       phase: targetPhase.phase,
       examKey: targetPhase.phaseExamKey,
@@ -120,15 +118,15 @@ export function resolveNextAction({
     };
   }
 
-  // Priority 4: Earliest unlocked chapter ready for exam or remediation
+  // Priority 5: Earliest unlocked chapter ready for exam or remediation
   const unlockedPendingChapterExams = pendingChapterExams.filter(
     (l) => !(chapterLocks[l.id]?.isLocked ?? false)
   );
-  if (!primaryAction && unlockedPendingChapterExams.length > 0) {
+  if (unlockedPendingChapterExams.length > 0) {
     const targetLesson = unlockedPendingChapterExams[0];
     const examKey = `chapter_${targetLesson.id}`;
     if (targetLesson.chapterState === "needs_remediation") {
-      primaryAction = {
+      return {
         kind: "remediate_exam",
         lesson: targetLesson,
         examKey,
@@ -136,7 +134,7 @@ export function resolveNextAction({
         lockNoteNl: chapterExamLockNoteNl,
       };
     } else {
-      primaryAction = {
+      return {
         kind: "chapter_exam",
         lesson: targetLesson,
         examKey,
@@ -146,8 +144,8 @@ export function resolveNextAction({
     }
   }
 
-  // Priority 5: Earliest unlocked in-progress lesson, then earliest unlocked upcoming lesson
-  if (!primaryAction && playableLessons.length > 0) {
+  // Priority 6: Earliest unlocked in-progress lesson, then earliest unlocked upcoming lesson
+  if (playableLessons.length > 0) {
     const nextLesson =
       pathLessons.find(
         (l) => l.chapterState === "in_progress" && !(chapterLocks[l.id]?.isLocked ?? false)
@@ -158,7 +156,7 @@ export function resolveNextAction({
       null;
 
     if (nextLesson) {
-      primaryAction = {
+      return {
         kind: "lesson",
         lesson: nextLesson,
         phase: findLearningPhaseForOrder(nextLesson.orderIndex),
@@ -166,9 +164,9 @@ export function resolveNextAction({
     }
   }
 
-  // Priority 6: Course completed (all phase exams passed, chapters may be skipped)
-  if (!primaryAction && playableLessons.length > 0) {
-    primaryAction = {
+  // Priority 7: Course completed (all phase exams passed, chapters may be skipped)
+  if (playableLessons.length > 0) {
+    return {
       kind: "completed",
       passedChapters: playableLessons.filter((l) => l.chapterState === "passed").length,
       skippedChapters: sumPhases((p) => p.skippedChapters),
@@ -182,7 +180,7 @@ export function resolveNextAction({
     };
   }
 
-  return primaryAction;
+  return null;
 }
 
 interface ActiveTarget {
@@ -229,14 +227,8 @@ export function resolveActiveTarget(
         activeLessonId = primaryAction.lesson.id;
         targetPhaseId = findLearningPhaseForOrder(primaryAction.lesson.orderIndex)?.id ?? null;
         break;
-      case "script_lesson":
-        activeLessonId = null;
-        targetPhaseId = null;
-        break;
       case "script_phase_exam":
-        activeLessonId = null;
         activePhaseExamKey = primaryAction.examKey;
-        targetPhaseId = null;
         break;
       case "completed":
         targetPhaseId = phases[phases.length - 1]?.phase.id ?? null;

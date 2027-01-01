@@ -122,7 +122,7 @@ classDiagram
 | Question | Source |
 |---|---|
 | Number of a phase on the screen | `displayNumber`, never the phase `id` |
-| Key of a phase exam in `exam_results` and `exam_sessions` | `phaseExamKey(id)`, `parsePhaseExamKey(key)`; `isAnyPhaseExamKey(key)` also accepts `phase_script` |
+| Key of a phase exam in `exam_results` and `exam_sessions` | `phaseExamKey(id)`, `parsePhaseExamKey(key)` (null for `phase_script`) |
 | Chapter title | `lessons.title_nl`, through `getShortLessonTitle()` |
 | Story with its chapter | `getChapterStories()`; the content itself does not know the path |
 | Next step | `learningNextAction.ts`, called by `resolveLearningProgress()` |

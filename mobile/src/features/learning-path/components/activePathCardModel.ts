@@ -1,4 +1,4 @@
-import { LessonRoundMeta } from "../../../engine/learningPathMeta";
+import { LessonRoundMeta, getFirstCurriculumPartLabelNl } from "../../../engine/learningPathMeta";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 
 export type ActivePathCardTone = "primary" | "terracotta" | "saffron";
@@ -127,7 +127,7 @@ export function buildPhaseExamActiveCardModel(
     kickerNl: `FASETOETS ${displayPhaseNum}`,
     titleNl: phaseTitle,
     subtitleNl: isScriptPhase
-      ? "20 vragen, 4 pijlers → Ontgrendel Deel 2"
+      ? `20 vragen, 4 pijlers → Ontgrendel ${getFirstCurriculumPartLabelNl()}`
       : "20 vragen → Rond deze fase af",
     accessibilityActionNl: "Start fasetoets",
   };

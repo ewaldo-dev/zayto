@@ -4,7 +4,7 @@ import {
   type LearningPhase,
 } from "./learningPathDefinition";
 
-export { LEARNING_PHASES, type LearningPhase } from "./learningPathDefinition";
+export type { LearningPhase } from "./learningPathDefinition";
 
 export const PARKED_LESSON_MIN_ORDER_INDEX = 98;
 
@@ -15,6 +15,18 @@ export function getLearningPath(): LearningPathDefinition {
 
 export function findLearningPhase(phaseId: number): LearningPhase | null {
   return getLearningPath().phases.find((phase) => phase.id === phaseId) ?? null;
+}
+
+/** The phase after this one, or null after the last phase. */
+export function findNextLearningPhase(phaseId: number): LearningPhase | null {
+  const { phases } = getLearningPath();
+  const index = phases.findIndex((phase) => phase.id === phaseId);
+  return index < 0 ? null : (phases[index + 1] ?? null);
+}
+
+/** "Deel 2": the first part after the script, which the path itself starts with. */
+export function getFirstCurriculumPartLabelNl(): string {
+  return `Deel ${getLearningPath().parts[0].partNumber}`;
 }
 
 /** The exam of Part 1 (the script). That part is not a phase of the learning path. */
@@ -29,11 +41,6 @@ export function phaseExamKey(phaseId: number): string {
 export function parsePhaseExamKey(examKey: string): number | null {
   const match = /^phase_([1-9]\d*)$/.exec(examKey);
   return match ? Number(match[1]) : null;
-}
-
-/** True for every phase exam, `phase_script` included. */
-export function isAnyPhaseExamKey(examKey: string): boolean {
-  return examKey === SCRIPT_PHASE_EXAM_KEY || parsePhaseExamKey(examKey) !== null;
 }
 
 export function isActivePathLesson(lesson: { coursePart: number; orderIndex: number }): boolean {

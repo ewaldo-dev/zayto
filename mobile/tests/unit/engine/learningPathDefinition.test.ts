@@ -3,14 +3,12 @@ import {
   findLearningPhase,
   getDisplayPhaseNumber,
   getLearningPath,
-  LEARNING_PHASES,
 } from "../../../src/engine/learningPathMeta";
 
 describe("learning path definition", () => {
   const { phases, parts } = getLearningPath();
 
   test("has one list of phases, not a copy", () => {
-    expect(LEARNING_PHASES).toBe(definedPhases);
     expect(phases).toBe(definedPhases);
   });
 

@@ -84,7 +84,7 @@ Options:
 Routes: ${[...Object.keys(ROUTES), ...Object.keys(SCENARIO_ROUTES)].join(", ")}
 Reminder scenarios: ${REMINDER_SCENARIOS.map(({ name }) => name).join(", ")}
 Streak scenarios: ${STREAK_SCENARIOS.map(({ name }) => name).join(", ")}
-Presets: see DEV_PRESETS in mobile/src/dev/devPresets.ts`;
+Presets: see buildDevPresets in mobile/src/dev/devPresets.ts`;
 
 function parseArgs(argv) {
   const options = {

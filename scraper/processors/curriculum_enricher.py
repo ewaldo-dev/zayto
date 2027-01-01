@@ -46,7 +46,7 @@ from processors.content_hygiene import clean_content_hygiene  # noqa: E402
 from processors.db_builder import MOBILE_DB_PATH, SuraytDatabaseBuilder  # noqa: E402
 from processors.dictionary_cleaner import clean_dictionary_entries  # noqa: E402
 from processors.sentence_batch_aligner import apply_phase2_alignment  # noqa: E402
-from processors.sentence_hygiene import apply_sentence_hygiene  # noqa: E402
+from processors.sentence_hygiene import apply_sentence_hygiene, clean_plural_lat  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
 from scrapers.extractors.course_extractors import make_sentence_id  # noqa: E402
 
@@ -403,11 +403,7 @@ def enrich_surayt_database(
             cleaned = cleaned.split("→", 1)[0]
             cleaned = cleaned.split("(", 1)[0]
             cleaned = re.split(r"\bsg\.", cleaned, maxsplit=1, flags=re.IGNORECASE)[0]
-            for g_txt in sorted(en_glosses, key=len, reverse=True):
-                if g_txt and g_txt in cleaned:
-                    cleaned = cleaned.split(g_txt, 1)[0]
-            # Strip trailing comma-joined English glosses like 'matter,thing,procedure'
-            cleaned = re.sub(r"\s+[a-z][a-z\s-]*,.*$", "", cleaned)
+            cleaned = clean_plural_lat(cleaned, en_glosses)
             cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,;-()")
             if not cleaned or not re.search(r"[A-Za-z\u00C0-\u024F\u1E00-\u1EFF]", cleaned):
                 return None
@@ -425,7 +421,6 @@ def enrich_surayt_database(
                 or ")" in pl_val
                 or "→" in pl_val
                 or re.search(r"\bsg\.", pl_val, re.IGNORECASE)
-                or re.search(r"\s+[a-z][a-z\s-]*,", pl_val)
             ):
                 plural_repairs.append((_sanitize_plural(pl_val, []), wid_p))
         if plural_repairs:

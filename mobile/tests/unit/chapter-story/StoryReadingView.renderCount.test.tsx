@@ -2,7 +2,9 @@ import React, { useRef } from "react";
 import { act, render } from "@testing-library/react-native";
 import { StoryReadingView } from "../../../src/features/chapter-story/components/StoryReadingView";
 import { useChapterStoryController } from "../../../src/features/chapter-story/hooks/useChapterStoryController";
-import { CHAPTER_STORIES } from "../../../src/features/chapter-story/model/chapterStoryCurriculum";
+import { getChapterStories } from "../../../src/features/chapter-story/model/chapterStoryModel";
+
+const CHAPTER_STORIES = getChapterStories();
 
 const mockListeners = new Set<() => void>();
 let mockState = { activeItemId: null as string | null, status: "idle", errorItemId: null };

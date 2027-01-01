@@ -2,12 +2,14 @@ import { act, fireEvent, render, within } from "@testing-library/react-native";
 import { AccessibilityInfo, StyleSheet } from "react-native";
 import type { LessonWithProgress } from "../../../src/core/db/repositories";
 import type { ActiveExamSessionSummary } from "../../../src/core/db/repositories/ExamRepository";
-import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
+import { getLearningPath } from "../../../src/engine/learningPathMeta";
 import type { LearningNextAction } from "../../../src/engine/learningProgress";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme, withAlpha } from "../../../src/theme/colors";
 import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import { DashboardHeroCard } from "../../../src/features/dashboard/components/DashboardHeroCard";
+
+const LEARNING_PHASES = getLearningPath().phases;
 
 jest.mock("lucide-react-native", () => ({
   AlertTriangle: () => null,

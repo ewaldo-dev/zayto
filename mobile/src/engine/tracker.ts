@@ -9,6 +9,7 @@ import {
   ComputeNextCard,
   TrackerBatchAttemptEntry,
 } from "../core/db/repositories";
+import type { TrackerTx } from "../core/db/repositories/TrackerRepository";
 import {
   markProgressBackupDirty,
   scheduleDeferredProgressBackupSync,
@@ -315,24 +316,37 @@ export function recordStoryCompletionRewards(): void {
  * without XP.
  * Pass `armOffers = false` for a failed session, so the reminder and save offers only follow a
  * success and an offer that was still waiting is dropped.
+ * `alsoWrite` runs in the transaction of the XP. Only that transaction makes this reject: a
+ * failure after it is logged, so a caller never books the same XP again.
  */
-export async function recordLessonCompletion(bonusXp: number, armOffers = true): Promise<void> {
+export async function recordLessonCompletion(
+  bonusXp: number,
+  armOffers = true,
+  alsoWrite?: (tx: TrackerTx) => void
+): Promise<void> {
   const oldTotalXp = useAppStore.getState().totalXp;
 
-  trackerRepository.applyDailyActivity({
-    dateIso: toLocalIsoDate(),
-    studySeconds: 20,
-    reviewsCompleted: 0,
-    lessonsCompleted: 1,
-    xpEarned: bonusXp,
-  });
+  trackerRepository.applyDailyActivity(
+    {
+      dateIso: toLocalIsoDate(),
+      studySeconds: 20,
+      reviewsCompleted: 0,
+      lessonsCompleted: 1,
+      xpEarned: bonusXp,
+    },
+    alsoWrite
+  );
 
-  const synced = refreshStatsAfterActivity();
-  checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
-  useAppStore.getState().setPostSessionOffersArmed(armOffers);
-  sessionCompletedListener?.();
-  markProgressBackupDirty();
-  scheduleDeferredProgressBackupSync((syncedAtMs) => {
-    useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);
-  });
+  try {
+    const synced = refreshStatsAfterActivity();
+    checkAndQueueLevelUp(oldTotalXp, synced.totalXp, false);
+    useAppStore.getState().setPostSessionOffersArmed(armOffers);
+    sessionCompletedListener?.();
+    markProgressBackupDirty();
+    scheduleDeferredProgressBackupSync((syncedAtMs) => {
+      useAppStore.getState().setCloudBackupLastSyncedAtMs(syncedAtMs);
+    });
+  } catch (err) {
+    console.warn("Failed to update the app after a stored lesson:", err);
+  }
 }

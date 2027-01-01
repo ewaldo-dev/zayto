@@ -1,6 +1,9 @@
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { appMeta, examResults, lessons, srsCards, words, WordRow } from "../../../db/schema";
-import { findPhaseExamKeyForOrder, isAnyPhaseExamKey } from "../../../engine/learningPathMeta";
+import {
+  findPhaseExamKeyForOrder,
+  parsePhaseExamKey,
+} from "../../../engine/learningPathMeta";
 import {
   applyCheckAnswer,
   CheckAnswer,
@@ -154,7 +157,7 @@ export class SkippedCheckRepository extends BaseRepository {
 
   private readPathSnapshot() {
     const passed = this.getPassedExamKeys();
-    if (![...passed].some(isAnyPhaseExamKey)) {
+    if (![...passed].some((key) => parsePhaseExamKey(key) !== null)) {
       return { passed, pathLessons: [], skipped: [] };
     }
     const resumed = queryResumedLessonIds(this.db);

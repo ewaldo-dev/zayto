@@ -5,9 +5,11 @@ import type {
   VocabularyBreakdown,
 } from "../../../src/core/db/repositories";
 import { PassportStageCard } from "../../../src/features/stats/components/PassportStageCard";
-import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
+import { getLearningPath } from "../../../src/engine/learningPathMeta";
 import type { PassportStageItem } from "../../../src/features/stats/model/statsModel";
 import { SURYOYE_PALETTE } from "../../../src/theme/colors";
+
+const LEARNING_PHASES = getLearningPath().phases;
 
 jest.mock("lucide-react-native", () => ({
   ChevronDown: () => null,

@@ -32,6 +32,7 @@ import {
   ScriptExamMode,
   ScriptExamQuestion,
 } from "../engine/scriptExamEngine";
+import { getFirstCurriculumPartLabelNl } from "../../../engine/learningPathMeta";
 
 type InitialScriptExamState = InitialExamSessionState<
   ScriptExamQuestion,
@@ -237,7 +238,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
       buildScriptReplacementQuestion(curQ, allQuestions, letters, vowels, { silentMode }),
     persistOutcome,
     abortDialogMessageNl: isRepeat
-      ? "Als je nu stopt, blijft Deel 2 open. Je antwoorden tot nu toe tellen mee voor de herhaling."
+      ? `Als je nu stopt, blijft ${getFirstCurriculumPartLabelNl()} open. Je antwoorden tot nu toe tellen mee voor de herhaling.`
       : isPhaseMode
         ? "Als je nu stopt, telt deze poging als niet gehaald en moet je eerst je fouten oefenen voordat je opnieuw kunt starten."
         : "Als je nu stopt, worden er geen schriftlessen afgevinkt.",

@@ -3,7 +3,12 @@ import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurr
 import { useAppStore } from "../../../src/store/useAppStore";
 
 const mockGetSpeakingSummary = jest.fn();
-const mockRecordLessonCompletion = jest.fn(async () => undefined);
+// Runs the write that the real function stores in the transaction of the XP.
+const mockRecordLessonCompletion = jest.fn(
+  async (_xp: number, _armOffers?: boolean, alsoWrite?: (tx: unknown) => void) => {
+    alsoWrite?.(undefined);
+  }
+);
 const mockRecordScript = jest.fn((_id: string, _pct: number, passed: boolean) => ({
   passed,
   isFirstPass: false,
@@ -27,7 +32,8 @@ jest.mock("../../../src/engine/learningProgressReader", () => ({
   }),
 }));
 jest.mock("../../../src/engine/tracker", () => ({
-  recordLessonCompletion: () => mockRecordLessonCompletion(),
+  recordLessonCompletion: (...args: Parameters<typeof mockRecordLessonCompletion>) =>
+    mockRecordLessonCompletion(...args),
 }));
 
 const finishCatchUp = (finalSpokenCount = 2) =>
@@ -58,7 +64,7 @@ test.each([
     allScriptItemIds: [],
     pendingSpeakPersist: Promise.resolve(),
   });
-  expect(summary).toMatchObject({ passed: true, isEarned });
+  expect(summary).toMatchObject({ passed: true, isSaved: true, isEarned });
 });
 
 describe("speaking catch-up summary", () => {

@@ -55,6 +55,47 @@ DEFAULT_CACHE_DIR = SCRAPER_DIR / "audio_cache"
 _META_RE = re.compile("|".join(META_INSTRUCTION_PATTERNS), re.IGNORECASE)
 _NARRATIVE_NL_RE = re.compile("|".join(NARRATIVE_NL_PATTERNS), re.IGNORECASE)
 _NUMBERED_LIST_RE = re.compile(r"^\d+\.\s")
+_LOOSE_MARK_RE = re.compile(r"\s+[\u0300-\u036f]+")
+
+
+def _strip_gloss_tail(form: str, glosses: list[list[str]]) -> str:
+    """Cuts whole gloss words off the end of one plural form, always keeping one word."""
+    words = form.split()
+    for gloss in glosses:
+        size = len(gloss)
+        if len(words) > size and [w.lower() for w in words[-size:]] == gloss:
+            return " ".join(words[:-size])
+    return form
+
+
+def clean_plural_lat(plural: str, english_glosses: list[str]) -> str:
+    """
+    Removes loose accent marks and English glosses that the source glued behind a plural.
+
+    Only words that are literally one of this word's own glosses are removed, so a Surayt plural
+    of two words or a list of forms stays as it is.
+    """
+    cleaned = _LOOSE_MARK_RE.sub("", plural)
+    glosses = sorted(
+        (
+            part.lower().split()
+            for gloss in english_glosses
+            for part in re.split(r"[,;/]", re.sub(r"\([^)]*\)", "", gloss))
+            if part.strip()
+        ),
+        key=len,
+        reverse=True,
+    )
+    forms: list[str] = []
+    in_english_tail = False
+    for form in (part.strip() for part in cleaned.split(",")):
+        # Behind the first glued gloss, a part that is only a gloss belongs to the English too.
+        if in_english_tail and form.lower().split() in glosses:
+            continue
+        stripped = _strip_gloss_tail(form, glosses)
+        in_english_tail = in_english_tail or stripped != form
+        forms.append(stripped)
+    return ", ".join(forms) if in_english_tail else cleaned
 
 
 def _is_vocab_list_entry(lat: str) -> bool:
@@ -248,6 +289,20 @@ def _apply_word_fixes(cur: sqlite3.Cursor, dry_run: bool) -> int:
                 fixed += 1
                 if not dry_run:
                     cur.execute(f"UPDATE words SET {column} = ? WHERE id = ?", (clean, word_id))  # noqa: S608
+
+    if {"plural_lat", "translation_en"} <= columns:
+        rows = cur.execute(
+            "SELECT id, plural_lat, translation_en FROM words WHERE plural_lat IS NOT NULL"
+        ).fetchall()
+        for word_id, plural, gloss_en in rows:
+            # The verified fixes above win over the general rule.
+            if word_id in WORD_PLURAL_FIXES:
+                continue
+            clean = clean_plural_lat(plural, [gloss_en or ""])
+            if clean != plural:
+                fixed += 1
+                if not dry_run:
+                    cur.execute("UPDATE words SET plural_lat = ? WHERE id = ?", (clean, word_id))
     return fixed
 
 

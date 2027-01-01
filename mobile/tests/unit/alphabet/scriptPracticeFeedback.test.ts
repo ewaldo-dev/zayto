@@ -92,6 +92,29 @@ beforeEach(() => {
   useAppStore.setState({ reviewSilentMode: false });
 });
 
+describe("script lesson that cannot be stored", () => {
+  test("ends no session until saving again works, and then once", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    jest.mocked(recordLessonCompletion).mockRejectedValueOnce(new Error("disk full"));
+    mockDeck = { lesson: SCRIPT_LESSONS[0], steps: [quizStep("q1")], totalQuizQuestions: 1 };
+    const { result } = await renderHook(() =>
+      useScriptLessonController({ id: "script", skipBriefing: true })
+    );
+    await act(async () => result.current.handleSelectOption(RIGHT));
+    await act(async () => result.current.handleAdvance());
+    expect(result.current.summaryMeta?.isSaved).toBe(false);
+    expect(endSession).not.toHaveBeenCalled();
+
+    await act(async () => {
+      result.current.retrySave();
+      result.current.retrySave();
+    });
+    expect(result.current.summaryMeta?.isSaved).toBe(true);
+    expect(recordLessonCompletion).toHaveBeenCalledTimes(2);
+    expect(endSession).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("script lesson feedback", () => {
   async function renderLesson(steps: unknown[], totalQuizQuestions = steps.length, mode?: string) {
     mockDeck = { lesson: SCRIPT_LESSONS[0], steps, totalQuizQuestions };
@@ -162,7 +185,7 @@ describe("script lesson feedback", () => {
       await act(async () => result.current.handleSelectOption("other"));
       await act(async () => result.current.handleAdvance());
     }
-    expect(recordLessonCompletion).toHaveBeenCalledWith(0, false);
+    expect(recordLessonCompletion).toHaveBeenCalledWith(0, false, expect.any(Function));
     expect(result.current.summaryMeta?.earnedXp).toBe(0);
   });
 

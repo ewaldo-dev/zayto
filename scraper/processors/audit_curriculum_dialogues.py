@@ -86,6 +86,17 @@ def audit_database(db_path: Path, max_print_order: int = 47) -> list[str]:
             if not row or row["plural_lat"] != expected:
                 violations.append(f"Word {word_id} expected plural '{expected}'.")
 
+        # Not a violation: a plural of two words can be right, so a person decides.
+        spaced = [
+            f"{r['id']}: {r['plural_lat']}"
+            for r in conn.execute("SELECT id, plural_lat FROM words WHERE plural_lat IS NOT NULL")
+            if any(" " in form.strip() for form in r["plural_lat"].split(","))
+        ]
+        if spaced:
+            print("=== PLURALS WITH A SPACE INSIDE A FORM ===")
+            for line in spaced:
+                print(f"  {line}")
+
         # 3. Duplicate MP3 and within-lesson duplicate NL checks
         by_mp3: dict[str, list[str]] = defaultdict(list)
         by_lesson_nl: dict[tuple[str, str], list[str]] = defaultdict(list)

@@ -1,4 +1,4 @@
-import { LEARNING_PHASES, PARKED_LESSON_MIN_ORDER_INDEX } from "../engine/learningPathMeta";
+import { getLearningPath, PARKED_LESSON_MIN_ORDER_INDEX } from "../engine/learningPathMeta";
 import { SCRIPT_LESSONS, ScriptLessonId } from "../features/alphabet/engine/scriptCurriculum";
 import {
   DevApplyMode,
@@ -21,7 +21,9 @@ export const VALID_CHAPTER_STATES = new Set<DevChapterTargetState>([
 
 export const VALID_SCRIPT_IDS = new Set<string>(SCRIPT_LESSONS.map((l) => l.id));
 export const ALL_SCRIPT_IDS: ScriptLessonId[] = SCRIPT_LESSONS.map((l) => l.id);
-export const MAX_LESSON_ORDER = Math.max(...LEARNING_PHASES.map((p) => p.maxOrder));
+export function getMaxLessonOrder(): number {
+  return Math.max(...getLearningPath().phases.map((p) => p.maxOrder));
+}
 const MAX_SAFE_LEVEL = 100;
 const MAX_SAFE_STREAK_DAYS = 3650;
 const INTEGER_REGEX = /^-?\d+$/;
@@ -29,7 +31,7 @@ const INTEGER_REGEX = /^-?\d+$/;
 export function isAllowedChapterOrder(order: number): boolean {
   return (
     Number.isInteger(order) &&
-    ((order >= 1 && order <= MAX_LESSON_ORDER) || order >= PARKED_LESSON_MIN_ORDER_INDEX)
+    ((order >= 1 && order <= getMaxLessonOrder()) || order >= PARKED_LESSON_MIN_ORDER_INDEX)
   );
 }
 
@@ -300,7 +302,7 @@ export function parseEnvPhaseList(raw: string | undefined): number[] | undefined
   const trimmed = raw.trim();
   if (trimmed === "") return undefined;
   if (trimmed.toLowerCase() === "none") return [];
-  const validIds = new Set(LEARNING_PHASES.map((p) => p.id));
+  const validIds = new Set(getLearningPath().phases.map((p) => p.id));
   const ids = new Set<number>();
   for (const token of trimmed.split(",")) {
     const t = token.trim();

@@ -69,7 +69,7 @@ npm run device -- run streak --only <scenario>      # screenshots in .verify/str
 | Streak screen after one card ("Herhaal 1 kaart") | `streak_day_1`, `streak_day_5`, `streak_rest_day`, `streak_after_break`, `streak_milestone`, `streak_long` |
 | Practice reminders | `reminder_script`, `reminder_sunday`, `reminder_words_due`, `reminder_exam_next`, `reminder_second_offer` |
 
-All presets: `DEV_PRESETS` in `mobile/src/dev/devPresets.ts`. Add a missing state there, never as
+All presets: `buildDevPresets` in `mobile/src/dev/devPresets.ts`. Add a missing state there, never as
 separate SQL. Open a screen directly with
 `adb -s emulator-5554 shell am start -a android.intent.action.VIEW -d "zayto://settings/backup"`.
 

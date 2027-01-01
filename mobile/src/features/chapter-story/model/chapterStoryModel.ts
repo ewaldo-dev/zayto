@@ -9,9 +9,29 @@ import { normalizeTokenForOverlap } from "../../../engine/dialogueSelector";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import {
   ChapterStoryDefinition,
-  getChapterStories,
+  STORY_CONTENTS,
   StoryComprehensionQuestion,
 } from "./chapterStoryCurriculum";
+import type { LearningPathDefinition } from "../../../engine/learningPathDefinition";
+import { getLearningPath } from "../../../engine/learningPathMeta";
+
+let cachedStories: {
+  path: LearningPathDefinition;
+  stories: readonly ChapterStoryDefinition[];
+} | null = null;
+
+/** The stories of the current learning path, in story order. Same objects for the same path. */
+export function getChapterStories(): readonly ChapterStoryDefinition[] {
+  const path = getLearningPath();
+  if (cachedStories?.path !== path) {
+    const stories = STORY_CONTENTS.flatMap((content) => {
+      const afterLessonId = path.storyPlacements[content.id];
+      return afterLessonId ? [{ ...content, afterLessonId }] : [];
+    });
+    cachedStories = { path, stories };
+  }
+  return cachedStories.stories;
+}
 
 export type ChapterStoryRailState = "locked" | "available" | "completed";
 export type StoryReadingMode = "reading" | "question_review" | "post_completion_review";

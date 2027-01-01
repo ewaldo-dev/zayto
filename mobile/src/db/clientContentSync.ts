@@ -22,17 +22,18 @@ export interface SeedContentTables {
 }
 
 /**
- * Reads all bundled curriculum tables from the temporary seed database handle.
+ * Reads all bundled curriculum tables from the temporary seed database handle. Only a table the
+ * asset does not have is empty; any other read error fails the update, so the version stays.
  */
 export function readSeedContentTables(seedDb: RawSqliteDb): SeedContentTables {
-  const readOptional = (tableName: string): any[] => {
-    try {
-      return seedDb.getAllSync<any>(`SELECT * FROM ${tableName}`);
-    } catch {
-      return [];
-    }
-  };
-  return {
+  const tables = new Set(
+    seedDb
+      .getAllSync<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .map((row) => row.name)
+  );
+  const readOptional = (tableName: string): any[] =>
+    tables.has(tableName) ? seedDb.getAllSync<any>(`SELECT * FROM ${tableName}`) : [];
+  const seed: SeedContentTables = {
     lessons: readOptional("lessons"),
     words: readOptional("words"),
     lessonWords: readOptional("lesson_words"),
@@ -46,10 +47,14 @@ export function readSeedContentTables(seedDb: RawSqliteDb): SeedContentTables {
     readingTexts: readOptional("reading_texts"),
     lessonExercises: readOptional("lesson_exercises"),
   };
+  if (seed.lessons.length === 0 || seed.words.length === 0) {
+    throw new Error("The bundled database has no lessons or words.");
+  }
+  return seed;
 }
 
 export interface ContentSyncAttempt {
-  step: "import" | "read" | "upsert";
+  step: "import" | "read" | "schema" | "upsert";
   fromVersion: number;
   toVersion: number;
 }

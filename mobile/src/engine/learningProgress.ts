@@ -7,7 +7,7 @@ import { ScriptPhaseSummary } from "../features/alphabet/engine/scriptCurriculum
 import {
   buildPhaseLockMessageNl,
   resolveChapterLock,
-  SCRIPT_LOCK_MESSAGE_NL,
+  buildScriptLockMessageNl,
 } from "./chapterLockModel";
 import {
   findLearningPhaseForOrder,
@@ -70,7 +70,7 @@ export function resolveLearningProgress(
   const isScriptGateActive = Boolean(
     scriptPhase && !scriptPhase.isPhaseFullyPassed && !hasAnyRegularProgress
   );
-  const scriptLockMessageNl = isScriptGateActive ? SCRIPT_LOCK_MESSAGE_NL : null;
+  const scriptLockMessageNl = isScriptGateActive ? buildScriptLockMessageNl() : null;
 
   // Unpassed chapters of a passed phase are left behind: they never limit or steer the path.
   const pathLessons = playableLessons.filter((l) => {

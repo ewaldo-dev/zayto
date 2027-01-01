@@ -1,4 +1,4 @@
-import { SCRIPT_LOCK_MESSAGE_NL } from "../../../engine/chapterLockModel";
+import { buildScriptLockMessageNl } from "../../../engine/chapterLockModel";
 import React, { useCallback, useMemo, useState } from "react";
 import { Alert, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
@@ -217,7 +217,7 @@ export function useLearnPathController(
                   handleOpenScriptLesson(scriptSummary.activeLesson?.id ?? "script_01_letters_a"),
               };
 
-        Alert.alert("Rond eerst Deel 1 af", lockInfo.messageNl ?? SCRIPT_LOCK_MESSAGE_NL, [
+        Alert.alert("Rond eerst Deel 1 af", lockInfo.messageNl ?? buildScriptLockMessageNl(), [
           { text: "Annuleren", style: "cancel" },
           ...(scriptSummary.isPhaseExamEarly && !scriptSummary.phaseExamNeedsRemediation
             ? [{ text: "Naar Fasetoets 1", onPress: handleOpenScriptPhaseExam }]

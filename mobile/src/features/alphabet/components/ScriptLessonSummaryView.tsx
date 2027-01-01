@@ -19,7 +19,7 @@ import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { formatLessonShortfallNl } from "../../../core/config/examLevelOptions";
 import { ScriptLessonDefinition } from "../engine/scriptCurriculum";
-import { ScriptLessonSummaryMeta } from "../hooks/useScriptLessonController";
+import { ScriptLessonSummaryMeta } from "../model/scriptLessonCompletionModel";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
@@ -92,7 +92,9 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
         ? "Zwakke tekens geoefend"
         : passedThisRun
           ? "Schriftles behaald"
-          : "Bijna behaald";
+          : summaryMeta.wasAlreadyPassed
+            ? "Schriftles herhaald"
+            : "Nog niet behaald";
 
   const subtitle = isSpeakingCatchUpMode
     ? isNothingSpoken
@@ -107,7 +109,8 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
         : passedThisRun
           ? `Je herkent de tekens van "${lessonTitleNl}".`
           : requirement
-            ? formatLessonShortfallNl(requirement.level, requirement.correct, requirement.total)
+            ? formatLessonShortfallNl(requirement.level, requirement.correct, requirement.total) +
+              (summaryMeta.wasAlreadyPassed ? " De les blijft behaald." : "")
             : "Oefen deze schriftles nog een keer.";
 
   const showXpTile = !isSpeakingCatchUpMode || summaryMeta.earnedXp > 0;

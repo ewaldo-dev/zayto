@@ -7,7 +7,9 @@ import { playCue } from "../../../src/engine/feedbackSounds";
 import { endSession } from "../../../src/engine/sessionFeedback";
 import { recordStoryCompletionRewards } from "../../../src/engine/tracker";
 import { useChapterStoryController } from "../../../src/features/chapter-story/hooks/useChapterStoryController";
-import { CHAPTER_STORIES } from "../../../src/features/chapter-story/model/chapterStoryCurriculum";
+import { getChapterStories } from "../../../src/features/chapter-story/model/chapterStoryModel";
+
+const CHAPTER_STORIES = getChapterStories();
 
 const mockRecordStory = jest.fn(() => ({ awardedXp: 25 }));
 

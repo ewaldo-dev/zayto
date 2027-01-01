@@ -9,7 +9,7 @@ import {
   PHASE_EXAM_QUESTION_COUNT,
   PHASE_EXAM_TIME_LIMIT_SEC,
 } from "../engine/examEngine";
-import { LEARNING_PHASES, phaseExamKey } from "../engine/learningPathMeta";
+import { findLearningPhase, phaseExamKey } from "../engine/learningPathMeta";
 import {
   buildQuestionForWord,
   CHAPTER_EXAM_MODALITIES,
@@ -22,7 +22,7 @@ const STARTED_AGO_MS = 30_000;
 
 function examShape({ chapter, phase }: DevUnfinishedExamConfig) {
   if (phase !== undefined) {
-    const meta = LEARNING_PHASES.find((p) => p.id === phase);
+    const meta = findLearningPhase(phase);
     if (!meta) throw new Error(`[DevSeed] Unknown learning phase ${phase}.`);
     return {
       examType: "phase" as const,

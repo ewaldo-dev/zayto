@@ -102,7 +102,14 @@ const review = (accuracy = 90) => (
 const script = (passed: boolean) => (
   <ScriptLessonSummaryView
     lessonTitleNl="Letters A"
-    summaryMeta={{ passed, isEarned: passed, accuracyPct: passed ? 90 : 50, earnedXp: 20 }}
+    summaryMeta={{
+      passed,
+      isSaved: true,
+      wasAlreadyPassed: false,
+      isEarned: passed,
+      accuracyPct: passed ? 90 : 50,
+      earnedXp: 20,
+    }}
     isRemediationMode={false}
     isWeakMode={false}
     nextScriptLesson={null}

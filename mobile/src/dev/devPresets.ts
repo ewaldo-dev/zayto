@@ -1,4 +1,4 @@
-import { LEARNING_PHASES } from "../engine/learningPathMeta";
+import { getLearningPath } from "../engine/learningPathMeta";
 import { totalXpForLevel } from "../engine/levels";
 import {
   DevChapterTargetState,
@@ -8,12 +8,6 @@ import {
   DevSrsWordGroup,
 } from "./devProfileTypes";
 
-const MAX_ACTIVE_CHAPTER_ORDER = Math.max(...LEARNING_PHASES.map((phase) => phase.maxOrder));
-const phaseEndOrder = (phaseId: number) =>
-  LEARNING_PHASES.find((phase) => phase.id === phaseId)?.maxOrder ?? MAX_ACTIVE_CHAPTER_ORDER;
-const PHASE_1_END = phaseEndOrder(1);
-const PHASE_2_END = phaseEndOrder(2);
-const PART_2_CORE_END = phaseEndOrder(7);
 const ALL_WORD_PILLARS: DevSrsWordGroup["pillars"] = ["vocabulary", "serto_reading", "listening"];
 
 function scriptPreset(
@@ -67,188 +61,202 @@ function streakPreset(overrides: DevPresetConfig): DevPresetConfig {
  * Add a new key here and `DevPresetName`, env parsing, and unit invariants update automatically.
  * `passedPhaseExams` is derived automatically from completed chapters unless overridden.
  */
-export const DEV_PRESETS = {
-  // Part 1: Script / alphabet progression
-  fresh: { level: 1, totalXp: 0, todayXp: 0, streakDays: 0, scriptPhase: "none" },
-  // Fresh install that already passed onboarding + legal consent (no Start-tab redirect).
-  fresh_onboarded: {
-    level: 1,
-    totalXp: 0,
-    todayXp: 0,
-    streakDays: 0,
-    scriptPhase: "none",
-    onboardingCompleted: true,
-  },
-  beginner: scriptPreset({ completedCount: 2 }, { totalXp: 120, todayXp: 35, streakDays: 2 }),
-  script_joining_ready: scriptPreset({ completedCount: 3 }, { totalXp: 180 }),
-  script_exam_ready: scriptPreset("ready_for_exam"),
-  script_remediation: scriptPreset("needs_remediation", { todayXp: 35 }),
-  script_done: scriptPreset("all"),
+function buildDevPresets() {
+  const { phases } = getLearningPath();
+  const maxActiveChapterOrder = Math.max(...phases.map((phase) => phase.maxOrder));
+  const phaseEndOrder = (phaseId: number) =>
+    phases.find((phase) => phase.id === phaseId)?.maxOrder ?? maxActiveChapterOrder;
+  const phase1End = phaseEndOrder(1);
+  const phase2End = phaseEndOrder(2);
+  const partTwoCoreEnd = phaseEndOrder(7);
 
-  // Targeted regression & feature presets
-  // 5 XP short of Level 2 (Yolufo) so any single correct answer or speaking check triggers the modal.
-  level_up_ready: scriptPreset(
-    { completedCount: 2 },
-    { totalXp: Math.max(0, totalXpForLevel(2) - 5), todayXp: 40, streakDays: 3 }
-  ),
-  script_skipped_mid_phase_1: atChapter(3, "in_progress", {
-    level: 3,
-    todayXp: 55,
-    scriptPhase: "skip",
-  }),
-  p1_bayto_leak_test: chapterPreset(3, { level: 4, chapters: { 98: "passed" } }),
-  sentence_rtl_test: atChapter(5, "in_progress", { todayXp: 65, streakDays: 7 }),
-  story_stress_test: chapterPreset(PART_2_CORE_END, { level: 11, todayXp: 0, streakDays: 0 }),
+  return {
+    // Part 1: Script / alphabet progression
+    fresh: { level: 1, totalXp: 0, todayXp: 0, streakDays: 0, scriptPhase: "none" },
+    // Fresh install that already passed onboarding + legal consent (no Start-tab redirect).
+    fresh_onboarded: {
+      level: 1,
+      totalXp: 0,
+      todayXp: 0,
+      streakDays: 0,
+      scriptPhase: "none",
+      onboardingCompleted: true,
+    },
+    beginner: scriptPreset({ completedCount: 2 }, { totalXp: 120, todayXp: 35, streakDays: 2 }),
+    script_joining_ready: scriptPreset({ completedCount: 3 }, { totalXp: 180 }),
+    script_exam_ready: scriptPreset("ready_for_exam"),
+    script_remediation: scriptPreset("needs_remediation", { todayXp: 35 }),
+    script_done: scriptPreset("all"),
 
-  // Welcome back (simulated OS backup restore)
-  welcome_back_script: scriptPreset(
-    { completedCount: 3 },
-    { totalXp: 180, todayXp: 0, streakDays: 0, welcomeBackPending: true }
-  ),
-  welcome_back_chapter: atChapter(3, "in_progress", {
-    level: 3,
-    todayXp: 55,
-    streakDays: 5,
-    welcomeBackPending: true,
-  }),
-  welcome_back_complete: chapterPreset(PART_2_CORE_END, {
-    level: 12,
-    todayXp: 0,
-    streakDays: 0,
-    welcomeBackPending: true,
-  }),
-
-  // Main course milestones
-  mid_phase_1: atChapter(3, "in_progress", { level: 3, todayXp: 55 }),
-  chapter_3_exam_ready: atChapter(3, "ready_for_exam", { level: 3, todayXp: 55 }),
-  // Same profile as mid_phase_1 plus open word reviews and two "Moeilijke woorden".
-  review_due: atChapter(3, "in_progress", {
-    level: 3,
-    todayXp: 55,
-    reviewDue: { dueWordCount: 8, struggleWordCount: 2, listeningPassed: true },
-  }),
-  // Start offers 3 words missed today; after practising them it offers the 8 reviews (ZAY-105).
-  missed_today: atChapter(3, "in_progress", {
-    level: 3,
-    todayXp: 55,
-    reviewDue: { dueWordCount: 8, missedTodayCount: 3, listeningPassed: true },
-  }),
-  // Large mixed backlog (ADR-024). The first round takes 8 words of the first group (tier first,
-  // then fastest forgetting) and the 2 words of the last group (lowest recall chance).
-  srs_backlog: chapterPreset(4, {
-    chapters: { 98: "passed" },
-    srsWordGroups: [
-      { count: 12, priorityTier: 1, stability: 3, answeredDaysAgo: 4, pillars: ["vocabulary"] },
-      { count: 6, priorityTier: 1, stability: 20, answeredDaysAgo: 25, pillars: ["vocabulary"] },
-      { count: 8, priorityTier: 2, stability: 2, answeredDaysAgo: 5, pillars: ["vocabulary"] },
-      { count: 4, priorityTier: 2, stability: 10, answeredDaysAgo: 120, pillars: ["vocabulary"] },
-      { count: 2, priorityTier: 3, stability: 5, answeredDaysAgo: 200, pillars: ["vocabulary"] },
-    ],
-  }),
-  // One round with every mastery state (ADR-024), in this order: mastered and not due, mastered
-  // and due, almost mastered without listening, almost mastered without reading, and expired.
-  srs_mastery: chapterPreset(3, {
-    srsWordGroups: [
-      { count: 4, stability: 28, answeredDaysAgo: 3, pillars: ALL_WORD_PILLARS },
-      { count: 2, stability: 28, answeredDaysAgo: 28, pillars: ALL_WORD_PILLARS },
-      { count: 2, stability: 28, answeredDaysAgo: 28, pillars: ["vocabulary", "serto_reading"] },
-      { count: 2, stability: 28, answeredDaysAgo: 28, pillars: ["vocabulary", "listening"] },
-      { count: 2, stability: 28, answeredDaysAgo: 60, pillars: ALL_WORD_PILLARS },
-    ],
-  }),
-  // Practice reminders. These earn XP on the day of seeding, which can reach the daily goal and
-  // silence that day, so emulator scenarios seed them a day earlier
-  // (`npm run device -- run reminders`).
-  reminder_script: scriptPreset(
-    { completedCount: 2 },
-    { totalXp: 120, todayXp: 35, streakDays: 2, reminder: { preset: "evening" } }
-  ),
-  reminder_sunday: scriptPreset(
-    { completedCount: 2 },
-    { totalXp: 120, todayXp: 35, streakDays: 2, reminder: { preset: "sunday" } }
-  ),
-  reminder_words_due: atChapter(3, "in_progress", {
-    level: 3,
-    todayXp: 55,
-    reviewDue: { dueWordCount: 8, struggleWordCount: 2, listeningPassed: true },
-    reminder: { preset: "evening" },
-  }),
-  // Mastered letters are not due yet: due reviews would come before the exam.
-  reminder_exam_next: scriptPreset(
-    { completedCount: 6, examState: "not_taken", mastery: "mastered" },
-    { reminder: { preset: "evening" } }
-  ),
-  // First offer answered with "Later" 8 days ago, followed by three active days.
-  reminder_second_offer: scriptPreset(
-    { completedCount: 2 },
-    {
-      totalXp: 120,
-      todayXp: 35,
-      streakDays: 3,
-      reminder: { preset: "off", offerCount: 1, lastOfferedDaysAgo: 8 },
-    }
-  ),
-  // Streak screen (ADR-026). The names give the day that one finished round makes of it.
-  // `EXPO_PUBLIC_DEV_APPLY_MODE=always` puts the same day back at every app start.
-  streak_day_1: streakPreset({ totalXp: 0, streakDays: 0 }),
-  streak_day_5: streakPreset({ streakDays: 4 }),
-  // Five days earn the rest day that covers yesterday.
-  streak_rest_day: streakPreset({ streakDays: 5, streakEndedDaysAgo: 2 }),
-  streak_after_break: streakPreset({ streakDays: 4, streakEndedDaysAgo: 5 }),
-  streak_milestone: streakPreset({ streakDays: 6 }),
-  streak_long: streakPreset({ level: 16, streakDays: 364 }),
-  // Skipping ahead (ADR-025): the first Part 2 phase is halfway, so its exam is open early.
-  phase_exam_early: atChapter(2, "in_progress", { level: 3, todayXp: 55 }),
-  // The same learner after passing that exam: chapters 2 to 4 are skipped, chapter 5 is next.
-  phase_skipped: atChapter(2, "in_progress", { level: 3, todayXp: 55, passedPhaseExams: [1] }),
-  // Checks of skipped words in ordinary lessons. Chapters 2 to 4 are skipped, and chapter 5 asks
-  // first the second proof of a word from yesterday, then a new word of the same chapter. One
-  // mistake on that new word recommends the chapter.
-  skipped_word_check: chapterPreset(1, {
-    level: 3,
-    todayXp: 55,
-    passedPhaseExams: [1],
-    skippedCheck: { waitingCount: 1, wrongCount: 2 },
-  }),
-  phase_1_done: chapterPreset(PHASE_1_END, { todayXp: 65, streakDays: 7 }),
-  phase_2_done: chapterPreset(PHASE_2_END, { level: 7, todayXp: 70, streakDays: 10 }),
-  phase_4_done: chapterPreset(phaseEndOrder(4), { level: 10, todayXp: 70, streakDays: 12 }),
-  two_exams_open: atChapter(5, "ready_for_exam", {
-    level: 5,
-    chapters: { 6: "ready_for_exam" },
-  }),
-  exam_half_done: atChapter(3, "ready_for_exam", {
-    level: 3,
-    unfinishedExam: { chapter: 3, answeredCount: 5 },
-  }),
-  phase_exam_half_done: chapterPreset(PHASE_1_END, {
-    level: 5,
-    passedPhaseExams: [],
-    unfinishedExam: { phase: 1, answeredCount: 8 },
-  }),
-  mid_course: atChapter(15, "ready_for_exam", { level: 9, todayXp: 80, streakDays: 14 }),
-  part_2_done: chapterPreset(PART_2_CORE_END, { level: 12, todayXp: 85, streakDays: 18 }),
-  almost_done: atChapter(MAX_ACTIVE_CHAPTER_ORDER, "ready_for_exam", {
-    level: 15,
-    todayXp: 90,
-    streakDays: 25,
-    scriptPhase: "mastered",
-  }),
-  advanced_all: {
-    level: 16,
-    todayXp: 100,
-    streakDays: 30,
-    scriptPhase: "mastered",
-    chapters: Object.fromEntries(
-      Array.from({ length: MAX_ACTIVE_CHAPTER_ORDER }, (_, idx) => [idx + 1, "mastered"] as const)
+    // Targeted regression & feature presets
+    // 5 XP short of Level 2 (Yolufo) so any single correct answer or speaking check triggers the modal.
+    level_up_ready: scriptPreset(
+      { completedCount: 2 },
+      { totalXp: Math.max(0, totalXpForLevel(2) - 5), todayXp: 40, streakDays: 3 }
     ),
-  },
-} satisfies Record<string, DevPresetConfig>;
+    script_skipped_mid_phase_1: atChapter(3, "in_progress", {
+      level: 3,
+      todayXp: 55,
+      scriptPhase: "skip",
+    }),
+    p1_bayto_leak_test: chapterPreset(3, { level: 4, chapters: { 98: "passed" } }),
+    sentence_rtl_test: atChapter(5, "in_progress", { todayXp: 65, streakDays: 7 }),
+    story_stress_test: chapterPreset(partTwoCoreEnd, { level: 11, todayXp: 0, streakDays: 0 }),
 
-export type DevPresetName = keyof typeof DEV_PRESETS;
-export const DEV_PRESET_NAMES = Object.keys(DEV_PRESETS) as DevPresetName[];
+    // Welcome back (simulated OS backup restore)
+    welcome_back_script: scriptPreset(
+      { completedCount: 3 },
+      { totalXp: 180, todayXp: 0, streakDays: 0, welcomeBackPending: true }
+    ),
+    welcome_back_chapter: atChapter(3, "in_progress", {
+      level: 3,
+      todayXp: 55,
+      streakDays: 5,
+      welcomeBackPending: true,
+    }),
+    welcome_back_complete: chapterPreset(partTwoCoreEnd, {
+      level: 12,
+      todayXp: 0,
+      streakDays: 0,
+      welcomeBackPending: true,
+    }),
+
+    // Main course milestones
+    mid_phase_1: atChapter(3, "in_progress", { level: 3, todayXp: 55 }),
+    chapter_3_exam_ready: atChapter(3, "ready_for_exam", { level: 3, todayXp: 55 }),
+    // Same profile as mid_phase_1 plus open word reviews and two "Moeilijke woorden".
+    review_due: atChapter(3, "in_progress", {
+      level: 3,
+      todayXp: 55,
+      reviewDue: { dueWordCount: 8, struggleWordCount: 2, listeningPassed: true },
+    }),
+    // Start offers 3 words missed today; after practising them it offers the 8 reviews (ZAY-105).
+    missed_today: atChapter(3, "in_progress", {
+      level: 3,
+      todayXp: 55,
+      reviewDue: { dueWordCount: 8, missedTodayCount: 3, listeningPassed: true },
+    }),
+    // Large mixed backlog (ADR-024). The first round takes 8 words of the first group (tier first,
+    // then fastest forgetting) and the 2 words of the last group (lowest recall chance).
+    srs_backlog: chapterPreset(4, {
+      chapters: { 98: "passed" },
+      srsWordGroups: [
+        { count: 12, priorityTier: 1, stability: 3, answeredDaysAgo: 4, pillars: ["vocabulary"] },
+        { count: 6, priorityTier: 1, stability: 20, answeredDaysAgo: 25, pillars: ["vocabulary"] },
+        { count: 8, priorityTier: 2, stability: 2, answeredDaysAgo: 5, pillars: ["vocabulary"] },
+        { count: 4, priorityTier: 2, stability: 10, answeredDaysAgo: 120, pillars: ["vocabulary"] },
+        { count: 2, priorityTier: 3, stability: 5, answeredDaysAgo: 200, pillars: ["vocabulary"] },
+      ],
+    }),
+    // One round with every mastery state (ADR-024), in this order: mastered and not due, mastered
+    // and due, almost mastered without listening, almost mastered without reading, and expired.
+    srs_mastery: chapterPreset(3, {
+      srsWordGroups: [
+        { count: 4, stability: 28, answeredDaysAgo: 3, pillars: ALL_WORD_PILLARS },
+        { count: 2, stability: 28, answeredDaysAgo: 28, pillars: ALL_WORD_PILLARS },
+        { count: 2, stability: 28, answeredDaysAgo: 28, pillars: ["vocabulary", "serto_reading"] },
+        { count: 2, stability: 28, answeredDaysAgo: 28, pillars: ["vocabulary", "listening"] },
+        { count: 2, stability: 28, answeredDaysAgo: 60, pillars: ALL_WORD_PILLARS },
+      ],
+    }),
+    // Practice reminders. These earn XP on the day of seeding, which can reach the daily goal and
+    // silence that day, so emulator scenarios seed them a day earlier
+    // (`npm run device -- run reminders`).
+    reminder_script: scriptPreset(
+      { completedCount: 2 },
+      { totalXp: 120, todayXp: 35, streakDays: 2, reminder: { preset: "evening" } }
+    ),
+    reminder_sunday: scriptPreset(
+      { completedCount: 2 },
+      { totalXp: 120, todayXp: 35, streakDays: 2, reminder: { preset: "sunday" } }
+    ),
+    reminder_words_due: atChapter(3, "in_progress", {
+      level: 3,
+      todayXp: 55,
+      reviewDue: { dueWordCount: 8, struggleWordCount: 2, listeningPassed: true },
+      reminder: { preset: "evening" },
+    }),
+    // Mastered letters are not due yet: due reviews would come before the exam.
+    reminder_exam_next: scriptPreset(
+      { completedCount: 6, examState: "not_taken", mastery: "mastered" },
+      { reminder: { preset: "evening" } }
+    ),
+    // First offer answered with "Later" 8 days ago, followed by three active days.
+    reminder_second_offer: scriptPreset(
+      { completedCount: 2 },
+      {
+        totalXp: 120,
+        todayXp: 35,
+        streakDays: 3,
+        reminder: { preset: "off", offerCount: 1, lastOfferedDaysAgo: 8 },
+      }
+    ),
+    // Streak screen (ADR-026). The names give the day that one finished round makes of it.
+    // `EXPO_PUBLIC_DEV_APPLY_MODE=always` puts the same day back at every app start.
+    streak_day_1: streakPreset({ totalXp: 0, streakDays: 0 }),
+    streak_day_5: streakPreset({ streakDays: 4 }),
+    // Five days earn the rest day that covers yesterday.
+    streak_rest_day: streakPreset({ streakDays: 5, streakEndedDaysAgo: 2 }),
+    streak_after_break: streakPreset({ streakDays: 4, streakEndedDaysAgo: 5 }),
+    streak_milestone: streakPreset({ streakDays: 6 }),
+    streak_long: streakPreset({ level: 16, streakDays: 364 }),
+    // Skipping ahead (ADR-025): the first Part 2 phase is halfway, so its exam is open early.
+    phase_exam_early: atChapter(2, "in_progress", { level: 3, todayXp: 55 }),
+    // The same learner after passing that exam: chapters 2 to 4 are skipped, chapter 5 is next.
+    phase_skipped: atChapter(2, "in_progress", { level: 3, todayXp: 55, passedPhaseExams: [1] }),
+    // Checks of skipped words in ordinary lessons. Chapters 2 to 4 are skipped, and chapter 5 asks
+    // first the second proof of a word from yesterday, then a new word of the same chapter. One
+    // mistake on that new word recommends the chapter.
+    skipped_word_check: chapterPreset(1, {
+      level: 3,
+      todayXp: 55,
+      passedPhaseExams: [1],
+      skippedCheck: { waitingCount: 1, wrongCount: 2 },
+    }),
+    phase_1_done: chapterPreset(phase1End, { todayXp: 65, streakDays: 7 }),
+    phase_2_done: chapterPreset(phase2End, { level: 7, todayXp: 70, streakDays: 10 }),
+    phase_4_done: chapterPreset(phaseEndOrder(4), { level: 10, todayXp: 70, streakDays: 12 }),
+    two_exams_open: atChapter(5, "ready_for_exam", {
+      level: 5,
+      chapters: { 6: "ready_for_exam" },
+    }),
+    exam_half_done: atChapter(3, "ready_for_exam", {
+      level: 3,
+      unfinishedExam: { chapter: 3, answeredCount: 5 },
+    }),
+    phase_exam_half_done: chapterPreset(phase1End, {
+      level: 5,
+      passedPhaseExams: [],
+      unfinishedExam: { phase: 1, answeredCount: 8 },
+    }),
+    mid_course: atChapter(15, "ready_for_exam", { level: 9, todayXp: 80, streakDays: 14 }),
+    part_2_done: chapterPreset(partTwoCoreEnd, { level: 12, todayXp: 85, streakDays: 18 }),
+    almost_done: atChapter(maxActiveChapterOrder, "ready_for_exam", {
+      level: 15,
+      todayXp: 90,
+      streakDays: 25,
+      scriptPhase: "mastered",
+    }),
+    advanced_all: {
+      level: 16,
+      todayXp: 100,
+      streakDays: 30,
+      scriptPhase: "mastered",
+      chapters: Object.fromEntries(
+        Array.from({ length: maxActiveChapterOrder }, (_, idx) => [idx + 1, "mastered"] as const)
+      ),
+    },
+  } satisfies Record<string, DevPresetConfig>;
+}
+
+export type DevPresetName = keyof ReturnType<typeof buildDevPresets>;
+export const DEV_PRESET_NAMES = Object.keys(buildDevPresets()) as DevPresetName[];
 export type DevStartupConfig = DevExperienceConfig<DevPresetName>;
 
 export function isDevPresetName(value: string): value is DevPresetName {
-  return Object.hasOwn(DEV_PRESETS, value);
+  return (DEV_PRESET_NAMES as string[]).includes(value);
+}
+
+export function getDevPreset(name: DevPresetName): DevPresetConfig {
+  return buildDevPresets()[name];
 }

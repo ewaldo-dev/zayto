@@ -74,7 +74,10 @@ NARRATIVE_NL_PATTERNS: tuple[str, ...] = (
 )
 
 # Explicit per-sentence classification overrides for true corpus edge cases.
-SENTENCE_KIND_OVERRIDES: dict[str, str] = {}
+SENTENCE_KIND_OVERRIDES: dict[str, str] = {
+    # "Nu gaan we de externe organen zien" announces a picture that the story does not show.
+    "s_u07_2eddad4564": "instruction",
+}
 
 # Verified Dutch translation typo corrections applied idempotently during hygiene runs.
 WORD_TRANSLATION_FIXES: dict[str, str] = {
@@ -107,7 +110,7 @@ WORD_TRANSLATION_FIXES: dict[str, str] = {
     "w_u10_zalaadarrucy_57efbd": "herderssalade",
     "w_u02_arantin_c11284": "Argentinië",
     "w_u07_bri_89d0c3": "achter mij",
-    "w_u07_rakiwoyo_62ae51": "zij bestaat uit",
+    "w_u07_rakiwoyo_62ae51": "hij bestaat uit",
 }
 
 # Plural forms that had an English gloss behind them in the source.

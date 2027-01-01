@@ -19,6 +19,7 @@ import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
 import { ScriptLessonBottomDock } from "./components/ScriptLessonBottomDock";
 import { ScriptLessonBriefingView } from "./components/ScriptLessonBriefingView";
 import { ScriptLessonSummaryView } from "./components/ScriptLessonSummaryView";
+import { ScriptLessonUnsavedView } from "./components/ScriptLessonUnsavedView";
 import { ScriptSpeakStage } from "./components/ScriptSpeakStage";
 import { useScriptLessonController } from "./hooks/useScriptLessonController";
 
@@ -105,6 +106,16 @@ export default function ScriptLessonScreen() {
       >
         <EmptyStateView message="Schriftles niet gevonden." onAction={handleExit} />
       </SafeAreaView>
+    );
+  }
+
+  if (ctrl.summaryMeta && !ctrl.summaryMeta.isSaved) {
+    return (
+      <ScriptLessonUnsavedView
+        isSaving={ctrl.isSaving}
+        onRetry={ctrl.retrySave}
+        onLeave={() => leaveSummaryOnce(handleExit)}
+      />
     );
   }
 

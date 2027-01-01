@@ -1,7 +1,7 @@
 import { StyleSheet, type ViewStyle } from "react-native";
 import { render } from "@testing-library/react-native";
 import type { LessonWithProgress } from "../../../src/core/db/repositories";
-import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
+import { getLearningPath } from "../../../src/engine/learningPathMeta";
 import type {
   LearningProgressSnapshot,
   PhaseChapter,
@@ -11,6 +11,8 @@ import { resolveScriptPhaseSummary } from "../../../src/features/alphabet/engine
 import { CourseProgressStrip } from "../../../src/features/dashboard/components/CourseProgressStrip";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
+
+const LEARNING_PHASES = getLearningPath().phases;
 
 jest.mock("lucide-react-native", () => ({
   ChevronRight: () => null,
