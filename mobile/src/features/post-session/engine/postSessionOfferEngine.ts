@@ -1,9 +1,20 @@
 import { useAppStore } from "../../../store/useAppStore";
-import { claimSaveOffer } from "../../backup/engine/saveOfferEngine";
-import { claimReminderOffer } from "../../reminders/engine/reminderOfferEngine";
-import { claimExamLevelOffer } from "./examLevelOfferEngine";
+import { claimSaveOffer, isSaveOfferDue } from "../../backup/engine/saveOfferEngine";
+import { claimReminderOffer, isReminderOfferDue } from "../../reminders/engine/reminderOfferEngine";
+import { claimExamLevelOffer, isExamLevelOfferDue } from "./examLevelOfferEngine";
 
 export type PostSessionOffer = "exam_level" | "reminder" | "save";
+
+function isLevelUpWaiting(): boolean {
+  const { showLevelUpModal, pendingLevelUp } = useAppStore.getState();
+  return showLevelUpModal || pendingLevelUp !== null;
+}
+
+/** True when `claimPostSessionOffer` would return an offer now. Only looks. */
+export function isPostSessionOfferDue(nowMs: number = Date.now()): boolean {
+  if (isLevelUpWaiting()) return false;
+  return isExamLevelOfferDue() || isReminderOfferDue(nowMs) || isSaveOfferDue(nowMs);
+}
 
 /**
  * Returns the offer the caller must open now, already counted as shown. The exam level comes after
@@ -12,8 +23,8 @@ export type PostSessionOffer = "exam_level" | "reminder" | "save";
  * offer. An open level-up keeps both waiting; see `usePostSessionOfferGate`.
  */
 export function claimPostSessionOffer(nowMs: number = Date.now()): PostSessionOffer | null {
+  if (isLevelUpWaiting()) return null;
   const store = useAppStore.getState();
-  if (store.showLevelUpModal || store.pendingLevelUp !== null) return null;
   if (claimExamLevelOffer()) {
     store.setSaveOfferArmed(false);
     return "exam_level";
