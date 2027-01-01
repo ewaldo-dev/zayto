@@ -54,4 +54,11 @@ describe("StreakMomentRepository", () => {
     backup.restoreProgressSnapshot(copy, "import");
     expect(repo.getLastShownIso()).toBe("2027-01-20");
   });
+
+  test("starting over makes the next practice the first again", async () => {
+    const { db, repo } = await setup();
+    repo.markShown("2027-01-20");
+    new ProgressBackupRepository(db as never).resetAllUserProgress();
+    expect(repo.getLastShownIso()).toBeNull();
+  });
 });
