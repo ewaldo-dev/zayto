@@ -486,6 +486,13 @@ describe("alphabetHubModel", () => {
     expect(mastered.has(13)).toBe(false);
   });
 
+  test("buildMasteredLetterOrderSet ignores a high score on an unpassed lesson", () => {
+    const mastered = buildMasteredLetterOrderSet({
+      script_01_letters_a: { status: "in_progress", bestScore: 85 },
+    });
+    expect(mastered.size).toBe(0);
+  });
+
   test("buildVowelHubModel groups Surayt vowels with Bet carrier, audio, and sound-first phonetic headers", () => {
     const model = buildVowelHubModel(makeSampleVowels());
 

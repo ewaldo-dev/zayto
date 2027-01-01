@@ -70,6 +70,8 @@ const SUMMARIES: [string, React.ReactElement][] = [
       summaryMeta={{
         accuracyPct: 100,
         passed: true,
+        isSaved: true,
+        wasAlreadyPassed: false,
         isEarned: true,
         earnedXp: 20,
         scriptProgress: {

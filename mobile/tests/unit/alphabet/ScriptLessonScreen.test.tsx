@@ -15,6 +15,8 @@ jest.mock("lucide-react-native", () => ({
   ArrowRight: () => null,
   CheckCircle2: () => null,
   MicOff: () => null,
+  RotateCcw: () => null,
+  TriangleAlert: () => null,
   PenOff: () => null,
   Volume2: () => null,
   VolumeX: () => null,
@@ -137,7 +139,7 @@ describe("ScriptLessonScreen next lesson", () => {
     mockBack.mockReset();
     mockClaimOffer.mockReturnValueOnce("exam_level");
     mockUseScriptLessonController.mockReturnValue(
-      makeControllerState({ summaryMeta: { passed: true } })
+      makeControllerState({ summaryMeta: { passed: true, isSaved: true } })
     );
     await render(<ScriptLessonScreen />);
     mockSummaryProps.mock.lastCall[0].onBack();
@@ -157,13 +159,61 @@ describe("ScriptLessonScreen next lesson", () => {
     mockReplace.mockReset();
     mockClaimOffer.mockReturnValueOnce(offer);
     mockUseScriptLessonController.mockReturnValue(
-      makeControllerState({ summaryMeta: { passed: true } })
+      makeControllerState({ summaryMeta: { passed: true, isSaved: true } })
     );
     await render(<ScriptLessonScreen />);
     mockSummaryProps.mock.lastCall[0].onOpenNextLesson("script_02");
     mockSummaryProps.mock.lastCall[0].onOpenNextLesson("script_02");
     expect(mockReplace).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenCalledWith(destination);
+  });
+});
+
+describe("ScriptLessonScreen unsaved result", () => {
+  test("offers to save again and leaves without an offer screen", async () => {
+    mockReplace.mockReset();
+    mockBack.mockReset();
+    mockSummaryProps.mockReset();
+    mockClaimOffer.mockClear();
+    const retrySave = jest.fn();
+    mockUseScriptLessonController.mockReturnValue(
+      makeControllerState({
+        summaryMeta: { passed: true, isSaved: false },
+        isSaving: false,
+        retrySave,
+      })
+    );
+    const view = await render(<ScriptLessonScreen />);
+    expect(view.getByText("Niet opgeslagen")).toBeTruthy();
+    expect(mockSummaryProps).not.toHaveBeenCalled();
+
+    await fireEvent.press(view.getByText("Opnieuw opslaan"));
+    expect(retrySave).toHaveBeenCalledTimes(1);
+    await fireEvent.press(view.getByText("Terug zonder opslaan"));
+    expect(mockBack.mock.calls.length + mockReplace.mock.calls.length).toBe(1);
+    expect(mockClaimOffer).not.toHaveBeenCalled();
+  });
+
+  test.each([false, true])("hardware back while saving is %s", async (isSaving) => {
+    mockReplace.mockReset();
+    mockBack.mockReset();
+    mockCanGoBack.mockReturnValue(true);
+    const handlers: (() => boolean)[] = [];
+    const add = jest.spyOn(BackHandler, "addEventListener").mockImplementation((_name, handler) => {
+      handlers.push(handler as () => boolean);
+      return { remove: jest.fn() };
+    });
+    mockUseScriptLessonController.mockReturnValue(
+      makeControllerState({
+        summaryMeta: { passed: true, isSaved: false },
+        isSaving,
+        retrySave: jest.fn(),
+      })
+    );
+    await render(<ScriptLessonScreen />);
+    expect(handlers.at(-1)!()).toBe(true);
+    expect(mockBack.mock.calls.length + mockReplace.mock.calls.length).toBe(isSaving ? 0 : 1);
+    add.mockRestore();
   });
 });
 

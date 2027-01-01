@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "exportedAtMs": 1798545600000,
+  "srsCards": [],
+  "srsReviewLogs": [],
+  "dailyActivity": [],
+  "examResults": [],
+  "studyMilestones": [],
+  "speakingProgress": [],
+  "appMeta": [
+    {
+      "key": "user_onboarding_prefs",
+      "value": "{\"completed\":true,\"learnerProfile\":\"beginner\",\"legalAcceptedAt\":\"2026-12-29T12:00:00.000Z\",\"legalVersion\":\"1.8\"}"
+    }
+  ]
+}

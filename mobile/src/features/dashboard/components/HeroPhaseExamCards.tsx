@@ -8,7 +8,10 @@ import { PHASE_EXAM_QUESTION_COUNT } from "../../../engine/examEngine";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { LearningNextAction } from "../../../engine/learningProgress";
-import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
+import {
+  getDisplayPhaseNumber,
+  getFirstCurriculumPartLabelNl,
+} from "../../../engine/learningPathMeta";
 import { SCRIPT_PHASE_EXAM_QUESTIONS } from "../../alphabet/engine/scriptExamEngine";
 import { DashboardHeroActionHandlers, HeroCta, HeroSecondaryLessonLink } from "./HeroCardParts";
 import { createHeroCardStyles, HERO_CARD_RADIUS } from "./heroCardStyles";
@@ -69,7 +72,7 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
         <Text style={[styles.heroSubText, { color: mutedInk }]}>
           {isRem
             ? "Oefen eerst je gemiste tekens om Fasetoets 1 opnieuw te doen."
-            : "Bewijs je schriftbeheersing op 4 pijlers en ontgrendel Deel 2."}
+            : `Bewijs je schriftbeheersing op 4 pijlers en ontgrendel ${getFirstCurriculumPartLabelNl()}.`}
         </Text>
 
         <View style={styles.heroFooter}>

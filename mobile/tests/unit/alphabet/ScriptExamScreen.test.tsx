@@ -357,7 +357,7 @@ describe("ScriptExamScreen", () => {
     mockResult({ evaluation: { ...failedEvaluation, pillarScores }, completedLessonIds: done });
     const view = await render(<ScriptExamScreen mode="placement" />);
     expect(Boolean(view.queryByText(/Onderdelen met een vinkje zijn afgerond/))).toBe(has);
-    expect(view.getAllByText("Afvinken vanaf 4 van de 6 goed")).toHaveLength(has ? 1 : 2);
+    expect(view.getAllByText("Afvinken vanaf 5 van de 6 goed")).toHaveLength(has ? 1 : 2);
   });
 
   test("the short version keeps a half right section green", async () => {

@@ -3,13 +3,13 @@ import {
   ScriptLessonDefinition,
   ScriptPhaseSummary,
 } from "../features/alphabet/engine/scriptCurriculum";
-import { SCRIPT_PHASE_EXAM_KEY } from "../features/alphabet/engine/scriptExamEngine";
 import { ChapterState, deriveChapterState } from "./chapterStateModel";
 import {
-  getDisplayPhaseNumber,
+  findLearningPhase,
   getShortLessonTitle,
-  LEARNING_PHASES,
   LearningPhase,
+  parsePhaseExamKey,
+  SCRIPT_PHASE_EXAM_KEY,
 } from "./learningPathMeta";
 
 export type LockReason =
@@ -210,7 +210,7 @@ export function resolveSessionMeta(
     const lessonId = session.examKey.slice("chapter_".length);
     const lesson = lessons.find((l) => l.id === lessonId);
     if (lesson) {
-      const shortTitle = getShortLessonTitle(lesson.orderIndex, lesson.titleNl);
+      const shortTitle = getShortLessonTitle(lesson.titleNl);
       return {
         titleNl: `Hoofdstuktoets: ${shortTitle}`,
         subtitleNl: `Hoofdstuk ${lesson.orderIndex}`,
@@ -230,19 +230,18 @@ export function resolveSessionMeta(
     };
   }
 
-  if (session.examKey.startsWith("phase_")) {
-    const phaseId = Number(session.examKey.slice("phase_".length));
-    const phase = LEARNING_PHASES.find((p) => p.id === phaseId);
-    const displayPhaseNum = getDisplayPhaseNumber(phaseId);
+  const phaseId = parsePhaseExamKey(session.examKey);
+  if (phaseId !== null) {
+    const phase = findLearningPhase(phaseId);
     if (phase) {
       return {
-        titleNl: `Fasetoets ${displayPhaseNum}: ${phase.title}`,
-        subtitleNl: `Fase ${displayPhaseNum}`,
+        titleNl: `Fasetoets ${phase.displayNumber}: ${phase.title}`,
+        subtitleNl: `Fase ${phase.displayNumber}`,
         phase,
       };
     }
     return {
-      titleNl: `Fasetoets ${displayPhaseNum}`,
+      titleNl: "Fasetoets",
       subtitleNl: "Lopende fasetoets",
     };
   }

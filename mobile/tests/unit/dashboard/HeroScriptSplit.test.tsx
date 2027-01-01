@@ -21,7 +21,7 @@ jest.mock("lucide-react-native", () => ({
 const LESSON: LessonWithProgress = {
   id: "lesson_10",
   slug: "lesson-10",
-  titleNl: "Water, brood en gastvrijheid",
+  titleNl: "Water, brood & gastvrijheid",
   titleSuraytLat: "Muklo",
   titleSuraytSerto: "ܡܽܘܟ݂ܠܳܐ",
   locationTheme: "Midyat",

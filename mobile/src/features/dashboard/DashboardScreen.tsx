@@ -30,6 +30,7 @@ import { PracticeSuggestionRow } from "./components/PracticeSuggestionRow";
 import { useOpenOnce } from "../../hooks/useOpenOnce";
 import { useDashboardSnapshot } from "./hooks/useDashboardSnapshot";
 import { resolvePracticeSuggestion } from "./model/practiceSuggestionModel";
+import { SCRIPT_PHASE_EXAM_KEY } from "../../engine/learningPathMeta";
 import { countLearnedWords } from "../../engine/srsMastery";
 
 export default function DashboardScreen() {
@@ -189,7 +190,7 @@ export default function DashboardScreen() {
   const openExam = (examKey: string) =>
     openOnce(() => {
       triggerImpactHaptic("medium");
-      if (examKey === "phase_script") {
+      if (examKey === SCRIPT_PHASE_EXAM_KEY) {
         router.push("/alphabet/exam");
         return;
       }

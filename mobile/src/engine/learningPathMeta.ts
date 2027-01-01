@@ -1,79 +1,47 @@
+import {
+  LEARNING_PATH,
+  type LearningPathDefinition,
+  type LearningPhase,
+} from "./learningPathDefinition";
+
+export type { LearningPhase } from "./learningPathDefinition";
+
 export const PARKED_LESSON_MIN_ORDER_INDEX = 98;
 
-export interface LearningPhase {
-  id: number;
-  title: string;
-  promise: string;
-  minOrder: number;
-  maxOrder: number;
+/** The path the learner follows. Read it when you need it, never once while a module loads. */
+export function getLearningPath(): LearningPathDefinition {
+  return LEARNING_PATH;
 }
 
-export const LEARNING_PHASES: LearningPhase[] = [
-  {
-    id: 1,
-    title: "Eerste gesprekken",
-    promise: "De belangrijkste losse kernwoorden: begroeten, familie, eten en thuis.",
-    minOrder: 1,
-    maxOrder: 4,
-  },
-  {
-    id: 2,
-    title: "Eerste zinnen & praatjes",
-    promise: "Combineer je kernwoorden tot echte zinnen over voorstellen, familie en klokkijken.",
-    minOrder: 5,
-    maxOrder: 8,
-  },
-  {
-    id: 3,
-    title: "Dagelijks leven",
-    promise: "Verdiep je alledaagse woordenschat: straat, diaspora, wonen, keuken en afspreken.",
-    minOrder: 9,
-    maxOrder: 14,
-  },
-  {
-    id: 4,
-    title: "Lichaam, bellen & school",
-    promise: "Leer kernwoorden voor het lichaam, bellen met familie, school, kalender en kleding.",
-    minOrder: 15,
-    maxOrder: 19,
-  },
-  {
-    id: 5,
-    title: "Gesprekken & praktijk",
-    promise:
-      "Oefen zinnen bij de dokter, tijdens het leren, kleding kopen, dorpsbezoek en feesten.",
-    minOrder: 20,
-    maxOrder: 25,
-  },
-  {
-    id: 6,
-    title: "Verdieping alledaags leven",
-    promise: "Breid uit met planning, klachten, schoolvakken, kleding en vrije tijd.",
-    minOrder: 26,
-    maxOrder: 30,
-  },
-  {
-    id: 7,
-    title: "Rijke gesprekken",
-    promise: "Praat over gezondheid, studie, stijl en huwelijk.",
-    minOrder: 31,
-    maxOrder: 34,
-  },
-  {
-    id: 8,
-    title: "Reizen & wereld",
-    promise: "Reis naar Tur Abdin, praat over klimaat, studie en de diaspora.",
-    minOrder: 35,
-    maxOrder: 38,
-  },
-  {
-    id: 9,
-    title: "Vloeiend spreken",
-    promise: "Spreek vloeiend over verkeer, vrije tijd, eten, media en moderne communicatie.",
-    minOrder: 39,
-    maxOrder: 45,
-  },
-];
+export function findLearningPhase(phaseId: number): LearningPhase | null {
+  return getLearningPath().phases.find((phase) => phase.id === phaseId) ?? null;
+}
+
+/** The phase after this one, or null after the last phase. */
+export function findNextLearningPhase(phaseId: number): LearningPhase | null {
+  const { phases } = getLearningPath();
+  const index = phases.findIndex((phase) => phase.id === phaseId);
+  return index < 0 ? null : (phases[index + 1] ?? null);
+}
+
+/** "Deel 2": the first part after the script, which the path itself starts with. */
+export function getFirstCurriculumPartLabelNl(): string {
+  return `Deel ${getLearningPath().parts[0].partNumber}`;
+}
+
+/** The exam of Part 1 (the script). That part is not a phase of the learning path. */
+export const SCRIPT_PHASE_EXAM_KEY = "phase_script";
+
+/** The key of a phase exam in `exam_results` and `exam_sessions`. */
+export function phaseExamKey(phaseId: number): string {
+  return `phase_${phaseId}`;
+}
+
+/** The phase id of a phase exam key, or null for any other key, `phase_script` included. */
+export function parsePhaseExamKey(examKey: string): number | null {
+  const match = /^phase_([1-9]\d*)$/.exec(examKey);
+  return match ? Number(match[1]) : null;
+}
 
 export function isActivePathLesson(lesson: { coursePart: number; orderIndex: number }): boolean {
   return lesson.coursePart > 0 && lesson.orderIndex < PARKED_LESSON_MIN_ORDER_INDEX;
@@ -81,67 +49,20 @@ export function isActivePathLesson(lesson: { coursePart: number; orderIndex: num
 
 export function findLearningPhaseForOrder(orderIndex: number): LearningPhase | null {
   return (
-    LEARNING_PHASES.find((phase) => orderIndex >= phase.minOrder && orderIndex <= phase.maxOrder) ??
-    null
+    getLearningPath().phases.find(
+      (phase) => orderIndex >= phase.minOrder && orderIndex <= phase.maxOrder
+    ) ?? null
   );
 }
 
-export const SHORT_LESSON_TITLES: Record<number, string> = {
-  1: "Hallo & bedankt",
-  2: "Ouders, oom & opa",
-  3: "Water, brood & gastvrijheid",
-  4: "Een huis bouwen",
-  5: "Voorstellen & hoe gaat het?",
-  6: "Over je familie vertellen",
-  7: "Boodschappen & aan tafel",
-  8: "Klokkijken & dagdelen",
-  9: "Op straat & kennismaken",
-  10: "Familie in de diaspora",
-  11: "Bouwen & wonen",
-  12: "Koken & ingrediënten",
-  13: "Afspreken & dagindeling",
-  14: "Hoe voel je je?",
-  15: "Hoofd & zintuigen",
-  16: "Bellen met familie",
-  17: "In de klas",
-  18: "Kalender & seizoenen",
-  19: "Kleding & kleuren",
-  20: "Het lichaam & bewegen",
-  21: "Bij de dokter",
-  22: "Leren & taalcursus",
-  23: "Kleding passen & kopen",
-  24: "Op bezoek op het dorp",
-  25: "Feestdagen & Kerstmis",
-  26: "Tijd & planning",
-  27: "Pijn & klachten",
-  28: "School & vakken",
-  29: "In de kledingkast",
-  30: "Sport & vrije tijd",
-  31: "Gezond & fit blijven",
-  32: "Praten over studie",
-  33: "Complimenten & stijl",
-  34: "Liefde & huwelijk",
-  35: "Reis naar Tur Abdin",
-  36: "Klimaat & water",
-  37: "Van Tur Abdin naar Berlijn",
-  38: "Studie & opleiding",
-  39: "Rijbewijs & verkeer",
-  40: "Vrije tijd II",
-  41: "Eten & drinken II",
-  42: "Media & nieuws",
-  43: "Apps & berichten",
-  44: "Contact & gesprekken",
-  45: "Moderne communicatie",
-};
-
-export function getShortLessonTitle(orderIndex: number, fallbackTitleNl: string): string {
-  return SHORT_LESSON_TITLES[orderIndex] ?? getCleanLessonTitle(fallbackTitleNl);
+/** The phase exam that covers this chapter, or null for a chapter outside the path. */
+export function findPhaseExamKeyForOrder(orderIndex: number): string | null {
+  const phase = findLearningPhaseForOrder(orderIndex);
+  return phase ? phaseExamKey(phase.id) : null;
 }
 
-/**
- * Removes an optional duplicate prefix like "Les 3: " from the Dutch lesson title.
- */
-function getCleanLessonTitle(titleNl: string): string {
+/** The chapter title without an optional duplicate prefix like "Les 3: ". */
+export function getShortLessonTitle(titleNl: string): string {
   return titleNl.replace(/^Les\s+\d+\s*:\s*/i, "").trim();
 }
 
@@ -155,7 +76,9 @@ export interface LessonRoundMeta {
 export const LESSON_ROUND_WORDS = 4;
 
 export function getDisplayPhaseNumber(phaseId: number): number {
-  return phaseId + 1;
+  const phase = findLearningPhase(phaseId);
+  if (!phase) throw new Error(`Unknown learning phase ${phaseId}.`);
+  return phase.displayNumber;
 }
 
 export function estimateRoundMinutes(

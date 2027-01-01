@@ -10,7 +10,7 @@ import {
   PHASE_EXAM_TIME_LIMIT_SEC,
 } from "../../../engine/examEngine";
 import type { ExamType } from "../../../db/schema";
-import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
+import { findNextLearningPhase } from "../../../engine/learningPathMeta";
 import type { PhaseProgressSummary } from "../../../engine/learningProgress";
 
 export type ExamEntryState = "early_start" | "repeat_start" | "exam";
@@ -37,10 +37,6 @@ export function resolveExamEntryState(input: ExamEntryInput): ExamEntryState {
   return input.phase?.isPhaseExamEarly ? "early_start" : "exam";
 }
 
-function getNextDisplayPhaseNum(phase: PhaseProgressSummary): number {
-  return getDisplayPhaseNumber(phase.phase.id) + 1;
-}
-
 /** Exactly three short lines: the effort, what passing changes, and what failing does not. */
 export function buildEarlyStartOutcomesNl(
   phase: PhaseProgressSummary,
@@ -52,11 +48,12 @@ export function buildEarlyStartOutcomesNl(
     skipCount === 1
       ? "1 hoofdstuk wordt overgeslagen"
       : `${skipCount} hoofdstukken worden overgeslagen`;
+  const nextPhase = findNextLearningPhase(phase.phase.id);
   return [
     formatExamEffortNl(level, PHASE_EXAM_QUESTION_COUNT, PHASE_EXAM_TIME_LIMIT_SEC),
-    isLastPhase
+    isLastPhase || !nextPhase
       ? `Gehaald: je rondt de cursus af en ${skipNl}`
-      : `Gehaald: Fase ${getNextDisplayPhaseNum(phase)} gaat open en ${skipNl}`,
+      : `Gehaald: Fase ${nextPhase.displayNumber} gaat open en ${skipNl}`,
     "Niet gehaald: je lessen en woorden blijven zoals ze zijn",
   ];
 }
@@ -87,9 +84,11 @@ export function buildPhaseExamResultNoteNl(
   if (!passed) return "Je lessen en woorden zijn niet veranderd.";
   // Without the stored result the next phase is not open, so never claim it.
   if (!phase?.phaseExamPassed) return undefined;
-  const openedNl = isLastPhase
-    ? "De cursus is afgerond."
-    : `Fase ${getNextDisplayPhaseNum(phase)} is open.`;
+  const nextPhase = findNextLearningPhase(phase.phase.id);
+  const openedNl =
+    isLastPhase || !nextPhase
+      ? "De cursus is afgerond."
+      : `Fase ${nextPhase.displayNumber} is open.`;
   if (phase.skippedChapters === 0) return openedNl;
   const skippedNl =
     phase.skippedChapters === 1

@@ -17,7 +17,7 @@ import {
 } from "../../preferences/onboardingPreferencesModel";
 import { ONBOARDING_PREFS_META_KEY } from "../../preferences/userPreferencesModel";
 import { CHAPTER_RESUMED_MILESTONE_PREFIX } from "../../../engine/chapterStateModel";
-import { BaseRepository } from "./BaseRepository";
+import { BaseRepository, type SuraytDrizzleDb } from "./BaseRepository";
 import {
   mapCultureRow,
   mapExerciseRow,
@@ -295,24 +295,20 @@ export class StudyContentRepository extends BaseRepository {
   public recordScriptLessonCompletion(
     lessonId: string,
     scorePct: number,
-    passThresholdPct = 80
+    isPassingRun: boolean,
+    db: SuraytDrizzleDb = this.db
   ): { passed: boolean; isFirstPass: boolean; bestScore: number } {
     const key = `script_lesson_${lessonId}`;
     const clamped = Math.max(0, Math.min(100, Math.round(scorePct)));
-    const existing = this.db
-      .select()
-      .from(studyMilestones)
-      .where(eq(studyMilestones.key, key))
-      .get();
+    const existing = db.select().from(studyMilestones).where(eq(studyMilestones.key, key)).get();
 
     const nextBest = Math.max(existing?.bestScore ?? 0, clamped);
     const alreadyCompleted = existing?.status === "completed";
-    const passed = alreadyCompleted || clamped >= passThresholdPct;
+    const passed = alreadyCompleted || isPassingRun;
     const nextStatus: StudyMilestoneStatus = passed ? "completed" : "in_progress";
     const nowMs = Date.now();
 
-    this.db
-      .insert(studyMilestones)
+    db.insert(studyMilestones)
       .values({
         key,
         status: nextStatus,

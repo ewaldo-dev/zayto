@@ -42,6 +42,7 @@ from data.sentence_hygiene_data import (  # noqa: E402
     TITLE_BYTES_PER_WORD_THRESHOLD,
     TITLE_MAX_WORDS,
     TITLE_MIN_BYTES,
+    WORD_PLURAL_FIXES,
     WORD_TRANSLATION_FIXES,
 )
 
@@ -54,6 +55,47 @@ DEFAULT_CACHE_DIR = SCRAPER_DIR / "audio_cache"
 _META_RE = re.compile("|".join(META_INSTRUCTION_PATTERNS), re.IGNORECASE)
 _NARRATIVE_NL_RE = re.compile("|".join(NARRATIVE_NL_PATTERNS), re.IGNORECASE)
 _NUMBERED_LIST_RE = re.compile(r"^\d+\.\s")
+_LOOSE_MARK_RE = re.compile(r"\s+[\u0300-\u036f]+")
+
+
+def _strip_gloss_tail(form: str, glosses: list[list[str]]) -> str:
+    """Cuts whole gloss words off the end of one plural form, always keeping one word."""
+    words = form.split()
+    for gloss in glosses:
+        size = len(gloss)
+        if len(words) > size and [w.lower() for w in words[-size:]] == gloss:
+            return " ".join(words[:-size])
+    return form
+
+
+def clean_plural_lat(plural: str, english_glosses: list[str]) -> str:
+    """
+    Removes loose accent marks and English glosses that the source glued behind a plural.
+
+    Only words that are literally one of this word's own glosses are removed, so a Surayt plural
+    of two words or a list of forms stays as it is.
+    """
+    cleaned = _LOOSE_MARK_RE.sub("", plural)
+    glosses = sorted(
+        (
+            part.lower().split()
+            for gloss in english_glosses
+            for part in re.split(r"[,;/]", re.sub(r"\([^)]*\)", "", gloss))
+            if part.strip()
+        ),
+        key=len,
+        reverse=True,
+    )
+    forms: list[str] = []
+    in_english_tail = False
+    for form in (part.strip() for part in cleaned.split(",")):
+        # Behind the first glued gloss, a part that is only a gloss belongs to the English too.
+        if in_english_tail and form.lower().split() in glosses:
+            continue
+        stripped = _strip_gloss_tail(form, glosses)
+        in_english_tail = in_english_tail or stripped != form
+        forms.append(stripped)
+    return ", ".join(forms) if in_english_tail else cleaned
 
 
 def _is_vocab_list_entry(lat: str) -> bool:
@@ -230,28 +272,37 @@ def _populate_source_order(cur: sqlite3.Cursor, dry_run: bool) -> int:
     return len(updates)
 
 
-def _apply_word_translation_fixes(cur: sqlite3.Cursor, dry_run: bool) -> int:
-    """Applies verified Dutch translation typo fixes on `words` if the table exists."""
-    tables = {
-        row[0]
-        for row in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
-    }
-    if "words" not in tables:
-        return 0
+def _apply_word_fixes(cur: sqlite3.Cursor, dry_run: bool) -> int:
+    """Applies verified translation and plural fixes on `words` if the table exists."""
+    columns = {row[1] for row in cur.execute("PRAGMA table_info(words)").fetchall()}
 
     fixed = 0
-    for word_id, clean_nl in WORD_TRANSLATION_FIXES.items():
-        row = cur.execute(
-            "SELECT translation_nl FROM words WHERE id = ?",
-            (word_id,),
-        ).fetchone()
-        if row and row[0] != clean_nl:
-            fixed += 1
-            if not dry_run:
-                cur.execute(
-                    "UPDATE words SET translation_nl = ? WHERE id = ?",
-                    (clean_nl, word_id),
-                )
+    for column, fixes in (
+        ("translation_nl", WORD_TRANSLATION_FIXES),
+        ("plural_lat", WORD_PLURAL_FIXES),
+    ):
+        if column not in columns:
+            continue
+        for word_id, clean in fixes.items():
+            row = cur.execute(f"SELECT {column} FROM words WHERE id = ?", (word_id,)).fetchone()  # noqa: S608
+            if row and row[0] != clean:
+                fixed += 1
+                if not dry_run:
+                    cur.execute(f"UPDATE words SET {column} = ? WHERE id = ?", (clean, word_id))  # noqa: S608
+
+    if {"plural_lat", "translation_en"} <= columns:
+        rows = cur.execute(
+            "SELECT id, plural_lat, translation_en FROM words WHERE plural_lat IS NOT NULL"
+        ).fetchall()
+        for word_id, plural, gloss_en in rows:
+            # The verified fixes above win over the general rule.
+            if word_id in WORD_PLURAL_FIXES:
+                continue
+            clean = clean_plural_lat(plural, [gloss_en or ""])
+            if clean != plural:
+                fixed += 1
+                if not dry_run:
+                    cur.execute("UPDATE words SET plural_lat = ? WHERE id = ?", (clean, word_id))
     return fixed
 
 
@@ -326,7 +377,7 @@ def apply_sentence_hygiene(
         _ensure_columns(cur)
     existing_cols = {row[1] for row in cur.execute("PRAGMA table_info(sentences)").fetchall()}
 
-    word_fixes_applied = _apply_word_translation_fixes(cur, dry_run=dry_run)
+    word_fixes_applied = _apply_word_fixes(cur, dry_run=dry_run)
     duplicates_removed = _deduplicate_sentences(cur, dry_run=dry_run)
 
     has_source_section = "source_section" in existing_cols

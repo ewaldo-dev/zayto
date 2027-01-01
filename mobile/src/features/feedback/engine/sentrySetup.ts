@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/react-native";
 import Constants from "expo-constants";
+import type { ContentSyncFailure } from "../../../db/clientContentSync";
 import { registerBreadcrumbSink } from "../model/breadcrumbTracker";
 import { postFeedbackEnvelope, SentryFeedbackPayload } from "./sentryFeedbackTransport";
 
@@ -94,6 +95,48 @@ export function captureUnhandledError(error: unknown, source: "route" | "root"):
     });
   } catch (captureErr) {
     console.warn("Failed to capture unhandled error in Sentry:", captureErr);
+  }
+}
+
+const MAX_ERROR_MESSAGE_LENGTH = 200;
+
+/** Keeps the technical cause, without quoted values, paths, or URIs. */
+function sanitizeErrorMessage(message: string): string {
+  return message
+    .replace(/\s+/g, " ")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/(^|\W)(["'`]).*?\2(?!\w)/g, "$1<text>")
+    .replace(/\S*[/\\]\S*/g, "<path>")
+    .trim()
+    .slice(0, MAX_ERROR_MESSAGE_LENGTH);
+}
+
+/**
+ * Reports a failed content update under the same consent as a crash. It sends a new error, because
+ * the original one can hold local paths and database values in its message, cause, and stack.
+ */
+export function captureContentSyncError(failure: ContentSyncFailure): void {
+  if (!configured || !automaticCrashReportingEnabled) {
+    return;
+  }
+  try {
+    const { message, code } = (failure.error ?? {}) as { message?: unknown; code?: unknown };
+    const report = new Error(
+      typeof message === "string" ? sanitizeErrorMessage(message) : "Unknown error"
+    );
+    report.name = "ContentSyncError";
+    const isSafeCode = /^\w{1,64}$/.test(String(code ?? ""));
+    Sentry.captureException(report, {
+      tags: {
+        content_sync_step: failure.step,
+        content_version_from: failure.fromVersion,
+        content_version_to: failure.toVersion,
+        ...(isSafeCode ? { error_code: String(code) } : {}),
+      },
+    });
+  } catch (captureErr) {
+    console.warn("Failed to report the content update error in Sentry:", captureErr);
   }
 }
 

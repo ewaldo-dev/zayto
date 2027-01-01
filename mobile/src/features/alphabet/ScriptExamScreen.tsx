@@ -30,6 +30,7 @@ import { SCRIPT_PHASE_EXAM_KEY, ScriptExamMode } from "./engine/scriptExamEngine
 import { useScriptExamController } from "./hooks/useScriptExamController";
 import { useScriptExamResultNavigation } from "./hooks/useScriptExamResultNavigation";
 import { buildEarlyFailScoreRows, buildScriptExamResultCopyNl } from "./model/scriptExamEntryModel";
+import { getFirstCurriculumPartLabelNl } from "../../engine/learningPathMeta";
 
 export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
   const theme = useSuryoyeTheme();
@@ -102,7 +103,7 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
     const isAborted = ctrl.abortReason !== null;
     const { lessonsDoneBefore, lessonsTotal } = ctrl;
     const rows = isEarlyFail
-      ? buildEarlyFailScoreRows(ev.pillarScores, ctrl.completedLessonIds, isAborted)
+      ? buildEarlyFailScoreRows(ev.pillarScores, ctrl.completedLessonIds, isAborted, ctrl.examLevel)
       : buildExamScoreRows(ev.pillarScores);
 
     const copy = buildScriptExamResultCopyNl({
@@ -149,7 +150,7 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
           isFirstPass ? (
             <>
               <SuryoyeButton
-                label="Start met Deel 2"
+                label={`Start met ${getFirstCurriculumPartLabelNl()}`}
                 variant="growth"
                 trailingIcon={ArrowRight}
                 onPress={() => leaveResult("part_two")}

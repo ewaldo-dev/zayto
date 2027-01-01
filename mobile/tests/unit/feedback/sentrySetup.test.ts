@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/react-native";
 import {
+  captureContentSyncError,
   captureUnhandledError,
   getFeedbackDeliveryReadiness,
   isAutomaticCrashReportingEnabled,
@@ -165,6 +166,71 @@ describe("sentrySetup", () => {
     captureUnhandledError(err, "root");
     expect(Sentry.captureException).toHaveBeenCalledWith(err, {
       tags: { error_boundary: "root" },
+    });
+  });
+
+  describe("captureContentSyncError", () => {
+    const failWith = (error: unknown) =>
+      captureContentSyncError({ step: "upsert", fromVersion: 34, toVersion: 35, error });
+    const sentReport = () => (Sentry.captureException as jest.Mock).mock.calls[0];
+
+    test("sends nothing while crash reporting is off", () => {
+      failWith(new Error("disk full"));
+      syncSentryActivation(true, false);
+      failWith(new Error("disk full"));
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+    });
+
+    test("sends a new error with only the versions, step, and code", () => {
+      syncSentryActivation(true, true);
+      const original = Object.assign(new Error("disk full", { cause: new Error("secret") }), {
+        code: "ERR_SQLITE",
+      });
+      failWith(original);
+
+      const [report, options] = sentReport();
+      expect(report).not.toBe(original);
+      expect(report).toMatchObject({ name: "ContentSyncError", message: "disk full" });
+      expect(report.cause).toBeUndefined();
+      expect(options).toEqual({
+        tags: {
+          content_sync_step: "upsert",
+          content_version_from: 34,
+          content_version_to: 35,
+          error_code: "ERR_SQLITE",
+        },
+      });
+    });
+
+    test.each([
+      [
+        "Could not open database /data/user/0/app.zayto/files/SQLite/surayt.db.",
+        "Could not open database <path>",
+      ],
+      ["Cannot read file:///data/user/0/app.zayto/cache/x.db now", "Cannot read <path> now"],
+      [
+        "Invalid path /var/mobile/Containers/Data/Application/1F-2A/Library/surayt.db",
+        "Invalid path <path>",
+      ],
+      ["Couldn't open '/var/mobile/My App/surayt.db': denied", "Couldn't open <text>: denied"],
+      ['near "shlomo": syntax error', "near <text>: syntax error"],
+      ["bad value \u201Cit\u2019s mine\u201D in row", "bad value <text> in row"],
+      ["UNIQUE constraint failed: lessons.slug", "UNIQUE constraint failed: lessons.slug"],
+    ])("cleans %p", (message, expected) => {
+      syncSentryActivation(true, true);
+      failWith(new Error(message));
+      expect(sentReport()[0].message).toBe(expected);
+    });
+
+    test("cuts a long message and accepts anything that was thrown", () => {
+      syncSentryActivation(true, true);
+      failWith(new Error("x".repeat(500)));
+      expect(sentReport()[0].message).toHaveLength(200);
+
+      (Sentry.captureException as jest.Mock).mockClear();
+      failWith({ code: "/data/user/0/secret" });
+      expect(sentReport()[0].message).toBe("Unknown error");
+      expect(sentReport()[1].tags).not.toHaveProperty("error_code");
     });
   });
 });

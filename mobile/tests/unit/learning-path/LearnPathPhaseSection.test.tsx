@@ -1,11 +1,15 @@
 import { fireEvent, render } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
-import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
+import { getLearningPath } from "../../../src/engine/learningPathMeta";
 import type { PhaseChapter, PhaseProgressSummary } from "../../../src/engine/learningProgress";
-import { CHAPTER_STORIES } from "../../../src/features/chapter-story/model/chapterStoryCurriculum";
+import { getChapterStories } from "../../../src/features/chapter-story/model/chapterStoryModel";
 import { ChapterStoryPathRow } from "../../../src/features/learning-path/components/ChapterStoryPathRow";
 import { LearnPathPhaseSection } from "../../../src/features/learning-path/components/LearnPathPhaseSection";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
+
+const CHAPTER_STORIES = getChapterStories();
+
+const LEARNING_PHASES = getLearningPath().phases;
 
 // The active card draws lava, which pauses when its screen is out of view.
 jest.mock("expo-router", () => ({ useIsFocused: () => true }));
@@ -21,12 +25,18 @@ jest.mock("lucide-react-native", () => ({
   Lock: () => null,
 }));
 
+const CHAPTER_TITLES: Record<number, string> = {
+  11: "Bouwen & wonen",
+  12: "Koken & ingrediënten",
+  14: "Hoe voel je je?",
+};
+
 function makePassedLesson(orderIndex: number): PhaseChapter {
   return {
     id: `lesson_${orderIndex}`,
     slug: `lesson-${orderIndex}`,
     orderIndex,
-    titleNl: `Les ${orderIndex}`,
+    titleNl: CHAPTER_TITLES[orderIndex] ?? `Les ${orderIndex}`,
     titleSuraytSerto: "ܫܠܳܡܳܐ",
     titleSuraytLat: "shlomo",
     locationTheme: "Midyat",
@@ -98,7 +108,7 @@ describe("LearnPathPhaseSection (collapsed)", () => {
     const phase = LEARNING_PHASES[1];
     const longChapter = {
       ...makePassedLesson(5),
-      titleNl: "Over je familie vertellen en groeten",
+      titleNl: "Voorstellen & hoe gaat het?",
       bestExamScore: 95,
     };
     const activeChapter = {

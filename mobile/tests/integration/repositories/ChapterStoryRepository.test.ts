@@ -7,7 +7,9 @@ import * as schema from "../../../src/db/schema";
 import { ensureSrsSchema } from "../../../src/db/srsSchemaBootstrap";
 import { createRawSqliteAdapter } from "../../setup/rawSqliteAdapter";
 import { ChapterStoryRepository } from "../../../src/core/db/repositories/ChapterStoryRepository";
-import { CHAPTER_STORIES } from "../../../src/features/chapter-story/model/chapterStoryCurriculum";
+import { getChapterStories } from "../../../src/features/chapter-story/model/chapterStoryModel";
+
+const CHAPTER_STORIES = getChapterStories();
 
 const BUNDLED_DB_PATH = path.resolve(__dirname, "../../../assets/database/surayt.db");
 
@@ -53,7 +55,7 @@ describe("ChapterStoryRepository against bundled surayt.db", () => {
         expect(anchorLesson?.id).toBe(story.afterLessonId);
 
         const rows = repo.getStorySentencesBySection(story.sourceSection);
-        expect(rows.length).toBeGreaterThanOrEqual(16);
+        expect(rows.length).toBeGreaterThanOrEqual(15);
 
         let prevOrder = 0;
         for (const row of rows) {

@@ -89,7 +89,7 @@ describe("the exam level after the first lesson", () => {
   });
 
   test("never comes for a learner who already passed a lesson, nor on a repeat", async () => {
-    studyContentRepository.recordScriptLessonCompletion(SCRIPT_LESSONS[0].id, 100, 80);
+    studyContentRepository.recordScriptLessonCompletion(SCRIPT_LESSONS[0].id, 100, true);
     await finishLesson(0);
     expect(isExamLevelOfferDue()).toBe(false);
     await finishLesson(1);

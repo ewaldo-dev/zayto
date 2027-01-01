@@ -62,7 +62,7 @@ function takeRecommendedTitle(): string | undefined {
   try {
     const lessonId = skippedCheckRepository.takeRecommendation();
     const lesson = lessonId ? lessonRepository.getById(lessonId) : null;
-    return lesson ? getShortLessonTitle(lesson.orderIndex, lesson.titleNl) : undefined;
+    return lesson ? getShortLessonTitle(lesson.titleNl) : undefined;
   } catch (err) {
     console.warn("Failed to read the chapter recommendation:", err);
     return undefined;

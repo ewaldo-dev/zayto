@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
-import { consumeFreshDatabaseImportFlag, initializeDatabase } from "../db/client";
+import {
+  consumeContentSyncError,
+  consumeFreshDatabaseImportFlag,
+  initializeDatabase,
+} from "../db/client";
 import { setLinkedFileListener, syncLinkedProgressFile } from "../core/backup/linkedProgressFile";
 import {
   reconcileBackupOnStartup,
@@ -18,6 +22,7 @@ import { useAppStore } from "../store/useAppStore";
 import { hydrateStoreFlagsFromDb } from "../features/backup/engine/hydrateStoreFlags";
 import { startReminderSync } from "../features/reminders/engine/reminderSync";
 import { feedbackSyncService } from "../features/feedback/engine/feedbackSyncService";
+import { captureContentSyncError } from "../features/feedback/engine/sentrySetup";
 
 /** Long enough to keep loading sounds out of the first render. */
 const FEEDBACK_SOUND_PRELOAD_DELAY_MS = 1000;
@@ -60,6 +65,8 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
     initializeDatabase()
       .then(() => {
         const wasFreshDbImport = consumeFreshDatabaseImportFlag();
+        // Read here in every case, so the error never stays in memory without consent.
+        const contentSyncError = consumeContentSyncError();
         setBackupWriteStatusListener((failed) => {
           useAppStore.getState().setCloudBackupWriteFailed(failed);
         });
@@ -88,6 +95,8 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
         try {
           syncUserStatsFromDb();
           const { legalAccepted } = hydrateStoreFlagsFromDb();
+          // Only now is known whether crash reports are allowed.
+          if (contentSyncError) captureContentSyncError(contentSyncError);
           if (mounted) {
             setStoreHydrated(true);
             stopReminderSync = startReminderSync();

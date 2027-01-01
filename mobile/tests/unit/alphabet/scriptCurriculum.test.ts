@@ -371,6 +371,18 @@ describe("scriptCurriculum", () => {
     ).toBe(true);
   });
 
+  test("only the stored status counts as passed, whatever the best score", () => {
+    const summary = resolveScriptPhaseSummary(
+      {
+        script_01_letters_a: { status: "completed", bestScore: 65 },
+        script_02_letters_b: { status: "in_progress", bestScore: 85 },
+      },
+      false
+    );
+    expect(summary.completedCount).toBe(1);
+    expect(summary.activeLesson?.id).toBe("script_02_letters_b");
+  });
+
   test("resolves script phase summary across new, partial, completed, and skipped states", () => {
     const fresh = resolveScriptPhaseSummary({}, false);
     expect(fresh.completedCount).toBe(0);

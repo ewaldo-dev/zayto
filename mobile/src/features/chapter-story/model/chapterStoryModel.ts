@@ -8,10 +8,30 @@ import type { SentenceRow } from "../../../db/schema";
 import { normalizeTokenForOverlap } from "../../../engine/dialogueSelector";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import {
-  CHAPTER_STORIES,
   ChapterStoryDefinition,
+  STORY_CONTENTS,
   StoryComprehensionQuestion,
 } from "./chapterStoryCurriculum";
+import type { LearningPathDefinition } from "../../../engine/learningPathDefinition";
+import { getLearningPath } from "../../../engine/learningPathMeta";
+
+let cachedStories: {
+  path: LearningPathDefinition;
+  stories: readonly ChapterStoryDefinition[];
+} | null = null;
+
+/** The stories of the current learning path, in story order. Same objects for the same path. */
+export function getChapterStories(): readonly ChapterStoryDefinition[] {
+  const path = getLearningPath();
+  if (cachedStories?.path !== path) {
+    const stories = STORY_CONTENTS.flatMap((content) => {
+      const afterLessonId = path.storyPlacements[content.id];
+      return afterLessonId ? [{ ...content, afterLessonId }] : [];
+    });
+    cachedStories = { path, stories };
+  }
+  return cachedStories.stories;
+}
 
 export type ChapterStoryRailState = "locked" | "available" | "completed";
 export type StoryReadingMode = "reading" | "question_review" | "post_completion_review";
@@ -60,24 +80,16 @@ const SYRIAC_VOWEL_AND_MARK_RE = /[\u0730-\u074A\u0711\u0300-\u036F\u0640\u200C\
 const SYRIAC_PUNCT_EDGE_RE = /^[^\u0710-\u072F]+|[^\u0710-\u072F]+$/g;
 const SERTO_PROCLITIC_PREFIXES = ["ܒ", "ܕ", "ܠ", "ܘ"];
 
-const STORY_BY_ID = new Map<string, ChapterStoryDefinition>(
-  CHAPTER_STORIES.map((story) => [story.id, story])
-);
-
-const STORY_BY_AFTER_LESSON = new Map<string, ChapterStoryDefinition>(
-  CHAPTER_STORIES.map((story) => [story.afterLessonId, story])
-);
-
 export function getChapterStoryById(storyId: string | undefined): ChapterStoryDefinition | null {
   if (!storyId) return null;
-  return STORY_BY_ID.get(storyId) ?? null;
+  return getChapterStories().find((story) => story.id === storyId) ?? null;
 }
 
 export function getChapterStoryAfterLesson(
   lessonId: string | undefined
 ): ChapterStoryDefinition | null {
   if (!lessonId) return null;
-  return STORY_BY_AFTER_LESSON.get(lessonId) ?? null;
+  return getChapterStories().find((story) => story.afterLessonId === lessonId) ?? null;
 }
 
 export function estimateStoryMinutes(sentenceCount: number): number {

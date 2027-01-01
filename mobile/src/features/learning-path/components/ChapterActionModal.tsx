@@ -40,7 +40,7 @@ export const ChapterActionModal: React.FC<ChapterActionModalProps> = ({
 
   if (!chapter) return null;
 
-  const shortTitle = getShortLessonTitle(chapter.orderIndex, chapter.titleNl);
+  const shortTitle = getShortLessonTitle(chapter.titleNl);
 
   const actions: LearningPathActionItem[] = [
     {

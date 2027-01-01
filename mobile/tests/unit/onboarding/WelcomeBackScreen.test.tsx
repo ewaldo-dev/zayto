@@ -117,12 +117,17 @@ describe("WelcomeBackScreen", () => {
     mockSafetyCopy.mockReturnValue({ status: "error", error: "read_failed" });
     mockGetAllWithProgress.mockReturnValue([
       { id: "lesson_03_slomo", orderIndex: 1, titleNl: "Begroeten", chapterState: "passed" },
-      { id: "lesson_04_iqartho", orderIndex: 2, titleNl: "Familie", chapterState: "unlocked" },
+      {
+        id: "lesson_04_iqartho",
+        orderIndex: 2,
+        titleNl: "Ouders, oom & opa",
+        chapterState: "unlocked",
+      },
     ]);
     mockResolveLearningProgress.mockReturnValue({
       primaryAction: {
         kind: "lesson",
-        lesson: { id: "lesson_04_iqartho", orderIndex: 2, titleNl: "Familie" },
+        lesson: { id: "lesson_04_iqartho", orderIndex: 2, titleNl: "Ouders, oom & opa" },
       },
     });
     useAppStore.setState({

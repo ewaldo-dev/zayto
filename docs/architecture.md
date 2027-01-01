@@ -115,6 +115,20 @@ classDiagram
     BaseQuizSession <|-- ReviewQuizSession
 ```
 
+## Learning Path Definition
+
+`mobile/src/engine/learningPathDefinition.ts` is the only place that lists phases, parts, and the chapter after which each story opens. Code reads it through `getLearningPath()` in `learningPathMeta.ts`, at the moment of use and never once at module load.
+
+| Question | Source |
+|---|---|
+| Number of a phase on the screen | `displayNumber`, never the phase `id` |
+| Key of a phase exam in `exam_results` and `exam_sessions` | `phaseExamKey(id)`, `parsePhaseExamKey(key)` (null for `phase_script`) |
+| Chapter title | `lessons.title_nl`, through `getShortLessonTitle()` |
+| Story with its chapter | `getChapterStories()`; the content itself does not know the path |
+| Next step | `learningNextAction.ts`, called by `resolveLearningProgress()` |
+
+`tests/integration/engine/learningPathBaseline.test.ts` compares 12 learners and all chapter titles with a fixed recording.
+
 ## State, Audio & Keyboard Boundaries
 
 - **Single Source of Truth (`SQLite` -> `Zustand`):** `useAppStore` (`mobile/src/store/useAppStore.ts`) holds only transient UI state (`pendingLevelUp`, `showLevelUpModal`) and hydrated stats (`totalXp`, `todayXp`, `currentStreak`, `longestStreak`) synchronized from `daily_activity` via `syncUserStatsFromDb()` on launch and foreground transitions.

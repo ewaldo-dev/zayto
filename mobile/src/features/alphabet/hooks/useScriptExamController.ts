@@ -26,11 +26,13 @@ import {
   isSyllableId,
   SCRIPT_PHASE_EXAM_KEY,
   SCRIPT_PHASE_EXAM_TITLE_NL,
+  SCRIPT_PILLAR_LESSON_IDS,
   ScriptExamAnswer,
   ScriptExamEvaluation,
   ScriptExamMode,
   ScriptExamQuestion,
 } from "../engine/scriptExamEngine";
+import { getFirstCurriculumPartLabelNl } from "../../../engine/learningPathMeta";
 
 type InitialScriptExamState = InitialExamSessionState<
   ScriptExamQuestion,
@@ -169,7 +171,10 @@ export function useScriptExamController(mode: ScriptExamMode) {
           });
         } else if (finalEval.creditedLessonIds.length > 0) {
           for (const lessonId of finalEval.creditedLessonIds) {
-            studyContentRepository.recordScriptLessonCompletion(lessonId, 80, 80);
+            const section = finalEval.pillarScores.find(({ pillar }) =>
+              SCRIPT_PILLAR_LESSON_IDS[pillar].some((id) => id === lessonId)
+            );
+            studyContentRepository.recordScriptLessonCompletion(lessonId, section?.pct ?? 0, true);
           }
         }
       }
@@ -233,7 +238,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
       buildScriptReplacementQuestion(curQ, allQuestions, letters, vowels, { silentMode }),
     persistOutcome,
     abortDialogMessageNl: isRepeat
-      ? "Als je nu stopt, blijft Deel 2 open. Je antwoorden tot nu toe tellen mee voor de herhaling."
+      ? `Als je nu stopt, blijft ${getFirstCurriculumPartLabelNl()} open. Je antwoorden tot nu toe tellen mee voor de herhaling.`
       : isPhaseMode
         ? "Als je nu stopt, telt deze poging als niet gehaald en moet je eerst je fouten oefenen voordat je opnieuw kunt starten."
         : "Als je nu stopt, worden er geen schriftlessen afgevinkt.",

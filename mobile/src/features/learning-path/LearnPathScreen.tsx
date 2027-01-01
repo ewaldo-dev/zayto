@@ -1,11 +1,11 @@
 import React, { useRef } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowDown, ArrowUp } from "lucide-react-native";
-import { TabScreenHeader } from "@suryoye-ui";
+import { SuryoyeButton, TabScreenHeader } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
-import { SURAYT_FONTS } from "../../theme/typography";
+import { RADII } from "../../theme/tokens";
 import { SCRIPT_PHASE_EXAM_KEY } from "../alphabet/engine/scriptExamEngine";
 import { ChapterActionModal } from "./components/ChapterActionModal";
 import { LearnPathPartSection } from "./components/LearnPathPartSection";
@@ -64,27 +64,15 @@ export default function LearnPathScreen() {
 
       {ctrl.jumpDirection !== null && ctrl.activeJumpTarget !== null && (
         <View style={styles.jumpWrap} pointerEvents="box-none">
-          <Pressable
-            onPress={ctrl.handleJumpToActive}
-            accessibilityRole="button"
-            accessibilityLabel={ctrl.activeJumpTarget.labelNl}
-            style={({ pressed }) => [
-              styles.jumpPill,
-              {
-                backgroundColor: theme.primary,
-                opacity: pressed ? 0.88 : 1,
-              },
-            ]}
-          >
-            {ctrl.jumpDirection === "up" ? (
-              <ArrowUp size={14} color={theme.onPrimary} strokeWidth={2.5} />
-            ) : (
-              <ArrowDown size={14} color={theme.onPrimary} strokeWidth={2.5} />
-            )}
-            <Text style={[styles.jumpPillText, { color: theme.onPrimary }]} numberOfLines={1}>
-              {ctrl.activeJumpTarget.labelNl}
-            </Text>
-          </Pressable>
+          {/* Lifts the button off the cards that scroll under it. */}
+          <View style={[styles.jumpShadow, { backgroundColor: theme.primary }]}>
+            <SuryoyeButton
+              size="sm"
+              icon={ctrl.jumpDirection === "up" ? ArrowUp : ArrowDown}
+              label={ctrl.activeJumpTarget.labelNl}
+              onPress={ctrl.handleJumpToActive}
+            />
+          </View>
         </View>
       )}
 
@@ -124,22 +112,10 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 14,
     alignItems: "center",
-    paddingHorizontal: 18,
+    paddingHorizontal: 6,
   },
-  jumpPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-    borderRadius: 999,
-    minHeight: 44,
-    paddingHorizontal: 15,
-    paddingVertical: 10,
+  jumpShadow: {
+    borderRadius: RADII.inner,
     elevation: 4,
-    maxWidth: "92%",
-  },
-  jumpPillText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-    flexShrink: 1,
   },
 });

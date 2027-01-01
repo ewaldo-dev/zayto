@@ -182,7 +182,7 @@ export const HeroSecondaryLessonLink: React.FC<HeroSecondaryLessonLinkProps> = (
 
   return (
     <HeroSecondaryRow
-      label={`Of ga alvast verder met ${getShortLessonTitle(lesson.orderIndex, lesson.titleNl)}`}
+      label={`Of ga alvast verder met ${getShortLessonTitle(lesson.titleNl)}`}
       darkInk={darkInk}
       onPress={() => onOpenLesson(lesson.id)}
     />

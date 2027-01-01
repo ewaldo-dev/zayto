@@ -1,12 +1,12 @@
 import { examRepository, lessonRepository, studyContentRepository } from "../core/db/repositories";
-import { findLearningPhaseForOrder, isActivePathLesson } from "./learningPathMeta";
+import { findPhaseExamKeyForOrder, isActivePathLesson } from "./learningPathMeta";
 
 /** Key lookups only: this runs while the learner waits for the feedback on an answer. */
 function isInPassedPhaseAndUnpassed(lessonId: string): boolean {
   const lesson = lessonRepository.getById(lessonId);
   if (!lesson || !isActivePathLesson(lesson)) return false;
-  const phase = findLearningPhaseForOrder(lesson.orderIndex);
-  if (!phase || !examRepository.getResult(`phase_${phase.id}`)?.passed) return false;
+  const phaseKey = findPhaseExamKeyForOrder(lesson.orderIndex);
+  if (!phaseKey || !examRepository.getResult(phaseKey)?.passed) return false;
   return !examRepository.getResult(`chapter_${lessonId}`)?.passed;
 }
 

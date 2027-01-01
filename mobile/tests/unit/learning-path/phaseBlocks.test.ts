@@ -1,8 +1,10 @@
-import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
+import { getLearningPath } from "../../../src/engine/learningPathMeta";
 import {
   formatBlockHeaderNl,
   splitPhaseIntoBlocks,
 } from "../../../src/features/learning-path/engine/learnPathPhaseModel";
+
+const LEARNING_PHASES = getLearningPath().phases;
 
 const range = (length: number) => Array.from({ length }, (_, idx) => idx);
 

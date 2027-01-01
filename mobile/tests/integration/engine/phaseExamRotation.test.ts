@@ -11,8 +11,10 @@ import {
   generatePhaseExam,
   isDialogueExamQuestion,
 } from "../../../src/engine/examEngine";
-import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
+import { getLearningPath } from "../../../src/engine/learningPathMeta";
 import { createRawSqliteAdapter } from "../../setup/rawSqliteAdapter";
+
+const LEARNING_PHASES = getLearningPath().phases;
 
 jest.mock("../../../src/db/client", () => ({
   getDb: jest.fn(),

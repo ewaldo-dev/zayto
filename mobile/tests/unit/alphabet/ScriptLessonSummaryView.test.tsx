@@ -30,6 +30,8 @@ describe("ScriptLessonSummaryView", () => {
         summaryMeta={{
           accuracyPct: 100,
           passed: true,
+          isSaved: true,
+          wasAlreadyPassed: false,
           isEarned: true,
           earnedXp: 72,
           scriptProgress: {
@@ -78,6 +80,8 @@ describe("ScriptLessonSummaryView", () => {
         summaryMeta={{
           accuracyPct: 92,
           passed: true,
+          isSaved: true,
+          wasAlreadyPassed: false,
           isEarned: true,
           earnedXp: 64,
           scriptProgress: {
@@ -115,6 +119,8 @@ describe("ScriptLessonSummaryView", () => {
           summaryMeta={{
             accuracyPct: 92,
             passed: true,
+            isSaved: true,
+            wasAlreadyPassed: false,
             isEarned: true,
             earnedXp: 64,
             scriptProgress: {
@@ -147,7 +153,14 @@ describe("ScriptLessonSummaryView", () => {
     const { queryAllByTestId } = await render(
       <ScriptLessonSummaryView
         lessonTitleNl="Zwakke tekens"
-        summaryMeta={{ accuracyPct, passed: true, isEarned, earnedXp: 0 }}
+        summaryMeta={{
+          accuracyPct,
+          passed: true,
+          isSaved: true,
+          wasAlreadyPassed: false,
+          isEarned,
+          earnedXp: 0,
+        }}
         isRemediationMode={false}
         isWeakMode
         nextScriptLesson={null}
@@ -171,6 +184,8 @@ describe("ScriptLessonSummaryView", () => {
         summaryMeta={{
           accuracyPct: 60,
           passed: false,
+          isSaved: true,
+          wasAlreadyPassed: false,
           isEarned: false,
           earnedXp: 25,
           scriptProgress: {
@@ -190,12 +205,69 @@ describe("ScriptLessonSummaryView", () => {
       />
     );
 
-    expect(getByText("Bijna behaald")).toBeTruthy();
+    expect(getByText("Nog niet behaald")).toBeTruthy();
     expect(getByText("0 van 6 lessen")).toBeTruthy();
     expect(getByText("Opnieuw proberen")).toBeTruthy();
 
     await fireEvent.press(getByText("Opnieuw proberen"));
     expect(onRestart).toHaveBeenCalledTimes(1);
+  });
+
+  test("a failed lesson names the score, the chosen pass mark and what it takes", async () => {
+    const view = await render(
+      <ScriptLessonSummaryView
+        lessonTitleNl={SCRIPT_LESSONS[0].dashboardTitleNl}
+        summaryMeta={{
+          accuracyPct: 67,
+          passed: false,
+          isSaved: true,
+          wasAlreadyPassed: false,
+          isEarned: false,
+          earnedXp: 24,
+          requirement: { level: "normal", correct: 8, total: 12 },
+        }}
+        isRemediationMode={false}
+        isWeakMode={false}
+        nextScriptLesson={null}
+        onStartPhaseExam={jest.fn()}
+        onOpenNextLesson={jest.fn()}
+        onRestart={jest.fn()}
+        onBack={jest.fn()}
+      />
+    );
+
+    expect(
+      view.getByText("Je had 8 van de 12 goed. Voor je toetsnorm Normaal (75%) heb je er 9 nodig.")
+    ).toBeTruthy();
+    expect(view.queryByText(/80%/)).toBeNull();
+  });
+
+  test("a repeated lesson with too few right says that the lesson stays passed", async () => {
+    const view = await render(
+      <ScriptLessonSummaryView
+        lessonTitleNl={SCRIPT_LESSONS[0].dashboardTitleNl}
+        summaryMeta={{
+          accuracyPct: 58,
+          passed: false,
+          isSaved: true,
+          wasAlreadyPassed: true,
+          isEarned: false,
+          earnedXp: 21,
+          requirement: { level: "normal", correct: 7, total: 12 },
+        }}
+        isRemediationMode={false}
+        isWeakMode={false}
+        nextScriptLesson={null}
+        onStartPhaseExam={jest.fn()}
+        onOpenNextLesson={jest.fn()}
+        onRestart={jest.fn()}
+        onBack={jest.fn()}
+      />
+    );
+
+    expect(view.getByText("Schriftles herhaald")).toBeTruthy();
+    expect(view.getByText(/De les blijft behaald\./)).toBeTruthy();
+    expect(view.queryByText("Schriftles behaald")).toBeNull();
   });
 
   test("renders dedicated speaking catch-up summary without script progress bar", async () => {
@@ -207,6 +279,8 @@ describe("ScriptLessonSummaryView", () => {
         summaryMeta={{
           accuracyPct: 100,
           passed: true,
+          isSaved: true,
+          wasAlreadyPassed: false,
           isEarned: true,
           earnedXp: 20,
           spokenCoverage: { spoken: 14, total: 38 },
@@ -236,7 +310,14 @@ describe("ScriptLessonSummaryView", () => {
     const { getByText, queryByText } = await render(
       <ScriptLessonSummaryView
         lessonTitleNl={SCRIPT_LESSONS[0].dashboardTitleNl}
-        summaryMeta={{ accuracyPct: 100, passed: true, isEarned: true, earnedXp: 5 }}
+        summaryMeta={{
+          accuracyPct: 100,
+          passed: true,
+          isSaved: true,
+          wasAlreadyPassed: false,
+          isEarned: true,
+          earnedXp: 5,
+        }}
         isRemediationMode={false}
         isWeakMode={false}
         isSpeakingCatchUpMode
@@ -259,6 +340,8 @@ describe("ScriptLessonSummaryView", () => {
         summaryMeta={{
           accuracyPct: 100,
           passed: true,
+          isSaved: true,
+          wasAlreadyPassed: false,
           isEarned: false,
           earnedXp: 0,
           spokenCoverage: { spoken: 14, total: 38 },

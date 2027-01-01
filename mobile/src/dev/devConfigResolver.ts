@@ -1,10 +1,10 @@
-import { LEARNING_PHASES } from "../engine/learningPathMeta";
+import { getLearningPath } from "../engine/learningPathMeta";
 import { totalXpForLevel } from "../engine/levels";
 import {
   ALL_SCRIPT_IDS,
   defaultScriptMastery,
   isAllowedChapterOrder,
-  MAX_LESSON_ORDER,
+  getMaxLessonOrder,
   normalizeScriptPhase,
   parseEnvChapterStates,
   parseEnvPhaseList,
@@ -18,7 +18,7 @@ import {
   parseOptionalStreak,
   VALID_CHAPTER_STATES,
 } from "./devEnvParsers";
-import { DEV_PRESETS, DevPresetName, isDevPresetName } from "./devPresets";
+import { DevPresetName, getDevPreset, isDevPresetName } from "./devPresets";
 import {
   DevApplyMode,
   DevChapterTargetState,
@@ -35,7 +35,7 @@ export type DevEnvRecord = Record<string, string | undefined>;
 
 function buildChapterRange(completedThrough: number): Record<number, DevChapterTargetState> {
   if (!Number.isFinite(completedThrough)) return {};
-  const clamped = Math.max(0, Math.min(MAX_LESSON_ORDER, Math.floor(completedThrough)));
+  const clamped = Math.max(0, Math.min(getMaxLessonOrder(), Math.floor(completedThrough)));
   const map: Record<number, DevChapterTargetState> = {};
   for (let order = 1; order <= clamped; order++) {
     map[order] = "passed";
@@ -45,7 +45,7 @@ function buildChapterRange(completedThrough: number): Record<number, DevChapterT
 
 function derivePassedPhasesFromChapters(chapters: Record<number, DevChapterTargetState>): number[] {
   const passed: number[] = [];
-  for (const phase of LEARNING_PHASES) {
+  for (const phase of getLearningPath().phases) {
     let allPassed = true;
     for (let order = phase.minOrder; order <= phase.maxOrder; order++) {
       const state = chapters[order];
@@ -120,6 +120,7 @@ function buildDisabledProfile(
     },
     srsWordGroups: [],
     skippedCheck: null,
+    unfinishedExam: null,
     reminder: null,
     offersClosed: false,
   };
@@ -155,7 +156,7 @@ export function resolveDevExperienceConfig(
       ? fileConfig.preset
       : null;
 
-  const presetBase: DevPresetConfig | null = presetName ? DEV_PRESETS[presetName] : null;
+  const presetBase: DevPresetConfig | null = presetName ? getDevPreset(presetName) : null;
 
   const envTotalXp = parseOptionalInt(env.EXPO_PUBLIC_DEV_TOTAL_XP, { min: 0 });
   const envLevel = parseOptionalLevel(env.EXPO_PUBLIC_DEV_LEVEL);
@@ -247,7 +248,7 @@ export function resolveDevExperienceConfig(
 
   // Phase exams
   const envPassedPhases = parseEnvPhaseList(env.EXPO_PUBLIC_DEV_PASSED_PHASES);
-  const validPhaseIds = new Set(LEARNING_PHASES.map((p) => p.id));
+  const validPhaseIds = new Set(getLearningPath().phases.map((p) => p.id));
   const hasChapterOverride =
     envCompletedThrough !== undefined ||
     Object.keys(envChapterOverrides).length > 0 ||
@@ -303,6 +304,7 @@ export function resolveDevExperienceConfig(
     reviewDue,
     srsWordGroups: fileConfig.srsWordGroups ?? presetBase?.srsWordGroups ?? [],
     skippedCheck: fileConfig.skippedCheck ?? presetBase?.skippedCheck ?? null,
+    unfinishedExam: fileConfig.unfinishedExam ?? presetBase?.unfinishedExam ?? null,
     reminder: fileConfig.reminder ?? presetBase?.reminder ?? null,
     offersClosed: Boolean(fileConfig.offersClosed ?? presetBase?.offersClosed ?? false),
   };
@@ -326,6 +328,7 @@ export function computeProfileFingerprint(profile: ResolvedDevExperienceProfile)
     reviewDue: profile.reviewDue,
     srsWordGroups: profile.srsWordGroups,
     skippedCheck: profile.skippedCheck,
+    unfinishedExam: profile.unfinishedExam,
     reminder: profile.reminder,
     offersClosed: profile.offersClosed,
   });

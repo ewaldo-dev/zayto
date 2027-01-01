@@ -56,6 +56,10 @@ npm run device -- run streak --only <scenario>      # screenshots in .verify/str
 | Chapter exam | `chapter_3_exam_ready` |
 | Phase exam taken early, start screen | `phase_exam_early` |
 | Skipped chapters in the learning path | `phase_skipped` |
+| Old-path learner at chapter 19 | `phase_4_done` |
+| Two chapter exams still open | `two_exams_open` |
+| Chapter exam left halfway (resume within four minutes) | `exam_half_done` |
+| Phase exam left halfway (resume within seven minutes) | `phase_exam_half_done` |
 | Checks of skipped words in a lesson, recommended chapter | `skipped_word_check` |
 | Due reviews and difficult words | `review_due` |
 | Practice row on Start: today's mistakes, then reviews | `missed_today` |
@@ -65,7 +69,7 @@ npm run device -- run streak --only <scenario>      # screenshots in .verify/str
 | Streak screen after one card ("Herhaal 1 kaart") | `streak_day_1`, `streak_day_5`, `streak_rest_day`, `streak_after_break`, `streak_milestone`, `streak_long` |
 | Practice reminders | `reminder_script`, `reminder_sunday`, `reminder_words_due`, `reminder_exam_next`, `reminder_second_offer` |
 
-All presets: `DEV_PRESETS` in `mobile/src/dev/devPresets.ts`. Add a missing state there, never as
+All presets: `buildDevPresets` in `mobile/src/dev/devPresets.ts`. Add a missing state there, never as
 separate SQL. Open a screen directly with
 `adb -s emulator-5554 shell am start -a android.intent.action.VIEW -d "zayto://settings/backup"`.
 

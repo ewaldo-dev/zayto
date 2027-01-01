@@ -73,6 +73,10 @@ describe("examLevelOptions", () => {
     expect(EXAM_LEVEL_HINT_NL).toContain("bij elk onderdeel minstens de helft");
   });
 
+  test("the choice says that it counts for script lessons too", () => {
+    expect(EXAM_LEVEL_HINT_NL).toContain("schriftlessen en toetsen");
+  });
+
   test("accepts only known levels", () => {
     expect(EXAM_LEVELS.every(isExamLevel)).toBe(true);
     for (const value of ["easy", "toString", "", null, undefined, 75]) {

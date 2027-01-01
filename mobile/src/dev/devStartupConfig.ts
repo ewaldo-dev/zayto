@@ -6,7 +6,7 @@ import { DevStartupConfig } from "./devPresets";
  * Set `enabled: true` here, or configure via `mobile/.env.local` using `EXPO_PUBLIC_DEV_*`
  * environment variables (see `mobile/.env.example`). Environment variables override values here.
  *
- * See `DEV_PRESETS` in `mobile/src/dev/devPresets.ts` for all available presets.
+ * See `buildDevPresets` in `mobile/src/dev/devPresets.ts` for all available presets.
  *
  * Example configurations:
  *

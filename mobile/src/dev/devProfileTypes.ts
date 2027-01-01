@@ -66,6 +66,12 @@ export interface DevSkippedCheckConfig {
   wrongCount: number;
 }
 
+/** An exam that was left halfway and is still stored in `exam_sessions`. */
+export type DevUnfinishedExamConfig = { answeredCount: number } & (
+  | /** Chapter order index. */ { chapter: number; phase?: never }
+  | /** Learning phase id. */ { phase: number; chapter?: never }
+);
+
 export interface DevReminderConfig {
   /** Stored reminder choice; the OS permission is a separate fact that a seed cannot set. */
   preset: ReminderPreset;
@@ -96,12 +102,12 @@ export interface DevPresetConfig {
   streakEndedDaysAgo?: number;
   /** Alphabet / script phase state (lessons 1..6). */
   scriptPhase?: DevScriptPhaseConfig;
-  /** Shorthand: marks chapters 1..N as "passed" (0..45). */
+  /** Shorthand: marks chapters 1..N as "passed"; 0 marks none. */
   completedThroughChapter?: number;
-  /** Per-chapter state overrides keyed by chapter orderIndex (1..45 or parked 98..99). */
+  /** Per-chapter state overrides keyed by chapter orderIndex, parked chapters included. */
   chapters?: Record<number, DevChapterTargetState>;
   /**
-   * Explicit passed phase exam IDs (1..9).
+   * Explicit passed phase exam IDs.
    * When omitted, automatically derived from phases where all chapters are "passed" or "mastered".
    */
   passedPhaseExams?: number[];
@@ -122,6 +128,8 @@ export interface DevPresetConfig {
   srsWordGroups?: DevSrsWordGroup[];
   /** Optional earlier checks of skipped words; needs a passed phase exam. */
   skippedCheck?: DevSkippedCheckConfig;
+  /** Optional chapter or phase exam that was left halfway. */
+  unfinishedExam?: DevUnfinishedExamConfig;
   /** Optional practice reminder choice and offer history (ADR-023). */
   reminder?: DevReminderConfig;
   /** Counts every question after a session, and the store review, as already answered. */
@@ -159,6 +167,7 @@ export interface ResolvedDevExperienceProfile<TPreset extends string = string> {
   reviewDue: ResolvedReviewDueConfig;
   srsWordGroups: DevSrsWordGroup[];
   skippedCheck: DevSkippedCheckConfig | null;
+  unfinishedExam: DevUnfinishedExamConfig | null;
   reminder: DevReminderConfig | null;
   offersClosed: boolean;
 }

@@ -5,7 +5,7 @@ import {
   VocabularyBreakdown,
 } from "../../../src/core/db/repositories";
 import { LearningProgressSnapshot } from "../../../src/engine/learningProgress";
-import { LEARNING_PHASES } from "../../../src/engine/learningPathMeta";
+import { getLearningPath } from "../../../src/engine/learningPathMeta";
 import { LEVEL_TIERS } from "../../../src/engine/levels";
 import { ScriptPhaseSummary } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../../src/features/alphabet/engine/scriptExamEngine";
@@ -18,6 +18,8 @@ import {
   resolvePhaseAwareLearnedKpi,
   summarizeWeekActivity,
 } from "../../../src/features/stats/model/statsModel";
+
+const LEARNING_PHASES = getLearningPath().phases;
 
 function makeScriptMastery(): ScriptMasteryBreakdown {
   const weakItem = {

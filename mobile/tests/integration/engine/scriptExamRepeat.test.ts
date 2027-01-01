@@ -115,9 +115,9 @@ describe("the starting point after Fasetoets 1", () => {
     expect(readLearningProgress().isScriptGateActive).toBe(false);
     expect(readScriptPhaseSummary().activeLesson?.id).toBe(SCRIPT_LESSONS[0].id);
 
-    studyContentRepository.recordScriptLessonCompletion(SCRIPT_LESSONS[0].id, 30, 80);
+    studyContentRepository.recordScriptLessonCompletion(SCRIPT_LESSONS[0].id, 30, false);
     expect(readLearningProgress().isScriptGateActive).toBe(false);
-    studyContentRepository.recordScriptLessonCompletion(SCRIPT_LESSONS[0].id, 100, 80);
+    studyContentRepository.recordScriptLessonCompletion(SCRIPT_LESSONS[0].id, 100, true);
     expect(readLearningProgress().isScriptGateActive).toBe(false);
     expect(readScriptPhaseSummary().activeLesson?.id).toBe(SCRIPT_LESSONS[1].id);
   });
@@ -143,7 +143,7 @@ describe("the next script lesson after a failed early exam", () => {
     await setupDb();
     const tickedOff = [0, 1, 2, 4];
     for (const idx of tickedOff) {
-      studyContentRepository.recordScriptLessonCompletion(SCRIPT_LESSONS[idx].id, 80, 80);
+      studyContentRepository.recordScriptLessonCompletion(SCRIPT_LESSONS[idx].id, 80, true);
     }
     expect((await finishLesson(3))?.nextLesson?.id).toBe(SCRIPT_LESSONS[5].id);
     expect(await finishLesson(5)).toMatchObject({

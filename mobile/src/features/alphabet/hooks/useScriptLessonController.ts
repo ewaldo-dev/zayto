@@ -13,7 +13,6 @@ import { SpeakStepResult } from "../components/ScriptSpeakStage";
 import {
   convertAudioStepsForSilentMode,
   convertWriteStepsForSkipMode,
-  ScriptLessonDefinition,
   ScriptLessonStep,
 } from "../engine/scriptCurriculum";
 import { buildSilentSoundCheck } from "../engine/scriptSpeakingSelector";
@@ -21,30 +20,12 @@ import { resolveIntroNavigation } from "../model/letterJoiningModel";
 import {
   completeScriptLessonSession,
   recordScriptSpeakOutcome,
+  type ScriptLessonSummaryMeta,
 } from "../model/scriptLessonCompletionModel";
 import { loadScriptLessonContent, loadScriptLessonDeck } from "../model/scriptLessonDeckLoader";
 import { useScriptStepAttempt } from "./useScriptStepAttempt";
 
 export type QueuedScriptStep = ScriptLessonStep & { isRetry?: boolean };
-
-export interface ScriptLessonSummaryMeta {
-  accuracyPct: number;
-  passed: boolean;
-  /** Decides both the sound and the figure on the summary (ADR-026). */
-  isEarned: boolean;
-  earnedXp: number;
-  scriptProgress?: {
-    completedLessons: number;
-    totalLessons: number;
-    /** Null after the last lesson. Fasetoets 1 comes next, unless Part 2 is already open. */
-    nextLesson: ScriptLessonDefinition | null;
-    isPartTwoOpen: boolean;
-  };
-  spokenCoverage?: {
-    spoken: number;
-    total: number;
-  };
-}
 
 interface UseScriptLessonControllerParams {
   id?: string;
@@ -113,6 +94,8 @@ export function useScriptLessonController({
   const completedSpeakStepRef = useRef<Set<number>>(new Set());
   const pendingSpeakPersistRef = useRef<Promise<unknown>>(Promise.resolve());
   const finishingRef = useRef<boolean>(false);
+  const lastFinishRef = useRef<[number, number, number] | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Also runs before the next step autoplays, so a clip never plays on into another question.
   useEffect(() => {
@@ -196,6 +179,8 @@ export function useScriptLessonController({
   ) => {
     if (!deck || finishingRef.current) return;
     finishingRef.current = true;
+    lastFinishRef.current = [finalCorrect, finalSpeakBonusXp, finalSpokenCount];
+    setIsSaving(true);
     try {
       const summary = await completeScriptLessonSession({
         deck,
@@ -210,10 +195,16 @@ export function useScriptLessonController({
         pendingSpeakPersist: pendingSpeakPersistRef.current,
       });
       setSummaryMeta({ ...summary, earnedXp: summary.earnedXp + getAnswerXp() });
-      endSession(summary.isEarned);
+      // Without a stored result there is nothing to celebrate or count.
+      if (summary.isSaved) endSession(summary.isEarned);
     } finally {
       finishingRef.current = false;
+      setIsSaving(false);
     }
+  };
+
+  const retrySave = () => {
+    if (lastFinishRef.current) void finishLesson(...lastFinishRef.current);
   };
 
   const handleStartFromBriefing = () => {
@@ -484,6 +475,8 @@ export function useScriptLessonController({
     handleMuteSpeakingSession,
     handleUnmuteSpeakingSession,
     handleRestart,
+    isSaving,
+    retrySave,
     toggleSilent,
     toggleAutoPlay,
     selectSpeakingMode,

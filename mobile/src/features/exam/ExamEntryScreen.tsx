@@ -3,11 +3,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { examRepository, lessonRepository } from "../../core/db/repositories";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { evaluateExam } from "../../engine/examEngine";
-import {
-  getDisplayPhaseNumber,
-  getShortLessonTitle,
-  LEARNING_PHASES,
-} from "../../engine/learningPathMeta";
+import { findLearningPhase, getShortLessonTitle } from "../../engine/learningPathMeta";
 import type { LearningProgressSnapshot } from "../../engine/learningProgress";
 import { readLearningProgress } from "../../engine/learningProgressReader";
 import { useAppStore } from "../../store/useAppStore";
@@ -39,14 +35,11 @@ interface ExamEntry {
 
 function buildExamTitleNl({ examType, targetId }: ParsedExamKey): string {
   if (examType === "phase") {
-    const phaseId = Number(targetId);
-    const phase = LEARNING_PHASES.find((p) => p.id === phaseId);
-    return `Fasetoets ${getDisplayPhaseNumber(phaseId)}: ${phase?.title ?? ""}`;
+    const phase = findLearningPhase(Number(targetId));
+    return phase ? `Fasetoets ${phase.displayNumber}: ${phase.title}` : "Fasetoets";
   }
   const lesson = lessonRepository.getById(targetId);
-  return lesson
-    ? `Hoofdstuktoets: ${getShortLessonTitle(lesson.orderIndex, lesson.titleNl)}`
-    : "Hoofdstuktoets";
+  return lesson ? `Hoofdstuktoets: ${getShortLessonTitle(lesson.titleNl)}` : "Hoofdstuktoets";
 }
 
 function readEntry(examKey: string): ExamEntry {

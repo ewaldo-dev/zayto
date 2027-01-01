@@ -1,10 +1,11 @@
 import {
-  getCorrectCountForPct,
+  getRequiredCorrect,
   type ExamLevel,
   formatBestScoreNl,
   formatExamEffortNl,
 } from "../../../core/config/examLevelOptions";
 import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
+import { getFirstCurriculumPartLabelNl, getLearningPath } from "../../../engine/learningPathMeta";
 import {
   buildExamScoreRows,
   type ExamScoreRow,
@@ -12,7 +13,6 @@ import {
 } from "../../exam/model/examResultModel";
 import type { ScriptPhaseSummary } from "../engine/scriptCurriculum";
 import {
-  LESSON_CREDIT_PCT,
   SCRIPT_PHASE_EXAM_QUESTIONS,
   SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC,
   SCRIPT_PLACEMENT_EXAM_QUESTIONS,
@@ -61,7 +61,7 @@ export function buildScriptEarlyOutcomesNl(
       SCRIPT_PLACEMENT_EXAM_QUESTIONS,
       SCRIPT_PLACEMENT_EXAM_TIME_LIMIT_SEC
     ),
-    `Gehaald: Deel 2 gaat open en je slaat ${skippedNl} over`,
+    `Gehaald: ${getFirstCurriculumPartLabelNl()} gaat open en je slaat ${skippedNl} over`,
     "Niet gehaald: wat je al kunt, wordt afgevinkt",
   ];
 }
@@ -84,8 +84,8 @@ export function buildScriptRepeatCopyNl(
       introNl: "Je hebt het schrift al overgeslagen. Je kunt Fasetoets 1 doen om te oefenen.",
       outcomesNl: [
         effortNl,
-        "Deel 2 is al open",
-        "Niet gehaald: Deel 2 blijft open en je fouten komen terug in de herhaling",
+        `${getFirstCurriculumPartLabelNl()} is al open`,
+        `Niet gehaald: ${getFirstCurriculumPartLabelNl()} blijft open en je fouten komen terug in de herhaling`,
       ],
     };
   }
@@ -94,7 +94,7 @@ export function buildScriptRepeatCopyNl(
     outcomesNl: [
       effortNl,
       formatBestScoreNl(summary.phaseExamBestScore, summary.phaseExamPassedLevel),
-      "Niet gehaald: Deel 2 blijft open en je fouten komen terug in de herhaling",
+      `Niet gehaald: ${getFirstCurriculumPartLabelNl()} blijft open en je fouten komen terug in de herhaling`,
     ],
   };
 }
@@ -126,8 +126,8 @@ function buildFailedSubtitleNl(result: ScriptExamResult): string {
   const { reasonNl } = result;
   if (result.isRepeat) {
     return reasonNl
-      ? `${reasonNl} Deel 2 blijft open.`
-      : "Deel 2 blijft open. Je fouten komen terug in de herhaling.";
+      ? `${reasonNl} ${getFirstCurriculumPartLabelNl()} blijft open.`
+      : `${getFirstCurriculumPartLabelNl()} blijft open. Je fouten komen terug in de herhaling.`;
   }
   if (result.mode === "phase") {
     return reasonNl ?? "Oefen eerst je fouten. Daarna kun je de toets opnieuw doen.";
@@ -145,19 +145,21 @@ function buildFailedSubtitleNl(result: ScriptExamResult): string {
 
 /**
  * On a failed early exam a green tick means that the lessons of that section are done. Ticking off
- * asks more than half, so half right without finished lessons stays neutral. Too low is always red.
+ * asks the chosen pass mark, so half right without finished lessons stays neutral. Too low is always
+ * red.
  */
 export function buildEarlyFailScoreRows(
   pillarScores: ScriptExamEvaluation["pillarScores"],
   completedLessonIds: readonly string[],
-  isAborted: boolean
+  isAborted: boolean,
+  level: ExamLevel
 ): ExamScoreRow[] {
   return buildExamScoreRows(pillarScores).map((row, idx) => {
     if (row.state !== "passed") return row;
     const lessonIds = SCRIPT_PILLAR_LESSON_IDS[pillarScores[idx].pillar];
     if (lessonIds.every((id) => completedLessonIds.includes(id))) return row;
     const scoreNl = `${row.label}: ${formatScoreNl(row.correct, row.total)} goed`;
-    const needed = getCorrectCountForPct(LESSON_CREDIT_PCT, row.total);
+    const needed = getRequiredCorrect(level, row.total);
     const creditNl = `vanaf ${needed} van de ${row.total} goed`;
     return isAborted
       ? { ...row, state: "neutral", accessibilityLabelNl: scoreNl }
@@ -183,18 +185,25 @@ export function buildScriptExamResultCopyNl(result: ScriptExamResult): {
   };
 }
 
+interface ScriptRouteCopy {
+  isSkipped: boolean;
+  partOneStatusNl: string;
+  nextPartTitleNl: string;
+  accessibilityLabelNl: string;
+}
+
 /** What passing Fasetoets 1 did to Part 1, for the eye and as one screen reader label. */
-export function buildScriptRouteCopyNl(
-  lessonsDone: number,
-  lessonsTotal: number
-): { isSkipped: boolean; partOneStatusNl: string; accessibilityLabelNl: string } {
+export function buildScriptRouteCopyNl(lessonsDone: number, lessonsTotal: number): ScriptRouteCopy {
+  const [nextPart] = getLearningPath().parts;
+  const nextPartTitleNl = `${getFirstCurriculumPartLabelNl()}: ${nextPart.titleNl}`;
   const toLabelNl = (statusNl: string) =>
-    `Deel 1: Het schrift, ${statusNl}. Deel 2: Basiscursus, hier begin je.`;
+    `Deel 1: Het schrift, ${statusNl}. ${nextPartTitleNl}, hier begin je.`;
   const skippedChapters = Math.max(0, lessonsTotal - lessonsDone);
   if (skippedChapters === 0) {
     return {
       isSkipped: false,
       partOneStatusNl: "Afgerond",
+      nextPartTitleNl,
       accessibilityLabelNl: toLabelNl("afgerond"),
     };
   }
@@ -205,6 +214,7 @@ export function buildScriptRouteCopyNl(
   return {
     isSkipped: true,
     partOneStatusNl: `${countsNl ?? "Overgeslagen"} (blijft in het leerpad)`,
+    nextPartTitleNl,
     accessibilityLabelNl: toLabelNl(`${countsNl ?? "overgeslagen"}, blijft in het leerpad`),
   };
 }

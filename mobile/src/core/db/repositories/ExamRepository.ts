@@ -12,7 +12,7 @@ import {
   isExamLevel,
   isStricterExamLevel,
 } from "../../config/examLevelOptions";
-import { BaseRepository } from "./BaseRepository";
+import { BaseRepository, type SuraytDrizzleDb } from "./BaseRepository";
 
 export interface ExamResultRow {
   examKey: string;
@@ -163,9 +163,8 @@ export class ExamRepository extends BaseRepository {
     };
   }
 
-  clearRemediation(examKey: string): void {
-    this.db
-      .update(examResults)
+  clearRemediation(examKey: string, db: SuraytDrizzleDb = this.db): void {
+    db.update(examResults)
       .set({
         needsRemediation: 0,
         remediationWordIdsJson: "[]",

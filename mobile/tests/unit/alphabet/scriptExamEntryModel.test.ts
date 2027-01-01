@@ -191,7 +191,7 @@ describe("buildEarlyFailScoreRows", () => {
   const lessonsOf = (...pillars: ScriptExamPillar[]) =>
     pillars.flatMap((pillar): string[] => SCRIPT_PILLAR_LESSON_IDS[pillar]);
   const TICKED = ["passed", undefined];
-  const OPEN = ["neutral", "Afvinken vanaf 4 van de 6 goed"];
+  const OPEN = ["neutral", "Afvinken vanaf 5 van de 6 goed"];
   const LOW = ["failed", "Nodig: 3"];
 
   test.each([
@@ -210,19 +210,28 @@ describe("buildEarlyFailScoreRows", () => {
       [OPEN, LOW, LOW, LOW],
     ],
   ])("%s", (_label, correct, completed, expected) => {
-    const rows = buildEarlyFailScoreRows(toScores(correct), completed, false);
+    const rows = buildEarlyFailScoreRows(toScores(correct), completed, false, "normal");
     expect(rows.map(({ state, noteNl }) => [state, noteNl])).toEqual(expected);
   });
 
+  test.each([
+    ["lenient", 4],
+    ["normal", 5],
+    ["strict", 6],
+  ] as const)("on %s, the note asks for %i of 6", (level, needed) => {
+    const [row] = buildEarlyFailScoreRows(toScores([3, 3, 3, 3]), [], false, level);
+    expect(row.noteNl).toBe(`Afvinken vanaf ${needed} van de 6 goed`);
+  });
+
   test("an open section says so to a screen reader", () => {
-    const [row] = buildEarlyFailScoreRows(toScores([3, 3, 3, 3]), [], false);
+    const [row] = buildEarlyFailScoreRows(toScores([3, 3, 3, 3]), [], false, "normal");
     expect(row.accessibilityLabelNl).toBe(
-      "Basisletters: 3 van de 6 goed, afvinken vanaf 4 van de 6 goed"
+      "Basisletters: 3 van de 6 goed, afvinken vanaf 5 van de 6 goed"
     );
   });
 
   test("a stopped exam ticks nothing off and does not mention it", () => {
-    const rows = buildEarlyFailScoreRows(toScores([6, 1, 0, 0]), [], true);
+    const rows = buildEarlyFailScoreRows(toScores([6, 1, 0, 0]), [], true, "normal");
     expect(rows.map(({ state, noteNl }) => [state, noteNl])).toEqual([
       ["neutral", undefined],
       LOW,

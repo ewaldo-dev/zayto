@@ -66,6 +66,7 @@ interface FakeHandle {
   closeSync: jest.Mock;
   execSync: jest.Mock;
   getAllSync: jest.Mock;
+  runSync: jest.Mock;
 }
 
 function makeHandle(overrides: Partial<FakeHandle> = {}): FakeHandle {
@@ -74,6 +75,7 @@ function makeHandle(overrides: Partial<FakeHandle> = {}): FakeHandle {
     closeSync: jest.fn(),
     execSync: jest.fn(),
     getAllSync: jest.fn(() => []),
+    runSync: jest.fn(),
     ...overrides,
   };
 }
@@ -173,6 +175,126 @@ describe("initializeDatabase native handle lifecycle", () => {
     expect(mockEnsureRuntimeTables).toHaveBeenCalledWith(local);
     expect(mockPrepareSrsStorage).toHaveBeenCalledWith(local);
     expect(mockDrizzle).toHaveBeenCalledWith(local, expect.any(Object));
+  });
+
+  test("a failed content update still opens the app and keeps the old version", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const { BUNDLED_CONTENT_VERSION, consumeContentSyncError, initializeDatabase } = loadClient();
+    const local = makeHandle({
+      getFirstSync: jest.fn((query: string) => {
+        if (query.includes("sqlite_master")) return { count: 1 };
+        if (query.includes("content_version"))
+          return { value: String(BUNDLED_CONTENT_VERSION - 1) };
+        return null;
+      }),
+    });
+    const seed = makeHandle({
+      getFirstSync: jest.fn(() => ({ value: String(BUNDLED_CONTENT_VERSION) })),
+    });
+    mockOpenDatabaseSync.mockReturnValueOnce(local).mockReturnValueOnce(seed);
+    mockReadSeedContentTables.mockReturnValue({ lessons: [] } as never);
+    mockUpsertBundledContent.mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
+
+    await expect(initializeDatabase()).resolves.toEqual({ mockedDrizzle: true });
+
+    expect(warn).toHaveBeenCalledWith("Failed to complete database migration:", expect.any(Error));
+    expect(seed.closeSync).toHaveBeenCalledTimes(1);
+    expect(local.closeSync).not.toHaveBeenCalled();
+    expect(consumeContentSyncError()).toEqual({
+      step: "upsert",
+      fromVersion: BUNDLED_CONTENT_VERSION - 1,
+      toVersion: BUNDLED_CONTENT_VERSION,
+      error: new Error("disk full"),
+    });
+    expect(consumeContentSyncError()).toBeNull();
+    warn.mockRestore();
+  });
+
+  test.each(["import", "read"] as const)(
+    "a content update that fails at the %s step is remembered once",
+    async (step) => {
+      const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+      const { consumeContentSyncError, initializeDatabase } = loadClient();
+      const local = makeHandle({
+        getFirstSync: jest.fn((query: string) =>
+          query.includes("sqlite_master") ? { count: 1 } : { value: "30" }
+        ),
+      });
+      const error = new Error("no space left");
+      mockOpenDatabaseSync.mockReturnValueOnce(local);
+      if (step === "import") {
+        mockImportDatabaseFromAssetAsync.mockRejectedValueOnce(error);
+      } else {
+        mockOpenDatabaseSync.mockImplementationOnce(() => {
+          throw error;
+        });
+      }
+
+      await expect(initializeDatabase()).resolves.toEqual({ mockedDrizzle: true });
+
+      expect(consumeContentSyncError()).toMatchObject({ step, fromVersion: 30, error });
+      expect(consumeContentSyncError()).toBeNull();
+      warn.mockRestore();
+    }
+  );
+
+  /** A local database one content version behind, with a working `app_meta` row store. */
+  function makeOutdatedLocal(version: number) {
+    const meta = new Map<string, string>();
+    return makeHandle({
+      getFirstSync: jest.fn((query: string, params?: string[]) => {
+        if (query.includes("sqlite_master")) return { count: 1 };
+        if (query.includes("content_version")) return { value: String(version - 1) };
+        const value = meta.get(params?.[0] ?? "");
+        return value === undefined ? null : { value };
+      }),
+      runSync: jest.fn((query: string, params: string[]) => {
+        if (query.includes("INSERT")) meta.set(params[0], params[1]);
+        else meta.delete(params[0]);
+      }),
+    });
+  }
+
+  test("a failed update is not copied again on the next start", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const first = loadClient();
+    const local = makeOutdatedLocal(first.BUNDLED_CONTENT_VERSION);
+    mockOpenDatabaseSync.mockReturnValue(local);
+    mockImportDatabaseFromAssetAsync.mockRejectedValueOnce(new Error("no space left"));
+    await first.initializeDatabase();
+
+    const second = loadClient();
+    await second.initializeDatabase();
+
+    expect(mockImportDatabaseFromAssetAsync).toHaveBeenCalledTimes(1);
+    // A half copied seed file goes too.
+    expect(mockDeleteDatabaseSync).toHaveBeenCalledWith("surayt_seed_tmp.db");
+    expect(second.consumeContentSyncError()).toBeNull();
+    warn.mockRestore();
+  });
+
+  test("names the schema step and closes the seed handle before removing the file", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const { BUNDLED_CONTENT_VERSION, consumeContentSyncError, initializeDatabase } = loadClient();
+    const seed = makeHandle({
+      getFirstSync: jest.fn(() => ({ value: String(BUNDLED_CONTENT_VERSION) })),
+    });
+    mockOpenDatabaseSync
+      .mockReturnValueOnce(makeOutdatedLocal(BUNDLED_CONTENT_VERSION))
+      .mockReturnValueOnce(seed);
+    mockEnsureSchemaV2.mockImplementationOnce(() => {
+      throw new Error("database is locked");
+    });
+
+    await initializeDatabase();
+
+    expect(consumeContentSyncError()).toMatchObject({ step: "schema" });
+    expect(seed.closeSync.mock.invocationCallOrder[0]).toBeLessThan(
+      mockDeleteDatabaseSync.mock.invocationCallOrder[0]
+    );
+    warn.mockRestore();
   });
 
   test("a probe that fails once never overwrites the learner's database", async () => {

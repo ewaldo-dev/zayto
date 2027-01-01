@@ -18,7 +18,7 @@ import { isSameLocalDay } from "../../utils/localDate";
 import { countActiveDays, queryStatsSnapshot, TrackerStats } from "./activityStatsQueries";
 import { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
 
-type TrackerTx = Parameters<Parameters<SuraytDrizzleDb["transaction"]>[0]>[0];
+export type TrackerTx = Parameters<Parameters<SuraytDrizzleDb["transaction"]>[0]>[0];
 
 export interface TrackerAttemptInput {
   itemId: string;
@@ -298,9 +298,13 @@ export class TrackerRepository extends BaseRepository {
     });
   }
 
-  /** Books XP-only study activity (speaking practice, lesson completion). */
-  applyDailyActivity(input: TrackerActivityInput): void {
+  /**
+   * Books XP-only study activity (speaking practice, lesson completion). `alsoWrite` stores what
+   * the XP is for in the same transaction, so both are kept or neither. It must write on `tx`.
+   */
+  applyDailyActivity(input: TrackerActivityInput, alsoWrite?: (tx: TrackerTx) => void): void {
     this.db.transaction((tx) => {
+      alsoWrite?.(tx);
       this.upsertDailyActivity(tx, input);
     });
   }

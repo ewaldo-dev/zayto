@@ -10,6 +10,7 @@ export interface ChapterStoryDefinition {
   id: string;
   sourceSection: string;
   familyLessonPrefix: string;
+  /** The chapter that opens the story. It comes from the learning path, not from the content. */
   afterLessonId: string;
   titleNl: string;
   titleSuraytLat: string;
@@ -23,12 +24,11 @@ export interface ChapterStoryDefinition {
  * the learner's top-down schema (who, general situation) and must never reveal or
  * hint at the answer to either of its two comprehension questions.
  */
-export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
+export const STORY_CONTENTS: readonly Omit<ChapterStoryDefinition, "afterLessonId">[] = [
   {
     id: "story_04_iqartho",
     sourceSection: "1.4.1",
     familyLessonPrefix: "lesson_04",
-    afterLessonId: "lesson_04c_familie_verdieping",
     titleNl: "De familie Be Marawge",
     titleSuraytLat: "Iqarṯo",
     titleSuraytSerto: "ܐܝܩܰܪܬ݂ܐ",
@@ -65,7 +65,6 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     id: "story_06_bayto",
     sourceSection: "1.6.1",
     familyLessonPrefix: "lesson_06",
-    afterLessonId: "lesson_06b_wonen",
     titleNl: "Een eigen huis bouwen",
     titleSuraytLat: "Bayto",
     titleSuraytSerto: "ܒܰܝܬܐ",
@@ -102,7 +101,6 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     id: "story_13_cedo-zcuro",
     sourceSection: "1.13.1",
     familyLessonPrefix: "lesson_13",
-    afterLessonId: "lesson_13_cedo-zcuro",
     titleNl: "Kerstmis in Zweden",
     titleSuraytLat: "Ceḏo zcuro bu Swed",
     titleSuraytSerto: "ܥܶܕ݂ܐ ܙܥܘܪܐ ܒܘ ܣܘܶܕܐ",
@@ -139,7 +137,6 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     id: "story_15_spor",
     sourceSection: "1.15.1",
     familyLessonPrefix: "lesson_15",
-    afterLessonId: "lesson_15_spor",
     titleNl: "Sport en beweging",
     titleSuraytLat: "Spor",
     titleSuraytSerto: "ܣܦ݁ܳܪ",
@@ -175,7 +172,6 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     id: "story_07_suqo",
     sourceSection: "1.7.1",
     familyLessonPrefix: "lesson_07",
-    afterLessonId: "lesson_07d_lichaam_verdieping",
     titleNl: "Het menselijk lichaam",
     titleSuraytLat: "Gušmo",
     titleSuraytSerto: "ܓܘܫܡܐ",
@@ -212,7 +208,6 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     id: "story_05_madrasto",
     sourceSection: "1.5.1",
     familyLessonPrefix: "lesson_05",
-    afterLessonId: "lesson_05d_school_verdieping",
     titleNl: "Aday op school",
     titleSuraytLat: "Madrašto",
     titleSuraytSerto: "ܡܰܕܪܰܫܬܐ",
@@ -250,7 +245,6 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     id: "story_11_jule-w-gawne",
     sourceSection: "1.11.1",
     familyLessonPrefix: "lesson_11",
-    afterLessonId: "lesson_11d_stijl",
     titleNl: "Kleding en kleuren in Saro's winkel",
     titleSuraytLat: "Jule w Gawne",
     titleSuraytSerto: "ܔܘܠܶܐ ܘ ܓܰܘܢܶܐ",
@@ -287,7 +281,6 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     id: "story_16_tlobo-w-gworo",
     sourceSection: "1.16.1",
     familyLessonPrefix: "lesson_16",
-    afterLessonId: "lesson_16_tlobo-w-gworo",
     titleNl: "De verloving van Maryam en Yohannes",
     titleSuraytLat: "Ṭlobo w Gworo",
     titleSuraytSerto: "ܛܠܳܒܐ ܘܓܘܳܪܐ",
@@ -324,7 +317,6 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     id: "story_17_mazlo-l-turabdin",
     sourceSection: "2.1.1",
     familyLessonPrefix: "lesson_17",
-    afterLessonId: "lesson_17_mazlo-l-turabdin",
     titleNl: "Simon reist naar Tur Abdin",
     titleSuraytLat: "Lhiqoye ne l Ṭurcabdin",
     titleSuraytSerto: "ܠܗܝܩܳܝܶܐ ܢܶܐ ܠܛܘܪܥܰܒܕܝܢ",
@@ -362,7 +354,6 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     id: "story_19_me-turabdin-l-berlin",
     sourceSection: "2.3.1",
     familyLessonPrefix: "lesson_19",
-    afterLessonId: "lesson_19_me-turabdin-l-berlin",
     titleNl: "Barsawmo van Tur Abdin naar Berlijn",
     titleSuraytLat: "U Barṣawmo u Awrupa",
     titleSuraytSerto: "ܐܘ ܒܰܪܨܰܘܡܐ ܘ ܐܰܘܪܘܦ݁ܰܐ",
@@ -399,7 +390,6 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     id: "story_20_yulfono",
     sourceSection: "2.4.1",
     familyLessonPrefix: "lesson_20",
-    afterLessonId: "lesson_20_yulfono",
     titleNl: "Marta kiest een nieuwe studie",
     titleSuraytLat: "I Marta w i qrayto",
     titleSuraytSerto: "ܐܝ ܡܰܪܬܰܐ ܘ ܐܝ ܩܪܰܝܬܐ",
@@ -437,7 +427,6 @@ export const CHAPTER_STORIES: readonly ChapterStoryDefinition[] = [
     id: "story_21_sohdutho-du-qloco",
     sourceSection: "2.5.1",
     familyLessonPrefix: "lesson_21",
-    afterLessonId: "lesson_21_sohdutho-du-qloco",
     titleNl: "Barsawmo haalt zijn rijbewijs in Duitsland",
     titleSuraytLat: "U qloco b Almanya",
     titleSuraytSerto: "ܐܘ ܩܠܳܥܐ ܒܐܰܠܡܰܐܢܝܰܐ",
