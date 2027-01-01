@@ -258,35 +258,37 @@ describe("SettingsScreen", () => {
     expect(mockRetryFailed).toHaveBeenCalledTimes(1);
   });
 
-  test("renders Leervoorkeuren section copy and row order", async () => {
-    const { getByText } = await render(<SettingsScreen />);
+  test("renders the three preference cards with their rows in order", async () => {
+    const { getByText, toJSON } = await render(<SettingsScreen />);
 
-    expect(getByText("Leervoorkeuren")).toBeTruthy();
-    expect(getByText("Stil oefenen")).toBeTruthy();
     expect(
       getByText("Slaat luister- en spreekvragen over, zonder automatisch geluid of geluidseffecten")
     ).toBeTruthy();
-    expect(getByText("Meespreken")).toBeTruthy();
     expect(getByText("Alle tekens en woorden")).toBeTruthy();
-    expect(getByText("Uitspraak automatisch afspelen")).toBeTruthy();
     expect(getByText("Leest nieuwe letters in het schrift automatisch voor")).toBeTruthy();
-    expect(getByText("Schrift in lessen")).toBeTruthy();
     expect(getByText(`Serto + Latijn. ${SCRIPT_MODE_SCOPE_SUBLABEL_NL}.`)).toBeTruthy();
 
-    const section = getByText("Leervoorkeuren").parent?.parent?.parent?.parent;
-    expect(section).not.toBeNull();
-    const sectionText = collectText(section).join("\n");
+    // Whole text nodes only: sublabels also mention "geluidseffecten" and "toetsen".
+    const screenText = `\n${collectText(toJSON()).join("\n")}\n`;
     const orderedLabels = [
+      "Lessen en toetsen",
+      "Schrift in lessen",
+      "Toetsnorm",
+      "Geluid en spreken",
       "Stil oefenen",
       "Meespreken",
       "Uitspraak automatisch afspelen",
-      "Schrift in lessen",
-      "Toetsnorm",
+      "Geluidseffecten",
+      "Trillingen",
+      "Dagelijks oefenen",
+      "Dagdoel",
+      "Herinneringen",
+      "Je voortgang",
     ];
     let searchFrom = 0;
     for (const label of orderedLabels) {
-      const index = sectionText.indexOf(label, searchFrom);
-      expect(index).toBeGreaterThanOrEqual(searchFrom);
+      const index = screenText.indexOf(`\n${label}\n`, searchFrom);
+      expect([label, index >= searchFrom]).toEqual([label, true]);
       searchFrom = index + label.length;
     }
   });
@@ -369,8 +371,8 @@ describe("SettingsScreen", () => {
       expect(queryByText("Herinneringen")).toBeNull();
       expect(queryByText("Trillingen")).toBeNull();
       expect(getByText("Geluidseffecten")).toBeTruthy();
-      // Practice 5 rows, goal and sound 2, feedback 2, about 3, privacy 3: one divider fewer per section.
-      expect(getAllByTestId("settings-row-divider")).toHaveLength(10);
+      // Lessons 2 rows, sound 4, daily 1, feedback 2, about 3, privacy 3: one divider fewer per section.
+      expect(getAllByTestId("settings-row-divider")).toHaveLength(9);
     } finally {
       Object.defineProperty(Platform, "OS", { configurable: true, value: originalOs });
     }
@@ -656,7 +658,9 @@ describe("SettingsScreen", () => {
     const { toJSON } = await render(<SettingsScreen />);
     const screenText = collectText(toJSON()).join("\n");
     const orderedSections = [
-      "Leervoorkeuren",
+      "Lessen en toetsen",
+      "Geluid en spreken",
+      "Dagelijks oefenen",
       "Je voortgang",
       "Feedback en hulp",
       "Over Zayto",

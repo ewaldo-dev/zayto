@@ -10,14 +10,11 @@ import {
   Info,
   LifeBuoy,
   MessageSquarePlus,
-  Mic,
   MicOff,
   Scale,
   ShieldCheck,
   Smartphone,
   Star,
-  Volume2,
-  VolumeX,
 } from "lucide-react-native";
 import {
   NoticeBox,
@@ -31,19 +28,14 @@ import {
   PREFERENCE_PAUSED_STATUS_NL,
   SCRIPT_MODE_SCOPE_SUBLABEL_NL,
   SCRIPT_MODE_SETTING_TITLE_NL,
-  SILENT_MODE_LABEL_NL,
-  SILENT_MODE_SUBLABEL_NL,
-  SPEAKING_SETTINGS_TITLE_NL,
 } from "../../core/config/learningPreferencesCopy";
 import { LEGAL_URLS, SOURCE_URLS } from "../../core/config/legalUrls";
 import { getScriptDisplayModeSummaryNl } from "../../core/config/scriptDisplayModeOptions";
-import { getSpeakingModeSummaryNl } from "../../core/config/speakingModeOptions";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { BACKUP_SCREEN_TITLE_NL } from "../backup/model/backupCopy";
-import { ReminderSettingsRow } from "../reminders/components/ReminderSettingsRow";
-import { DailyGoalAndEffectsSection } from "./components/DailyGoalAndEffectsSection";
+import { DailyPracticeSection } from "./components/DailyPracticeSection";
 import { ExamLevelSettingsRow } from "./components/ExamLevelSettingsRow";
 import {
   SkippedCheckSettingsRow,
@@ -53,6 +45,7 @@ import { GitHubIcon } from "./components/GitHubIcon";
 import { ScriptModeSheet } from "./components/ScriptModeSheet";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsTopBar } from "./components/SettingsTopBar";
+import { SoundAndSpeakingSection } from "./components/SoundAndSpeakingSection";
 import { SpeakingModeSheet } from "./components/SpeakingModeSheet";
 import { useSettingsController } from "./hooks/useSettingsController";
 
@@ -77,53 +70,7 @@ export default function SettingsScreen() {
       <SettingsTopBar title="Instellingen" />
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <SettingsSection title="Leervoorkeuren">
-          <SettingsToggleRow
-            icon={
-              ctrl.reviewSilentMode ? (
-                <VolumeX size={19} color={theme.primaryText} />
-              ) : (
-                <Volume2 size={19} color={theme.textSecondary} />
-              )
-            }
-            label={SILENT_MODE_LABEL_NL}
-            sublabel={SILENT_MODE_SUBLABEL_NL}
-            value={ctrl.reviewSilentMode}
-            onValueChange={ctrl.handleToggleSilentMode}
-          />
-          <SettingsActionRow
-            icon={
-              ctrl.reviewSilentMode ? (
-                <MicOff size={19} color={theme.disabledText} />
-              ) : ctrl.scriptSpeakingMode === "silent" ? (
-                <MicOff size={19} color={theme.textSecondary} />
-              ) : (
-                <Mic size={19} color={theme.primaryText} />
-              )
-            }
-            label={SPEAKING_SETTINGS_TITLE_NL}
-            sublabel={getSpeakingModeSummaryNl(ctrl.scriptSpeakingMode)}
-            alert={pausedAlert}
-            disabled={ctrl.reviewSilentMode}
-            onPress={ctrl.openSpeakingSheet}
-          />
-          <SettingsToggleRow
-            icon={
-              ctrl.reviewSilentMode ? (
-                <VolumeX size={19} color={theme.disabledText} />
-              ) : ctrl.scriptAutoPlayAudio ? (
-                <Volume2 size={19} color={theme.primaryText} />
-              ) : (
-                <VolumeX size={19} color={theme.textSecondary} />
-              )
-            }
-            label="Uitspraak automatisch afspelen"
-            sublabel="Leest nieuwe letters in het schrift automatisch voor"
-            value={ctrl.scriptAutoPlayAudio}
-            onValueChange={ctrl.handleToggleAutoPlayAudio}
-            disabled={ctrl.reviewSilentMode}
-            alert={pausedAlert}
-          />
+        <SettingsSection title="Lessen en toetsen">
           <SettingsActionRow
             icon={<BookOpen size={19} color={theme.textSecondary} />}
             label={SCRIPT_MODE_SETTING_TITLE_NL}
@@ -132,8 +79,9 @@ export default function SettingsScreen() {
           />
           <ExamLevelSettingsRow />
           {hasSkippedChapters ? <SkippedCheckSettingsRow /> : null}
-          {!ctrl.isWeb ? <ReminderSettingsRow /> : null}
         </SettingsSection>
+
+        <SoundAndSpeakingSection ctrl={ctrl} pausedAlert={pausedAlert} />
 
         {ctrl.micRevokedNotice ? (
           <NoticeBox
@@ -151,7 +99,7 @@ export default function SettingsScreen() {
           </NoticeBox>
         ) : null}
 
-        <DailyGoalAndEffectsSection pausedAlert={pausedAlert} />
+        <DailyPracticeSection />
 
         {!ctrl.isWeb ? (
           <SettingsSection title="Je voortgang">

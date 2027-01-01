@@ -21,7 +21,7 @@ appId: com.zayto.app
     timeout: 10000
 # A declined offer must not come back after a visit to settings.
 - openLink: "zayto://settings"
-- assertVisible: "Leervoorkeuren"
+- assertVisible: "Lessen en toetsen"
 - back
 - assertVisible: "Leerpad"
 - assertNotVisible:
