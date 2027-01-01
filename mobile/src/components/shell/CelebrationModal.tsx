@@ -1,13 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Dimensions, type LayoutChangeEvent, Modal, type ModalProps, Platform } from "react-native";
 import {
-  Dimensions,
-  type LayoutChangeEvent,
-  Modal,
-  type ModalProps,
-  Platform,
-  StyleSheet,
-  View,
-} from "react-native";
+  type EdgeInsets,
+  SafeAreaInsetsContext,
+  SafeAreaProvider,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { StreakMomentView } from "@/features/streak-moment/components/StreakMomentView";
 import { closeLevelUp } from "@/features/streak-moment/engine/streakMomentEngine";
@@ -25,8 +23,6 @@ const MEASURE_TIMEOUT_MS = 250;
 /**
  * React Native lays an Android modal out without the height of the system bars first, and a moment
  * later at its real size. Content, clock, and haptics start only then, so nothing jumps.
- * The insets come from the app, as the modal covers the same screen: a provider of its own reports
- * the navigation bar only after the first frame.
  * `opening` names the native modal: another one is measured again.
  */
 function useFullHeight(opening: BarStyle | null) {
@@ -49,6 +45,27 @@ function useFullHeight(opening: BarStyle | null) {
 }
 
 /**
+ * Gives the content the largest inset per side of the app and the modal. The modal reports the
+ * navigation bar only after the first frame, so the button would jump with its insets alone. On
+ * some phones the app reports no bar at all, while the modal does run behind it.
+ */
+const LargestInsets: React.FC<React.PropsWithChildren<{ app: EdgeInsets }>> = ({
+  app,
+  children,
+}) => {
+  const modal = useSafeAreaInsets();
+  const insets = {
+    top: Math.max(app.top, modal.top),
+    right: Math.max(app.right, modal.right),
+    bottom: Math.max(app.bottom, modal.bottom),
+    left: Math.max(app.left, modal.left),
+  };
+  return (
+    <SafeAreaInsetsContext.Provider value={insets}>{children}</SafeAreaInsetsContext.Provider>
+  );
+};
+
+/**
  * An Android dialog copies the color of the status bar icons once, when it opens, because the
  * keyboard library recolors only the window below it. So there the modal opens one tick after the
  * icons changed, and opens again when they have to change. iOS colors them for the whole app.
@@ -59,6 +76,7 @@ function FullScreenModal({
   onRequestClose,
   ...modalProps
 }: Pick<ModalProps, "testID" | "onRequestClose" | "children"> & { barStyle: BarStyle }) {
+  const appInsets = useSafeAreaInsets();
   const [appliedStyle, setAppliedStyle] = useState<BarStyle | null>(null);
   useEffect(() => {
     const timer = setTimeout(() => setAppliedStyle(barStyle), 0);
@@ -80,9 +98,9 @@ function FullScreenModal({
           onRequestClose={(event) => (isMeasured ? onRequestClose?.(event) : undefined)}
           {...modalProps}
         >
-          <View testID="modal-stage" style={styles.stage} onLayout={onLayout}>
-            {isMeasured ? children : null}
-          </View>
+          <SafeAreaProvider onLayout={onLayout}>
+            <LargestInsets app={appInsets}>{isMeasured ? children : null}</LargestInsets>
+          </SafeAreaProvider>
         </Modal>
       ) : null}
     </>
@@ -117,7 +135,3 @@ export const CelebrationModal: React.FC = () => {
     </FullScreenModal>
   );
 };
-
-const styles = StyleSheet.create({
-  stage: { flex: 1 },
-});

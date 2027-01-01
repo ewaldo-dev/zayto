@@ -27,14 +27,18 @@ jest.mock("expo-status-bar", () => ({
   StatusBar: (props: { style?: string }) => mockStatusBar(props),
 }));
 jest.mock("react-native-safe-area-context", () => ({
-  // A provider inside an Android modal reports the system bars only after the first frame.
   SafeAreaProvider: (props: object) => (
-    <mockInsets.Provider value={{ top: 24, right: 0, bottom: 0, left: 0 }}>
+    <mockInsets.Provider value={{ top: 24, right: 0, bottom: mockModalBottom, left: 0 }}>
       {mockIcon({ testID: "modal-stage", ...props })}
     </mockInsets.Provider>
   ),
+  get SafeAreaInsetsContext() {
+    return mockInsets;
+  },
   useSafeAreaInsets: () => mockUseContext(mockInsets),
 }));
+/** A provider inside an Android modal reports the system bars only after the first frame. */
+let mockModalBottom = 0;
 const mockIcon = (props: object) => <View {...props} />;
 const mockUseContext = useContext;
 const mockInsets = createContext({ top: 24, right: 0, bottom: 48, left: 0 });
@@ -77,6 +81,7 @@ const pass = (ms: number) =>
 let appStateListeners: ((state: AppStateStatus) => void)[] = [];
 
 beforeEach(() => {
+  mockModalBottom = 0;
   jest.useFakeTimers();
   jest.clearAllMocks();
   appStateListeners = [];
@@ -324,6 +329,21 @@ describe("the first frame of an Android modal", () => {
 
   test("the button is clear of the system bar from the first frame", async () => {
     const view = await openUnmeasured();
+    await layout(view, 640);
+    const footer = StyleSheet.flatten(view.getByTestId("streak-moment-footer").props.style);
+    expect(footer.paddingBottom).toBe(48 + 16);
+  });
+
+  // Seen on a phone with three navigation buttons: the modal runs behind the bar, the app does not.
+  test("the button is clear of a system bar that only the modal knows", async () => {
+    mockModalBottom = 48;
+    useAppStore.setState({ activeStreakMoment: makeStreakMoment() });
+    const view = await render(
+      <mockInsets.Provider value={{ top: 24, right: 0, bottom: 0, left: 0 }}>
+        <CelebrationModal />
+      </mockInsets.Provider>
+    );
+    await pass(10);
     await layout(view, 640);
     const footer = StyleSheet.flatten(view.getByTestId("streak-moment-footer").props.style);
     expect(footer.paddingBottom).toBe(48 + 16);
