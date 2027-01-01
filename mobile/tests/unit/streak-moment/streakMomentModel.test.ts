@@ -77,6 +77,8 @@ describe("isStreakMomentDue", () => {
   test.each([
     [9 * MINUTE, false],
     [10 * MINUTE, true],
+    // The clock ran ahead back then, so the time says nothing about now.
+    [-60 * MINUTE, true],
   ])("a store review %i ms ago", (agoMs, expected) => {
     expect(isStreakMomentDue({ ...due, lastReviewPromptAtMs: NOW - agoMs })).toBe(expected);
   });

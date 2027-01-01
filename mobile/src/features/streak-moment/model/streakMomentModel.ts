@@ -63,7 +63,10 @@ export function isStreakMomentDue(input: {
   if (!input.armed || !input.practicedToday) return false;
   if (!input.earned && input.todayXp <= 0 && input.todayReviews <= 0) return false;
   if (wasShownToday(input.lastShownIso, input.todayIso)) return false;
-  return lastReviewPromptAtMs === null || nowMs - lastReviewPromptAtMs >= STORE_REVIEW_QUIET_MS;
+  if (lastReviewPromptAtMs === null) return true;
+  // A time in the future comes from a clock that ran ahead.
+  const sinceReviewMs = nowMs - lastReviewPromptAtMs;
+  return sinceReviewMs < 0 || sinceReviewMs >= STORE_REVIEW_QUIET_MS;
 }
 
 export function resolveMomentKind({
