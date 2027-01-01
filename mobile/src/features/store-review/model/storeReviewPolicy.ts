@@ -8,6 +8,17 @@ export const STORE_REVIEW_PROMPT_DELAY_MS = 1400;
 /** Other offers stay quiet this long, so a review request is never followed by a question. */
 export const STORE_REVIEW_QUIET_MS = 10 * 60 * 1000;
 
+/** A time in the future comes from a clock that ran ahead, so it keeps nothing quiet. */
+export function isWithinWindow(atMs: number | null, nowMs: number, windowMs: number): boolean {
+  if (atMs === null) return false;
+  const elapsedMs = nowMs - atMs;
+  return elapsedMs >= 0 && elapsedMs < windowMs;
+}
+
+export function isReviewRequestRecent(lastPromptAtMs: number | null, nowMs: number): boolean {
+  return isWithinWindow(lastPromptAtMs, nowMs, STORE_REVIEW_QUIET_MS);
+}
+
 export type StoreReviewPeakMoment =
   | "script_phase_exam_passed"
   | "chapter_or_phase_exam_passed"
@@ -81,10 +92,7 @@ export function evaluateStoreReviewEligibility(
   if (input.isLevelUpActive) {
     return { eligible: false, reason: "level_up_active" };
   }
-  if (
-    input.lastLevelUpActiveAtMs !== null &&
-    input.nowMs - input.lastLevelUpActiveAtMs < LEVEL_UP_SUPPRESSION_MS
-  ) {
+  if (isWithinWindow(input.lastLevelUpActiveAtMs, input.nowMs, LEVEL_UP_SUPPRESSION_MS)) {
     return { eligible: false, reason: "level_up_recent" };
   }
   if (input.feedbackModalOpen) {
@@ -100,11 +108,11 @@ export function evaluateStoreReviewEligibility(
     return { eligible: false, reason: "max_prompts_reached" };
   }
 
-  const lastInteractionMs = Math.max(
-    input.reviewState.lastPromptedAtMs ?? -1,
-    input.reviewState.manualReviewOpenedAtMs ?? -1
+  const { lastPromptedAtMs, manualReviewOpenedAtMs } = input.reviewState;
+  const isCoolingDown = [lastPromptedAtMs, manualReviewOpenedAtMs].some((atMs) =>
+    isWithinWindow(atMs, input.nowMs, STORE_REVIEW_COOLDOWN_MS)
   );
-  if (lastInteractionMs >= 0 && input.nowMs - lastInteractionMs < STORE_REVIEW_COOLDOWN_MS) {
+  if (isCoolingDown) {
     return { eligible: false, reason: "cooldown_active" };
   }
 

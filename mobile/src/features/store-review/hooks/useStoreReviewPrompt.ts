@@ -4,6 +4,7 @@ import { useNavigation } from "expo-router";
 import { useAppStore } from "../../../store/useAppStore";
 import { maybeRequestStoreReview } from "../engine/storeReviewService";
 import {
+  isWithinWindow,
   LEVEL_UP_SUPPRESSION_MS,
   STORE_REVIEW_PROMPT_DELAY_MS,
   StoreReviewPeakMoment,
@@ -32,13 +33,7 @@ function isLevelUpCurrentlySuppressed(): boolean {
   if (state.showLevelUpModal || state.pendingLevelUp !== null) {
     return true;
   }
-  if (
-    state.lastLevelUpActiveAtMs !== null &&
-    Date.now() - state.lastLevelUpActiveAtMs < LEVEL_UP_SUPPRESSION_MS
-  ) {
-    return true;
-  }
-  return false;
+  return isWithinWindow(state.lastLevelUpActiveAtMs, Date.now(), LEVEL_UP_SUPPRESSION_MS);
 }
 
 /**

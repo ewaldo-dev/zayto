@@ -46,6 +46,7 @@ export default function DashboardScreen() {
   const linkedProgressFile = useAppStore((s) => s.linkedProgressFile);
   const saveOffer = useAppStore((s) => s.saveOffer);
   const saveOfferArmed = useAppStore((s) => s.saveOfferArmed);
+  const saveOfferPostponedAtMs = useAppStore((s) => s.saveOfferPostponedAtMs);
   const lastReminderOfferAtMs = useAppStore((s) => s.reminder.lastOfferedAtMs);
   const cloudBackupNoticeSeen = useAppStore((s) => s.cloudBackupNoticeSeen);
   const [welcomeBackPending] = useState(() => progressBackupRepository.isWelcomeBackPending());
@@ -127,7 +128,12 @@ export default function DashboardScreen() {
       (!isBackupNoticeSeen &&
         linkedProgressFile === null &&
         lastManualExportAtMs === null &&
-        !isBackupNoticeOnHold(saveOffer, saveOfferArmed, lastReminderOfferAtMs)));
+        !isBackupNoticeOnHold({
+          state: saveOffer,
+          isArmed: saveOfferArmed,
+          lastReminderOfferAtMs,
+          postponedAtMs: saveOfferPostponedAtMs,
+        })));
 
   const markNoticeDismissed = () => {
     try {

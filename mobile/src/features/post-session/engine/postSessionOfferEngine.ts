@@ -31,6 +31,8 @@ function claimFirstDueOffer(nowMs: number): PostSessionOffer | null {
  * session. The whole first practice day offers only the reminder. Restored progress arms only the
  * save offer. An open level-up or streak screen, or a session that is just being left, keeps them
  * waiting; see `usePostSessionOfferGate`.
+ *
+ * A save offer that made way is remembered, so the backup notice on Start does not follow at once.
  */
 export function claimPostSessionOffer(nowMs: number = Date.now()): PostSessionOffer | null {
   const store = useAppStore.getState();
@@ -38,5 +40,7 @@ export function claimPostSessionOffer(nowMs: number = Date.now()): PostSessionOf
   if (store.activeStreakMoment !== null || store.isLeavingSession) return null;
   const offer = claimFirstDueOffer(nowMs);
   store.setPostSessionOffersArmed(false);
+  if (offer === "save") store.setSaveOfferPostponedAtMs(null);
+  else if (store.saveOfferArmed) store.setSaveOfferPostponedAtMs(nowMs);
   return offer;
 }

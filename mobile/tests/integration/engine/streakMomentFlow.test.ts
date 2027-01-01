@@ -22,6 +22,7 @@ import {
 import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import { completeScriptLessonSession } from "../../../src/features/alphabet/model/scriptLessonCompletionModel";
 import { hydrateStoreFromReplacedProgress } from "../../../src/features/backup/engine/hydrateStoreFlags";
+import { isBackupNoticeOnHold } from "../../../src/features/backup/model/saveOfferPolicy";
 import { claimPostSessionOffer } from "../../../src/features/post-session/engine/postSessionOfferEngine";
 import { usePostSessionOfferGate } from "../../../src/features/post-session/hooks/usePostSessionOfferGate";
 import {
@@ -126,6 +127,7 @@ const restartApp = () =>
     examLevelOfferArmed: false,
     reminderOfferArmed: false,
     saveOfferArmed: false,
+    saveOfferPostponedAtMs: null,
   });
 
 beforeEach(async () => {
@@ -401,6 +403,44 @@ describe("level-up, streak, result, offer", () => {
     expect(await offersOfLaterDays()).toEqual(["exam_level", "save", null]);
   });
 
+  /** What Start decides about its backup notice. */
+  const isNoticeOnHold = () => {
+    const { saveOffer, saveOfferArmed, reminder, saveOfferPostponedAtMs } = store();
+    return isBackupNoticeOnHold({
+      state: saveOffer,
+      isArmed: saveOfferArmed,
+      lastReminderOfferAtMs: reminder.lastOfferedAtMs,
+      postponedAtMs: saveOfferPostponedAtMs,
+    });
+  };
+
+  test("the backup notice on Start waits until the save offer came", async () => {
+    await playFirstScriptLesson();
+    expect(nextOffer()).toBe("reminder");
+    for (const [day, offer] of [[22, "exam_level"] as const, [24, "save"] as const]) {
+      at(new Date(2027, 0, day, 12, 0));
+      expect(isNoticeOnHold()).toBe(false);
+      await recordLessonCompletion(15);
+      endSession(true);
+      expect(isNoticeOnHold()).toBe(true);
+      expect(nextOffer()).toBe(offer);
+      expect(isNoticeOnHold()).toBe(true);
+    }
+    expect(store().saveOfferPostponedAtMs).toBeNull();
+  });
+
+  test("day one with blocked reminders: no offer, and no backup notice either", async () => {
+    useAppStore.setState({ reminderDelivery: "blocked" });
+    await playFirstScriptLesson();
+    expect(nextOffer()).toBeNull();
+    expect(store().saveOfferPostponedAtMs).toBe(NOON.getTime());
+    expect(isNoticeOnHold()).toBe(true);
+    // Looking again with nothing waiting leaves the time alone.
+    at(new Date(2027, 0, 20, 13, 0));
+    expect(nextOffer()).toBeNull();
+    expect(store().saveOfferPostponedAtMs).toBe(NOON.getTime());
+  });
+
   test("day one: leaving halfway and then passing a lesson", async () => {
     await answer(true);
     await leaveSession(
@@ -490,7 +530,9 @@ describe("when it has to stay away", () => {
     seedDays(1);
     await playFirstScriptLesson();
     progressBackupRepository.resetAllUserProgress();
+    store().setSaveOfferPostponedAtMs(NOON.getTime());
     hydrateStoreFromReplacedProgress();
+    expect(store().saveOfferPostponedAtMs).toBeNull();
     closeLevelUp();
     expect(isOpen()).toBe(false);
   });

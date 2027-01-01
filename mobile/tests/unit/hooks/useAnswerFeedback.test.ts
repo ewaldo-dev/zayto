@@ -45,6 +45,21 @@ describe("useAnswerFeedback", () => {
     ]);
   });
 
+  test("a silent check climbs along but is no right answer, a retry is", async () => {
+    const { result } = await renderHook(() => useAnswerFeedback());
+    await act(async () => {
+      result.current.checked(true);
+      result.current.checked(true);
+      result.current.checked(true);
+      result.current.answered(false);
+    });
+    expect(playedCues()).toEqual(["correct-1", "correct-1", "correct-2", "wrong"]);
+    expect(triggerNotificationHaptic).toHaveBeenCalledTimes(3);
+    expect(result.current.hasRightAnswer).toBe(false);
+    await act(async () => result.current.answered(true));
+    expect(result.current.hasRightAnswer).toBe(true);
+  });
+
   test("gives one haptic per answer and never the error pattern", async () => {
     const { result } = await renderHook(() => useAnswerFeedback());
     await act(async () => {

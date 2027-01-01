@@ -6,7 +6,7 @@ import {
   toDayNumber,
   toIsoDate,
 } from "../../../engine/streakModel";
-import { STORE_REVIEW_QUIET_MS } from "../../store-review/model/storeReviewPolicy";
+import { isReviewRequestRecent } from "../../store-review/model/storeReviewPolicy";
 
 /** `return` is a new streak of a learner who practised on earlier days. */
 export type StreakMomentKind = "first" | "return" | "milestone" | "daily";
@@ -59,14 +59,10 @@ export function isStreakMomentDue(input: {
   lastReviewPromptAtMs: number | null;
   nowMs: number;
 }): boolean {
-  const { lastReviewPromptAtMs, nowMs } = input;
   if (!input.armed || !input.practicedToday) return false;
   if (!input.earned && input.todayXp <= 0 && input.todayReviews <= 0) return false;
   if (wasShownToday(input.lastShownIso, input.todayIso)) return false;
-  if (lastReviewPromptAtMs === null) return true;
-  // A time in the future comes from a clock that ran ahead.
-  const sinceReviewMs = nowMs - lastReviewPromptAtMs;
-  return sinceReviewMs < 0 || sinceReviewMs >= STORE_REVIEW_QUIET_MS;
+  return !isReviewRequestRecent(input.lastReviewPromptAtMs, input.nowMs);
 }
 
 export function resolveMomentKind({

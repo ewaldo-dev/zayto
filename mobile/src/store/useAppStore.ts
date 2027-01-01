@@ -102,6 +102,8 @@ interface AppState extends UserPreferences, SyncedUserStats {
   /** Transient: a session was completed or progress restored since the last save offer. */
   saveOfferArmed: boolean;
   saveOffer: SaveOfferState;
+  /** Transient: when a save offer last made way for another one or for a later day. */
+  saveOfferPostponedAtMs: number | null;
   reminder: ReminderState;
   /** Transient: a session was passed since the last chance to offer reminders. */
   reminderOfferArmed: boolean;
@@ -129,6 +131,7 @@ interface AppState extends UserPreferences, SyncedUserStats {
   setSaveOfferArmed: (armed: boolean) => void;
   setSaveOffer: (state: SaveOfferState) => void;
   setReminder: (state: ReminderState) => void;
+  setSaveOfferPostponedAtMs: (timestampMs: number | null) => void;
   setReminderOfferArmed: (armed: boolean) => void;
   setReminderDelivery: (delivery: ReminderDelivery) => void;
   setExamLevelOfferArmed: (armed: boolean) => void;
@@ -192,6 +195,7 @@ export const useAppStore = create<AppState>((set) => ({
   saveOfferArmed: false,
   saveOffer: { shownCount: 0, lastShownAtMs: null },
   reminder: { preset: "off", offerCount: 0, lastOfferedAtMs: null, isOfferClosed: false },
+  saveOfferPostponedAtMs: null,
   reminderOfferArmed: false,
   examLevelOfferArmed: false,
   reminderDelivery: null,
@@ -217,6 +221,7 @@ export const useAppStore = create<AppState>((set) => ({
   setLinkedProgressFile: (link) => set({ linkedProgressFile: link }),
   setSaveOfferArmed: (armed) => set({ saveOfferArmed: armed }),
   setSaveOffer: (state) => set({ saveOffer: state }),
+  setSaveOfferPostponedAtMs: (timestampMs) => set({ saveOfferPostponedAtMs: timestampMs }),
   setReminder: (state) => set({ reminder: state }),
   setReminderOfferArmed: (armed) => set({ reminderOfferArmed: armed }),
   setReminderDelivery: (delivery) => set({ reminderDelivery: delivery }),

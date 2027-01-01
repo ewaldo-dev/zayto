@@ -1,5 +1,5 @@
 import type { SaveOfferState } from "../../../core/db/repositories/SaveOfferRepository";
-import { STORE_REVIEW_QUIET_MS } from "../../store-review/model/storeReviewPolicy";
+import { isReviewRequestRecent, isWithinWindow } from "../../store-review/model/storeReviewPolicy";
 
 export const MAX_SAVE_OFFERS = 2;
 export const SAVE_OFFER_REPEAT_MS = 24 * 60 * 60 * 1000;
@@ -20,26 +20,30 @@ export interface SaveOfferInput {
 export function shouldShowSaveOffer(input: SaveOfferInput): boolean {
   const { state, nowMs, lastReviewPromptAtMs } = input;
   if (!input.supported) return false;
-  if (lastReviewPromptAtMs !== null && nowMs - lastReviewPromptAtMs < STORE_REVIEW_QUIET_MS) {
-    return false;
-  }
+  if (isReviewRequestRecent(lastReviewPromptAtMs, nowMs)) return false;
   if (state.shownCount === 0) return true;
   if (state.shownCount >= MAX_SAVE_OFFERS) return false;
   return input.hasPassedExam && nowMs - (state.lastShownAtMs ?? 0) >= SAVE_OFFER_REPEAT_MS;
 }
 
+export interface BackupNoticeHoldInput {
+  state: SaveOfferState;
+  isArmed: boolean;
+  lastReminderOfferAtMs: number | null;
+  postponedAtMs: number | null;
+}
+
 /**
  * Keeps the dashboard notice quiet while the first offer is coming up or was just shown, and for
- * a day after the reminder offer, because the save offer normally follows the next session.
+ * a day after the reminder offer or after the save offer had to wait, because it normally follows
+ * a next session.
  */
 export function isBackupNoticeOnHold(
-  state: SaveOfferState,
-  isArmed: boolean,
-  lastReminderOfferAtMs: number | null,
+  { state, isArmed, lastReminderOfferAtMs, postponedAtMs }: BackupNoticeHoldInput,
   nowMs: number = Date.now()
 ): boolean {
-  if (state.shownCount === 0) {
-    return isArmed || nowMs - (lastReminderOfferAtMs ?? 0) < SAVE_OFFER_REPEAT_MS;
-  }
-  return nowMs - (state.lastShownAtMs ?? 0) < SAVE_OFFER_REPEAT_MS;
+  const isWithinLastDay = (atMs: number | null) =>
+    isWithinWindow(atMs, nowMs, SAVE_OFFER_REPEAT_MS);
+  if (state.shownCount > 0) return isWithinLastDay(state.lastShownAtMs);
+  return isArmed || isWithinLastDay(lastReminderOfferAtMs) || isWithinLastDay(postponedAtMs);
 }

@@ -3,9 +3,9 @@ import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-n
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { type SharedValue } from "react-native-reanimated";
 import {
-  BRANCH_STAGE,
+  BottomDock,
   OliveBranchGrowth,
-  resolveBranchHeadroom,
+  resolveBranchLayout,
   SuryoyeButton,
   useNumberRollStyle,
   useStreakGrowthMotion,
@@ -117,10 +117,11 @@ export const StreakMomentView: React.FC<{
       {message}
     </Text>
   ) : null;
-  const headroom = (resolveBranchHeadroom(currentStreak) * sceneHeight) / BRANCH_STAGE.height;
+  const { headroom, mascotOffset } = resolveBranchLayout(currentStreak, sceneHeight);
   // The tail points at the olive, which stands right of the middle of the scene.
   const bubbleWidth = Math.min(BUBBLE_MAX_WIDTH, width - sides.paddingLeft - sides.paddingRight);
-  const tailLeft = sceneHeight * 0.98 - TAIL_SIZE;
+  // Centered with this left margin, its point stands just left of the middle of the olive.
+  const tailLeft = 2 * mascotOffset - TAIL_SIZE;
   const bubbleMinWidth = Math.min(bubbleWidth, tailLeft + 2 * (TAIL_SIZE + RADII.surfaceCard));
   const bubbleArea = {
     width: bubbleWidth,
@@ -199,18 +200,20 @@ export const StreakMomentView: React.FC<{
         {hasBubble ? null : sentence}
       </ScrollView>
 
-      <View
-        testID="streak-moment-footer"
-        style={[styles.footer, sides, { paddingBottom: insets.bottom + 16 }]}
-      >
-        <SuryoyeButton
-          testID="streak-moment-continue-btn"
-          label="Doorgaan"
-          variant="growth"
-          onPress={onLeave}
-          style={styles.continueButton}
-        />
-      </View>
+      <BottomDock testID="streak-moment-footer" bottomInset={insets.bottom}>
+        {/* Inside the dock, so its line and color still run from edge to edge in landscape. */}
+        <View
+          testID="streak-moment-footer-sides"
+          style={{ paddingLeft: insets.left, paddingRight: insets.right }}
+        >
+          <SuryoyeButton
+            testID="streak-moment-continue-btn"
+            label="Doorgaan"
+            variant="growth"
+            onPress={onLeave}
+          />
+        </View>
+      </BottomDock>
     </Animated.View>
   );
 };
@@ -271,6 +274,4 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   week: { width: "100%", alignItems: "center", marginTop: 16 },
-  footer: { paddingTop: 12, alignItems: "center" },
-  continueButton: { width: "100%", maxWidth: 420, minHeight: 48 },
 });

@@ -44,6 +44,7 @@ export function hydrateStoreFromReplacedProgress(): void {
   hydrateStoreFlagsFromDb();
   const store = useAppStore.getState();
   store.setPostSessionOffersArmed(false);
+  store.setSaveOfferPostponedAtMs(null);
   store.setStreakMoment({ armed: false, earned: false });
   store.setOnboardingDraft(null);
 }

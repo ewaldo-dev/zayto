@@ -44,7 +44,13 @@ export function useScriptStepAttempt({
   const answerXpRef = useRef(0);
   const { resetAssistance, markAudioAutoplayed, markManualPlay, getWasAssisted } =
     useAnswerAssistance();
-  const { answered, completed, reset: resetFeedback, hasRightAnswer } = useAnswerFeedback();
+  const {
+    answered,
+    checked,
+    completed,
+    reset: resetFeedback,
+    hasRightAnswer,
+  } = useAnswerFeedback();
 
   useEffect(() => {
     stepStartRef.current = nowMs();
@@ -125,7 +131,7 @@ export function useScriptStepAttempt({
   const getAnswerXp = () => answerXpRef.current;
 
   return {
-    handleCheckAnswered: answered,
+    handleCheckAnswered: checked,
     markManualPlay,
     recordQuizAttempt,
     recordWriteAttempt,

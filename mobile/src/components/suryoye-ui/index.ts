@@ -23,7 +23,6 @@ export * from "./display/LavaBackground";
 export * from "./display/LevelBadge";
 export * from "./display/LevelUpEmblem";
 export * from "./display/OliveBranchGrowth";
-export { BRANCH_STAGE, resolveBranchHeadroom } from "./display/oliveBranchModel";
 export * from "./display/OliveCelebration";
 export * from "./display/OliveTwig";
 export * from "./display/StarCluster";
@@ -31,6 +30,11 @@ export * from "./display/StartPointIcon";
 export * from "./display/SmoothProgressBar";
 export * from "./display/StatusLine";
 export * from "./display/StreakTwigIcon";
+export {
+  useDayRippleStyle,
+  useNumberRollStyle,
+  useStreakGrowthMotion,
+} from "./display/useStreakGrowthMotion";
 export * from "./display/SummaryStatTile";
 export * from "./display/WordListRow";
 export * from "./layout/BottomDock";

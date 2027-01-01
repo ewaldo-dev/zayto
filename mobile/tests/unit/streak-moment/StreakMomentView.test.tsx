@@ -17,6 +17,7 @@ import {
   closeLevelUp,
   closeStreakMoment,
 } from "../../../src/features/streak-moment/engine/streakMomentEngine";
+import { StreakMomentView } from "../../../src/features/streak-moment/components/StreakMomentView";
 import type { StreakMoment } from "../../../src/features/streak-moment/model/streakMomentModel";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
@@ -338,7 +339,7 @@ describe("the first frame of an Android modal", () => {
     const view = await openUnmeasured();
     await layout(view, 640);
     const footer = StyleSheet.flatten(view.getByTestId("streak-moment-footer").props.style);
-    expect(footer.paddingBottom).toBe(48 + 16);
+    expect(footer.paddingBottom).toBe(48 + 10);
   });
 
   // Seen on a phone with three navigation buttons: the modal runs behind the bar, the app does not.
@@ -353,7 +354,22 @@ describe("the first frame of an Android modal", () => {
     await pass(10);
     await layout(view, 640);
     const footer = StyleSheet.flatten(view.getByTestId("streak-moment-footer").props.style);
-    expect(footer.paddingBottom).toBe(48 + 16);
+    expect(footer.paddingBottom).toBe(48 + 10);
+  });
+
+  test("in landscape the button is clear of the sides, the dock runs from edge to edge", async () => {
+    useAppStore.setState({ activeStreakMoment: makeStreakMoment() });
+    const view = await render(
+      <mockInsets.Provider value={{ top: 0, right: 48, bottom: 0, left: 32 }}>
+        <StreakMomentView moment={makeStreakMoment()} onShown={jest.fn()} onLeave={jest.fn()} />
+      </mockInsets.Provider>
+    );
+    const styleOf = (id: string) => StyleSheet.flatten(view.getByTestId(id).props.style);
+    expect(styleOf("streak-moment-footer-sides")).toEqual({ paddingLeft: 32, paddingRight: 48 });
+    const dock = styleOf("streak-moment-footer");
+    expect(dock).toMatchObject({ paddingHorizontal: 16 });
+    expect(dock.backgroundColor).toBe(styleOf("streak-moment-backdrop").backgroundColor);
+    expect(dock.marginLeft ?? dock.marginHorizontal).toBeUndefined();
   });
 
   test("in split screen the second size is the real one, however small", async () => {

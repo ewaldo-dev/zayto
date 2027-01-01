@@ -58,7 +58,14 @@ async function openAndFailSubmit() {
   return view;
 }
 
-test("shake and screenshot feedback wait while the streak screen is open", async () => {
+test.each([
+  [
+    "the streak screen",
+    { activeStreakMoment: makeStreakMoment() },
+    { activeStreakMoment: null },
+  ],
+  ["a level-up", { showLevelUpModal: true }, { showLevelUpModal: false }],
+])("shake and screenshot feedback wait while %s is open", async (_name, open, closed) => {
   useAppStore.setState({ legalAccepted: true, feedbackShakeEnabled: true });
   await render(
     <FeedbackHost>
@@ -70,9 +77,9 @@ test("shake and screenshot feedback wait while the streak screen is open", async
     jest.mocked(useScreenshotFeedbackTrigger).mock.lastCall?.[0],
   ];
   expect(areAllowed()).toEqual([true, true]);
-  await act(async () => useAppStore.setState({ activeStreakMoment: makeStreakMoment() }));
+  await act(async () => useAppStore.setState(open));
   expect(areAllowed()).toEqual([false, false]);
-  await act(async () => useAppStore.setState({ activeStreakMoment: null }));
+  await act(async () => useAppStore.setState(closed));
   expect(areAllowed()).toEqual([true, true]);
 });
 

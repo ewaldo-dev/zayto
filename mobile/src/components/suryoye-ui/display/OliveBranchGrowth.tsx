@@ -1,7 +1,7 @@
 import React, { memo, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
-import Svg, { Ellipse, G, Path } from "react-native-svg";
+import { Ellipse, G, Path } from "react-native-svg";
 import { type SuryoyeTheme, useSuryoyeTheme } from "@/theme/colors";
 import {
   BRANCH_MASCOT,
@@ -9,153 +9,34 @@ import {
   BRANCH_SUN,
   BRANCH_TIP,
   type BranchLeaf,
-  type BranchOlive,
   drawBranch,
   NEW_LEAF,
   OLD_BRANCH,
+  resolveBranchHeadroom,
+} from "./oliveBranchModel";
+import { LeafShape, OliveShape, Stage } from "./OliveBranchShapes";
+import { OliveBurst } from "./OliveBurst";
+import { OliveFigure } from "./OliveFigure";
+import { type OliveTrack, sampleTrack } from "./oliveTimelineModel";
+import type { OliveBurstData } from "./oliveTimelines";
+import {
   resolveBranchBurst,
   resolveMascotTimeline,
-  resolveRippleStart,
   resolveStreakTimeline,
-  sampleRipple,
   type StreakGrowthKind,
   type StreakTimeline,
-} from "./oliveBranchModel";
-import { type OliveBurstData } from "./oliveTimelines";
-import { OliveBurst } from "./OliveBurst";
-import { leafPaths, OliveFigure, useOliveClock } from "./OliveFigure";
-import { type OliveTrack, sampleTrack } from "./oliveTimelineModel";
+} from "./streakGrowthTimelines";
 
 /** `OliveFigure` stands this many px under the center of its parent. */
 const FIGURE_GROUND = 37;
 /** The older leaves unfold in this many steps from the base to the tip. */
 const LEAF_GROUPS = 4;
-const STAGE_BOX = `0 0 ${BRANCH_STAGE.width} ${BRANCH_STAGE.height}`;
-
-/** The clock of the streak screen, with the styles for the texts and the week row. */
-export function useStreakGrowthMotion(kind: StreakGrowthKind) {
-  const { duration, tracks } = resolveStreakTimeline(kind);
-  const clock = useOliveClock(duration, "play");
-  const backdropStyle = useAnimatedStyle(() => ({
-    opacity: sampleTrack(tracks.backdrop, clock.value),
-  }));
-  const numberStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: sampleTrack(tracks.numberPop, clock.value) }],
-  }));
-  const bubbleStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: sampleTrack(tracks.bubble, clock.value) }],
-  }));
-  const rowStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: sampleTrack(tracks.row, clock.value) }],
-  }));
-  const checkStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: sampleTrack(tracks.check, clock.value) }],
-  }));
-  const todayStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: sampleTrack(tracks.todayPop, clock.value) }],
-  }));
-  return { clock, backdropStyle, numberStyle, bubbleStyle, rowStyle, checkStyle, todayStyle };
-}
-
-/** Slides one line of a rolling number: the old one leaves while the new one comes in. */
-export function useNumberRollStyle(
-  clock: SharedValue<number>,
-  kind: StreakGrowthKind,
-  line: { from: number; to: number }
-) {
-  const { number } = resolveStreakTimeline(kind).tracks;
-  const { from, to } = line;
-  return useAnimatedStyle(() => ({
-    transform: [{ translateY: from + (to - from) * sampleTrack(number, clock.value) }],
-  }));
-}
-
-/** Swells a circle of an earlier day, in turn from left to right. */
-export function useDayRippleStyle(
-  clock: SharedValue<number>,
-  kind: StreakGrowthKind,
-  daysBeforeToday: number
-) {
-  const start = resolveRippleStart(kind, daysBeforeToday);
-  return useAnimatedStyle(() => ({
-    transform: [{ scale: daysBeforeToday > 0 ? sampleRipple(start, clock.value) : 1 }],
-  }));
-}
 
 interface LayerProps {
   clock: SharedValue<number>;
   tracks: StreakTimeline["tracks"];
   scale: number;
   theme: SuryoyeTheme;
-}
-
-function Stage({ scale, children }: React.PropsWithChildren<{ scale: number }>) {
-  return (
-    <Svg
-      width={BRANCH_STAGE.width * scale}
-      height={BRANCH_STAGE.height * scale}
-      viewBox={STAGE_BOX}
-      style={styles.layer}
-    >
-      {children}
-    </Svg>
-  );
-}
-
-function LeafShape({
-  leaf: { x, y, angle, length, halfWidth },
-  fill,
-  lowerFill,
-  testID,
-}: {
-  leaf: BranchLeaf;
-  fill: string;
-  lowerFill: string;
-  testID?: string;
-}) {
-  const { leaf, lowerHalf } = leafPaths(length, halfWidth);
-  return (
-    <G testID={testID} transform={`translate(${x} ${y}) rotate(${angle})`}>
-      <Path d={leaf} fill={fill} />
-      <Path d={lowerHalf} fill={lowerFill} />
-    </G>
-  );
-}
-
-function OliveShape({ olive, theme }: { olive: BranchOlive; theme: SuryoyeTheme }) {
-  const { x, y, stalk, scale, tilt } = olive;
-  return (
-    <>
-      <Path
-        d={stalk}
-        stroke={theme.oliveIndicator}
-        strokeWidth={1.9}
-        strokeLinecap="round"
-        fill="none"
-      />
-      <G testID="branch-olive" transform={`translate(${x} ${y}) rotate(${tilt}) scale(${scale})`}>
-        <Ellipse
-          rx={30}
-          ry={37}
-          fill={theme.oliveFruit}
-          stroke={theme.oliveIndicator}
-          strokeWidth={1.5 / scale}
-        />
-        <Path
-          d="M18.6 -29 A30 37 0 0 1 -15 32 A37.5 44.4 0 0 0 18.6 -29 Z"
-          fill={theme.oliveFruitShade}
-        />
-        <Path
-          d="M-14 -18.5 C-18.5 -11 -19 -4.5 -18 1"
-          stroke={theme.onSolid}
-          strokeWidth={7.8}
-          strokeLinecap="round"
-          fill="none"
-          opacity={0.78}
-        />
-      </G>
-    </>
-  );
 }
 
 function Sun({ clock, tracks, scale, theme }: LayerProps) {
@@ -365,6 +246,17 @@ function FlyingLeaves({
       </View>
     </Spot>
   );
+}
+
+/** Where the drawing leaves room and where the olive stands, in px at this height of the scene. */
+export function resolveBranchLayout(days: number, height: number) {
+  const scale = height / BRANCH_STAGE.height;
+  return {
+    /** Empty height above the branch. */
+    headroom: resolveBranchHeadroom(days) * scale,
+    /** From the middle of the scene to the olive on its right. */
+    mascotOffset: (BRANCH_MASCOT.x - BRANCH_STAGE.width / 2) * scale,
+  };
 }
 
 export interface OliveBranchGrowthProps {
