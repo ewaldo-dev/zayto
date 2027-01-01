@@ -118,6 +118,7 @@ function buildDisabledProfile(
       listeningPassed: false,
     },
     srsWordGroups: [],
+    skippedCheck: null,
     reminder: null,
   };
 }
@@ -295,6 +296,7 @@ export function resolveDevExperienceConfig(
     welcomeBackPending,
     reviewDue,
     srsWordGroups: fileConfig.srsWordGroups ?? presetBase?.srsWordGroups ?? [],
+    skippedCheck: fileConfig.skippedCheck ?? presetBase?.skippedCheck ?? null,
     reminder: fileConfig.reminder ?? presetBase?.reminder ?? null,
   };
 }
@@ -315,6 +317,7 @@ export function computeProfileFingerprint(profile: ResolvedDevExperienceProfile)
     welcomeBackPending: profile.welcomeBackPending,
     reviewDue: profile.reviewDue,
     srsWordGroups: profile.srsWordGroups,
+    skippedCheck: profile.skippedCheck,
     reminder: profile.reminder,
   });
 }

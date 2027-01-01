@@ -58,6 +58,14 @@ export interface DevSrsWordGroup {
   pillars: ["vocabulary", ...SkillPillar[]];
 }
 
+/** Answers of yesterday on skipped words (ADR-025), all in one skipped chapter. */
+export interface DevSkippedCheckConfig {
+  /** Words answered right once, so today's round asks for the second proof. */
+  waitingCount: number;
+  /** Words answered wrong and then right in the retry. */
+  wrongCount: number;
+}
+
 export interface DevReminderConfig {
   /** Stored reminder choice; the OS permission is a separate fact that a seed cannot set. */
   preset: ReminderPreset;
@@ -107,6 +115,8 @@ export interface DevPresetConfig {
   reviewDue?: DevReviewDueConfig;
   /** Optional word groups with an exact memory state, to test planning and mastery. */
   srsWordGroups?: DevSrsWordGroup[];
+  /** Optional earlier checks of skipped words; needs a passed phase exam. */
+  skippedCheck?: DevSkippedCheckConfig;
   /** Optional practice reminder choice and offer history (ADR-023). */
   reminder?: DevReminderConfig;
 }
@@ -140,5 +150,6 @@ export interface ResolvedDevExperienceProfile<TPreset extends string = string> {
   welcomeBackPending: boolean;
   reviewDue: ResolvedReviewDueConfig;
   srsWordGroups: DevSrsWordGroup[];
+  skippedCheck: DevSkippedCheckConfig | null;
   reminder: DevReminderConfig | null;
 }

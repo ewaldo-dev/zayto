@@ -179,6 +179,15 @@ export const DEV_PRESETS = {
   phase_exam_early: atChapter(2, "in_progress", { level: 3, todayXp: 55 }),
   // The same learner after passing that exam: chapters 2 to 4 are skipped, chapter 5 is next.
   phase_skipped: atChapter(2, "in_progress", { level: 3, todayXp: 55, passedPhaseExams: [1] }),
+  // Checks of skipped words in ordinary lessons. Chapters 2 to 4 are skipped, and chapter 5 asks
+  // first the second proof of a word from yesterday, then a new word of the same chapter. One
+  // mistake on that new word recommends the chapter.
+  skipped_word_check: chapterPreset(1, {
+    level: 3,
+    todayXp: 55,
+    passedPhaseExams: [1],
+    skippedCheck: { waitingCount: 1, wrongCount: 2 },
+  }),
   phase_1_done: chapterPreset(PHASE_1_END, { todayXp: 65, streakDays: 7 }),
   phase_2_done: chapterPreset(PHASE_2_END, { level: 7, todayXp: 70, streakDays: 10 }),
   mid_course: atChapter(15, "ready_for_exam", { level: 9, todayXp: 80, streakDays: 14 }),
