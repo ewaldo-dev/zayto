@@ -17,11 +17,7 @@ interface LevelUpViewProps {
 }
 
 /** The new level, shown inside `CelebrationModal`. */
-export const LevelUpView: React.FC<LevelUpViewProps> = ({
-  toLevel,
-  tier,
-  onContinue,
-}) => {
+export const LevelUpView: React.FC<LevelUpViewProps> = ({ toLevel, tier, onContinue }) => {
   const theme = useSuryoyeTheme();
   const insets = useSafeAreaInsets();
   const { clock, backdropStyle, textStyle } = useLevelUpMotion();

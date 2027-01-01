@@ -262,14 +262,17 @@ describe("what counts as practice", () => {
     expect(isOpen()).toBe(true);
   });
 
-  test.each([true, false])("an exam (passed: %s) leaves it to the next practice", async (passed) => {
-    seedDays(1);
-    await answer(true);
-    if (passed) endSession(true, "exam");
-    else signalSessionEnd(false);
-    expect(isOpen()).toBe(false);
-    expect(await practise()).toBe(true);
-  });
+  test.each([true, false])(
+    "an exam (passed: %s) leaves it to the next practice",
+    async (passed) => {
+      seedDays(1);
+      await answer(true);
+      if (passed) endSession(true, "exam");
+      else signalSessionEnd(false);
+      expect(isOpen()).toBe(false);
+      expect(await practise()).toBe(true);
+    }
+  );
 
   test("an exam with a level-up shows the level-up alone", async () => {
     seedDays(1);

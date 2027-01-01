@@ -7,7 +7,6 @@ import {
 import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { readScriptPhaseSummary } from "../../../engine/learningProgressReader";
 import { recordLessonCompletion } from "../../../engine/tracker";
-import { useAppStore } from "../../../store/useAppStore";
 import {
   getNextScriptLesson,
   SCRIPT_PASS_THRESHOLD_PCT,

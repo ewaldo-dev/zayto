@@ -229,12 +229,7 @@ describe("resolveStreakMessageNl", () => {
     ],
     ["a week", datesUntil(TODAY, 7), "milestone", "7 oefendagen. Een hele week Surayt."],
     ["a year", datesUntil(TODAY, 365), "milestone", "365 oefendagen. Een heel jaar Surayt."],
-    [
-      "day 2",
-      datesUntil(TODAY, 2),
-      "daily",
-      "Nog 3 oefendagen en je spaart een rustdag",
-    ],
+    ["day 2", datesUntil(TODAY, 2), "daily", "Nog 3 oefendagen en je spaart een rustdag"],
     [
       "one saved",
       datesUntil(TODAY, 5),

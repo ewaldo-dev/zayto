@@ -524,9 +524,9 @@ describe("useExamSession", () => {
   ])("signals a %s exam once, after recording it", async (_label, isCorrect, expected) => {
     const order: string[] = [];
     jest.mocked(signalSessionEnd).mockImplementation((passed) => order.push(`signal:${passed}`));
-    jest.mocked(endSession).mockImplementation((earned, kind) =>
-      order.push(`end:${earned}:${kind}`)
-    );
+    jest
+      .mocked(endSession)
+      .mockImplementation((earned, kind) => order.push(`end:${earned}:${kind}`));
     const persistOutcome = jest.fn(async () => {
       await Promise.resolve();
       order.push("record");
