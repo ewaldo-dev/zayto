@@ -2,6 +2,8 @@ import { act, render } from "@testing-library/react-native";
 import { AppState, StyleSheet, type AppStateStatus } from "react-native";
 import { cancelAnimation, useReducedMotion, withTiming } from "react-native-reanimated";
 import { useIsFocused } from "expo-router";
+import { useAppStore } from "../../../src/store/useAppStore";
+import { buildSuryoyeTheme } from "../../../src/theme/colors";
 import { LavaBackground } from "../../../src/components/decor/LavaBackground";
 
 jest.mock("expo-router", () => ({ useIsFocused: jest.fn(() => true) }));
@@ -65,6 +67,27 @@ describe("LavaBackground", () => {
       expect(driftStarts()).toBe(3);
     }
   );
+
+  test("takes its own tints on a terracotta card", async () => {
+    const colorsOf = async (tone?: "terracotta") => {
+      const view = await render(<LavaBackground radius={22} tone={tone} />);
+      return [view.toJSON()]
+        .flat()
+        .flatMap(collectProps)
+        .map((p) => p.stopColor)
+        .filter(Boolean);
+    };
+    const theme = buildSuryoyeTheme(
+      useAppStore.getState().themeMode === "dark" ? "dark" : "light"
+    );
+
+    expect(new Set(await colorsOf())).toEqual(
+      new Set([theme.heroLavaDeep, theme.heroLavaWarm])
+    );
+    expect(new Set(await colorsOf("terracotta"))).toEqual(
+      new Set([theme.heroLavaClayDeep, theme.heroLavaClayWarm])
+    );
+  });
 
   test("moves far enough and is strong enough to be seen", async () => {
     const view = await render(<LavaBackground radius={22} />);

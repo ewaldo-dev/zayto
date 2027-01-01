@@ -69,6 +69,8 @@ export const SURYOYE_PALETTE = {
     onSaffronInk: "#E09F3E",
     heroLavaDeep: "#3A0A12",
     heroLavaWarm: "#B0364A",
+    heroLavaClayDeep: "#6A2E18",
+    heroLavaClayWarm: "#A2512F",
   },
 
   // Dark Mode (Mesopotamian Night / Basalt & Copper)
@@ -137,6 +139,8 @@ export const SURYOYE_PALETTE = {
     onSaffronInk: "#E09F3E",
     heroLavaDeep: "#45080E",
     heroLavaWarm: "#B0364A",
+    heroLavaClayDeep: "#6A2E18",
+    heroLavaClayWarm: "#A2512F",
   },
 } as const;
 
@@ -216,6 +220,9 @@ export interface SuryoyeTheme {
   // Soft blobs that drift behind the bordeaux hero card; both keep the on* inks readable
   heroLavaDeep: string;
   heroLavaWarm: string;
+  // The lighter pair for terracotta remediation cards
+  heroLavaClayDeep: string;
+  heroLavaClayWarm: string;
 }
 
 /**

@@ -490,10 +490,11 @@ describe("DashboardHeroCard lava", () => {
     [true, { kind: "lesson", lesson: makeLesson(20), phase: LEARNING_PHASES[0] }],
     [true, { kind: "script_lesson", lesson: SCRIPT_LESSONS[0], completedCount: 0, totalCount: 6 }],
     [true, { kind: "chapter_exam", ...exam }],
-    [false, { kind: "remediate_exam", ...exam }],
+    [true, { kind: "remediate_exam", ...exam }],
+    [true, { kind: "script_phase_exam", examKey: "phase_script", needsRemediation: true }],
     [false, { kind: "resume_exam", session: SESSION, remainingSec: 65, titleNl: "T", subtitleNl: "S" }],
     [false, { kind: "script_phase_exam", examKey: "phase_script", needsRemediation: false }],
-  ] as [boolean, LearningNextAction][])("moves only on a bordeaux card: %s, %j", async (moves, action) => {
+  ] as [boolean, LearningNextAction][])("has lava only on a bordeaux or terracotta card: %s, %j", async (moves, action) => {
     const view = await render(
       <DashboardHeroCard firstRoundNewWords={null} action={action} {...HANDLERS} />
     );
@@ -532,26 +533,35 @@ describe("DashboardHeroCard veil button", () => {
     ["Ga verder", lesson],
     ["Start les", { kind: "script_lesson", lesson: SCRIPT_LESSONS[0], completedCount: 0, totalCount: 6 }],
     ["Start toets", { kind: "chapter_exam", ...exam }],
-  ] as [string, LearningNextAction][])("%s is a white veil with white text", async (label, action) => {
+    ["Oefen fouten", { kind: "remediate_exam", ...exam }],
+    [
+      "Fouten oefenen",
+      { kind: "script_phase_exam", examKey: "phase_script", needsRemediation: true },
+    ],
+  ] as [string, LearningNextAction][])("%s is a dark veil with white text", async (label, action) => {
     const view = await renderCard(action);
     const cta = StyleSheet.flatten(view.getByTestId("hero-cta").props.style);
     const text = StyleSheet.flatten(view.getByText(label).props.style);
 
-    expect(cta.backgroundColor).toBe(withAlpha(theme().onSolid, HERO_CTA_VEIL_ALPHA));
+    expect(cta.backgroundColor).toBe(withAlpha(theme().celebrationBackdrop, HERO_CTA_VEIL_ALPHA));
     expect(cta).not.toHaveProperty("shadowOpacity");
     expect(text.color).toBe(theme().onSolid);
     const button = within(view.getByTestId("hero-cta"));
     const rim = button.getByTestId("glass-rim", { includeHiddenElements: true });
     expect(StyleSheet.flatten(rim.props.style).borderRadius).toBe(12);
-    // Large text, so 3:1 is enough on the veil.
+    // Large text, so the button reads at a glance.
     expect(text.fontSize).toBeGreaterThanOrEqual(19);
   });
 
   test("the other cards keep their solid button", async () => {
-    const view = await renderCard({ kind: "remediate_exam", ...exam });
+    const view = await renderCard({
+      kind: "script_phase_exam",
+      examKey: "phase_script",
+      needsRemediation: false,
+    });
     const cta = StyleSheet.flatten(view.getByTestId("hero-cta").props.style);
 
-    expect(cta.backgroundColor).toBe(theme().onTerracotta);
+    expect(cta.backgroundColor).toBe(theme().onSaffron);
   });
 
   test("reduce transparency brings back the solid button", async () => {
@@ -572,7 +582,7 @@ describe("DashboardHeroCard veil button", () => {
     const view = await renderCard(lesson);
 
     const cta = StyleSheet.flatten(view.getByTestId("hero-cta").props.style);
-    expect(cta.backgroundColor).toBe(withAlpha(theme().onSolid, HERO_CTA_VEIL_ALPHA));
+    expect(cta.backgroundColor).toBe(withAlpha(theme().celebrationBackdrop, HERO_CTA_VEIL_ALPHA));
   });
 });
 

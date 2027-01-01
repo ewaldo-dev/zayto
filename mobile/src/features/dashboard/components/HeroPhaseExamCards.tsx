@@ -10,7 +10,9 @@ import { LearningNextAction } from "../../../engine/learningProgress";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { SCRIPT_PHASE_EXAM_QUESTIONS } from "../../alphabet/engine/scriptExamEngine";
 import { DashboardHeroActionHandlers, HeroCta, HeroSecondaryLessonLink } from "./HeroCardParts";
-import { createHeroCardStyles } from "./heroCardStyles";
+import { GlassRim } from "../../../components/decor/GlassRim";
+import { LavaBackground } from "../../../components/decor/LavaBackground";
+import { createHeroCardStyles, HERO_CARD_RADIUS } from "./heroCardStyles";
 
 type ScriptPhaseExamAction = Extract<LearningNextAction, { kind: "script_phase_exam" }>;
 type PhaseExamAction = Extract<LearningNextAction, { kind: "phase_exam" }>;
@@ -42,6 +44,12 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
         },
       ]}
     >
+      {isRem && (
+        <>
+          <LavaBackground radius={HERO_CARD_RADIUS} tone="terracotta" />
+          <GlassRim radius={HERO_CARD_RADIUS} />
+        </>
+      )}
       <Pressable
         onPress={() => onOpenExam(action.examKey)}
         accessibilityRole="button"
@@ -70,7 +78,12 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
               ? "Speel je toets weer vrij"
               : formatExamRequirementNl(examLevel, SCRIPT_PHASE_EXAM_QUESTIONS)}
           </Text>
-          <HeroCta label={isRem ? "Fouten oefenen" : "Start toets"} fill={ctaBg} ink={ctaInk} />
+          <HeroCta
+            label={isRem ? "Fouten oefenen" : "Start toets"}
+            veil={isRem}
+            fill={ctaBg}
+            ink={ctaInk}
+          />
         </View>
       </Pressable>
     </View>

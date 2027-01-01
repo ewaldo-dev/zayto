@@ -39,6 +39,8 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
         { backgroundColor: theme.terracotta, shadowColor: theme.terracotta },
       ]}
     >
+      <LavaBackground radius={HERO_CARD_RADIUS} tone="terracotta" />
+      <GlassRim radius={HERO_CARD_RADIUS} />
       <Pressable
         onPress={() => onOpenLesson(lesson.id, { mode: "remediation", examKey })}
         accessibilityRole="button"
@@ -74,6 +76,7 @@ export const RemediateExamHeroCard: React.FC<RemediateExamHeroCardProps> = ({
           <Text style={styles.heroHint}>Speel je toets weer vrij</Text>
           <HeroCta
             label="Oefen fouten"
+            veil
             // contrast-allow: white-pill
             fill={theme.onTerracotta}
             // contrast-allow: white-pill

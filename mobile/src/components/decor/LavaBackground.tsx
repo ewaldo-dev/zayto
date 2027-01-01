@@ -20,8 +20,15 @@ const REST_SCALE = 0.85;
 const SCALE_RANGE = 0.35;
 const SETTLE_MS = 600;
 
+const TINTS = {
+  bordeaux: { deep: "heroLavaDeep", warm: "heroLavaWarm" },
+  terracotta: { deep: "heroLavaClayDeep", warm: "heroLavaClayWarm" },
+} as const;
+
+type LavaTone = keyof typeof TINTS;
+
 interface BlobSpec {
-  tone: "heroLavaDeep" | "heroLavaWarm";
+  tint: "deep" | "warm";
   /** Small enough that its soft edge stays on the card, so the drift can be seen. */
   place: ViewStyle;
   driftX: number;
@@ -31,21 +38,21 @@ interface BlobSpec {
 
 const BLOBS: readonly BlobSpec[] = [
   {
-    tone: "heroLavaWarm",
+    tint: "warm",
     place: { top: 0, marginTop: "-25%", left: "-20%", width: "80%" },
     driftX: 70,
     driftY: 55,
     durationMs: 5000,
   },
   {
-    tone: "heroLavaDeep",
+    tint: "deep",
     place: { bottom: 0, marginBottom: "-30%", right: "-20%", width: "90%" },
     driftX: -65,
     driftY: -60,
     durationMs: 6000,
   },
   {
-    tone: "heroLavaWarm",
+    tint: "warm",
     place: { bottom: 0, marginBottom: "-25%", left: "5%", width: "65%" },
     driftX: 60,
     driftY: -70,
@@ -70,12 +77,20 @@ function useIsAppActive(): boolean {
 }
 
 /** One still gradient circle; only the layer around it moves, on the UI thread. */
-function LavaBlob({ spec, isRunning }: { spec: BlobSpec; isRunning: boolean }) {
+function LavaBlob({
+  spec,
+  tone,
+  isRunning,
+}: {
+  spec: BlobSpec;
+  tone: LavaTone;
+  isRunning: boolean;
+}) {
   const theme = useSuryoyeTheme();
   const gradientId = `lava${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const progress = useSharedValue(0);
   const { driftX, driftY, durationMs } = spec;
-  const color = theme[spec.tone];
+  const color = theme[TINTS[tone][spec.tint]];
 
   useEffect(() => {
     if (!isRunning) return;
@@ -117,10 +132,16 @@ function LavaBlob({ spec, isRunning }: { spec: BlobSpec; isRunning: boolean }) {
 }
 
 /**
- * Calm lava lamp behind a bordeaux card; `radius` is the card's corner. Decoration only: it stands still with reduced
+ * Calm lava lamp behind a bordeaux or terracotta card; `radius` is the card's corner. Decoration only: it stands still with reduced
  * motion, when its screen is not in view, and while the app is not active.
  */
-export function LavaBackground({ radius }: { radius: number }) {
+export function LavaBackground({
+  radius,
+  tone = "bordeaux",
+}: {
+  radius: number;
+  tone?: LavaTone;
+}) {
   const isFocused = useIsFocused();
   const isAppActive = useIsAppActive();
   const reducedMotion = useReducedMotion();
@@ -135,7 +156,7 @@ export function LavaBackground({ radius }: { radius: number }) {
       style={[styles.clip, { borderRadius: radius }]}
     >
       {BLOBS.map((spec, index) => (
-        <LavaBlob key={index} spec={spec} isRunning={isRunning} />
+        <LavaBlob key={index} spec={spec} tone={tone} isRunning={isRunning} />
       ))}
     </View>
   );

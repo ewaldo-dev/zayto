@@ -72,7 +72,7 @@ interface HeroCtaProps {
   fill: string;
   ink: string;
   icon?: LucideIcon;
-  /** White veil over the lava; `fill` and `ink` are the solid fallback for reduced transparency. */
+  /** Dark veil over the lava; `fill` and `ink` are the solid fallback for reduced transparency. */
   veil?: boolean;
 }
 

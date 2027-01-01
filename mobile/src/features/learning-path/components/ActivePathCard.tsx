@@ -64,10 +64,10 @@ export const ActivePathCard: React.FC<ActivePathCardProps> = ({ model, onPress }
 
   return (
     <View style={[styles.shell, { backgroundColor }]}>
-      {/* Behind the text, and only on bordeaux: the lava colours belong to it. */}
-      {model.tone === "primary" && (
+      {/* Behind the text. Saffron stays flat: its dark ink has no lava pair. */}
+      {!isDarkInk && (
         <>
-          <LavaBackground radius={CARD_RADIUS} />
+          <LavaBackground radius={CARD_RADIUS} tone={isTerracotta ? "terracotta" : "bordeaux"} />
           <GlassRim radius={CARD_RADIUS} />
         </>
       )}

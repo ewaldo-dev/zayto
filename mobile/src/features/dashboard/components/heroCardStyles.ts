@@ -11,14 +11,13 @@ const HERO_SERTO_LINE_HEIGHT_SCALE = 1.38;
 /** Shared by the card and the lava layer behind it. */
 export const HERO_CARD_RADIUS = 22;
 export const HERO_CTA_RADIUS = 12;
-/** White veil of the button on the bordeaux cards: the letter tiles' look, a bit more solid. */
-export const HERO_CTA_VEIL_ALPHA = 0.30;
+/** Dark veil of the button on the lava cards: it sinks in, and the glass rim lights its edge. */
+export const HERO_CTA_VEIL_ALPHA = 0.18;
 
 function buildHeroCardStyles(theme: SuryoyeTheme) {
   const solidBorder = withAlpha(theme.onSolid, 0.2);
   const solidPreviewTileBg = withAlpha(theme.onSolid, 0.14);
   const solidPreviewMoreBg = withAlpha(theme.onSolid, 0.1);
-  const solidStepLockedBg = withAlpha(theme.onSolid, 0.22);
   const inkBorder = withAlpha(theme.onSaffron, 0.16);
 
   return StyleSheet.create({
@@ -190,7 +189,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       width: 18,
       height: 18,
       borderRadius: 9,
-      backgroundColor: solidStepLockedBg,
+      backgroundColor: withAlpha(theme.celebrationBackdrop, 0.24),
       alignItems: "center",
       justifyContent: "center",
       flexShrink: 0,
@@ -198,7 +197,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
     recoveryStepLockedNum: {
       fontFamily: SURAYT_FONTS.latinBold,
       fontSize: 10,
-      color: theme.onSolidMuted,
+      color: theme.onSolid,
     },
     recoveryStepMuted: {
       fontFamily: SURAYT_FONTS.latinRegular,
@@ -219,7 +218,7 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       lineHeight: 17,
       color: theme.onSolidMuted,
     },
-    heroCtaVeil: { backgroundColor: withAlpha(theme.onSolid, HERO_CTA_VEIL_ALPHA) },
+    heroCtaVeil: { backgroundColor: withAlpha(theme.celebrationBackdrop, HERO_CTA_VEIL_ALPHA) },
     // 19pt bold counts as large text, which the veil needs to stay readable.
     heroCtaVeilText: { fontSize: 19 },
     heroCtaText: {

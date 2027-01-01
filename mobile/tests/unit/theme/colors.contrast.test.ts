@@ -80,13 +80,34 @@ describe.each<ThemeMode>(["light", "dark"])("SuryoyeTheme (%s) WCAG 2.1 AA contr
     }
   });
 
-  test("white button text stays >= 3:1 (19pt bold is large text) on the hero veil", () => {
-    // Clearly more solid than the 14% letter tiles.
-    expect(HERO_CTA_VEIL_ALPHA).toBeGreaterThanOrEqual(0.3);
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(theme.onSolid.slice(i, i + 2), 16));
-    for (const behind of [theme.primary, theme.heroLavaDeep, theme.heroLavaWarm]) {
-      const veil = compositeToHex(`rgba(${r}, ${g}, ${b}, ${HERO_CTA_VEIL_ALPHA})`, behind);
-      expect(contrastRatio(theme.onSolid, veil)).toBeGreaterThanOrEqual(WCAG_AA_NON_TEXT_RATIO);
+  test("white button text stays >= 4.5:1 on the dark hero veil", () => {
+    const rgb = [1, 3, 5].map((i) => parseInt(theme.celebrationBackdrop.slice(i, i + 2), 16));
+    const lavas = [theme.heroLavaDeep, theme.heroLavaWarm, theme.heroLavaClayWarm];
+    for (const behind of [theme.primary, theme.terracotta, ...lavas]) {
+      const veil = compositeToHex(`rgba(${rgb.join(", ")}, ${HERO_CTA_VEIL_ALPHA})`, behind);
+      expect(contrastRatio(theme.onSolid, veil)).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+      // Darker than what lies behind it, never a white wash.
+      expect(contrastRatio(theme.onSolid, veil)).toBeGreaterThan(
+        contrastRatio(theme.onSolid, behind)
+      );
+    }
+  });
+
+  test("the terracotta lava keeps the remediation card readable", () => {
+    const veilOf = (ink: string, alpha: number, behind: string) =>
+      compositeToHex(
+        `rgba(${[1, 3, 5].map((i) => parseInt(ink.slice(i, i + 2), 16)).join(", ")}, ${alpha})`,
+        behind
+      );
+    for (const lava of [theme.heroLavaClayDeep, theme.heroLavaClayWarm]) {
+      expect(contrastRatio(theme.onTerracotta, lava)).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+      expect(
+        contrastRatio(compositeToHex(theme.onTerracottaMuted, lava), lava)
+      ).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
+      // The locked step number sits on a dark veil, which a light lava cannot wash out.
+      expect(
+        contrastRatio(theme.onSolid, veilOf(theme.celebrationBackdrop, 0.24, lava))
+      ).toBeGreaterThanOrEqual(WCAG_AA_TEXT_RATIO);
     }
   });
 
