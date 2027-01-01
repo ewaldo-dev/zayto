@@ -10,7 +10,12 @@ import {
 } from "../../../src/core/db/repositories";
 import { suraytAudio } from "../../../src/engine/audio";
 import { playCue } from "../../../src/engine/feedbackSounds";
-import { endSession, leaveSession, type SessionSoFar } from "../../../src/engine/sessionFeedback";
+import {
+  endSession,
+  leaveSession,
+  type SessionSoFar,
+  signalSessionEnd,
+} from "../../../src/engine/sessionFeedback";
 import { LEVEL_TIERS } from "../../../src/engine/levels";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../src/engine/tracker";
 import { usePostSessionOfferGate } from "../../../src/features/post-session/hooks/usePostSessionOfferGate";
@@ -253,6 +258,30 @@ describe("leaving halfway without a screen", () => {
     await app.leave(soFar(0, 1));
     await app.pass();
     expect([moment(), offers()]).toEqual([null, []]);
+  });
+
+  test("only wrong answers: nothing, also after a right answer in a failed exam that day", async () => {
+    seedDays(1);
+    const app = await openApp();
+    await answer(true);
+    signalSessionEnd(false);
+    await answer(false);
+    await app.leave(soFar(0, 1));
+    await app.pass();
+    expect([moment(), offers()]).toEqual([null, []]);
+    expect(streakMomentRepository.getLastShownIso()).toBeNull();
+  });
+
+  test("only wrong answers still bring a waiting level-up", async () => {
+    seedDays(1);
+    const app = await openApp();
+    await answer(true);
+    useAppStore.setState({ pendingLevelUp: levelUp });
+    await app.leave(soFar(0, 1));
+    await app.pass();
+    expect(store().showLevelUpModal).toBe(true);
+    await act(async () => closeLevelUp());
+    expect(moment()).toBeNull();
   });
 
   test("nothing answered: nothing, also when earlier practice counted", async () => {

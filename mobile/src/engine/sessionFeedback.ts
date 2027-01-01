@@ -53,9 +53,9 @@ export interface SessionSoFar {
 }
 
 /**
- * Leaves a practice session halfway: no result, sound, or bonus, and no finished round. On a day
- * that counts for the streak, `useArriveFromSession` opens a level-up and the streak screen after
- * the exercise is gone, and the tabs then open at most one offer. The pass mark needs a passed
+ * Leaves a practice session halfway: no result, sound, or bonus, and no finished round. After the
+ * exercise is gone, `useArriveFromSession` opens a level-up, and the streak screen if something
+ * went right or was spoken. The tabs then open at most one offer. The pass mark needs a passed
  * session, so a half one never arms it.
  */
 export async function leaveSession(
@@ -66,7 +66,11 @@ export async function leaveSession(
   await waitForAnswers?.();
   const store = useAppStore.getState();
   if (firstTryTotal > 0 || spokenCount > 0) {
-    store.setStreakMoment({ armed: true, earned: isEarnedResult(firstTryCorrect, firstTryTotal) });
+    store.setStreakMoment({
+      // Only wrong answers show nothing, also when something earlier today counted.
+      armed: hasRightAnswer || spokenCount > 0,
+      earned: isEarnedResult(firstTryCorrect, firstTryTotal),
+    });
     store.setIsLeavingSession(true);
     if (hasRightAnswer && store.practicedToday) {
       store.setReminderOfferArmed(true);
