@@ -128,6 +128,9 @@ describe("active day line in session summaries", () => {
       const serialized = JSON.stringify(active.toJSON());
       const lineAt = serialized.indexOf("Vandaag actief, reeks van 1 dag");
       expect(lineAt).toBeGreaterThan(serialized.indexOf('"progressbar"'));
+      expect(
+        active.getByTestId("streak-twig-active", { includeHiddenElements: true })
+      ).toBeTruthy();
       expect(active.queryByText("Dagdoel behaald")).toBeNull();
       await active.unmount();
 

@@ -4,6 +4,7 @@ import { useNavigation } from "expo-router";
 import { useAppStore } from "../../../store/useAppStore";
 import { maybeRequestStoreReview } from "../engine/storeReviewService";
 import {
+  isWithinWindow,
   LEVEL_UP_SUPPRESSION_MS,
   STORE_REVIEW_PROMPT_DELAY_MS,
   StoreReviewPeakMoment,
@@ -32,19 +33,13 @@ function isLevelUpCurrentlySuppressed(): boolean {
   if (state.showLevelUpModal || state.pendingLevelUp !== null) {
     return true;
   }
-  if (
-    state.lastLevelUpActiveAtMs !== null &&
-    Date.now() - state.lastLevelUpActiveAtMs < LEVEL_UP_SUPPRESSION_MS
-  ) {
-    return true;
-  }
-  return false;
+  return isWithinWindow(state.lastLevelUpActiveAtMs, Date.now(), LEVEL_UP_SUPPRESSION_MS);
 }
 
 /**
  * Triggers a delayed, silent native store review prompt on a Peak-End summary screen.
  * Permanently suppresses the prompt for this mounted summary if interrupted by a
- * level-up, feedback modal, blur/navigation away, or app backgrounding so the dialog
+ * level-up, streak screen, feedback modal, blur/navigation away, or app backgrounding so the dialog
  * never appears on top of another modal or after returning to an old screen.
  */
 export function useStoreReviewPrompt({ eligible, moment }: UseStoreReviewPromptParams): void {
@@ -67,6 +62,7 @@ export function useStoreReviewPrompt({ eligible, moment }: UseStoreReviewPromptP
     const initialState = useAppStore.getState();
     if (
       isLevelUpCurrentlySuppressed() ||
+      initialState.activeStreakMoment !== null ||
       initialState.feedbackModalOpen ||
       initialState.feedbackSubmittedThisSession ||
       !isFocusedRef.current ||
@@ -92,6 +88,7 @@ export function useStoreReviewPrompt({ eligible, moment }: UseStoreReviewPromptP
       if (
         state.showLevelUpModal ||
         state.pendingLevelUp !== null ||
+        state.activeStreakMoment !== null ||
         state.feedbackModalOpen ||
         state.feedbackSubmittedThisSession
       ) {

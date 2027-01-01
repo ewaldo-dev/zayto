@@ -8,8 +8,15 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
-import { BookCheck, Flame, Target } from "lucide-react-native";
-import { clampProgressPct, LevelBadge, Pill, SmoothProgressBar, SurfaceCard } from "@suryoye-ui";
+import { BookCheck, Target } from "lucide-react-native";
+import {
+  clampProgressPct,
+  LevelBadge,
+  Pill,
+  SmoothProgressBar,
+  StreakTwigIcon,
+  SurfaceCard,
+} from "@suryoye-ui";
 import { formatDayCountNl, formatStartTodayNl } from "../../../core/progress/dayStatusModel";
 import { formatDailyGoalProgressNl } from "../../../core/progress/goalGradientModel";
 import { LevelProgress } from "../../../engine/levels";
@@ -162,7 +169,9 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
 
           {isTodayOpen ? (
             <View style={styles.dailyRow}>
-              <Flame size={13} color={theme.saffronText} style={styles.dailyIcon} />
+              <View style={styles.dailyIcon}>
+                <StreakTwigIcon size={13} isActive={false} />
+              </View>
               <Text style={[styles.dailyText, { color: theme.textSecondary }]}>
                 {formatStartTodayNl(currentStreak)}
               </Text>
@@ -195,11 +204,9 @@ export const RankHeroCard: React.FC<RankHeroCardProps> = ({
       <View style={[styles.statsFooter, { borderTopColor: theme.border }]}>
         <View style={[styles.kpiTile, { backgroundColor: theme.surface }]}>
           <View style={styles.kpiValueRow}>
-            <Flame
-              size={16}
-              color={practicedToday ? theme.oliveText : theme.saffronText}
-              style={styles.kpiIcon}
-            />
+            <View style={styles.kpiIcon}>
+              <StreakTwigIcon size={16} isActive={practicedToday} />
+            </View>
             <Text style={[styles.kpiValue, { color: theme.textPrimary }]}>
               {formatDayCountNl(currentStreak)}
             </Text>

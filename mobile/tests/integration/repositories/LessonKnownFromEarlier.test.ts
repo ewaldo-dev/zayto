@@ -91,9 +91,16 @@ describe("LessonRepository knownFromEarlier", () => {
       expect(isStarted("next")).toBe(true);
     });
 
+    test("a chapter tested without a pass is still skipped, so it teaches nothing", async () => {
+      const { db, counts, isStarted } = await setupSkippedPhase();
+      recordExam(db, "chapter_skipped", 0);
+      learn(db, SHARED.id);
+      expect(counts("next")).toEqual({ learned: 1, known: 0 });
+      expect(isStarted("next")).toBe(true);
+    });
+
     test.each([
       ["passed", (db: TestDb) => recordExam(db, "chapter_skipped", 1)],
-      ["tested without a pass", (db: TestDb) => recordExam(db, "chapter_skipped", 0)],
       [
         "started again",
         (db: TestDb) => new StudyContentRepository(db as never).markChapterResumed("skipped"),

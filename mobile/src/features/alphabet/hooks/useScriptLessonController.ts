@@ -168,6 +168,7 @@ export function useScriptLessonController({
     recordQuizAttempt,
     recordWriteAttempt,
     completeStep,
+    hasRightAnswer,
     getAnswerXp,
     resetRun,
   } = useScriptStepAttempt({
@@ -429,6 +430,17 @@ export function useScriptLessonController({
     Boolean(deck) &&
     (stepIndex > 0 || selectedId !== null || spokenCountThisRun > 0 || completedWriteCount > 0);
 
+  const answeredSteps = queue.slice(0, selectedId === null ? stepIndex : stepIndex + 1);
+  const sessionSoFar = {
+    firstTryCorrect: firstPassCorrect,
+    firstTryTotal: answeredSteps.filter(
+      ({ kind, isRetry }) => !isRetry && (kind === "quiz" || kind === "write")
+    ).length,
+    spokenCount: spokenCountThisRun,
+    hasRightAnswer,
+    waitForAnswers: async () => void (await pendingSpeakPersistRef.current),
+  };
+
   return {
     deck,
     isRemediationMode,
@@ -436,6 +448,7 @@ export function useScriptLessonController({
     isSpeakingCatchUpMode,
     showBriefing,
     hasSessionProgress,
+    sessionSoFar,
     queue,
     stepIndex,
     initialStepCount: deck?.steps.length ?? 0,

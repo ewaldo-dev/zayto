@@ -21,6 +21,8 @@ export function isActiveDay(day: typeof dailyActivity.$inferSelect): boolean {
 export interface TrackerStats extends StreakSummary {
   totalXp: number;
   todayXp: number;
+  /** Correct answers of today, retries included. */
+  todayReviews: number;
 }
 
 function readTotalXp(db: SuraytDrizzleDb): number {
@@ -31,13 +33,20 @@ function readTotalXp(db: SuraytDrizzleDb): number {
   return Number(row?.total ?? 0);
 }
 
-export function readTodayXp(db: SuraytDrizzleDb, todayIso: string): number {
+function readToday(db: SuraytDrizzleDb, todayIso: string) {
   const row = db
-    .select({ xpEarned: dailyActivity.xpEarned })
+    .select({
+      todayXp: dailyActivity.xpEarned,
+      todayReviews: dailyActivity.reviewsCompleted,
+    })
     .from(dailyActivity)
     .where(eq(dailyActivity.dateIso, todayIso))
     .get();
-  return row?.xpEarned ?? 0;
+  return row ?? { todayXp: 0, todayReviews: 0 };
+}
+
+export function readTodayXp(db: SuraytDrizzleDb, todayIso: string): number {
+  return readToday(db, todayIso).todayXp;
 }
 
 /** Counts active days, or only those after the local day of `after`. */
@@ -65,7 +74,7 @@ export function queryStatsSnapshot(db: SuraytDrizzleDb, todayIso: string): Track
     .all();
   return {
     totalXp: readTotalXp(db),
-    todayXp: readTodayXp(db, todayIso),
+    ...readToday(db, todayIso),
     ...deriveStreak(
       activeDays.map((row) => row.dateIso),
       todayIso

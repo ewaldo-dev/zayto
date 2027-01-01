@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import { type RefObject, useEffect } from "react";
 import type { ScrollView } from "react-native";
 import ReadingDetailScreen from "../../../src/features/reading/ReadingDetailScreen";
@@ -89,6 +89,9 @@ describe("ReadingDetailScreen", () => {
     expect(positions[2]).toBeGreaterThan(positions[1]);
 
     const reward = screen.getByTestId("reading-reward");
+    expect(
+      within(reward).getByTestId("streak-twig-active", { includeHiddenElements: true })
+    ).toBeTruthy();
     expect(reward.parent?.props.accessibilityLiveRegion).toBe("polite");
     const scrollToEnd = jest.spyOn(mockScrollRef.current!, "scrollToEnd").mockImplementation();
     await fireEvent(reward, "layout");

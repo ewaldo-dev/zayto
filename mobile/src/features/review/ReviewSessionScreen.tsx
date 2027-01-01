@@ -18,6 +18,7 @@ import { BottomDock, EmptyStateView, Pill, SessionTopBar } from "@suryoye-ui";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
+import { useLeaveSession } from "../../hooks/useLeaveSession";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildPrimaryWordWriteTarget } from "../writing/engine/writingTargetBuilder";
@@ -60,21 +61,25 @@ export default function ReviewSessionScreen() {
   const missedWordIds = useMemo(() => parseMissedWordIds(params.words), [params.words]);
   const ctrl = useReviewSessionController(mode, silentMode, missedWordIds);
 
-  // The lesson summary confirms the result itself. A new level is celebrated here first.
+  // The lesson summary confirms the result itself. A new level and the streak screen come first.
   const returnsToLesson = params.from === "lesson" && ctrl.isCompleted;
-  const isLevelUpOpen = useAppStore((s) => s.showLevelUpModal);
+  const isCovered = useAppStore((s) => s.showLevelUpModal || s.activeStreakMoment !== null);
   const hasReturnedRef = useRef(false);
   useEffect(() => {
-    if (!returnsToLesson || isLevelUpOpen || hasReturnedRef.current) return;
+    if (!returnsToLesson || isCovered || hasReturnedRef.current) return;
     hasReturnedRef.current = true;
     handleBack();
-  }, [returnsToLesson, isLevelUpOpen, handleBack]);
+  }, [returnsToLesson, isCovered, handleBack]);
 
+  const leaveSession = useLeaveSession(
+    ctrl.hasSessionProgress ? ctrl.sessionSoFar : null,
+    handleBack
+  );
   const exitGuard = useSessionExitGuard({
     enabled: ctrl.hasSessionProgress,
     title: "Oefening stoppen?",
     message: ctrl.exitMessage,
-    onConfirmExit: handleBack,
+    onConfirmExit: leaveSession,
   });
   const [isDrawing, setIsDrawing] = useState(false);
   const activeWriteWord =

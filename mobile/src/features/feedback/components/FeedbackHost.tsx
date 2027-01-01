@@ -41,6 +41,8 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
   const pathname = usePathname() || "/";
   const legalAccepted = useAppStore((s) => s.legalAccepted);
   const shakeEnabled = useAppStore((s) => s.feedbackShakeEnabled);
+  /** A level-up or the streak screen; iOS can refuse a second native modal over it. */
+  const isCelebrationOpen = useAppStore((s) => s.showLevelUpModal || s.activeStreakMoment !== null);
 
   const captureRootRef = useRef<ComponentRef<typeof View>>(null);
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -54,7 +56,11 @@ export function FeedbackHost({ children }: FeedbackHostProps) {
   const [submitResult, setSubmitResult] = useState<FeedbackSubmitResult | null>(null);
 
   const triggersAllowed =
-    legalAccepted && !isExamRoute(pathname) && !isOnboardingRoute(pathname) && !modalVisible;
+    legalAccepted &&
+    !isExamRoute(pathname) &&
+    !isOnboardingRoute(pathname) &&
+    !modalVisible &&
+    !isCelebrationOpen;
 
   useEffect(() => {
     recordNavigationBreadcrumb(pathname);

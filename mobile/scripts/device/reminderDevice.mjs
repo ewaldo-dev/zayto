@@ -5,6 +5,7 @@ import { createDeviceClock } from "./deviceClock.mjs";
 import { APK_PROPERTY, APP_ID, MARKER_PROPERTY } from "./deviceConstants.mjs";
 import { createDeviceShell, seedEmulator, startApp } from "./emulatorSeeder.mjs";
 import { createNotificationProbe, NOTIFICATION_STORE_PATH } from "./notificationProbe.mjs";
+import { findUiTarget, parseUiNodes } from "./uiDump.mjs";
 
 const PERMISSION = "android.permission.POST_NOTIFICATIONS";
 const CHANNEL_ID = "practice-reminders";
@@ -51,20 +52,8 @@ export function createReminderDevice({ adb, serial, seeds, flowDir, outDir, apkP
     device.shell("am force-stop dev.mobile.maestro; am force-stop dev.mobile.maestro.test");
   };
 
-  /** Centre of the first element whose text, description, or id matches one of `patterns`. */
-  const findTarget = (patterns) => {
-    const nodes = readUi().match(/<node [^>]*>/g) ?? [];
-    for (const pattern of patterns) {
-      for (const node of nodes) {
-        const labels = [...node.matchAll(/ (?:text|content-desc|resource-id)="([^"]+)"/g)];
-        const bounds = /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(node);
-        if (!bounds || !labels.some((label) => pattern.test(label[1]))) continue;
-        const [left, top, right, bottom] = bounds.slice(1).map(Number);
-        return { pattern, x: (left + right) / 2, y: (top + bottom) / 2 };
-      }
-    }
-    return null;
-  };
+  const readNodes = () => parseUiNodes(readUi());
+  const tap = ({ x, y }) => device.shell(`input tap ${x} ${y}`);
 
   const t = {
     device,
@@ -182,7 +171,7 @@ export function createReminderDevice({ adb, serial, seeds, flowDir, outDir, apkP
 
     async waitForText(pattern, timeoutMs = 20000) {
       const matches = () =>
-        [...readUi().matchAll(/ (?:text|content-desc)="([^"]+)"/g)].map((match) => match[1]);
+        readNodes().flatMap(({ text, description }) => [text, description].filter(Boolean));
       return waitFor(
         `text ${pattern}`,
         matches,
@@ -191,28 +180,41 @@ export function createReminderDevice({ adb, serial, seeds, flowDir, outDir, apkP
       );
     },
 
+    readNodes,
+    tap,
+
+    /** The first of `patterns` that shows up. */
+    waitForNode: (patterns, timeoutMs = 20000) =>
+      waitFor(patterns.join(" or "), () => findUiTarget(readNodes(), patterns), Boolean, timeoutMs),
+
+    async tapOn(patterns, timeoutMs) {
+      const target = await t.waitForNode(patterns, timeoutMs);
+      tap(target);
+      return target;
+    },
+
     /**
-     * Plays the short round for one letter; it always passes and arms the offers like a lesson.
+     * Plays the short round for one letter and closes what comes over its result, of which it returns
+     * the button ids. It always passes and arms the offers like a lesson.
      * One screen read per step: the order varies, and Maestro waits seconds for each missed `when`.
      */
     async playRound() {
       const finish = /^Terug naar voortgang$/;
+      const cover = /^(level-up|streak-moment)-continue-btn$/;
       const steps = [
+        cover,
         finish,
         /^(Volgende|Bekijk resultaat)$/,
         /^Kan nu niet schrijven$/,
         /^script-option-0$/,
       ];
       t.openLink("zayto://alphabet/lesson/weak?mode=weak&itemId=alpha_01_a");
-      await waitFor("the first question", () => findTarget([/^script-option-0$/]), Boolean);
+      await t.waitForNode([/^script-option-0$/]);
+      const closed = [];
       for (let step = 0; step < 30; step += 1) {
-        const target = await waitFor(
-          "the next step of the round",
-          () => findTarget(steps),
-          Boolean
-        );
-        device.shell(`input tap ${target.x} ${target.y}`);
-        if (target.pattern === finish) return;
+        const target = await t.tapOn(steps);
+        if (target.pattern === finish) return closed;
+        if (target.pattern === cover) closed.push(target.id);
       }
       throw new Error("The practice round did not end within 30 steps.");
     },
@@ -310,6 +312,12 @@ export function createReminderDevice({ adb, serial, seeds, flowDir, outDir, apkP
       t.maestro("tap-reminder", { TITLE: title.replace(/[.?+*()]/g, "."), EXPECT: expect });
     },
 
+    screenshot(file) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      device.shell("screencap -p /data/local/tmp/screen.png");
+      device.run("pull", "/data/local/tmp/screen.png", file);
+    },
+
     /** Otherwise a scenario that passes now would keep the screenshot of an earlier failure. */
     clearEvidence: () => fs.rmSync(outDir, { recursive: true, force: true }),
 
@@ -339,8 +347,7 @@ export function createReminderDevice({ adb, serial, seeds, flowDir, outDir, apkP
       save("ui.xml", readUi);
       save("logcat.txt", () => device.shell("logcat -d -t 2000"));
       try {
-        device.shell("screencap -p /data/local/tmp/failure.png");
-        device.run("pull", "/data/local/tmp/failure.png", path.join(outDir, "failure.png"));
+        t.screenshot(path.join(outDir, "failure.png"));
       } catch (error) {
         console.warn(`[reminders] Could not save a screenshot: ${error.message}`);
       }

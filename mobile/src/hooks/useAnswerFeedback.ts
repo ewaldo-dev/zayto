@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { triggerImpactHaptic, triggerNotificationHaptic } from "../core/utils/hapticsUtils";
 import { suraytAudio } from "../engine/audio";
 import { FeedbackCue, resolveCompletionCue, resolveCorrectCue } from "../engine/feedbackCueModel";
@@ -23,8 +23,10 @@ function playStepCue(cue: FeedbackCue): void {
 export function useAnswerFeedback() {
   const correctInARowRef = useRef(0);
   const completedStepsRef = useRef(0);
+  const [hasRightAnswer, setHasRightAnswer] = useState(false);
 
-  const answered = useCallback(
+  /** For a silent check or a failed drawing: part of the run of answers, but no answer itself. */
+  const checked = useCallback(
     (isCorrect: boolean, { haptic = true, sound = true }: AnsweredOptions = {}) => {
       correctInARowRef.current = isCorrect ? correctInARowRef.current + 1 : 0;
       if (haptic) {
@@ -39,6 +41,14 @@ export function useAnswerFeedback() {
     []
   );
 
+  const answered = useCallback(
+    (isCorrect: boolean, options?: AnsweredOptions) => {
+      if (isCorrect) setHasRightAnswer(true);
+      checked(isCorrect, options);
+    },
+    [checked]
+  );
+
   /** For a step that the app did not judge. The button that finishes it owns the haptic. */
   const completed = useCallback(() => {
     completedStepsRef.current += 1;
@@ -48,7 +58,8 @@ export function useAnswerFeedback() {
   const reset = useCallback(() => {
     correctInARowRef.current = 0;
     completedStepsRef.current = 0;
+    setHasRightAnswer(false);
   }, []);
 
-  return { answered, completed, reset };
+  return { answered, checked, completed, reset, hasRightAnswer };
 }

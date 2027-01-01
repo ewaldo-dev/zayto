@@ -9,6 +9,7 @@ import {
   REMINDER_META_KEY,
   reminderRepository,
   speakingProgressRepository,
+  storeReviewRepository,
   trackerRepository,
 } from "../../../src/core/db/repositories";
 import { toLocalIsoDate } from "../../../src/core/utils/localDate";
@@ -79,11 +80,20 @@ beforeEach(async () => {
 
 describe("offers after a session", () => {
   test("offers reminders first and the save step after the next session", () => {
+    addActiveDays("2026-12-27", "2026-12-28");
     arm();
     expect(claimPostSessionOffer(NOW)).toBe("reminder");
     expect(claimPostSessionOffer(NOW)).toBeNull();
     arm();
     expect(claimPostSessionOffer(NOW)).toBe("save");
+  });
+
+  test("a review request from a clock that ran ahead does not hold the offer back", () => {
+    jest
+      .spyOn(storeReviewRepository, "getState")
+      .mockReturnValueOnce({ lastPromptedAtMs: NOW + DAY_MS } as never);
+    arm();
+    expect(claimPostSessionOffer(NOW)).toBe("reminder");
   });
 
   test("counts the offer as it opens, so closing the app equals Later", () => {

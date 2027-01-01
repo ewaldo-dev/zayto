@@ -1,14 +1,14 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { render } from "@testing-library/react-native";
-import { Flame, Target } from "lucide-react-native";
+import { Dimensions, StyleSheet, Text, View } from "react-native";
+import { act, render } from "@testing-library/react-native";
+import { Leaf, Target } from "lucide-react-native";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { ResultSummaryLayout, StatusLine } from "@suryoye-ui";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 const mockIcon = (props: object) => <View {...props} />;
 jest.mock("lucide-react-native", () => ({
-  Flame: (props: object) => mockIcon({ testID: "flame", ...props }),
+  Leaf: (props: object) => mockIcon({ testID: "leaf", ...props }),
   Target: (props: object) => mockIcon({ testID: "target", ...props }),
 }));
 
@@ -21,7 +21,7 @@ describe("ResultSummaryLayout", () => {
         stats={<Text>Stats inhoud</Text>}
         progress={<Text>Progress inhoud</Text>}
         statusLines={[
-          { icon: Flame, text: "Vandaag actief, reeks van 5 dagen", reached: true },
+          { icon: Leaf, text: "Vandaag actief, reeks van 5 dagen", reached: true },
           { icon: Target, text: "Dagdoel bijna bereikt", reached: false },
         ]}
         actions={<Text>Actie knop</Text>}
@@ -54,25 +54,27 @@ describe("ResultSummaryLayout", () => {
     expect(JSON.stringify(view.toJSON())).not.toContain("RNCSafeAreaView");
   });
 
-  test("shows the shared flow bar only while more screens follow", async () => {
-    const view = await render(<ResultSummaryLayout hero={null} actions={null} />);
-    expect(view.queryByTestId("flow-progress-header")).toBeNull();
-    await view.rerender(<ResultSummaryLayout hero={null} actions={null} flowProgressPct={66.7} />);
-    expect(view.getByTestId("flow-progress-header")).toBeTruthy();
-    expect(view.getByRole("progressbar", { name: "Voortgang" }).props.accessibilityValue).toEqual({
-      min: 0,
-      max: 100,
-      now: 67,
-    });
-  });
-
   test.each([
     [false, "saffronText"],
     [true, "oliveText"],
   ] as const)("the icon of a line with reached %s is %s", async (reached, token) => {
-    const view = await render(<StatusLine icon={Flame} text="Vandaag actief" reached={reached} />);
-    expect(view.getByTestId("flame").props.color).toBe(buildSuryoyeTheme("light")[token]);
+    const view = await render(<StatusLine icon={Leaf} text="Vandaag actief" reached={reached} />);
+    expect(view.getByTestId("leaf").props.color).toBe(buildSuryoyeTheme("light")[token]);
     expect(view.getByText("Vandaag actief")).toBeTruthy();
+  });
+
+  test("a status line grows with the text, without cutting it off", async () => {
+    const window = Dimensions.get("window");
+    Dimensions.set({ window: { ...window, fontScale: 2 } });
+    try {
+      const view = await render(<StatusLine icon={Leaf} text="Vandaag actief" reached />);
+      expect(view.getByTestId("leaf").props.size).toBe(28);
+      expect(
+        StyleSheet.flatten(view.getByText("Vandaag actief").props.style).lineHeight
+      ).toBeUndefined();
+    } finally {
+      await act(async () => Dimensions.set({ window }));
+    }
   });
 
   test("renders compact View without SafeAreaView or ScrollView when embedded", async () => {

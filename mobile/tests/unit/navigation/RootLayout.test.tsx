@@ -1,6 +1,8 @@
 import React from "react";
-import { render } from "@testing-library/react-native";
+import { act, render } from "@testing-library/react-native";
 import RootLayout from "../../../src/app/_layout";
+import { useAppStore } from "../../../src/store/useAppStore";
+import { makeStreakMoment } from "../../helpers/streakMomentFixture";
 import { SURYOYE_PALETTE } from "../../../src/theme/colors";
 
 type LayoutOptions = { contentStyle?: Record<string, unknown>; gestureEnabled?: boolean };
@@ -16,7 +18,7 @@ jest.mock("expo-router", () => {
     mockScreenProps(props);
     return null;
   };
-  return { Stack: MockStack };
+  return { Stack: MockStack, usePathname: () => "/learn" };
 });
 jest.mock("expo-status-bar", () => ({ StatusBar: () => null }));
 jest.mock("expo-font", () => ({ useFonts: () => [true] }));
@@ -24,6 +26,10 @@ jest.mock("react-native-gesture-handler", () => ({
   GestureHandlerRootView: ({ children }: { children: React.ReactNode }) => children,
 }));
 jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
+  SafeAreaInsetsContext: {
+    Provider: ({ children }: { children: React.ReactNode }) => children,
+  },
   useSafeAreaInsets: () => ({ top: 0, right: 48, bottom: 20, left: 32 }),
 }));
 let mockStoreHydrated = true;
@@ -45,7 +51,6 @@ jest.mock("../../../src/hooks/useRootAppBootstrap", () => ({
 jest.mock("../../../src/components/shell/AudioErrorBanner", () => ({
   AudioErrorBanner: () => null,
 }));
-jest.mock("../../../src/components/shell/LevelUpModal", () => ({ LevelUpModal: () => null }));
 jest.mock("../../../src/components/shell/XpGainToast", () => ({ XpGainToast: () => null }));
 jest.mock("../../../src/components/errors/AppErrorView", () => ({ AppErrorView: () => null }));
 jest.mock("../../../src/components/errors/RootErrorBoundary", () => ({
@@ -78,6 +83,14 @@ describe("RootLayout safe areas", () => {
       expect(screen?.[0].options.gestureEnabled).toBe(false);
     }
   );
+
+  it("hosts the streak screen above every route", async () => {
+    const view = await render(<RootLayout />);
+    expect(view.queryByTestId("streak-moment-modal")).toBeNull();
+    await act(async () => useAppStore.setState({ activeStreakMoment: makeStreakMoment() }));
+    expect(view.getByTestId("streak-moment-modal")).toBeTruthy();
+    await act(async () => useAppStore.setState({ activeStreakMoment: null }));
+  });
 
   it.each([true, false])("handles reminder taps only after hydration: %s", async (hydrated) => {
     mockStoreHydrated = hydrated;

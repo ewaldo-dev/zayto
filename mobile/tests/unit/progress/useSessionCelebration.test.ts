@@ -4,6 +4,7 @@ import {
   useSessionCelebration,
 } from "../../../src/features/post-session/hooks/useSessionCelebration";
 import { useAppStore } from "../../../src/store/useAppStore";
+import { makeStreakMoment } from "../../helpers/streakMomentFixture";
 
 const openLevelUp = (open: boolean) =>
   act(async () => useAppStore.setState({ showLevelUpModal: open }));
@@ -36,6 +37,14 @@ describe("useSessionCelebration", () => {
     const { result } = await renderHook(() => useSessionCelebration({ sessionXp: 10 }));
     expect(result.current.olive.playback).toBe("still");
     await openLevelUp(false);
+    expect(result.current.olive.playback).toBe("still");
+  });
+
+  test("rests below the streak screen, which already celebrated the session", async () => {
+    useAppStore.setState({ activeStreakMoment: makeStreakMoment() });
+    const { result } = await renderHook(() => useSessionCelebration({ sessionXp: 10 }));
+    expect(result.current.olive.playback).toBe("still");
+    await act(async () => useAppStore.setState({ activeStreakMoment: null }));
     expect(result.current.olive.playback).toBe("still");
   });
 

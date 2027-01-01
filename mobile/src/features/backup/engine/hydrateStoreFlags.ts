@@ -36,7 +36,7 @@ export function hydrateStoreFlagsFromDb(): { legalAccepted: boolean } {
 
 /**
  * Refreshes everything the store holds after progress was restored or reset. What still waited
- * for the old progress goes, such as an offer after a session.
+ * for the old progress goes, such as an offer or the streak screen after a session.
  */
 export function hydrateStoreFromReplacedProgress(): void {
   hydrateUserPreferencesFromDb();
@@ -44,5 +44,7 @@ export function hydrateStoreFromReplacedProgress(): void {
   hydrateStoreFlagsFromDb();
   const store = useAppStore.getState();
   store.setPostSessionOffersArmed(false);
+  store.setSaveOfferPostponedAtMs(null);
+  store.setStreakMoment({ armed: false, earned: false });
   store.setOnboardingDraft(null);
 }

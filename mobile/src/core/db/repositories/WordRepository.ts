@@ -44,6 +44,9 @@ function escapeLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
+const WORD_OF_THE_DAY_MAX_SURAYT = 25;
+const WORD_OF_THE_DAY_MAX_DUTCH = 35;
+
 export class WordRepository extends BaseRepository {
   getTotalWordCount(): number {
     const row = this.db
@@ -170,11 +173,17 @@ export class WordRepository extends BaseRepository {
     return rawRows.map((row) => row.word);
   }
 
+  /** One word per date, short enough for the compact card on Start. */
   getWordOfTheDay(date = new Date()): WordRow | null {
+    const fitsCard = and(
+      isNotNull(words.audioUrl),
+      sql`length(${words.suraytLat}) <= ${WORD_OF_THE_DAY_MAX_SURAYT}`,
+      sql`length(${words.translationNl}) <= ${WORD_OF_THE_DAY_MAX_DUTCH}`
+    );
     const countRow = this.db
       .select({ total: sql<number>`count(*)` })
       .from(words)
-      .where(isNotNull(words.audioUrl))
+      .where(fitsCard)
       .get();
     const total = Number(countRow?.total ?? 0);
     if (total <= 0) return null;
@@ -184,7 +193,7 @@ export class WordRepository extends BaseRepository {
       this.db
         .select()
         .from(words)
-        .where(isNotNull(words.audioUrl))
+        .where(fitsCard)
         .orderBy(asc(words.id))
         .limit(1)
         .offset(offset)

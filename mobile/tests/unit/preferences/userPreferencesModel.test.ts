@@ -30,6 +30,7 @@ describe("userPreferencesModel", () => {
         // Jest runs as iOS, where the app cannot see the mute switch.
         soundEffects: false,
         haptics: true,
+        skippedWordCheck: true,
       });
     });
   });
@@ -103,6 +104,7 @@ describe("userPreferencesModel", () => {
         dailyGoal: "regular",
         soundEffects: false,
         haptics: true,
+        skippedWordCheck: true,
       });
       expect(JSON.parse(mergeImportedUserPreferencesJson(local, file))).toMatchObject({
         scriptMode: "latin_only",
@@ -173,6 +175,7 @@ describe("userPreferencesModel", () => {
         examLevel: DEFAULT_USER_PREFERENCES.examLevel,
         soundEffects: DEFAULT_USER_PREFERENCES.soundEffects,
         haptics: DEFAULT_USER_PREFERENCES.haptics,
+        skippedWordCheck: DEFAULT_USER_PREFERENCES.skippedWordCheck,
       });
     });
 

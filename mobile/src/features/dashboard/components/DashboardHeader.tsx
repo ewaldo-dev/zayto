@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LayoutChangeEvent, StyleSheet, Text, View } from "react-native";
 import { useIsFocused } from "expo-router";
-import { Flame } from "lucide-react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -10,7 +9,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from "react-native-reanimated";
-import { LevelBadge, SettingsGearButton } from "@suryoye-ui";
+import { LevelBadge, SettingsGearButton, StreakTwigIcon } from "@suryoye-ui";
 import { ScriptSplitRow } from "../../../components/typography/ScriptSplitRow";
 import { formatStreakAccessibilityNl } from "../../../core/progress/dayStatusModel";
 import { getLevelProgress } from "../../../engine/levels";
@@ -42,27 +41,29 @@ function getTimeBasedSuraytGreeting() {
   };
 }
 
-const PULSE_STEP = { duration: 120, easing: Easing.out(Easing.cubic) };
+const SWAY_STEP = { duration: 120, easing: Easing.inOut(Easing.cubic) };
 
 /**
- * One pulse of the streak indicator when today starts to count. That happens during a session,
+ * One sway of the streak twig when today starts to count. That happens during a session,
  * and the way back can open a new Start screen, so the store remembers what the learner saw last.
  */
-function useStreakPulse(practicedToday: boolean) {
+function useStreakSway(practicedToday: boolean) {
   const isFocused = useIsFocused();
   const reducedMotion = useReducedMotion();
-  const scale = useSharedValue(1);
+  const angle = useSharedValue(0);
 
   useEffect(() => {
     if (!isFocused) return;
     const { streakShownActive, setStreakShownActive } = useAppStore.getState();
     if (practicedToday && streakShownActive === false && !reducedMotion) {
-      scale.set(withSequence(withTiming(1.12, PULSE_STEP), withTiming(1, PULSE_STEP)));
+      angle.set(
+        withSequence(withTiming(-9, SWAY_STEP), withTiming(6, SWAY_STEP), withTiming(0, SWAY_STEP))
+      );
     }
     setStreakShownActive(practicedToday);
-  }, [isFocused, practicedToday, reducedMotion, scale]);
+  }, [isFocused, practicedToday, reducedMotion, angle]);
 
-  return useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  return useAnimatedStyle(() => ({ transform: [{ rotate: `${angle.value}deg` }] }));
 }
 
 interface DashboardHeaderProps {
@@ -84,7 +85,7 @@ export function DashboardHeader({
   const theme = useSuryoyeTheme();
   const levelProg = getLevelProgress(totalXp);
   const greeting = getTimeBasedSuraytGreeting();
-  const pulseStyle = useStreakPulse(practicedToday);
+  const swayStyle = useStreakSway(practicedToday);
   const itemYRef = useRef<{ streak?: number; level?: number }>({});
   const [isStatusWrapped, setIsStatusWrapped] = useState(false);
 
@@ -105,7 +106,6 @@ export function DashboardHeader({
   };
 
   const streakColor = practicedToday ? theme.warningText : theme.textMuted;
-  const flameFill = practicedToday ? theme.saffron : "none";
 
   return (
     <View testID="dashboard-header" style={styles.heroHeader}>
@@ -125,7 +125,7 @@ export function DashboardHeader({
           <Animated.View
             testID="dashboard-status-streak"
             onLayout={handleStreakLayout}
-            style={pulseStyle}
+            style={swayStyle}
           >
             <View
               style={styles.statusItem}
@@ -135,7 +135,7 @@ export function DashboardHeader({
                 currentStreak,
               })}
             >
-              <Flame size={16} color={streakColor} fill={flameFill} />
+              <StreakTwigIcon size={17} isActive={practicedToday} />
               <Text style={[styles.statusText, { color: streakColor }]}>{currentStreak}</Text>
             </View>
           </Animated.View>
@@ -187,7 +187,7 @@ export function DashboardHeader({
 
 const styles = StyleSheet.create({
   heroHeader: {
-    marginBottom: 12,
+    marginBottom: 10,
     rowGap: 6,
   },
   topBar: {
@@ -202,12 +202,12 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "center",
     alignContent: "center",
-    minHeight: 44,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    minHeight: 36,
+    paddingHorizontal: 12,
+    paddingVertical: 3,
     borderWidth: 1,
     borderRadius: RADII.pill,
-    columnGap: 12,
+    columnGap: 10,
     rowGap: 4,
     flexShrink: 1,
   },

@@ -5,6 +5,9 @@ import type {
   AudioIconButtonProps,
   BottomSheetProps,
   CircularProgressRingProps,
+  GlassRimProps,
+  LavaBackgroundProps,
+  LavaTone,
   NoticeBoxColors,
   NoticeBoxProps,
   NoticeBoxTone,
@@ -30,11 +33,19 @@ import type {
 
 /** Building blocks of one shared component; screens use that component instead. */
 const INTERNAL_MODULES = [
+  "display/OliveBranchShapes",
   "display/OliveBurst",
   "display/OliveFigure",
   "display/OliveSeal",
   "layout/ScrollOverflowHint",
   "overlays/BottomSheetFrame",
+];
+
+/** Models behind those building blocks; also no single name of them belongs in the barrel. */
+const INTERNAL_MODELS = [
+  "display/oliveBranchModel",
+  "display/oliveTimelineModel",
+  "display/streakGrowthTimelines",
 ];
 
 describe("@suryoye-ui public API", () => {
@@ -45,13 +56,16 @@ describe("@suryoye-ui public API", () => {
     expect(ui.CircularProgressRing).toBeDefined();
     expect(ui.EmptyStateView).toBeDefined();
     expect(ui.FlowProgressHeader).toBeDefined();
+    expect(ui.GlassRim).toBeDefined();
     expect(ui.GoalProgressCard).toBeDefined();
     expect(ui.IconButton).toBeDefined();
     expect(ui.KeyboardScrollSpacer).toBeDefined();
+    expect(ui.LavaBackground).toBeDefined();
     expect(ui.LevelBadge).toBeDefined();
     expect(ui.LevelUpEmblem).toBeDefined();
     expect(ui.NavRowCard).toBeDefined();
     expect(ui.NoticeBox).toBeDefined();
+    expect(ui.OliveBranchGrowth).toBeDefined();
     expect(ui.OliveCelebration).toBeDefined();
     expect(ui.OliveTwig).toBeDefined();
     expect(ui.OpenSettingsButton).toBeDefined();
@@ -76,6 +90,7 @@ describe("@suryoye-ui public API", () => {
     expect(ui.SheetOptionRow).toBeDefined();
     expect(ui.SmoothProgressBar).toBeDefined();
     expect(ui.StatusLine).toBeDefined();
+    expect(ui.StreakTwigIcon).toBeDefined();
     expect(ui.SummaryStatTile).toBeDefined();
     expect(ui.SurfaceCard).toBeDefined();
     expect(ui.SuryoyeButton).toBeDefined();
@@ -100,7 +115,9 @@ describe("@suryoye-ui public API", () => {
       }
     }
 
-    expect(INTERNAL_MODULES.filter((module) => exportedPaths.has(module))).toEqual([]);
+    const allSources = Array.from(indexSource.matchAll(/from ["']\.\/([^"']+)["']/g), (m) => m[1]);
+    const internal = [...INTERNAL_MODULES, ...INTERNAL_MODELS];
+    expect(internal.filter((module) => allSources.includes(module))).toEqual([]);
     expect(tsxModules.sort()).toEqual([...exportedPaths, ...INTERNAL_MODULES].sort());
   });
 
@@ -129,6 +146,9 @@ describe("@suryoye-ui public API", () => {
       iconButtonProps?: IconButtonProps;
       sheetProps?: BottomSheetProps;
       ringProps?: CircularProgressRingProps;
+      glassRimProps?: GlassRimProps;
+      lavaBackgroundProps?: LavaBackgroundProps;
+      lavaTone?: LavaTone;
       noticeBoxColors?: NoticeBoxColors;
       noticeBoxProps?: NoticeBoxProps;
       noticeBoxTone?: NoticeBoxTone;

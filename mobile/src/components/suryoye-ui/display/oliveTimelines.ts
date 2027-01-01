@@ -31,7 +31,7 @@ export interface OliveTimeline {
 
 export type OliveTimelineName = "hop" | "wave" | "sway" | "leap" | "stamp" | "peek";
 
-/** End x, end y, rise, size, end angle, turn, delay in ms, kind (0 leaf, 1 leaf back, 2 olive). */
+/** End x, end y, rise, size, end angle, turn, delay in ms, kind (0 leaf, 1 leaf back, 2 olive, 3 saffron leaf). */
 export type OlivePiece = readonly [
   endX: number,
   endY: number,

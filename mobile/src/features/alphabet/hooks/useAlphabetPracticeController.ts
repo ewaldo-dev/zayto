@@ -50,7 +50,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
   const lastAdvancedIdRef = useRef<string | null>(null);
   const { resetAssistance, markAudioAutoplayed, markManualPlay, getWasAssisted } =
     useAnswerAssistance();
-  const { answered, reset: resetFeedback } = useAnswerFeedback();
+  const { answered, checked, reset: resetFeedback, hasRightAnswer } = useAnswerFeedback();
   const mountedFocusRef = useRef<AlphabetQuizFocus>(quizFocus);
 
   useEffect(() => {
@@ -255,7 +255,17 @@ export function useAlphabetPracticeController(focusParam?: string) {
     }
   };
 
+  const answeredCount = currentIndex + (selectedId !== null ? 1 : 0);
+  const sessionSoFar = {
+    firstTryCorrect: correctCount,
+    firstTryTotal: answeredCount,
+    spokenCount: 0,
+    hasRightAnswer,
+  };
+
   return {
+    hasSessionProgress: questions.length > 0 && !isFinished && answeredCount > 0,
+    sessionSoFar,
     quizFocus,
     silentMode,
     writingMuted,
@@ -272,7 +282,7 @@ export function useAlphabetPracticeController(focusParam?: string) {
     markManualPlay,
     handleSelect,
     handleNext,
-    handleCheckAnswered: answered,
+    handleCheckAnswered: checked,
     handleWriteComplete,
     handleSkipWriting,
     handleUnmuteWriting,

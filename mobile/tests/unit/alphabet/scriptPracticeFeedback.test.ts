@@ -166,6 +166,20 @@ describe("script lesson feedback", () => {
     expect(result.current.summaryMeta?.earnedXp).toBe(0);
   });
 
+  test("the session so far leaves out cards and retries", async () => {
+    const { result } = await renderLesson([introStep("i1"), quizStep("q1"), quizStep("q2")]);
+    await act(async () => result.current.handleAdvance());
+    expect(result.current.sessionSoFar).toMatchObject({ firstTryTotal: 0, hasRightAnswer: false });
+    await act(async () => result.current.handleSelectOption("other"));
+    await act(async () => result.current.handleAdvance());
+    await act(async () => result.current.handleSelectOption(RIGHT));
+    await act(async () => result.current.handleAdvance());
+    const expected = { firstTryCorrect: 1, firstTryTotal: 2, spokenCount: 0, hasRightAnswer: true };
+    expect(result.current.sessionSoFar).toMatchObject(expected);
+    await act(async () => result.current.handleSelectOption(RIGHT));
+    expect(result.current.sessionSoFar).toMatchObject(expected);
+  });
+
   test("cards and spoken steps climb one phrase, and the last tap only ends the lesson", async () => {
     const lesson = await renderLesson([
       introStep("i1"),
@@ -249,6 +263,14 @@ describe("script lesson feedback", () => {
     expect(cues()).toEqual(["correct-1", "correct-1", "correct-2", "correct-1"]);
   });
 
+  test("a right silent check is no right answer of the session so far", async () => {
+    const { result } = await renderLesson([speakStep("s1"), quizStep("q1"), quizStep("q2")]);
+    await act(async () => result.current.handleCheckAnswered(true));
+    await act(async () => result.current.handleCompleteSpeakStep(spoken("deferred")));
+    await act(async () => result.current.handleSelectOption("other"));
+    expect(result.current.sessionSoFar).toMatchObject({ firstTryTotal: 1, hasRightAnswer: false });
+  });
+
   test("the silent check and failed drawings share the run of the answers", async () => {
     const { result } = await renderLesson([quizStep("q1"), speakStep("s1"), writeStep]);
     await act(async () => result.current.handleSelectOption(RIGHT));
@@ -323,6 +345,12 @@ describe("alphabet practice feedback", () => {
     expect(cues()).toEqual(["correct-1"]);
     expect(triggerNotificationHaptic).not.toHaveBeenCalled();
     expect(order).toEqual(["record", "end:true"]);
+  });
+
+  test("a right silent check is no right answer of the round so far", async () => {
+    const { result } = await renderPractice([question("q1")]);
+    await act(async () => result.current.handleCheckAnswered(true));
+    expect(result.current.sessionSoFar.hasRightAnswer).toBe(false);
   });
 
   test("a failed drawing resets the run of the answers", async () => {

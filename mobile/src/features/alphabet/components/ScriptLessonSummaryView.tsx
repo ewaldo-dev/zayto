@@ -19,7 +19,6 @@ import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SCRIPT_PASS_THRESHOLD_PCT, ScriptLessonDefinition } from "../engine/scriptCurriculum";
 import { ScriptLessonSummaryMeta } from "../hooks/useScriptLessonController";
-import { useFirstLessonResultProgress } from "../../post-session/hooks/useFirstLessonProgress";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
@@ -58,7 +57,6 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   const { isEarned } = summaryMeta;
   const isNothingSpoken = isSpeakingCatchUpMode && !isEarned;
   const { olive, fromPct } = useSessionCelebration({ sessionXp: summaryMeta.earnedXp });
-  const flowProgressPct = useFirstLessonResultProgress();
   const { scriptProgress, spokenCoverage } = summaryMeta;
   const showScriptProgress =
     !isRemediationMode && !isWeakMode && !isSpeakingCatchUpMode && Boolean(scriptProgress);
@@ -114,7 +112,6 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
 
   return (
     <ResultSummaryLayout
-      flowProgressPct={flowProgressPct}
       hero={
         <ResultHero
           icon={

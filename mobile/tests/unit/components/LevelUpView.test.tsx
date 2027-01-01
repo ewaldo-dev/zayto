@@ -1,7 +1,7 @@
 import React from "react";
 import { Platform, StyleSheet } from "react-native";
 import { act, fireEvent, render } from "@testing-library/react-native";
-import { LevelUpModal } from "../../../src/components/shell/LevelUpModal";
+import { CelebrationModal } from "../../../src/components/shell/CelebrationModal";
 import {
   triggerImpactHaptic,
   triggerNotificationHaptic,
@@ -15,6 +15,11 @@ import { padSertoText } from "../../../src/theme/typography";
 
 jest.mock("../../../src/engine/feedbackSounds", () => ({ playCue: jest.fn() }));
 
+jest.mock("../../../src/features/streak-moment/components/StreakMomentView", () => ({
+  StreakMomentView: () => null,
+}));
+jest.mock("expo-router", () => ({ usePathname: () => "/learn" }));
+
 const mockInsets = { top: 44, bottom: 34, left: 0, right: 0 };
 let mockReducedMotion = false;
 const mockStatusBar = jest.fn((_props: { style?: string; animated?: boolean }) => null);
@@ -25,6 +30,9 @@ jest.mock("expo-status-bar", () => ({
 
 jest.mock("react-native-safe-area-context", () => ({
   SafeAreaProvider: ({ children }: { children?: React.ReactNode }) => children,
+  SafeAreaInsetsContext: {
+    Provider: ({ children }: { children?: React.ReactNode }) => children,
+  },
   useSafeAreaInsets: () => mockInsets,
 }));
 
@@ -70,7 +78,7 @@ jest.mock("react-native-svg", () => {
   };
 });
 
-describe("LevelUpModal", () => {
+describe("the level-up", () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.clearAllMocks();
@@ -102,7 +110,10 @@ describe("LevelUpModal", () => {
           pendingLevelUp: { fromLevel: 1, toLevel: 2, tier: LEVEL_TIERS[0], totalXp: 100 },
           showLevelUpModal: true,
         });
-        const { queryByTestId } = await render(<LevelUpModal />);
+        const { queryByTestId } = await render(<CelebrationModal />);
+        // On Android the modal opens after the status bar icons changed, and shows once measured.
+        await act(async () => jest.advanceTimersByTime(1));
+        await act(async () => jest.advanceTimersByTime(250));
         const strip = queryByTestId("level-up-navigation-bar");
         if (!expected) {
           expect(strip).toBeNull();
@@ -120,7 +131,7 @@ describe("LevelUpModal", () => {
   );
 
   test("returns null when hidden or missing pendingLevelUp", async () => {
-    const { queryByTestId } = await render(<LevelUpModal />);
+    const { queryByTestId } = await render(<CelebrationModal />);
     expect(queryByTestId("level-up-modal")).toBeNull();
     expect(mockStatusBar).not.toHaveBeenCalled();
 
@@ -130,7 +141,7 @@ describe("LevelUpModal", () => {
         showLevelUpModal: false,
       });
     });
-    const second = await render(<LevelUpModal />);
+    const second = await render(<CelebrationModal />);
     expect(second.queryByTestId("level-up-modal")).toBeNull();
   });
 
@@ -143,7 +154,7 @@ describe("LevelUpModal", () => {
       showLevelUpModal: true,
     });
 
-    const { getByTestId, getByText } = await render(<LevelUpModal />);
+    const { getByTestId, getByText } = await render(<CelebrationModal />);
     const modal = getByTestId("level-up-modal");
     const backdrop = getByTestId("level-up-backdrop");
     const backdropStyle = StyleSheet.flatten(backdrop.props.style);
@@ -171,8 +182,8 @@ describe("LevelUpModal", () => {
         pendingLevelUp: { fromLevel: 1, toLevel: 2, tier: LEVEL_TIERS[0], totalXp: 100 },
         showLevelUpModal: true,
       });
-      const { rerender } = await render(<LevelUpModal />);
-      await rerender(<LevelUpModal />);
+      const { rerender } = await render(<CelebrationModal />);
+      await rerender(<CelebrationModal />);
       expect(jest.mocked(playCue).mock.calls).toEqual([["level-up"]]);
     } finally {
       mockReducedMotion = false;
@@ -184,7 +195,7 @@ describe("LevelUpModal", () => {
       pendingLevelUp: { fromLevel: 1, toLevel: 2, tier: LEVEL_TIERS[0], totalXp: 100 },
       showLevelUpModal: true,
     });
-    const { getByTestId, getByText } = await render(<LevelUpModal />);
+    const { getByTestId, getByText } = await render(<CelebrationModal />);
     expect(getByTestId("level-up-modal").props.animationType).toBe("none");
     expect(getByTestId("level-up-emblem", { includeHiddenElements: true })).toBeTruthy();
 
@@ -205,7 +216,7 @@ describe("LevelUpModal", () => {
       showLevelUpModal: true,
     });
 
-    const { unmount } = await render(<LevelUpModal />);
+    const { unmount } = await render(<CelebrationModal />);
     expect(triggerNotificationHaptic).toHaveBeenCalledWith("success");
     expect(triggerImpactHaptic).not.toHaveBeenCalled();
 
@@ -229,7 +240,7 @@ describe("LevelUpModal", () => {
       pendingLevelUp: { fromLevel: 1, toLevel: 2, tier: LEVEL_TIERS[0], totalXp: 100 },
       showLevelUpModal: true,
     });
-    const { getByTestId, getByText } = await render(<LevelUpModal />);
+    const { getByTestId, getByText } = await render(<CelebrationModal />);
     const { backgroundColor, borderColor } = StyleSheet.flatten(
       getByTestId("level-up-continue-btn").props.style
     );
@@ -247,7 +258,7 @@ describe("LevelUpModal", () => {
       showLevelUpModal: true,
     });
 
-    const { getByTestId } = await render(<LevelUpModal />);
+    const { getByTestId } = await render(<CelebrationModal />);
     await fireEvent.press(getByTestId("level-up-continue-btn"));
     expect(useAppStore.getState().showLevelUpModal).toBe(false);
     expect(useAppStore.getState().pendingLevelUp).toBeNull();
@@ -259,7 +270,7 @@ describe("LevelUpModal", () => {
         showLevelUpModal: true,
       });
     });
-    const rerendered = await render(<LevelUpModal />);
+    const rerendered = await render(<CelebrationModal />);
     await act(async () => {
       rerendered.getByTestId("level-up-modal").props.onRequestClose();
     });

@@ -27,6 +27,8 @@ export interface TrackerAttemptInput {
   rating: ReviewRating;
   isCorrect: boolean;
   isRetry?: boolean;
+  /** When false, a mistake is logged as `skipped_check` so it never enters MissedWordsRepository. */
+  trackMissedWord?: boolean;
   responseTimeMs: number;
   nowMs: number;
   todayIso: string;
@@ -45,7 +47,7 @@ export interface TrackerCardContext {
   itemType: SrsItemType;
   /** Kind of a script item according to the content tables. */
   scriptItemKind?: ScriptItemKind;
-  attemptType: Exclude<SrsAttemptType, "contextual_practice">;
+  attemptType: Exclude<SrsAttemptType, "contextual_practice" | "skipped_check">;
 }
 
 /** Pure card decision executed inside the repository transaction. */
@@ -223,11 +225,16 @@ export class TrackerRepository extends BaseRepository {
       })
       .run();
 
+    const logAttemptType: SrsAttemptType =
+      input.trackMissedWord === false && !input.isRetry && !input.isCorrect
+        ? "skipped_check"
+        : attemptType;
+
     tx.insert(srsReviewLogs)
       .values({
         itemId: input.itemId,
         itemType: currentCard.itemType,
-        attemptType,
+        attemptType: logAttemptType,
         skillPillar: input.skillPillar,
         rating: input.rating,
         isCorrect: input.isCorrect ? 1 : 0,

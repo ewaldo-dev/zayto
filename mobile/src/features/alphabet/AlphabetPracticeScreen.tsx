@@ -9,6 +9,7 @@ import { BoundAudioPlaybackControls } from "../../components/audio/AudioPlayback
 import { suraytAudio } from "../../engine/audio";
 import type { AudioPlaybackRate } from "../../engine/useAudioPlaybackState";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
+import { useLeaveSession } from "../../hooks/useLeaveSession";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
@@ -32,14 +33,15 @@ export default function AlphabetPracticeScreen() {
   const handleBack = useCallback(() => {
     navigateBackOrReplace(router, "/alphabet");
   }, [router]);
+  const leaveSession = useLeaveSession(
+    ctrl.hasSessionProgress ? ctrl.sessionSoFar : null,
+    handleBack
+  );
   const exitGuard = useSessionExitGuard({
-    enabled:
-      ctrl.questions.length > 0 &&
-      !ctrl.isFinished &&
-      (ctrl.currentIndex > 0 || ctrl.selectedId !== null),
+    enabled: ctrl.hasSessionProgress,
     title: "Oefening stoppen?",
     message: "Als je nu stopt, sluit deze oefenronde af. Je beantwoorde tekens blijven bewaard.",
-    onConfirmExit: handleBack,
+    onConfirmExit: leaveSession,
   });
 
   if (ctrl.questions.length === 0) {

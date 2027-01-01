@@ -21,13 +21,19 @@ const FORBIDDEN_UI_DEPENDENCY_SEGMENTS = [
   ["hooks"],
   ["store"],
 ];
-const ALLOWED_UI_HOOKS = [["hooks", "useKeyboardHeight"]];
+const ALLOWED_UI_HOOKS = [
+  ["hooks", "useKeyboardHeight"],
+  ["hooks", "useReduceTransparency"],
+];
 const UI_GROUP_DIRS = new Set(["controls", "display", "feedback", "layout", "overlays"]);
 /** Not exported from the barrel (ADR-021); only the own unit test may import them. */
 const INTERNAL_UI_MODULES = [
   "layout/ScrollOverflowHint",
+  "display/oliveBranchModel",
+  "display/OliveBranchShapes",
   "display/OliveFigure",
   "display/oliveTimelineModel",
+  "display/streakGrowthTimelines",
 ];
 const ALLOWED_UI_CORE_SEGMENTS = [["core", "utils"]];
 const FEATURE_LOWER_LAYER_DIRS = new Set(["engine", "model", "sessions"]);

@@ -1,11 +1,17 @@
 import mockReact from "react";
-import { View as mockView } from "react-native";
+import { Text as mockText, View as mockView } from "react-native";
 
 jest.mock("expo-haptics", () => ({
   selectionAsync: jest.fn(),
   impactAsync: jest.fn(),
   notificationAsync: jest.fn(),
-  ImpactFeedbackStyle: { Light: "light", Medium: "medium", Heavy: "heavy" },
+  performAndroidHapticsAsync: jest.fn(),
+  ImpactFeedbackStyle: { Light: "light", Medium: "medium", Heavy: "heavy", Soft: "soft" },
+  AndroidHaptics: {
+    Clock_Tick: "clock-tick",
+    Context_Click: "context-click",
+    Confirm: "confirm",
+  },
   NotificationFeedbackType: {
     Success: "success",
     Warning: "warning",
@@ -106,9 +112,15 @@ jest.mock("expo-store-review", () => ({
   requestReview: jest.fn(async () => undefined),
 }));
 
+jest.mock("react-native-worklets", () => ({
+  scheduleOnRN: jest.fn((fn: (...args: unknown[]) => void, ...args: unknown[]) => fn(...args)),
+}));
+
 jest.mock("react-native-reanimated", () => {
+  const mockStepped = () => jest.requireActual<typeof import("./steppedClock")>("./steppedClock");
   const Animated = {
     View: mockView,
+    Text: mockText,
     createAnimatedComponent: (Comp: unknown) => Comp,
   };
   return {
@@ -130,7 +142,7 @@ jest.mock("react-native-reanimated", () => {
           value: initial,
           get: () => sv.value,
           set: (next: T) => {
-            sv.value = next;
+            if (!mockStepped().startSteppedTiming(sv, next)) sv.value = next;
           },
         };
         ref.current = sv;
@@ -140,6 +152,16 @@ jest.mock("react-native-reanimated", () => {
     useDerivedValue: <T>(fn: () => T) => ({ value: fn() }),
     useAnimatedStyle: (fn: () => Record<string, unknown>) => fn(),
     useAnimatedProps: (fn: () => Record<string, unknown>) => fn(),
+    useAnimatedReaction: (
+      prepare: () => unknown,
+      react: (current: unknown, previous: unknown) => void
+    ) => {
+      const ref = mockReact.useRef({ prepare, react, previous: null as unknown });
+      mockReact.useEffect(() => {
+        Object.assign(ref.current, { prepare, react });
+      });
+      mockReact.useEffect(() => mockStepped().registerReaction(ref.current), []);
+    },
     cancelAnimation: jest.fn(),
     withDelay: (_delay: number, value: unknown) => value,
     withTiming: jest.fn(<T>(toValue: T) => toValue),
@@ -192,7 +214,14 @@ jest.mock("react-native-svg", () => {
     Line: SvgMock,
     Defs: SvgMock,
     LinearGradient: SvgMock,
+    RadialGradient: SvgMock,
     Stop: SvgMock,
+    Mask: SvgMock,
+    // The label goes into a prop, so it does not show up as a second on-screen text.
+    Text: ({ children, ...props }: { children?: mockReact.ReactNode; [key: string]: unknown }) => {
+      const viewProps: Record<string, unknown> = { ...props, svgText: children };
+      return mockReact.createElement(mockView, viewProps);
+    },
   };
 });
 

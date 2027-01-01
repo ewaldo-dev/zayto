@@ -21,8 +21,9 @@ npm run device -- build                 # production APK with all clips into .ve
 npm run device -- build --no-audio      # smaller APK, for tests that play nothing
 npm run device -- seed <preset>         # preset into the app, emulator stays open
 npm run device -- run <route|all>       # smoke-nav | save-offer | listening | backup-roundtrip |
-                                        # reminders | daily-goal
+                                        # reminders | daily-goal | streak
 npm run device -- run reminders --only <scenario>   # names: npm run device -- help
+npm run device -- run streak --only <scenario>      # screenshots in .verify/streak/
 ```
 
 - Rebuild after every change in `mobile/src` or native code: the APK contains the JS bundle. `run`
@@ -39,6 +40,7 @@ npm run device -- run reminders --only <scenario>   # names: npm run device -- h
 - `npm run device -- stop` closes the emulator. `--window` shows it, `--keep-alive` keeps it open
   after `run`, `--keep-backups` keeps the internal backup copies when seeding, and
   `--variant preview` uses the beta build (`build --variant preview` first).
+- `run streak` plays one real first script lesson with only right answers, and needs about 12 minutes.
 - Results: `.verify/maestro/<flow>/` (screenshots and logs) and exit code 1 on any failure.
 
 ## Which preset for which screen
@@ -54,11 +56,13 @@ npm run device -- run reminders --only <scenario>   # names: npm run device -- h
 | Chapter exam | `chapter_3_exam_ready` |
 | Phase exam taken early, start screen | `phase_exam_early` |
 | Skipped chapters in the learning path | `phase_skipped` |
+| Checks of skipped words in a lesson, recommended chapter | `skipped_word_check` |
 | Due reviews and difficult words | `review_due` |
 | Practice row on Start: today's mistakes, then reviews | `missed_today` |
 | Large mixed review backlog, order of a round | `srs_backlog` |
 | Mastered, almost mastered, and expired words | `srs_mastery` |
 | Long lists, high level | `advanced_all` |
+| Streak screen after one card ("Herhaal 1 kaart") | `streak_day_1`, `streak_day_5`, `streak_rest_day`, `streak_after_break`, `streak_milestone`, `streak_long` |
 | Practice reminders | `reminder_script`, `reminder_sunday`, `reminder_words_due`, `reminder_exam_next`, `reminder_second_offer` |
 
 All presets: `DEV_PRESETS` in `mobile/src/dev/devPresets.ts`. Add a missing state there, never as

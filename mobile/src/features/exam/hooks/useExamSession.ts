@@ -127,7 +127,7 @@ export function useExamSession<
       } catch (err) {
         console.warn("Failed to persist exam outcome:", err);
       } finally {
-        if (finalEval.passed) endSession(true);
+        if (finalEval.passed) endSession(true, "exam");
         else signalSessionEnd(false);
         if (activeSessionKeyRef.current === targetSessionKey) {
           setState((prev) =>

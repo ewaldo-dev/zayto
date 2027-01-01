@@ -1,7 +1,8 @@
 import React from "react";
+import { useIsFocused } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ArrowRight } from "lucide-react-native";
-import { SmoothProgressBar } from "@suryoye-ui";
+import { GlassRim, LavaBackground, SmoothProgressBar } from "@suryoye-ui";
 import { computeVisibleProgressPct } from "../../../core/progress/goalGradientModel";
 import { useSuryoyeTheme, withAlpha } from "../../../theme/colors";
 import { padSertoText, SERTO_LINE_HEIGHT_SCALE, SURAYT_FONTS } from "../../../theme/typography";
@@ -12,6 +13,7 @@ interface ActivePathCardProps {
   onPress: () => void;
 }
 
+const CARD_RADIUS = 18;
 const SERTO_PREVIEW_FONT_SIZE = 18;
 const SERTO_PREVIEW_LINE_HEIGHT = Math.round(SERTO_PREVIEW_FONT_SIZE * SERTO_LINE_HEIGHT_SCALE);
 
@@ -25,6 +27,7 @@ const SERTO_PREVIEW_LINE_HEIGHT = Math.round(SERTO_PREVIEW_FONT_SIZE * SERTO_LIN
  */
 export const ActivePathCard: React.FC<ActivePathCardProps> = ({ model, onPress }) => {
   const theme = useSuryoyeTheme();
+  const isFocused = useIsFocused();
 
   const isDarkInk = model.tone === "saffron";
   const isTerracotta = model.tone === "terracotta";
@@ -61,6 +64,17 @@ export const ActivePathCard: React.FC<ActivePathCardProps> = ({ model, onPress }
 
   return (
     <View style={[styles.shell, { backgroundColor }]}>
+      {/* Behind the text. Saffron stays flat: its dark ink has no lava pair. */}
+      {!isDarkInk && (
+        <>
+          <LavaBackground
+            radius={CARD_RADIUS}
+            tone={isTerracotta ? "terracotta" : "bordeaux"}
+            animated={isFocused}
+          />
+          <GlassRim radius={CARD_RADIUS} />
+        </>
+      )}
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
@@ -129,7 +143,7 @@ export const ActivePathCard: React.FC<ActivePathCardProps> = ({ model, onPress }
 
 const styles = StyleSheet.create({
   shell: {
-    borderRadius: 18,
+    borderRadius: CARD_RADIUS,
     marginVertical: 4,
     elevation: 3,
     overflow: "hidden",
