@@ -50,9 +50,7 @@ def _read_existing_content_version(db_path: Path) -> int | None:
         return None
     conn = sqlite3.connect(str(db_path))
     try:
-        row = conn.execute(
-            "SELECT value FROM app_meta WHERE key = 'content_version'"
-        ).fetchone()
+        row = conn.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()
         if row and str(row[0]).isdigit():
             return int(row[0])
         return None
@@ -60,6 +58,7 @@ def _read_existing_content_version(db_path: Path) -> int | None:
         return None
     finally:
         conn.close()
+
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)

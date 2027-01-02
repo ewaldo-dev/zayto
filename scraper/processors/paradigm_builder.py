@@ -202,8 +202,12 @@ def _header_errors(paradigm: dict[str, Any]) -> list[str]:
         errors.append(f"unknown tense {tense}")
     if not root:
         errors.append("root is required for a verb")
-    if isinstance(root, str) and root and isinstance(tense, str) and tense and (
-        stem is None or isinstance(stem, str)
+    if (
+        isinstance(root, str)
+        and root
+        and isinstance(tense, str)
+        and tense
+        and (stem is None or isinstance(stem, str))
     ):
         expected = paradigm_id("verb", root=root, stem=stem, tense=tense)
         if paradigm.get("id") != expected:
