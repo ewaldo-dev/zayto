@@ -97,7 +97,8 @@ export const ParadigmQuestionStage: React.FC<ParadigmQuestionStageProps> = ({
   const virtualWord = useMemo(() => formToVirtualWord(step.targetForm), [step.targetForm]);
   const showSerto = scriptMode !== "latin_only";
   const sertoDisplay = padSertoText(cleanSertoDisplay(step.targetForm.suraytSerto));
-  const audioId = step.targetForm.wordId ?? `${step.targetForm.paradigmId}_${step.targetForm.person}`;
+  const audioId =
+    step.targetForm.wordId ?? `${step.targetForm.paradigmId}_${step.targetForm.person}`;
 
   const handleSelectOption = (opt: QuizOptionItem) => {
     if (isAnswered) return;
@@ -115,7 +116,8 @@ export const ParadigmQuestionStage: React.FC<ParadigmQuestionStageProps> = ({
     const matchedSame = entry.forms.find((f) => `${f.paradigmId}_${f.person}` === opt.id) ?? null;
     const matchedSibling =
       !matchedSame && siblingContext
-        ? (siblingContext.siblingForms.find((f) => `${f.paradigmId}_${f.person}` === opt.id) ?? null)
+        ? (siblingContext.siblingForms.find((f) => `${f.paradigmId}_${f.person}` === opt.id) ??
+          null)
         : null;
 
     onSubmitAnswer({
@@ -209,7 +211,9 @@ export const ParadigmQuestionStage: React.FC<ParadigmQuestionStageProps> = ({
         <>
           <SurfaceCard tone="elevated" padding="lg" style={styles.stimulusCard}>
             {showSerto && sertoDisplay.length > 0 && (
-              <Text style={[STIMULUS_SERTO_STYLE, styles.stimulusSerto, { color: theme.textPrimary }]}>
+              <Text
+                style={[STIMULUS_SERTO_STYLE, styles.stimulusSerto, { color: theme.textPrimary }]}
+              >
                 {sertoDisplay}
               </Text>
             )}

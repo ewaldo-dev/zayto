@@ -37,7 +37,11 @@ function makeEntry(
 }
 
 const summary = (entry: ParadigmEntry) =>
-  buildParadigmGrammarBeats(entry, entry.forms).beats.map((b) => [b.labelNl, b.latinWord, b.captionNl]);
+  buildParadigmGrammarBeats(entry, entry.forms).beats.map((b) => [
+    b.labelNl,
+    b.latinWord,
+    b.captionNl,
+  ]);
 
 const WORK_PRESENT = makeEntry({ id: "par_cwd_i_present", stem: "I", tense: "present" }, [
   ["3sg_m", "cowad", "ܥܳܘܰܕ", "hij werkt"],

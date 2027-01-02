@@ -70,10 +70,7 @@ export function buildReviewLobbyViewModel(signals: ReviewLobbySignals): ReviewLo
   return {
     isEmptyState,
     isCaughtUp:
-      !isEmptyState &&
-      signals.dueCount === 0 &&
-      scriptDueCount === 0 &&
-      paradigmDueCount === 0,
+      !isEmptyState && signals.dueCount === 0 && scriptDueCount === 0 && paradigmDueCount === 0,
     showSoundToggle:
       signals.learnedCount > 0 ||
       scriptDueCount > 0 ||

@@ -101,7 +101,11 @@ describe("recognition options", () => {
       ({ paradigm: { id, kind }, forms }) as any;
     const dog = entry("dog", "animal", DOG);
     const others = ANIMALS.map((form) => entry(form.paradigmId, "animal", [form]));
-    const all = [dog, ...others, entry("big", "adjective", [makeForm("big", "m", "rabo", "ܪ", "groot")])];
+    const all = [
+      dog,
+      ...others,
+      entry("big", "adjective", [makeForm("big", "m", "rabo", "ܪ", "groot")]),
+    ];
     expect(collectCategoryForms(dog, all)).toEqual(ANIMALS);
   });
 });

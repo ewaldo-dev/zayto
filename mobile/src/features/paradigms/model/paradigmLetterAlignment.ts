@@ -104,4 +104,3 @@ export function alignSertoLetters(
 ): LetterAlignmentOp[] {
   return align(from, to, sertoSubstitutionCost, () => 1);
 }
-

@@ -3,12 +3,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import {
-  BottomDock,
-  EmptyStateView,
-  SessionTopBar,
-  SuryoyeButton,
-} from "@suryoye-ui";
+import { BottomDock, EmptyStateView, SessionTopBar, SuryoyeButton } from "@suryoye-ui";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { useLeaveSession } from "../../hooks/useLeaveSession";

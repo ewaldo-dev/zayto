@@ -120,10 +120,7 @@ describe("splitParadigmIntoClusters", () => {
     expect(clusters5.every((c) => c.forms.length >= 2 && c.forms.length <= 4)).toBe(true);
     expect(clusters5.flatMap((c) => c.forms).length).toBe(5);
 
-    const forms10 = [
-      ...VERB_9_FORMS,
-      makeForm("par_v9", "extra", "a10", "ܒܘ", "extra", 10),
-    ];
+    const forms10 = [...VERB_9_FORMS, makeForm("par_v9", "extra", "a10", "ܒܘ", "extra", 10)];
     const clusters10 = splitParadigmIntoClusters(forms10);
     expect(clusters10.every((c) => c.forms.length >= 2 && c.forms.length <= 4)).toBe(true);
     expect(clusters10.flatMap((c) => c.forms).length).toBe(10);
@@ -226,9 +223,9 @@ describe("buildParadigmLessonSteps", () => {
     })!;
 
     const questions = plan.steps.filter((s) => s.kind === "question");
-    expect(questions.some((q) => q.kind === "question" && q.questionType === "audio_recognize")).toBe(
-      false
-    );
+    expect(
+      questions.some((q) => q.kind === "question" && q.questionType === "audio_recognize")
+    ).toBe(false);
     const production = questions.filter((q) => q.kind === "question" && q.skill === "production");
     expect(production.length).toBeGreaterThanOrEqual(1);
     expect(production.every((q) => q.kind === "question" && q.questionType === "latin_type")).toBe(

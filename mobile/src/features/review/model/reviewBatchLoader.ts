@@ -125,7 +125,8 @@ export function loadReviewBatch(
       const siblingCandidate =
         group?.paradigms.find((p) => p.paradigm.id !== card.paradigmId) ?? null;
       const siblingEntry =
-        siblingCandidate && paradigmProgressRepository.hasLearnedSrsCard(siblingCandidate.paradigm.id)
+        siblingCandidate &&
+        paradigmProgressRepository.hasLearnedSrsCard(siblingCandidate.paradigm.id)
           ? siblingCandidate
           : null;
       paradigmItems.push({

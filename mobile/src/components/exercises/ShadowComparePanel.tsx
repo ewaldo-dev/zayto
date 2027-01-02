@@ -186,7 +186,10 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
                 accessibilityState={{ selected: isNativeActive }}
                 style={styles.railSegment}
               >
-                <Volume2 size={15} color={isNativeActive ? theme.textPrimary : theme.textSecondary} />
+                <Volume2
+                  size={15}
+                  color={isNativeActive ? theme.textPrimary : theme.textSecondary}
+                />
                 <Text
                   style={[
                     styles.railSegmentText,

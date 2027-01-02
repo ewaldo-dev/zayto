@@ -48,7 +48,11 @@ export function buildParadigmFeedbackCopy(
   const { tense } = entry.paradigm;
   if (matchedOtherForm && matchedOtherTense && tense && matchedOtherTense !== tense) {
     const given = describeWithTense(matchedOtherForm, matchedOtherTense);
-    return { note: null, solution, hintNl: `Dat is ${given}. Gevraagd: ${describeWithTense(target, tense)}.` };
+    return {
+      note: null,
+      solution,
+      hintNl: `Dat is ${given}. Gevraagd: ${describeWithTense(target, tense)}.`,
+    };
   }
   const rule = buildErrorContrastRuleNl(target, entry);
   if (!matchedOtherForm) return { note: null, solution, hintNl: rule };

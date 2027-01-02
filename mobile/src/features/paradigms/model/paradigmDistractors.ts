@@ -79,13 +79,15 @@ export function pickExtraDistractorTiles(
   paradigmForms: readonly ParadigmFormEntry[],
   rng: () => number = Math.random
 ): string[] {
-  const isGrouped =
-    splitSertoGraphemes(target.suraytSerto).length > MAX_LETTERS_FOR_SINGLE_TILES;
+  const isGrouped = splitSertoGraphemes(target.suraytSerto).length > MAX_LETTERS_FOR_SINGLE_TILES;
   const seenRaw = new Set(buildSertoTileChunks(target.suraytSerto).map((chunk) => chunk.raw));
   const extras: string[] = [];
   for (const form of shuffle(paradigmForms, rng)) {
     if (form.person === target.person) continue;
-    for (const { raw, display } of shuffle(buildSertoTileChunks(form.suraytSerto, isGrouped), rng)) {
+    for (const { raw, display } of shuffle(
+      buildSertoTileChunks(form.suraytSerto, isGrouped),
+      rng
+    )) {
       if (seenRaw.has(raw) || (isGrouped && splitSertoGraphemes(raw).length < 2)) continue;
       seenRaw.add(raw);
       extras.push(display);

@@ -180,7 +180,8 @@ function carryLetters(
   let stillShared = true;
   ending.forEach((text, idx) => {
     const old = previousEnding[idx];
-    stillShared = stillShared && old !== undefined && old.text.codePointAt(0) === text.codePointAt(0);
+    stillShared =
+      stillShared && old !== undefined && old.text.codePointAt(0) === text.codePointAt(0);
     letters.push({
       key: stillShared ? old.key : `${beatIndex}_${letters.length}`,
       text,

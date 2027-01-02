@@ -65,11 +65,7 @@ export const ParadigmGrammarStage: React.FC<ParadigmGrammarStageProps> = ({
         </Text>
       )}
 
-      <View
-        accessible
-        accessibilityLabel={beat.latinWord}
-        style={styles.word}
-      >
+      <View accessible accessibilityLabel={beat.latinWord} style={styles.word}>
         {showSerto && (
           <GrammarLetterRow
             script="serto"

@@ -1,6 +1,9 @@
 import type { Database as SqlJsDatabase } from "sql.js";
 import { openBundledDbCopy } from "../../../scripts/device/presetSeedSql";
-import type { ParadigmEntry, ParadigmFormEntry } from "../../../src/core/db/repositories/ParadigmRepository";
+import type {
+  ParadigmEntry,
+  ParadigmFormEntry,
+} from "../../../src/core/db/repositories/ParadigmRepository";
 import { resolveMissingPersons } from "../../../src/features/paradigms/model/paradigmModel";
 import {
   evaluateParadigmSertoTiles,

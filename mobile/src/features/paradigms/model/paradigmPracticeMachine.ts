@@ -7,12 +7,7 @@ import type { ParadigmTypingVerdict } from "./paradigmTypingEvaluator";
 export type { ParadigmLessonStep, ParadigmQuestionStep };
 
 export type ParadigmPracticePhase =
-  | "grammar"
-  | "sentence"
-  | "speak"
-  | "question"
-  | "feedback"
-  | "completed";
+  "grammar" | "sentence" | "speak" | "question" | "feedback" | "completed";
 
 export interface ParadigmStepFeedback {
   isCorrect: boolean;
@@ -171,11 +166,7 @@ export function reduceParadigmPracticeState(
         options: [...currentStep.options.slice(1), ...currentStep.options.slice(0, 1)],
       };
       const insertAt = findRetryInsertIndex(state.steps, state.currentIndex);
-      nextSteps = [
-        ...state.steps.slice(0, insertAt),
-        retryStep,
-        ...state.steps.slice(insertAt),
-      ];
+      nextSteps = [...state.steps.slice(0, insertAt), retryStep, ...state.steps.slice(insertAt)];
       nextRetriedKeys = [...state.retriedStepKeys, currentStep.stepKey];
       nextRetriesQueued = state.retriesQueued + 1;
     }

@@ -94,7 +94,10 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
               {word.translationNl}
             </Text>
             {promptDetailNl && (
-              <Text selectable={false} style={[styles.targetDetail, { color: theme.textSecondary }]}>
+              <Text
+                selectable={false}
+                style={[styles.targetDetail, { color: theme.textSecondary }]}
+              >
                 {promptDetailNl}
               </Text>
             )}

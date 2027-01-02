@@ -338,24 +338,24 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
             />
           )}
 
-        <ParadigmFormGrid
-          forms={activeEntry.forms}
-          missingSlots={missingSlots}
-          selectedPerson={selectedForm.person}
-          theme={theme}
-          onSelectPerson={handleSelectPerson}
-        />
-
-        {missingSlots.length === 0 && (
-          <SuryoyeButton
-            testID="paradigm-start-practice-btn"
-            label="Oefen dit rijtje"
-            variant="primary"
-            icon={Play}
-            onPress={handleStartPractice}
+          <ParadigmFormGrid
+            forms={activeEntry.forms}
+            missingSlots={missingSlots}
+            selectedPerson={selectedForm.person}
+            theme={theme}
+            onSelectPerson={handleSelectPerson}
           />
-        )}
-      </View>
+
+          {missingSlots.length === 0 && (
+            <SuryoyeButton
+              testID="paradigm-start-practice-btn"
+              label="Oefen dit rijtje"
+              variant="primary"
+              icon={Play}
+              onPress={handleStartPractice}
+            />
+          )}
+        </View>
 
         {Boolean(activeEntry.paradigm.noteNl) && (
           <Text style={[styles.noteText, { color: theme.textSecondary }]}>

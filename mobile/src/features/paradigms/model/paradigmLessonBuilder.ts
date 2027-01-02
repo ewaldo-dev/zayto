@@ -8,18 +8,12 @@ import { splitSertoGraphemes } from "../../../engine/suraytLinguistics";
 import type { QuizOptionItem } from "../../quiz/components/QuizOptionList";
 import { buildParadigmRecognitionOptions, pickExtraDistractorTiles } from "./paradigmDistractors";
 import { resolveMissingPersons } from "./paradigmModel";
-import {
-  matchParadigmExampleSentences,
-  pickSeriesExample,
-} from "./paradigmSentenceMatcher";
+import { matchParadigmExampleSentences, pickSeriesExample } from "./paradigmSentenceMatcher";
 import type { ParadigmQuestionSkill } from "./paradigmGradingModel";
 import { buildParadigmGrammarBeats, type GrammarBeat } from "./paradigmGrammarBeats";
 
 export type ParadigmQuestionType =
-  | "surayt_to_nl"
-  | "audio_recognize"
-  | "serto_tile_build"
-  | "latin_type";
+  "surayt_to_nl" | "audio_recognize" | "serto_tile_build" | "latin_type";
 
 export interface ParadigmCluster {
   labelNl: string;
@@ -66,10 +60,7 @@ export interface ParadigmSentenceStep {
 }
 
 export type ParadigmLessonStep =
-  | ParadigmGrammarStep
-  | ParadigmSentenceStep
-  | ParadigmSpeakStep
-  | ParadigmQuestionStep;
+  ParadigmGrammarStep | ParadigmSentenceStep | ParadigmSpeakStep | ParadigmQuestionStep;
 
 export interface ParadigmLessonPlan {
   entry: ParadigmEntry;
@@ -265,7 +256,9 @@ export function buildParadigmLessonSteps(
     const recognitionCount = Math.max(1, Math.floor(cluster.forms.length / 2));
     cluster.forms.forEach((form, idx) => {
       const skill: ParadigmQuestionSkill = idx < recognitionCount ? "recognition" : "production";
-      steps.push(makeQuestion(`q_${clusterIndex}_${idx}_${form.person}`, clusterIndex, form, skill, false));
+      steps.push(
+        makeQuestion(`q_${clusterIndex}_${idx}_${form.person}`, clusterIndex, form, skill, false)
+      );
     });
   });
 
@@ -275,7 +268,9 @@ export function buildParadigmLessonSteps(
     const lastCluster = clusters[clusters.length - 1];
     const recForm = lastCluster.forms[0];
     const prodForm = firstCluster.forms[firstCluster.forms.length - 1];
-    steps.push(makeQuestion(`mix_rec_${recForm.person}`, clusters.length - 1, recForm, "recognition", true));
+    steps.push(
+      makeQuestion(`mix_rec_${recForm.person}`, clusters.length - 1, recForm, "recognition", true)
+    );
     steps.push(makeQuestion(`mix_prod_${prodForm.person}`, 0, prodForm, "production", true));
   }
 

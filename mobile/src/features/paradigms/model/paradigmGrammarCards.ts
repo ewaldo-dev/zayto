@@ -232,8 +232,7 @@ const GRAMMAR_CARDS: Record<ParadigmPatternKey, ParadigmGrammarCard> = {
   animal: {
     patternKey: "animal",
     titleNl: "Diernamen (enkelvoud en meervoud)",
-    ruleSummaryNl:
-      "Veel diernamen wisselen in het meervoud van -o (enkelvoud) naar -e (meervoud).",
+    ruleSummaryNl: "Veel diernamen wisselen in het meervoud van -o (enkelvoud) naar -e (meervoud).",
     endingChips: [
       { labelNl: "enkelvoud", ending: "-o" },
       { labelNl: "meervoud", ending: "-e" },

@@ -57,10 +57,7 @@ export const ParadigmSentenceStage: React.FC<ParadigmSentenceStageProps> = ({
             {sertoSegments.map((segment, index) => (
               <Text
                 key={index}
-                style={[
-                  styles.sertoSegment,
-                  segment.highlighted && { color: theme.primaryText },
-                ]}
+                style={[styles.sertoSegment, segment.highlighted && { color: theme.primaryText }]}
               >
                 {segment.text}
               </Text>

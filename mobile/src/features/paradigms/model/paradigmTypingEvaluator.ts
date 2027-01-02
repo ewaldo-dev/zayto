@@ -81,7 +81,9 @@ function distanceToClosest(typed: string, spellings: readonly string[]): number 
 }
 
 function normalizeSertoStrict(raw: string): string {
-  return cleanSertoDisplay(raw).normalize("NFC").replace(/[\u2009\u200B\s]+/g, "");
+  return cleanSertoDisplay(raw)
+    .normalize("NFC")
+    .replace(/[\u2009\u200B\s]+/g, "");
 }
 
 interface CandidateEntry {
@@ -197,7 +199,10 @@ export function evaluateParadigmTyping(
     const dist = distanceToClosest(userNorm, other.spellings);
     const isCloser = dist < bestOtherDist;
     const isSameDistPreferSameParadigm =
-      dist === bestOtherDist && bestOther !== null && bestOther.tense !== null && other.tense === null;
+      dist === bestOtherDist &&
+      bestOther !== null &&
+      bestOther.tense !== null &&
+      other.tense === null;
     if (isCloser || isSameDistPreferSameParadigm) {
       bestOtherDist = dist;
       bestOther = other;

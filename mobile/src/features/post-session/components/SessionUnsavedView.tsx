@@ -11,11 +11,7 @@ interface SessionUnsavedViewProps {
 }
 
 /** Shown in place of the summary when the result of a lesson could not be stored. */
-export function SessionUnsavedView({
-  isSaving,
-  onRetry,
-  onLeave,
-}: SessionUnsavedViewProps) {
+export function SessionUnsavedView({ isSaving, onRetry, onLeave }: SessionUnsavedViewProps) {
   const theme = useSuryoyeTheme();
 
   // The hardware back button does what "Terug zonder opslaan" does, and waits for a save.

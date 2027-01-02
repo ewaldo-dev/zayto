@@ -4,7 +4,10 @@ import {
   type ParadigmLessonStep,
 } from "../../../src/features/paradigms/model/paradigmPracticeMachine";
 
-function makeQuestionStep(stepKey: string, skill: "recognition" | "production"): ParadigmLessonStep {
+function makeQuestionStep(
+  stepKey: string,
+  skill: "recognition" | "production"
+): ParadigmLessonStep {
   return {
     kind: "question",
     stepKey,
@@ -141,8 +144,7 @@ describe("paradigmPracticeMachine", () => {
 });
 
 describe("speaking outcome", () => {
-  const speak = (key: string) =>
-    ({ kind: "speak", stepKey: key }) as unknown as ParadigmLessonStep;
+  const speak = (key: string) => ({ kind: "speak", stepKey: key }) as unknown as ParadigmLessonStep;
   const grammar = { kind: "grammar", stepKey: "grammar_1" } as unknown as ParadigmLessonStep;
   const start = () => createParadigmPracticeState([speak("a"), grammar, speak("b")]);
 

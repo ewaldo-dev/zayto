@@ -19,13 +19,11 @@ export function useSentencePlayback(step: ParadigmSentenceStep | null): boolean 
     };
 
     const timer = setTimeout(finish, MAX_SENTENCE_WAIT_MS);
-    void suraytAudio.playPronunciation(
-      sentence.id,
-      sentence.audioUrl,
-      1.0,
-      sentence.audioAltUrl,
-      { haptic: false, ownerToken, onSettled: finish }
-    );
+    void suraytAudio.playPronunciation(sentence.id, sentence.audioUrl, 1.0, sentence.audioAltUrl, {
+      haptic: false,
+      ownerToken,
+      onSettled: finish,
+    });
 
     return () => {
       isCurrent = false;

@@ -210,9 +210,7 @@ export function pickSeriesExample(
     if (forms.length === 0 || wordCount > MAX_SERIES_SENTENCE_WORDS) return [];
     if (usedSentenceIds.has(sentence.id)) return [];
     const unrecorded = forms.filter((form) => !form.audioUrl && !form.audioAltUrl);
-    return [
-      { sentence, wordCount, hasUnrecorded: unrecorded.length > 0, matchedForms: forms },
-    ];
+    return [{ sentence, wordCount, hasUnrecorded: unrecorded.length > 0, matchedForms: forms }];
   });
   candidates.sort(
     (a, b) => Number(b.hasUnrecorded) - Number(a.hasUnrecorded) || a.wordCount - b.wordCount

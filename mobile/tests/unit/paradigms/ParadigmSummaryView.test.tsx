@@ -63,7 +63,13 @@ describe("ParadigmSummaryView", () => {
   test("puts the day and the button above the paradigm", async () => {
     useAppStore.setState({ practicedToday: true, currentStreak: 5 });
     const text = JSON.stringify((await renderSummary(true)).toJSON());
-    const order = ["Komt morgen terug", "reeks van 5 dagen", "Dagdoel", "Ga zo door", "Jouw rijtje"];
+    const order = [
+      "Komt morgen terug",
+      "reeks van 5 dagen",
+      "Dagdoel",
+      "Ga zo door",
+      "Jouw rijtje",
+    ];
     const positions = order.map((label) => text.indexOf(label));
     expect(positions).not.toContain(-1);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));

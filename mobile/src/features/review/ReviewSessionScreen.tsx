@@ -233,25 +233,28 @@ export default function ReviewSessionScreen() {
             />
           )}
 
-          {!isScriptStep && !isParadigmStep && currentStep.type === "word_write" && activeWriteTarget && (
-            <WritingExerciseStep
-              key={currentStep.stepKey}
-              target={activeWriteTarget}
-              stage={currentStep.writingStage ?? "guided"}
-              promptTitleNl={currentStep.word.translationNl}
-              promptSubtitleNl={cleanLatinDisplay(currentStep.word.suraytLat)}
-              hideSubtitleInFreehand
-              audioItemId={currentStep.word.id}
-              audioUrl={currentStep.word.audioUrl}
-              audioAltUrl={currentStep.word.audioAltUrl}
-              silentMode={silentMode}
-              disabled={ctrl.isAnswered}
-              onCheckAnswered={ctrl.handleCheckAnswered}
-              onComplete={ctrl.handleWritingComplete}
-              onSkipWritingSession={ctrl.handleSkipWritingSession}
-              onDrawingStateChange={setIsDrawing}
-            />
-          )}
+          {!isScriptStep &&
+            !isParadigmStep &&
+            currentStep.type === "word_write" &&
+            activeWriteTarget && (
+              <WritingExerciseStep
+                key={currentStep.stepKey}
+                target={activeWriteTarget}
+                stage={currentStep.writingStage ?? "guided"}
+                promptTitleNl={currentStep.word.translationNl}
+                promptSubtitleNl={cleanLatinDisplay(currentStep.word.suraytLat)}
+                hideSubtitleInFreehand
+                audioItemId={currentStep.word.id}
+                audioUrl={currentStep.word.audioUrl}
+                audioAltUrl={currentStep.word.audioAltUrl}
+                silentMode={silentMode}
+                disabled={ctrl.isAnswered}
+                onCheckAnswered={ctrl.handleCheckAnswered}
+                onComplete={ctrl.handleWritingComplete}
+                onSkipWritingSession={ctrl.handleSkipWritingSession}
+                onDrawingStateChange={setIsDrawing}
+              />
+            )}
 
           {!isScriptStep && !isParadigmStep && currentStep.type === "nl_to_surayt_type" && (
             <PhoneticTypeInput

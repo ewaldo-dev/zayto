@@ -1,9 +1,5 @@
 import { and, asc, eq, gte, inArray, isNull } from "drizzle-orm";
-import {
-  paradigmFormProgress,
-  type ParadigmFormProgressRow,
-  srsCards,
-} from "../../../db/schema";
+import { paradigmFormProgress, type ParadigmFormProgressRow, srsCards } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
 import { ACTIVE_PARADIGM_CARD_WHERE } from "./srsCardQueries";
 

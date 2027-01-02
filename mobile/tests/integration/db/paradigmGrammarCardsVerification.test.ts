@@ -164,7 +164,8 @@ describe("Fase 5: structural verification of grammar cards against all 323 parad
       }
       for (const line of [introNl, ...beats.map((beat) => beat.captionNl)]) {
         if (line.length > 80) errors.push(`${id}: too long: ${line}`);
-        if (/\bstam\b|overgankelijk|\b[mv]\.(?!$)/i.test(line)) errors.push(`${id}: jargon: ${line}`);
+        if (/\bstam\b|overgankelijk|\b[mv]\.(?!$)/i.test(line))
+          errors.push(`${id}: jargon: ${line}`);
       }
     }
     expect(errors).toEqual([]);

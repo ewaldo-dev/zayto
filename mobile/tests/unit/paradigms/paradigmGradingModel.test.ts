@@ -111,36 +111,28 @@ describe("evaluateParadigmLessonOutcome", () => {
 
 describe("evaluateParadigmSrsTurn", () => {
   test("handles 2-form paradigm turns (1 recognition + 1 production)", () => {
-    expect(
-      evaluateParadigmSrsTurn(2, [q("recognition", true), q("production", true)])
-    ).toEqual({
+    expect(evaluateParadigmSrsTurn(2, [q("recognition", true), q("production", true)])).toEqual({
       isCardCorrect: true,
       rating: 3,
       passedPillars: ["vocabulary", "grammar_roots"],
     });
 
     // 1/2 with production right -> Hard (2), only grammar_roots passed
-    expect(
-      evaluateParadigmSrsTurn(2, [q("recognition", false), q("production", true)])
-    ).toEqual({
+    expect(evaluateParadigmSrsTurn(2, [q("recognition", false), q("production", true)])).toEqual({
       isCardCorrect: true,
       rating: 2,
       passedPillars: ["grammar_roots"],
     });
 
     // 1/2 with production wrong -> Again (1)
-    expect(
-      evaluateParadigmSrsTurn(2, [q("recognition", true), q("production", false)])
-    ).toEqual({
+    expect(evaluateParadigmSrsTurn(2, [q("recognition", true), q("production", false)])).toEqual({
       isCardCorrect: false,
       rating: 1,
       passedPillars: [],
     });
 
     // 0/2 -> Again (1)
-    expect(
-      evaluateParadigmSrsTurn(2, [q("recognition", false), q("production", false)])
-    ).toEqual({
+    expect(evaluateParadigmSrsTurn(2, [q("recognition", false), q("production", false)])).toEqual({
       isCardCorrect: false,
       rating: 1,
       passedPillars: [],

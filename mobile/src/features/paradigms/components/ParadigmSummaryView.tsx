@@ -142,17 +142,8 @@ const ResultFormCell: React.FC<{ item: ParadigmResultForm; showSerto: boolean }>
       // Two columns no longer fit once the text is enlarged
       style={[styles.cell, { width: fontScale > 1.3 ? "100%" : "50%" }]}
     >
-      <View
-        style={[
-          styles.mark,
-          { backgroundColor: isKnown ? theme.oliveSoft : theme.goldSoft },
-        ]}
-      >
-        <Icon
-          size={13}
-          strokeWidth={2.8}
-          color={isKnown ? theme.oliveText : theme.saffronText}
-        />
+      <View style={[styles.mark, { backgroundColor: isKnown ? theme.oliveSoft : theme.goldSoft }]}>
+        <Icon size={13} strokeWidth={2.8} color={isKnown ? theme.oliveText : theme.saffronText} />
       </View>
       <View style={styles.cellText}>
         {showSerto && (

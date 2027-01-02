@@ -74,9 +74,30 @@ describe("selectFormsForSrsTurn", () => {
     expect(selectFormsForSrsTurn(ANIMAL_2_FORMS, []).map((f) => f.person)).toEqual(["sg", "pl"]);
 
     const progress: ParadigmFormProgressRow[] = [
-      { paradigmId: "par_will", person: "1sg_m", attempts: 2, correctCount: 2, lastIsCorrect: 1, lastPracticedAt: 500 },
-      { paradigmId: "par_will", person: "3sg_f", attempts: 2, correctCount: 1, lastIsCorrect: 0, lastPracticedAt: 900 },
-      { paradigmId: "par_will", person: "2sg", attempts: 1, correctCount: 1, lastIsCorrect: 1, lastPracticedAt: 100 },
+      {
+        paradigmId: "par_will",
+        person: "1sg_m",
+        attempts: 2,
+        correctCount: 2,
+        lastIsCorrect: 1,
+        lastPracticedAt: 500,
+      },
+      {
+        paradigmId: "par_will",
+        person: "3sg_f",
+        attempts: 2,
+        correctCount: 1,
+        lastIsCorrect: 0,
+        lastPracticedAt: 900,
+      },
+      {
+        paradigmId: "par_will",
+        person: "2sg",
+        attempts: 1,
+        correctCount: 1,
+        lastIsCorrect: 1,
+        lastPracticedAt: 100,
+      },
     ];
     const picked = selectFormsForSrsTurn(VERB_FORMS, progress);
     expect(picked).toHaveLength(3);
@@ -88,7 +109,16 @@ describe("selectFormsForSrsTurn", () => {
 describe("buildParadigmSrsQuestions", () => {
   test("builds 2 questions (1 recognition with 4 options + 1 production) for 2-form animals, with allowCheatSheet=false", () => {
     const entry: ParadigmEntry = {
-      paradigm: { id: "par_animal_hond", kind: "animal", nameNl: "hond", root: null, stem: null, tense: null, noteNl: null, orderIndex: 1 },
+      paradigm: {
+        id: "par_animal_hond",
+        kind: "animal",
+        nameNl: "hond",
+        root: null,
+        stem: null,
+        tense: null,
+        noteNl: null,
+        orderIndex: 1,
+      },
       forms: ANIMAL_2_FORMS,
     };
     const questions = buildParadigmSrsQuestions({
@@ -110,7 +140,16 @@ describe("buildParadigmSrsQuestions", () => {
 
   test("includes 1 cross-tense distractor when siblingEntry is active and uses latin_type in latin_only mode", () => {
     const entry: ParadigmEntry = {
-      paradigm: { id: "par_will", kind: "verb", nameNl: "willen", root: "abc", stem: "I", tense: "present", noteNl: null, orderIndex: 1 },
+      paradigm: {
+        id: "par_will",
+        kind: "verb",
+        nameNl: "willen",
+        root: "abc",
+        stem: "I",
+        tense: "present",
+        noteNl: null,
+        orderIndex: 1,
+      },
       forms: VERB_FORMS,
     };
     const questions = buildParadigmSrsQuestions({

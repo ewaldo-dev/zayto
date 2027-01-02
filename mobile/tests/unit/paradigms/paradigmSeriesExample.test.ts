@@ -31,7 +31,9 @@ describe("pickSeriesExample", () => {
   });
 
   test("leaves out long sentences and forms of another series", () => {
-    expect(pick([{ sentence: sentence("a", 15), matchedForms: [silent] }], [silent])).not.toBeNull();
+    expect(
+      pick([{ sentence: sentence("a", 15), matchedForms: [silent] }], [silent])
+    ).not.toBeNull();
     expect(pick([{ sentence: sentence("a", 16), matchedForms: [silent] }], [silent])).toBeNull();
     expect(pick([{ sentence: sentence("a", 4), matchedForms: [silent] }], [recorded])).toBeNull();
     const both = pick([{ sentence: sentence("a", 4), matchedForms: [silent, recorded] }], [silent]);

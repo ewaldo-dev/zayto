@@ -14,10 +14,7 @@ import {
   type ParadigmGrammarCard,
 } from "../model/paradigmGrammarCards";
 import { evaluateParadigmLessonOutcome } from "../model/paradigmGradingModel";
-import {
-  buildParadigmLessonSteps,
-  type ParadigmLessonPlan,
-} from "../model/paradigmLessonBuilder";
+import { buildParadigmLessonSteps, type ParadigmLessonPlan } from "../model/paradigmLessonBuilder";
 import {
   createParadigmPracticeState,
   reduceParadigmPracticeState,
@@ -111,12 +108,11 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
 
   const grammarStep = currentStep?.kind === "grammar" ? currentStep : null;
   const grammarPlayback = useGrammarPlayback(grammarStep, silentMode);
-  const isSentenceHeard = useSentencePlayback(currentStep?.kind === "sentence" ? currentStep : null);
-
-  const firstTryOutcomes = useMemo(
-    () => Object.values(state.firstTryByKey),
-    [state.firstTryByKey]
+  const isSentenceHeard = useSentencePlayback(
+    currentStep?.kind === "sentence" ? currentStep : null
   );
+
+  const firstTryOutcomes = useMemo(() => Object.values(state.firstTryByKey), [state.firstTryByKey]);
   const firstTryTotal = firstTryOutcomes.length;
   const firstTryCorrect = firstTryOutcomes.filter((o) => o.firstTryCorrect).length;
   const accuracyPct = firstTryTotal > 0 ? Math.round((firstTryCorrect / firstTryTotal) * 100) : 100;

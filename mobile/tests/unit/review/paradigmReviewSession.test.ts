@@ -70,8 +70,7 @@ const openSession = (steps: unknown[]) => {
   return renderHook(() => useReviewSessionController("due", true));
 };
 type Session = Awaited<ReturnType<typeof openSession>>["result"];
-const answer = (result: Session) =>
-  act(async () => result.current.handleParadigmAnswer(RIGHT));
+const answer = (result: Session) => act(async () => result.current.handleParadigmAnswer(RIGHT));
 const next = (result: Session) => act(async () => result.current.handleNext());
 
 describe("paradigms in a review round", () => {
