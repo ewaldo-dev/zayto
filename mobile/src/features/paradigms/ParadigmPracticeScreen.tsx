@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Layers } from "lucide-react-native";
+import { Layers, Leaf } from "lucide-react-native";
 import {
   BottomDock,
   EmptyStateView,
@@ -25,6 +25,7 @@ import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../theme/typography";
+import { useSessionCelebration } from "../post-session/hooks/useSessionCelebration";
 import { ParadigmGrammarCardBanner } from "./components/ParadigmGrammarCardBanner";
 import { ParadigmGrammarSheet } from "./components/ParadigmGrammarSheet";
 import { ParadigmOverviewStage } from "./components/ParadigmOverviewStage";
@@ -43,6 +44,7 @@ export default function ParadigmPracticeScreen() {
   const paradigmId = typeof params.id === "string" ? params.id : undefined;
 
   const ctrl = useParadigmPracticeController(paradigmId);
+  const { olive } = useSessionCelebration({ sessionXp: ctrl.sessionXp });
   const { keyboardLiftStyle, isKeyboardVisible, onContainerLayout, containerRef } =
     useKeyboardHeight();
 
@@ -87,11 +89,8 @@ export default function ParadigmPracticeScreen() {
         testID="paradigm-practice-summary"
         hero={
           <ResultHero
-            graphic={
-              <OliveCelebration
-                variant={earned ? "celebrate" : "calm"}
-                size={96}
-              />
+            icon={
+              earned ? <OliveCelebration {...olive} /> : <Leaf size={38} color={theme.oliveText} />
             }
             title={earned ? "Rijtje geoefend!" : "Rijtje afgerond"}
             subtitle={

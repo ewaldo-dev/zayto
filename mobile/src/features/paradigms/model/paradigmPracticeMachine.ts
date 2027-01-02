@@ -1,4 +1,5 @@
 import type { ParadigmFormEntry } from "../../../core/db/repositories/ParadigmRepository";
+import type { SpeakingCompletionOutcome } from "../../../engine/speakingEngine";
 import type { ParadigmQuestionOutcome } from "./paradigmGradingModel";
 import type { ParadigmLessonStep, ParadigmQuestionStep } from "./paradigmLessonBuilder";
 import type { ParadigmTypingVerdict } from "./paradigmTypingEvaluator";
@@ -31,7 +32,7 @@ export interface ParadigmPracticeState {
 
 export type ParadigmPracticeAction =
   | { type: "OPEN_CHEAT_SHEET" }
-  | { type: "COMPLETE_SPEAK"; outcome: "confident" | "needs_practice" | "skipped" }
+  | { type: "COMPLETE_SPEAK"; outcome: SpeakingCompletionOutcome }
   | {
       type: "SUBMIT_ANSWER";
       isCorrect: boolean;

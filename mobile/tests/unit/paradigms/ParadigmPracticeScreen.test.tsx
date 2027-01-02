@@ -10,7 +10,9 @@ import ParadigmPracticeScreen from "../../../src/features/paradigms/ParadigmPrac
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
-const mockRecordParadigmTurn = jest.fn(() => Promise.resolve({ xpEarned: 25, rating: 3 }));
+const mockRecordParadigmTurn = jest.fn((..._args: unknown[]) =>
+  Promise.resolve({ xpEarned: 25, rating: 3 })
+);
 const mockEndSession = jest.fn();
 const mockGetParadigmGroupById = jest.fn();
 const mockGetAllParadigmsWithForms = jest.fn();

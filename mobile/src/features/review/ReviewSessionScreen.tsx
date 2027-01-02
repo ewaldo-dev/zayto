@@ -314,7 +314,7 @@ export default function ReviewSessionScreen() {
           </BottomDock>
         )}
 
-        {!isParadigmStep && ctrl.isAnswered && (
+        {!isParadigmStep && !isParadigmReviewStep(currentStep) && ctrl.isAnswered && (
           <BottomDock>
             <QuizFeedbackDock
               isCorrect={Boolean(ctrl.isLastCorrect)}

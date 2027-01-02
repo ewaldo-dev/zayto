@@ -6,6 +6,7 @@ import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconBu
 import type { ParadigmEntry } from "../../../core/db/repositories/ParadigmRepository";
 import { suraytAudio } from "../../../engine/audio";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
+import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import {
@@ -27,7 +28,7 @@ const ROW_SERTO_STYLE = getSertoTextStyle("md", false);
 interface ParadigmOverviewStageProps {
   entry: ParadigmEntry;
   step: ParadigmOverviewStep;
-  scriptMode: "both" | "latin_only" | "serto_only";
+  scriptMode: ScriptDisplayMode;
   theme: SuryoyeTheme;
   /** Optional Phase 5 introductory grammar card rendered above the table. */
   introBanner?: React.ReactNode;

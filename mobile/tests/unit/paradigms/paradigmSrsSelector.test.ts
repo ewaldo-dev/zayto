@@ -97,7 +97,7 @@ describe("buildParadigmSrsQuestions", () => {
       categoryDistractorForms: ANIMAL_CAT,
       siblingEntry: null,
       silentMode: false,
-      scriptMode: "both",
+      scriptMode: "dual",
     });
     expect(questions).toHaveLength(2);
     expect(questions[0].skill).toBe("recognition");

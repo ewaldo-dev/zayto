@@ -8,7 +8,7 @@ import {
   ParadigmFormEntry,
 } from "../../../core/db/repositories";
 import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
-import type { ParadigmFormProgressRow, WordRow } from "../../../db/schema";
+import type { ParadigmFormProgressRow, SkillPillar, WordRow } from "../../../db/schema";
 import { WordLessonStep } from "../../../engine/lessonSession";
 import { interleaveByGroup } from "../../../engine/srsQueue";
 import { VARIANT_TO_BASE_ORDER } from "../../alphabet/model/alphabetHubModel";
@@ -36,6 +36,7 @@ export interface ParadigmReviewQuestionStep {
   isLastInGroup: boolean;
   isRetry?: boolean;
   repetitions: number;
+  skillPillar: SkillPillar;
   options: [];
 }
 
@@ -182,7 +183,7 @@ export function buildMixedReviewBatch(input: MixedReviewBatchInput): {
   const selectedParadigms = allowParadigm
     ? (input.paradigmItems ?? []).slice(0, planned.paradigmCount)
     : [];
-  const scriptMode = input.scriptMode ?? "both";
+  const scriptMode: ScriptDisplayMode = input.scriptMode ?? "dual";
   const paradigmGroups: ParadigmReviewQuestionStep[][] = selectedParadigms
     .map((item) => {
       const chosenForms = selectFormsForSrsTurn(item.entry.forms, item.formProgress);
@@ -212,6 +213,7 @@ export function buildMixedReviewBatch(input: MixedReviewBatchInput): {
         groupSize: questions.length,
         isLastInGroup: idx === questions.length - 1,
         repetitions: item.card.repetitions,
+        skillPillar: question.skill === "production" ? "grammar_roots" : "vocabulary",
         options: [],
       }));
     })

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { paradigmProgressRepository, paradigmRepository } from "../../../core/db/repositories";
+import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
 import { suraytAudio } from "../../../engine/audio";
 import { resolveRoundBonusXp } from "../../../engine/levels";
 import { endSession, type SessionSoFar } from "../../../engine/sessionFeedback";
@@ -25,7 +26,7 @@ import {
 function loadParadigmPlan(
   paradigmId: string | undefined,
   silentMode: boolean,
-  scriptMode: "both" | "latin_only" | "serto_only"
+  scriptMode: ScriptDisplayMode
 ): ParadigmLessonPlan | null {
   if (!paradigmId) return null;
   const group = paradigmRepository.getParadigmGroupById(paradigmId);
@@ -130,7 +131,7 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
   const handleSpeakComplete = useCallback(
     (outcome: SpeakingCompletionOutcome) => {
       suraytAudio.stop();
-      if (outcome !== "skipped") {
+      if (outcome !== "deferred") {
         feedbackSounds.completed();
       }
       dispatch({ type: "COMPLETE_SPEAK", outcome });

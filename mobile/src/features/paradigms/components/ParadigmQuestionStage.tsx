@@ -208,7 +208,7 @@ export const ParadigmQuestionStage: React.FC<ParadigmQuestionStageProps> = ({
             <Pill
               label="Bekijk patroon"
               tone="neutral"
-              size="xs"
+              size="sm"
               bordered
               haptic
               hitSlop={PILL_ROW_HIT_SLOP}

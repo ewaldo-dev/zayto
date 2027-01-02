@@ -13,7 +13,7 @@ import {
 } from "./paradigmModel";
 import {
   matchParadigmExampleSentences,
-  type ParadigmMatchedExample,
+  type MatchedParadigmExample,
 } from "./paradigmSentenceMatcher";
 import type { ParadigmQuestionSkill } from "./paradigmGradingModel";
 
@@ -37,7 +37,7 @@ export interface ParadigmOverviewStep {
   forms: ParadigmFormEntry[];
   /** Shown compactly at the top of Overview 1 only; never reorders `forms`. */
   audioAnchor: ParadigmFormEntry | null;
-  sentenceAnchor: ParadigmMatchedExample | null;
+  sentenceAnchor: MatchedParadigmExample | null;
   hasAudio: boolean;
 }
 
@@ -68,7 +68,7 @@ export interface ParadigmLessonPlan {
   entry: ParadigmEntry;
   steps: ParadigmLessonStep[];
   /** Optional audio example sentence shown on the result screen. */
-  contextExample: ParadigmMatchedExample | null;
+  contextExample: MatchedParadigmExample | null;
   hasAnyAudio: boolean;
 }
 

@@ -139,7 +139,7 @@ describe("buildParadigmLessonSteps", () => {
         categoryDistractorForms: ADJ_CATEGORY_DISTRACTORS,
         candidateSentences: [],
         silentMode: false,
-        scriptMode: "both",
+        scriptMode: "dual",
         writingMuted: false,
       })
     ).toBeNull();
@@ -152,7 +152,7 @@ describe("buildParadigmLessonSteps", () => {
       categoryDistractorForms: [],
       candidateSentences: [],
       silentMode: false,
-      scriptMode: "both",
+      scriptMode: "dual",
       writingMuted: false,
     });
     expect(plan).not.toBeNull();
@@ -185,7 +185,7 @@ describe("buildParadigmLessonSteps", () => {
       categoryDistractorForms: ANIMAL_CATEGORY_DISTRACTORS,
       candidateSentences: [],
       silentMode: false,
-      scriptMode: "both",
+      scriptMode: "dual",
       writingMuted: false,
     })!;
     const animalRec = animalPlan.steps.filter(
@@ -204,7 +204,7 @@ describe("buildParadigmLessonSteps", () => {
       categoryDistractorForms: ADJ_CATEGORY_DISTRACTORS,
       candidateSentences: [],
       silentMode: false,
-      scriptMode: "both",
+      scriptMode: "dual",
       writingMuted: false,
     })!;
     const adjRec = adjPlan.steps.filter((s) => s.kind === "question" && s.skill === "recognition");
