@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import initSqlJs from "sql.js";
 import { drizzle } from "drizzle-orm/sql-js";
+import { PARADIGM_DDL } from "../../src/db/paradigmContent";
 import * as schema from "../../src/db/schema";
 import { ensureSrsSchema } from "../../src/db/srsSchemaBootstrap";
 import { createRawSqliteAdapter } from "./rawSqliteAdapter";
@@ -289,6 +290,8 @@ CREATE TABLE IF NOT EXISTS feedback_outbox (
   sent_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback_outbox(status, created_at);
+
+${PARADIGM_DDL}
 `;
 
 export async function createTestDrizzleDb() {
