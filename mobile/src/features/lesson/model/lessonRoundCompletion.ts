@@ -3,13 +3,14 @@ import {
   lessonRepository,
   LessonRoundData,
   skippedCheckRepository,
+  studyContentRepository,
 } from "../../../core/db/repositories";
 import {
   markProgressBackupDirty,
   scheduleDeferredProgressBackupSync,
 } from "../../../core/backup/progressBackupService";
 import { isEarnedResult } from "../../../core/progress/earnedResult";
-import { getShortLessonTitle } from "../../../engine/learningPathMeta";
+import { getLearningPath, getShortLessonTitle } from "../../../engine/learningPathMeta";
 import { resolveRoundBonusXp } from "../../../engine/levels";
 import { recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
@@ -92,7 +93,17 @@ export async function completeLessonRound({
   if (sessionMode !== "speaking") {
     try {
       const bonusXp = resolveRoundBonusXp(firstTryCorrect, firstTryTotal);
-      await recordLessonCompletion(bonusXp);
+      const practisesChapter =
+        id &&
+        getLearningPath().scriptTrack === "beside" &&
+        (sessionMode === "normal" || sessionMode === "refresh");
+      if (practisesChapter) {
+        await recordLessonCompletion(bonusXp, true, (tx) =>
+          studyContentRepository.markChapterPractised(id, tx)
+        );
+      } else {
+        await recordLessonCompletion(bonusXp);
+      }
       onXpEarned(bonusXp);
     } catch (err) {
       console.warn("Failed to record lesson completion XP:", err);

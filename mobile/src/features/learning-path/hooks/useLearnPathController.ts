@@ -15,7 +15,7 @@ import {
   wordRepository,
 } from "../../../core/db/repositories";
 import { PhaseChapter } from "../../../engine/learningProgress";
-import { readLearningProgress } from "../../../engine/learningProgressReader";
+import { readLearningProgress, readSertoAccess } from "../../../engine/learningProgressReader";
 import { isWordWritable } from "../../../engine/lessonSession";
 import { useRefreshOnReturn } from "../../../hooks/useRefreshOnReturn";
 import { ScriptLessonId, ScriptLessonStatusItem } from "../../alphabet/engine/scriptCurriculum";
@@ -28,6 +28,8 @@ import {
   buildLearnPathHeaderSubtitle,
   getActiveJumpTarget,
 } from "../engine/learnPathLayoutModel";
+import { useAppStore } from "../../../store/useAppStore";
+import { buildScriptStops } from "../engine/scriptStopsModel";
 import { useLearnPathScroll } from "./useLearnPathScroll";
 
 /**
@@ -61,6 +63,11 @@ export function useLearnPathController(
     () => buildLearnPathHeaderSubtitle(progress, scriptSummary),
     [progress, scriptSummary]
   );
+  const learningGoal = useAppStore((state) => state.learningGoal);
+  const scriptStops = useMemo(
+    () => buildScriptStops(scriptSummary, learningGoal),
+    [scriptSummary, learningGoal]
+  );
   const activeJumpTarget = useMemo(
     () => getActiveJumpTarget(progress, scriptSummary),
     [progress, scriptSummary]
@@ -71,10 +78,11 @@ export function useLearnPathController(
     return wordRepository.getForLesson(selectedChapter.id);
   }, [selectedChapter]);
 
-  const selectedChapterWritableCount = useMemo(
-    () => Math.min(5, selectedChapterWords.filter(isWordWritable).length),
-    [selectedChapterWords]
-  );
+  const selectedChapterWritableCount = useMemo(() => {
+    const { isOpen } = readSertoAccess();
+    const writable = selectedChapterWords.filter((w) => isWordWritable(w) && isOpen(w.suraytSerto));
+    return Math.min(5, writable.length);
+  }, [selectedChapterWords]);
 
   const selectedChapterStory = useMemo(
     () => getChapterStoryAfterLesson(selectedChapter?.id),
@@ -324,6 +332,7 @@ export function useLearnPathController(
     curriculumParts,
     headerSubtitle,
     activeJumpTarget,
+    scriptStops,
     selectedChapterWritableCount,
     selectedChapterStory,
     handleTapChapterStory,

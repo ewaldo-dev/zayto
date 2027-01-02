@@ -462,6 +462,7 @@ describe("DevSeedRepository (in-memory sql.js)", () => {
       soundEffects: true,
       haptics: false,
       skippedWordCheck: true,
+      learningGoal: "speak" as const,
     };
 
     studyRepo.saveOnboardingPreferences({

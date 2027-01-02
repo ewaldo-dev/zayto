@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { act, renderHook } from "@testing-library/react-native";
+import { inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
 import initSqlJs from "sql.js";
 import { examRepository, lessonRepository } from "../../../src/core/db/repositories";
@@ -15,6 +16,7 @@ import { ensureSrsSchema } from "../../../src/db/srsSchemaBootstrap";
 import { showsFirstRound } from "../../../src/engine/lessonStartModel";
 import { useDashboardSnapshot } from "../../../src/features/dashboard/hooks/useDashboardSnapshot";
 import { loadLessonRoundForMode } from "../../../src/features/lesson/model/lessonRoundLoader";
+import { useBesidePath } from "../../helpers/besidePath";
 import { seedCourseLessons } from "../../setup/courseSeed";
 import { createRawSqliteAdapter } from "../../setup/rawSqliteAdapter";
 import { setupTrackerDb } from "../../setup/trackerHarness";
@@ -211,5 +213,48 @@ describe("the count on the start screen", () => {
     expect(result.current.progress.primaryAction?.kind).toBe("lesson");
     count.mockRestore();
     warn.mockRestore();
+  });
+});
+
+describe("the order of a round beside the script", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const batchIds = () =>
+    loadLessonRoundForMode("lesson_2", "normal", undefined, false).roundData!.batchWords.map(
+      (word) => word.id
+    );
+
+  async function openChapter() {
+    const db = await setupTrackerDb();
+    seedCourseLessons(db, [1, 2], 7);
+    db.update(schema.words).set({ priorityTier: 2 }).run();
+    db.update(schema.words)
+      .set({ priorityTier: 1 })
+      .where(inArray(schema.words.id, ["w_2_6", "w_2_7"]))
+      .run();
+    addSentence(db, "lesson_2", ["w_2_3", "w_2_5", "w_2_6"]);
+    return db;
+  }
+
+  test("follows the chapter, whatever the tier or the sentence asks for", async () => {
+    useBesidePath();
+    const db = await openChapter();
+    expect(batchIds()).toEqual(["w_2_1", "w_2_2", "w_2_3", "w_2_4"]);
+    learn(db, ["w_2_1", "w_2_2", "w_2_3", "w_2_4"]);
+    expect(batchIds().slice(0, 3)).toEqual(["w_2_5", "w_2_6", "w_2_7"]);
+    expect(lessonRepository.countNextRoundNewWords(lessonOf("lesson_2"))).toBe(3);
+  });
+
+  test("keeps the order when a sentence does fit the next four words", async () => {
+    useBesidePath();
+    const db = await setupTrackerDb();
+    seedCourseLessons(db, [1, 2], 7);
+    addSentence(db, "lesson_2", ["w_2_4", "w_2_2"]);
+    expect(batchIds()).toEqual(["w_2_1", "w_2_2", "w_2_3", "w_2_4"]);
+  });
+
+  test("still puts tier 1 and the sentence first on the current path", async () => {
+    await openChapter();
+    expect(batchIds()).toEqual(["w_2_6", "w_2_3", "w_2_5", "w_2_7"]);
   });
 });

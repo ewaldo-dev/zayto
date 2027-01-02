@@ -10,6 +10,7 @@ import {
   extractWordPhoneticTipNl,
   type SpeakingCompletionOutcome,
 } from "../../../engine/speakingEngine";
+import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
 import { DEFAULT_WORD_MIN_RECORD_MS, type ShadowPrompt } from "../../quiz/model/shadowPrompt";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { preventOrphanWrap, SURAYT_FONTS } from "../../../theme/typography";
@@ -19,6 +20,7 @@ import { cleanParadigmTranslationNl, formatParadigmPersonFullNl } from "../model
 interface ParadigmSpeakStageProps {
   step: ParadigmSpeakStep;
   silentMode: boolean;
+  scriptMode: ScriptDisplayMode;
   onCheckAnswered: (isCorrect: boolean) => void;
   onComplete: (outcome: SpeakingCompletionOutcome) => void;
 }
@@ -30,6 +32,7 @@ interface ParadigmSpeakStageProps {
 export const ParadigmSpeakStage: React.FC<ParadigmSpeakStageProps> = ({
   step,
   silentMode,
+  scriptMode,
   onCheckAnswered,
   onComplete,
 }) => {
@@ -79,6 +82,7 @@ export const ParadigmSpeakStage: React.FC<ParadigmSpeakStageProps> = ({
       <DualScriptText
         serto={targetForm.suraytSerto}
         latin={targetForm.suraytLat}
+        forceMode={scriptMode}
         variant="hero"
         align="center"
         adaptiveScale
@@ -100,6 +104,7 @@ export const ParadigmSpeakStage: React.FC<ParadigmSpeakStageProps> = ({
       <DualScriptText
         serto={targetForm.suraytSerto}
         latin={targetForm.suraytLat}
+        forceMode={scriptMode}
         variant="lg"
         align="center"
         adaptiveScale

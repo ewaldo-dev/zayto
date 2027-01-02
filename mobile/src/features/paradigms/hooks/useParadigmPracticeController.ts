@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { paradigmProgressRepository, paradigmRepository } from "../../../core/db/repositories";
 import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
 import { suraytAudio } from "../../../engine/audio";
+import { readSertoAccess } from "../../../engine/learningProgressReader";
 import { resolveRoundBonusXp } from "../../../engine/levels";
+import type { SertoAccess } from "../../../engine/scriptReadiness";
 import { endSession, type SessionSoFar } from "../../../engine/sessionFeedback";
 import type { SpeakingCompletionOutcome } from "../../../engine/speakingEngine";
 import { recordParadigmTurn } from "../../../engine/tracker";
@@ -14,7 +16,11 @@ import {
   type ParadigmGrammarCard,
 } from "../model/paradigmGrammarCards";
 import { evaluateParadigmLessonOutcome } from "../model/paradigmGradingModel";
-import { buildParadigmLessonSteps, type ParadigmLessonPlan } from "../model/paradigmLessonBuilder";
+import {
+  buildParadigmLessonSteps,
+  resolveParadigmScriptMode,
+  type ParadigmLessonPlan,
+} from "../model/paradigmLessonBuilder";
 import {
   createParadigmPracticeState,
   reduceParadigmPracticeState,
@@ -36,15 +42,17 @@ interface SavedParadigmResult {
 function loadParadigmPlan(
   paradigmId: string | undefined,
   silentMode: boolean,
-  scriptMode: ScriptDisplayMode
-): ParadigmLessonPlan | null {
+  preference: ScriptDisplayMode,
+  access: SertoAccess
+): { lesson: ParadigmLessonPlan; scriptMode: ScriptDisplayMode } | null {
   if (!paradigmId) return null;
   const group = paradigmRepository.getParadigmGroupById(paradigmId);
   const entry = group?.paradigms.find((p) => p.paradigm.id === paradigmId) ?? group?.paradigms[0];
   if (!entry) return null;
 
+  const scriptMode = resolveParadigmScriptMode(entry, access, preference);
   const candidateSentences = paradigmRepository.getTranslatedAudioSentences();
-  return buildParadigmLessonSteps({
+  const lesson = buildParadigmLessonSteps({
     entry,
     categoryDistractorForms: collectCategoryForms(
       entry,
@@ -53,7 +61,9 @@ function loadParadigmPlan(
     candidateSentences,
     silentMode,
     scriptMode,
+    skipSpeaking: access.goal === "read_write",
   });
+  return lesson && { lesson, scriptMode };
 }
 
 /** The lesson is stored already, so a failed read only leaves the date out. */
@@ -68,13 +78,16 @@ function readNextReviewNl(paradigmId: string): string | null {
 
 export function useParadigmPracticeController(paradigmId: string | undefined) {
   const silentMode = useAppStore((s) => s.reviewSilentMode);
-  const scriptMode = useAppStore((s) => s.scriptMode);
+  const preference = useAppStore((s) => s.scriptMode);
+  const [sertoAccess] = useState(readSertoAccess);
   const feedbackSounds = useAnswerFeedback();
 
-  const plan = useMemo(
-    () => loadParadigmPlan(paradigmId, silentMode, scriptMode),
-    [paradigmId, silentMode, scriptMode]
+  const loaded = useMemo(
+    () => loadParadigmPlan(paradigmId, silentMode, preference, sertoAccess),
+    [paradigmId, silentMode, preference, sertoAccess]
   );
+  const plan = loaded?.lesson ?? null;
+  const scriptMode = loaded?.scriptMode ?? preference;
 
   const grammarCard = useMemo<ParadigmGrammarCard | null>(
     () => (plan ? resolveParadigmGrammarCard(plan.entry) : null),
@@ -260,6 +273,7 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
     currentStep,
     silentMode,
     scriptMode,
+    isSertoOpen: sertoAccess.isOpen,
     progressPct,
     firstTryCorrect,
     firstTryTotal,

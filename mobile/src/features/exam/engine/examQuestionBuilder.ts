@@ -1,4 +1,3 @@
-import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import { shuffle } from "../../../core/utils/arrayUtils";
 import { SentenceRow, WordRow } from "../../../db/schema";
 import {
@@ -16,6 +15,7 @@ import {
   pickPhonologicalDistractors,
   splitSertoGraphemes,
 } from "../../../engine/suraytLinguistics";
+import { type ExamScriptMode, fitQuestionType } from "./examScriptMode";
 
 export const CHAPTER_EXAM_MODALITIES: readonly WordExamQuestionType[] = [
   "serto_only_to_nl",
@@ -181,20 +181,15 @@ export function buildQuestionForWord(
   desiredType: WordExamQuestionType,
   pool: WordRow[],
   usedOptionWordIds: Set<string>,
-  qSeq: number
+  qSeq: number,
+  examScriptMode?: ExamScriptMode
 ): WordExamQuestion {
-  let type: WordExamQuestionType = desiredType;
-  const graphemes = splitSertoGraphemes(word.suraytSerto);
-
-  if (type === "serto_tile_build" && (graphemes.length < 2 || graphemes.length > 9)) {
-    type = "nl_to_surayt_type";
-  }
-  if (type === "audio_only" && !hasPlayableAudio(word)) {
-    type = "serto_only_to_nl";
-  }
+  const type = fitQuestionType(word, desiredType, examScriptMode);
+  const scriptField = examScriptMode && { examScriptMode };
 
   if (type === "serto_tile_build") {
     return {
+      ...scriptField,
       id: `q_${qSeq}_${type}_${word.id}`,
       type,
       pillar: "production",
@@ -206,6 +201,7 @@ export function buildQuestionForWord(
 
   if (type === "nl_to_surayt_type") {
     return {
+      ...scriptField,
       id: `q_${qSeq}_${type}_${word.id}`,
       type,
       pillar: "production",
@@ -216,6 +212,7 @@ export function buildQuestionForWord(
 
   const isAudio = type === "audio_only";
   return {
+    ...scriptField,
     id: `q_${qSeq}_${type}_${word.id}`,
     type,
     pillar: isAudio ? "listening" : "serto_reading",

@@ -21,6 +21,7 @@ import {
   type ScriptExamEvaluation,
   type ScriptExamMode,
 } from "../engine/scriptExamEngine";
+import { getScriptWording, toMidSentenceScriptNl } from "../../../engine/scriptWording";
 
 export interface ScriptExamEntry {
   screen: "exam" | "early_start" | "repeat_start";
@@ -61,7 +62,7 @@ export function buildScriptEarlyOutcomesNl(
       SCRIPT_PLACEMENT_EXAM_QUESTIONS,
       SCRIPT_PLACEMENT_EXAM_TIME_LIMIT_SEC
     ),
-    `Gehaald: ${getFirstCurriculumPartLabelNl()} gaat open en je slaat ${skippedNl} over`,
+    `Gehaald: ${getScriptWording().describePassNl(skippedNl)}`,
     "Niet gehaald: wat je al kunt, wordt afgevinkt",
   ];
 }
@@ -79,22 +80,20 @@ export function buildScriptRepeatCopyNl(
     SCRIPT_PHASE_EXAM_QUESTIONS,
     SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC
   );
+  const wording = getScriptWording();
+  const failedNl = `Niet gehaald: ${toMidSentenceScriptNl(wording.chaptersStayOpenNl)} en je fouten komen terug in de herhaling`;
   if (!summary.phaseExamPassed || summary.phaseExamBestScore === null) {
     return {
-      introNl: "Je hebt het schrift al overgeslagen. Je kunt Fasetoets 1 doen om te oefenen.",
-      outcomesNl: [
-        effortNl,
-        `${getFirstCurriculumPartLabelNl()} is al open`,
-        `Niet gehaald: ${getFirstCurriculumPartLabelNl()} blijft open en je fouten komen terug in de herhaling`,
-      ],
+      introNl: `Je hebt het schrift al overgeslagen. Je kunt ${wording.examInSentenceNl} doen om te oefenen.`,
+      outcomesNl: [effortNl, wording.chaptersAreOpenNl, failedNl],
     };
   }
   return {
-    introNl: "Je hebt Fasetoets 1 al gehaald. Je kunt hem opnieuw doen om te oefenen.",
+    introNl: `Je hebt ${wording.examInSentenceNl} al gehaald. Je kunt hem opnieuw doen om te oefenen.`,
     outcomesNl: [
       effortNl,
       formatBestScoreNl(summary.phaseExamBestScore, summary.phaseExamPassedLevel),
-      `Niet gehaald: ${getFirstCurriculumPartLabelNl()} blijft open en je fouten komen terug in de herhaling`,
+      failedNl,
     ],
   };
 }
@@ -115,7 +114,7 @@ interface ScriptExamResult {
 }
 
 function buildPassedSubtitleNl(result: ScriptExamResult): string {
-  if (result.isRepeat) return "Je hebt Fasetoets 1 opnieuw gehaald.";
+  if (result.isRepeat) return `Je hebt ${getScriptWording().examInSentenceNl} opnieuw gehaald.`;
   return result.lessonsDoneBefore < result.lessonsTotal
     ? "Je kunt al Serto lezen."
     : "Je kunt nu Serto lezen.";
@@ -124,18 +123,17 @@ function buildPassedSubtitleNl(result: ScriptExamResult): string {
 /** Leaves out what the button below already says. */
 function buildFailedSubtitleNl(result: ScriptExamResult): string {
   const { reasonNl } = result;
+  const wording = getScriptWording();
   if (result.isRepeat) {
     return reasonNl
-      ? `${reasonNl} ${getFirstCurriculumPartLabelNl()} blijft open.`
-      : `${getFirstCurriculumPartLabelNl()} blijft open. Je fouten komen terug in de herhaling.`;
+      ? `${reasonNl} ${wording.chaptersStayOpenNl}.`
+      : `${wording.chaptersStayOpenNl}. Je fouten komen terug in de herhaling.`;
   }
   if (result.mode === "phase") {
     return reasonNl ?? "Oefen eerst je fouten. Daarna kun je de toets opnieuw doen.";
   }
   if (!reasonNl) {
-    return result.lessonsDoneBefore > 0
-      ? "Je gaat verder in Deel 1: Het schrift."
-      : "Je begint bij Deel 1: Het schrift.";
+    return result.lessonsDoneBefore > 0 ? wording.continueInPartNl : wording.beginAtPartNl;
   }
   if (result.areAllLessonsDone) return `${reasonNl} Alle schriftlessen zijn afgevinkt.`;
   return result.hasTickedSection
@@ -177,10 +175,15 @@ export function buildScriptExamResultCopyNl(result: ScriptExamResult): {
   subtitleNl: string;
 } {
   if (result.passed) {
-    return { titleNl: "Fasetoets 1 gehaald", subtitleNl: buildPassedSubtitleNl(result) };
+    return {
+      titleNl: `${getScriptWording().examShortNl} gehaald`,
+      subtitleNl: buildPassedSubtitleNl(result),
+    };
   }
   return {
-    titleNl: result.isRepeat ? "Deze keer niet gehaald" : "Fasetoets 1 nog niet gehaald",
+    titleNl: result.isRepeat
+      ? "Deze keer niet gehaald"
+      : `${getScriptWording().examShortNl} nog niet gehaald`,
     subtitleNl: buildFailedSubtitleNl(result),
   };
 }
@@ -196,8 +199,9 @@ interface ScriptRouteCopy {
 export function buildScriptRouteCopyNl(lessonsDone: number, lessonsTotal: number): ScriptRouteCopy {
   const [nextPart] = getLearningPath().parts;
   const nextPartTitleNl = `${getFirstCurriculumPartLabelNl()}: ${nextPart.titleNl}`;
+  const { partTitleNl, nextStopStatusNl } = getScriptWording();
   const toLabelNl = (statusNl: string) =>
-    `Deel 1: Het schrift, ${statusNl}. ${nextPartTitleNl}, hier begin je.`;
+    `${partTitleNl}, ${statusNl}. ${nextPartTitleNl}, ${nextStopStatusNl.toLowerCase()}.`;
   const skippedChapters = Math.max(0, lessonsTotal - lessonsDone);
   if (skippedChapters === 0) {
     return {

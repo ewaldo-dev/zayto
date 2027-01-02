@@ -31,6 +31,7 @@ describe("userPreferencesModel", () => {
         soundEffects: false,
         haptics: true,
         skippedWordCheck: true,
+        learningGoal: "speak",
       });
     });
   });
@@ -89,6 +90,37 @@ describe("userPreferencesModel", () => {
     });
   });
 
+  describe("learning goal", () => {
+    test("a row or backup from an older app falls back to speaking", () => {
+      expect(coerceUserPreferences({ scriptMode: "dual" }).learningGoal).toBe("speak");
+      expect(coerceUserPreferences({ learningGoal: "read_write" }).learningGoal).toBe("read_write");
+      for (const learningGoal of ["write", 1, null, undefined]) {
+        expect(coerceUserPreferences({ learningGoal }).learningGoal).toBe("speak");
+      }
+    });
+
+    test("patches only a valid goal", () => {
+      const next = applyUserPreferencesPatch(DEFAULT_USER_PREFERENCES, {
+        learningGoal: "read_write",
+      });
+      expect(next).toEqual({ ...DEFAULT_USER_PREFERENCES, learningGoal: "read_write" });
+      const invalid = { learningGoal: "write" } as unknown as Partial<UserPreferences>;
+      expect(applyUserPreferencesPatch(next, invalid)).toEqual(next);
+    });
+
+    test("an import brings its goal, but an older or invalid file keeps the local one", () => {
+      const local = JSON.stringify({ ...DEFAULT_USER_PREFERENCES, learningGoal: "read_write" });
+      const goalAfter = (file: object) =>
+        JSON.parse(mergeImportedUserPreferencesJson(local, JSON.stringify(file))).learningGoal;
+      expect(goalAfter({ learningGoal: "speak" })).toBe("speak");
+      expect(goalAfter({ scriptMode: "latin_only" })).toBe("read_write");
+      expect(goalAfter({ learningGoal: "write" })).toBe("read_write");
+      expect(JSON.parse(mergeImportedUserPreferencesJson(undefined, "{}")).learningGoal).toBe(
+        "speak"
+      );
+    });
+  });
+
   describe("mergeImportedUserPreferencesJson", () => {
     const local = JSON.stringify({
       ...DEFAULT_USER_PREFERENCES,
@@ -105,6 +137,7 @@ describe("userPreferencesModel", () => {
         soundEffects: false,
         haptics: true,
         skippedWordCheck: true,
+        learningGoal: "speak",
       });
       expect(JSON.parse(mergeImportedUserPreferencesJson(local, file))).toMatchObject({
         scriptMode: "latin_only",
@@ -176,6 +209,7 @@ describe("userPreferencesModel", () => {
         soundEffects: DEFAULT_USER_PREFERENCES.soundEffects,
         haptics: DEFAULT_USER_PREFERENCES.haptics,
         skippedWordCheck: DEFAULT_USER_PREFERENCES.skippedWordCheck,
+        learningGoal: "speak",
       });
     });
 

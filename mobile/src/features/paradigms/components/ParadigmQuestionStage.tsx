@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BookOpen } from "lucide-react-native";
 import { Pill, PILL_ROW_HIT_SLOP, SurfaceCard } from "@suryoye-ui";
@@ -33,6 +33,7 @@ interface ParadigmQuestionStageProps {
   step: ParadigmQuestionStep;
   feedback: ParadigmStepFeedback | null;
   scriptMode: ScriptDisplayMode;
+  silentMode: boolean;
   isKeyboardVisible: boolean;
   theme: SuryoyeTheme;
   /** Optional sibling tense for cross-tense diagnosis in SRS turns. */
@@ -86,6 +87,7 @@ export const ParadigmQuestionStage: React.FC<ParadigmQuestionStageProps> = ({
   step,
   feedback,
   scriptMode,
+  silentMode,
   isKeyboardVisible,
   theme,
   siblingContext,
@@ -99,6 +101,20 @@ export const ParadigmQuestionStage: React.FC<ParadigmQuestionStageProps> = ({
   const sertoDisplay = padSertoText(cleanSertoDisplay(step.targetForm.suraytSerto));
   const audioId =
     step.targetForm.wordId ?? `${step.targetForm.paradigmId}_${step.targetForm.person}`;
+
+  // A listening question plays by itself, as in lessons and word reviews, unless the app is silent.
+  useEffect(() => {
+    if (silentMode || step.questionType !== "audio_recognize") return undefined;
+    const { audioUrl, audioAltUrl } = step.targetForm;
+    const ownerToken = Symbol("paradigm-question");
+    void suraytAudio.playPronunciation(audioId, audioUrl, 1.0, audioAltUrl, {
+      haptic: false,
+      ownerToken,
+    });
+    return () => {
+      suraytAudio.stopOwned(ownerToken);
+    };
+  }, [audioId, silentMode, step]);
 
   const handleSelectOption = (opt: QuizOptionItem) => {
     if (isAnswered) return;

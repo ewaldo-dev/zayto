@@ -51,6 +51,8 @@ interface BaseLessonStep {
   /** Familiarity that fades out the Latin support; in review it is the correct streak. */
   repetitions?: number;
   useUnvocalizedSerto?: boolean;
+  /** The learner has not learned all letters of this word or sentence yet (ADR-028). */
+  latinOnly?: boolean;
   writingStage?: WritingStage;
   isRetry?: boolean;
   isRefresher?: boolean;

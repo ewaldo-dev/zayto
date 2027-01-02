@@ -156,12 +156,20 @@ export class ReviewQuizSession extends BaseQuizSession<WordLessonStep> {
     dueCards: DueReviewCard[],
     distractorPool: WordRow[],
     silentMode = false,
-    writingMuted = false
+    writingMuted = false,
+    isSertoOpen: (serto: string) => boolean = () => true
   ) {
     let writingCount = 0;
     const steps = dueCards.map((card, idx) => {
       const allowWriting = !writingMuted && writingCount < MAX_WRITING_PER_REVIEW_ROUND;
-      const step = buildReviewStepForCard(card, distractorPool, idx + 1, silentMode, allowWriting);
+      const step = buildReviewStepForCard(
+        card,
+        distractorPool,
+        idx + 1,
+        silentMode,
+        allowWriting,
+        isSertoOpen(card.word.suraytSerto)
+      );
       if (step.type === "word_write") {
         writingCount += 1;
       }

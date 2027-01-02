@@ -31,6 +31,7 @@ export function resolveQuizFeedbackSolution(
   step: LessonStep,
   preference: ScriptDisplayMode
 ): AnswerDetail | null {
+  const visibleMode = step.latinOnly ? "latin_only" : preference;
   switch (step.type) {
     case "serto_only_to_nl":
       return latinOnly(cleanLatinDisplay(step.word.suraytLat));
@@ -41,14 +42,14 @@ export function resolveQuizFeedbackSolution(
       return {
         serto: step.word.suraytSerto,
         latin: cleanLatinDisplay(step.word.suraytLat),
-        mode: step.type === "audio_only" ? preference : "serto_only",
+        mode: step.type === "audio_only" ? visibleMode : "serto_only",
       };
     case "dialogue_listen":
     case "sentence_build":
       return {
         serto: step.sentence.suraytSerto,
         latin: cleanLatinDisplay(step.sentence.suraytLat),
-        mode: preference,
+        mode: visibleMode,
       };
     default:
       return null;

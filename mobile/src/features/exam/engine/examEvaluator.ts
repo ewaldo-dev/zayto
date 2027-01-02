@@ -88,5 +88,6 @@ export function evaluateExam(
     pillarScores,
     missedWordIds: Array.from(missedWordSet),
     missedQuestions,
+    ...(questions[0]?.examScriptMode && { examScriptMode: questions[0].examScriptMode }),
   };
 }

@@ -24,6 +24,7 @@ const PREFERENCE_KEYS: readonly (keyof UserPreferences)[] = [
   "soundEffects",
   "haptics",
   "skippedWordCheck",
+  "learningGoal",
 ];
 
 function readStorePreferences(): UserPreferences {
@@ -40,6 +41,7 @@ function readStorePreferences(): UserPreferences {
     soundEffects: state.soundEffects,
     haptics: state.haptics,
     skippedWordCheck: state.skippedWordCheck,
+    learningGoal: state.learningGoal,
   };
 }
 

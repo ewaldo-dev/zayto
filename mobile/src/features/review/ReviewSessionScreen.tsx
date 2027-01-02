@@ -211,7 +211,8 @@ export default function ReviewSessionScreen() {
               entry={paradigmStep.entry}
               step={paradigmStep.question}
               feedback={ctrl.paradigmFeedback}
-              scriptMode={scriptMode}
+              scriptMode={paradigmStep.scriptMode}
+              silentMode={silentMode}
               isKeyboardVisible={isKeyboardVisible}
               theme={theme}
               siblingContext={paradigmStep.siblingContext}
@@ -274,6 +275,7 @@ export default function ReviewSessionScreen() {
                   scriptContext="follow_preference"
                   word={currentStep.word}
                   repetitions={reps}
+                  latinOnly={currentStep.latinOnly}
                   latinHintRevealed={ctrl.latinHintRevealed}
                   onRevealLatinHint={ctrl.revealLatinHint}
                   onPlayAudio={silentMode ? undefined : () => playWordByHand(currentStep.word, 1.0)}
@@ -312,7 +314,7 @@ export default function ReviewSessionScreen() {
             entry={paradigmStep.entry}
             question={paradigmStep.question}
             feedback={ctrl.paradigmFeedback}
-            scriptMode={scriptMode}
+            scriptMode={paradigmStep.scriptMode}
             onNext={ctrl.handleNext}
           />
         )}

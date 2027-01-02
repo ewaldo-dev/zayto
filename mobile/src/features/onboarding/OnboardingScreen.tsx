@@ -27,6 +27,7 @@ import {
   ONBOARDING_SAVE_ERROR_MESSAGES,
   useOnboardingController,
 } from "./hooks/useOnboardingController";
+import { getScriptWording } from "../../engine/scriptWording";
 
 export default function OnboardingScreen() {
   const theme = useSuryoyeTheme();
@@ -67,7 +68,7 @@ export default function OnboardingScreen() {
       return "Microfoon inschakelen";
     }
     if (isRestoreStep) return RESTORE_FILE_LABEL_NL;
-    if (ctrl.currentStep === "exam_level") return "Naar Fasetoets 1";
+    if (ctrl.currentStep === "exam_level") return `Naar ${getScriptWording().examInSentenceNl}`;
     return ctrl.currentStep === "ready" ? "Start mijn eerste les" : "Volgende";
   })();
 

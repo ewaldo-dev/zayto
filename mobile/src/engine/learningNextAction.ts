@@ -9,18 +9,22 @@ import {
   pickWeakestPassedLesson,
   resolveSessionMeta,
 } from "./learningProgressModel";
+import { buildScriptAction } from "./scriptScheduleModel";
 
 interface NextActionInput {
   playableLessons: LessonWithProgress[];
   /** Without the chapters that a passed phase exam left behind. */
   pathLessons: LessonWithProgress[];
   pendingChapterExams: LessonWithProgress[];
+  /** How many of them count against the limit. */
+  countedPendingExams: number;
   chapterLocks: Record<string, ChapterLockInfo>;
   phases: PhaseProgressSummary[];
   activeSessions: ActiveExamSessionSummary[];
   nowMs: number;
   scriptPhase: ScriptPhaseSummary | null;
-  isScriptGateActive: boolean;
+  /** Part 1 locks the rest, or the learner chose to learn the script before anything else. */
+  isScriptFirst: boolean;
 }
 
 /** Chooses the one step that the app recommends now. The first rule that applies wins. */
@@ -28,12 +32,13 @@ export function resolveNextAction({
   playableLessons,
   pathLessons,
   pendingChapterExams,
+  countedPendingExams,
   chapterLocks,
   phases,
   activeSessions,
   nowMs,
   scriptPhase,
-  isScriptGateActive,
+  isScriptFirst,
 }: NextActionInput): LearningNextAction | null {
   const readyPhaseExams = phases.filter((p) => p.isPhaseExamReady);
   const sumPhases = (count: (phase: PhaseProgressSummary) => number) =>
@@ -45,7 +50,7 @@ export function resolveNextAction({
     null;
 
   const chapterExamLockNoteNl =
-    !secondaryLesson && pendingChapterExams.length >= MAX_PENDING_CHAPTER_EXAMS_FOR_ADVANCE
+    !secondaryLesson && countedPendingExams >= MAX_PENDING_CHAPTER_EXAMS_FOR_ADVANCE
       ? "Haal eerst een toets om het volgende hoofdstuk vrij te spelen."
       : null;
 
@@ -86,23 +91,9 @@ export function resolveNextAction({
     };
   }
 
-  // Priority 3: Part 1 (Het Schrift + Fasetoets 1) when active for learners without prior regular progress
-  if (isScriptGateActive && scriptPhase) {
-    if (scriptPhase.isPhaseExamReady) {
-      return {
-        kind: "script_phase_exam",
-        examKey: scriptPhase.phaseExamKey,
-        needsRemediation: scriptPhase.phaseExamNeedsRemediation,
-      };
-    } else if (scriptPhase.activeLesson) {
-      return {
-        kind: "script_lesson",
-        lesson: scriptPhase.activeLesson,
-        completedCount: scriptPhase.completedCount,
-        totalCount: scriptPhase.totalCount,
-      };
-    }
-  }
+  // Priority 3: the script, as long as it goes before everything else
+  const scriptAction = isScriptFirst && scriptPhase ? buildScriptAction(scriptPhase) : null;
+  if (scriptAction) return scriptAction;
 
   // Priority 4: Earliest unlocked, unpassed phase exam
   if (readyPhaseExams.length > 0) {

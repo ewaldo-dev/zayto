@@ -305,3 +305,23 @@ describe("sentence steps", () => {
     expect(build(true).some((s) => s.kind === "sentence")).toBe(false);
   });
 });
+
+test("leaves speaking out for a learner who only wants to read and write", () => {
+  const entry = makeEntry("par", "adjective", "goed", null, [
+    makeForm("par", "m", "ṭowo", "ܛܳܘܐ", "goed", 1),
+    makeForm("par", "f", "ṭawto", "ܛܰܘܬܐ", "goed", 2),
+    makeForm("par", "pl", "ṭowe", "ܛܳܘܶܐ", "goed", 3),
+  ]);
+  const input = {
+    entry,
+    categoryDistractorForms: [],
+    candidateSentences: [],
+    silentMode: false,
+    scriptMode: "dual" as const,
+  };
+  const kinds = (skipSpeaking: boolean) =>
+    buildParadigmLessonSteps({ ...input, skipSpeaking })?.steps.map((s) => s.kind);
+  expect(kinds(false)).toContain("speak");
+  expect(kinds(true)).not.toContain("speak");
+  expect(kinds(true)).toContain("question");
+});

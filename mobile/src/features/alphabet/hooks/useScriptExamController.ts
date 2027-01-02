@@ -25,14 +25,13 @@ import {
   generateScriptPlacementExam,
   isSyllableId,
   SCRIPT_PHASE_EXAM_KEY,
-  SCRIPT_PHASE_EXAM_TITLE_NL,
   SCRIPT_PILLAR_LESSON_IDS,
   ScriptExamAnswer,
   ScriptExamEvaluation,
   ScriptExamMode,
   ScriptExamQuestion,
 } from "../engine/scriptExamEngine";
-import { getFirstCurriculumPartLabelNl } from "../../../engine/learningPathMeta";
+import { getScriptWording } from "../../../engine/scriptWording";
 
 type InitialScriptExamState = InitialExamSessionState<
   ScriptExamQuestion,
@@ -54,7 +53,7 @@ function initScriptExamState(
     sessionId: `${examKey}::${now}`,
     needsRemediationGate: false,
     lockMessageNl: null,
-    examTitle: SCRIPT_PHASE_EXAM_TITLE_NL,
+    examTitle: getScriptWording().examTitleNl,
     examLevel: useAppStore.getState().examLevel,
     questions: [],
     answers: [],
@@ -94,7 +93,7 @@ function initScriptExamState(
           ...base,
           ...restored,
           sessionId: `${examKey}::resumed::${activeSession.startedAt}`,
-          examTitle: `${SCRIPT_PHASE_EXAM_TITLE_NL} (hervat)`,
+          examTitle: `${base.examTitle} (hervat)`,
           shouldPersistInitial: false,
         };
       }
@@ -238,7 +237,7 @@ export function useScriptExamController(mode: ScriptExamMode) {
       buildScriptReplacementQuestion(curQ, allQuestions, letters, vowels, { silentMode }),
     persistOutcome,
     abortDialogMessageNl: isRepeat
-      ? `Als je nu stopt, blijft ${getFirstCurriculumPartLabelNl()} open. Je antwoorden tot nu toe tellen mee voor de herhaling.`
+      ? `Als je nu stopt, ${getScriptWording().stopKeepsOpenNl}. Je antwoorden tot nu toe tellen mee voor de herhaling.`
       : isPhaseMode
         ? "Als je nu stopt, telt deze poging als niet gehaald en moet je eerst je fouten oefenen voordat je opnieuw kunt starten."
         : "Als je nu stopt, worden er geen schriftlessen afgevinkt.",

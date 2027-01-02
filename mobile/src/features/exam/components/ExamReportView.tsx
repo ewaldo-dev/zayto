@@ -57,6 +57,10 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
   const isAborted = abortReason !== null;
+  // Beside the script, an exam leaves out what it cannot ask yet, so that is no result to show.
+  const shownPillars = evaluation.examScriptMode
+    ? evaluation.pillarScores.filter((score) => score.total > 0)
+    : evaluation.pillarScores;
   const olive = useExamCelebration(evaluation.passed && isOutcomeSaved);
 
   useStoreReviewPrompt({
@@ -99,7 +103,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
       pillarScoreCard={
         <PillarScoreCard
           total={buildExamTotalRow(evaluation, examLevel, isAborted)}
-          rows={buildExamScoreRows(evaluation.pillarScores)}
+          rows={buildExamScoreRows(shownPillars)}
         />
       }
       actions={
@@ -160,7 +164,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
                 key={q.id}
                 primaryText={q.word.translationNl}
                 secondaryText={cleanLatinDisplay(q.word.suraytLat)}
-                serto={q.word.suraytSerto}
+                serto={evaluation.examScriptMode === "latin" ? undefined : q.word.suraytSerto}
                 sertoPosition="trailing"
                 sertoVariant="sm"
                 showDivider={idx < evaluation.missedQuestions.length - 1}

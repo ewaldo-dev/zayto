@@ -7,9 +7,15 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { RADII } from "../../theme/tokens";
 import { SCRIPT_PHASE_EXAM_KEY } from "../alphabet/engine/scriptExamEngine";
+import { isScriptMainStep } from "../../engine/learningProgressModel";
 import { ChapterActionModal } from "./components/ChapterActionModal";
 import { LearnPathPartSection } from "./components/LearnPathPartSection";
 import { LearnPathScriptPhase } from "./components/LearnPathScriptPhase";
+import {
+  isEarlyScriptExam,
+  ScriptEarlyExamNote,
+  ScriptStopsAfterChapter,
+} from "./components/LearnPathScriptRows";
 import { ScriptLessonActionModal } from "./components/ScriptLessonActionModal";
 import { useLearnPathController } from "./hooks/useLearnPathController";
 
@@ -17,6 +23,24 @@ export default function LearnPathScreen() {
   const theme = useSuryoyeTheme();
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const ctrl = useLearnPathController(scrollViewRef);
+  const { scriptStops } = ctrl;
+  const scriptHandlers = {
+    onOpenScriptLesson: ctrl.handleOpenScriptLesson,
+    onOpenCompletedLesson: ctrl.setSelectedScriptLesson,
+    onOpenPhaseExam: ctrl.handleOpenScriptPhaseExam,
+    onOpenRemediation: ctrl.handleOpenScriptRemediation,
+  };
+  const renderScriptStops = scriptStops
+    ? (orderIndex: number, isChapterPassed: boolean) => (
+        <ScriptStopsAfterChapter
+          orderIndex={orderIndex}
+          isChapterPassed={isChapterPassed}
+          stops={scriptStops}
+          summary={ctrl.scriptSummary}
+          handlers={scriptHandlers}
+        />
+      )
+    : undefined;
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
@@ -30,20 +54,25 @@ export default function LearnPathScreen() {
       >
         <TabScreenHeader title="Leerpad" subtitle={ctrl.headerSubtitle} />
 
-        <LearnPathScriptPhase
-          summary={ctrl.scriptSummary}
-          showActiveHighlight={ctrl.progress.isScriptGateActive}
-          isPhaseExamActive={ctrl.progress.activePhaseExamKey === SCRIPT_PHASE_EXAM_KEY}
-          scriptLearnedCount={ctrl.scriptMasteryCounts.learned}
-          scriptTotalCount={ctrl.scriptMasteryCounts.total}
-          onOpenScriptLesson={ctrl.handleOpenScriptLesson}
-          onOpenCompletedLesson={ctrl.setSelectedScriptLesson}
-          onOpenPhaseExam={ctrl.handleOpenScriptPhaseExam}
-          onOpenRemediation={ctrl.handleOpenScriptRemediation}
-          onOpenAlphabetReference={ctrl.handleOpenAlphabetReference}
-          onMeasurePartLayout={ctrl.handleMeasurePartLayout}
-          onMeasureActiveInPart={ctrl.handleMeasureActiveInPart}
-        />
+        {scriptStops ? (
+          isEarlyScriptExam(ctrl.scriptSummary) && (
+            <View style={styles.earlyExamNote}>
+              <ScriptEarlyExamNote onPress={ctrl.handleOpenScriptPhaseExam} />
+            </View>
+          )
+        ) : (
+          <LearnPathScriptPhase
+            summary={ctrl.scriptSummary}
+            showActiveHighlight={isScriptMainStep(ctrl.progress)}
+            isPhaseExamActive={ctrl.progress.activePhaseExamKey === SCRIPT_PHASE_EXAM_KEY}
+            scriptLearnedCount={ctrl.scriptMasteryCounts.learned}
+            scriptTotalCount={ctrl.scriptMasteryCounts.total}
+            {...scriptHandlers}
+            onOpenAlphabetReference={ctrl.handleOpenAlphabetReference}
+            onMeasurePartLayout={ctrl.handleMeasurePartLayout}
+            onMeasureActiveInPart={ctrl.handleMeasureActiveInPart}
+          />
+        )}
 
         {ctrl.curriculumParts.map((part) => (
           <LearnPathPartSection
@@ -56,6 +85,8 @@ export default function LearnPathScreen() {
             onTapChapter={ctrl.handleTapChapter}
             onTapChapterStory={ctrl.handleTapChapterStory}
             onTapPhaseExam={ctrl.handleTapPhaseExam}
+            renderScriptStops={renderScriptStops}
+            openScriptOrder={scriptStops?.openOrder}
             onMeasurePartLayout={ctrl.handleMeasurePartLayout}
             onMeasureActiveInPart={ctrl.handleMeasureActiveInPart}
           />
@@ -106,6 +137,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 64,
   },
+  earlyExamNote: { marginBottom: 16 },
   jumpWrap: {
     position: "absolute",
     left: 0,

@@ -7,12 +7,13 @@ import {
   VocabularyBreakdown,
 } from "../../../core/db/repositories";
 import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
-import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
+import { getDisplayPhaseNumber, getLearningPath } from "../../../engine/learningPathMeta";
 import { LearningProgressSnapshot, PhaseProgressSummary } from "../../../engine/learningProgress";
 import { LevelTier } from "../../../engine/levels";
 import { ScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../alphabet/engine/scriptExamEngine";
 import { countLearnedWords } from "../../../engine/srsMastery";
+import { getScriptWording } from "../../../engine/scriptWording";
 
 export type InkDotState = "new" | "learning" | "mastered";
 
@@ -227,7 +228,11 @@ export function buildPassportStages(
 ): PassportStageItem[] {
   const stages: PassportStageItem[] = [];
 
-  const scriptStatus: PassportStageStatus = progress.isScriptGateActive ? "active" : "completed";
+  const isScriptOpen =
+    getLearningPath().scriptTrack === "beside"
+      ? !scriptPhase.isPhaseFullyPassed
+      : progress.isScriptGateActive;
+  const scriptStatus: PassportStageStatus = isScriptOpen ? "active" : "completed";
   const scriptExam = examResults[SCRIPT_PHASE_EXAM_KEY];
   const scriptStampScore =
     scriptStatus === "completed" && scriptExam?.passed ? scriptExam.bestScore : null;
@@ -253,7 +258,7 @@ export function buildPassportStages(
   stages.push({
     key: "stage_script",
     kind: "script",
-    titleNl: "Deel 1: Het schrift",
+    titleNl: getScriptWording().partTitleNl,
     status: scriptStatus,
     defaultExpanded: scriptStatus === "active",
     showVocabOverview: false,
@@ -274,7 +279,7 @@ export function buildPassportStages(
     scriptShortcutIntroNl: !scriptShortcut
       ? undefined
       : scriptPhase.phaseExamPassed
-        ? "Je hebt Fasetoets 1 gehaald zonder alle schriftlessen te doen."
+        ? `Je hebt ${getScriptWording().examInSentenceNl} gehaald zonder alle schriftlessen te doen.`
         : "Je hebt het schrift overgeslagen.",
   });
 

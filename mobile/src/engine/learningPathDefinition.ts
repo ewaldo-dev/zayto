@@ -126,15 +126,34 @@ const STORY_PLACEMENTS: Readonly<Record<string, string>> = {
   "story_21_sohdutho-du-qloco": "lesson_21_sohdutho-du-qloco",
 };
 
+/**
+ * How the script relates to the conversations (ADR-028): "first" teaches all letters before the
+ * first chapter, "beside" teaches them next to the first chapters and shows Serto per word.
+ */
+export type ScriptTrack = "first" | "beside";
+
+/** When a path with the script beside the conversations offers its script lessons. */
+export interface ScriptSchedule {
+  /** In lesson order; each one is due once the learner reaches chapter `fromOrder`. */
+  lessons: readonly { lessonId: string; fromOrder: number }[];
+  /** The script exam is due once the learner is past this chapter. */
+  examAfterOrder: number;
+}
+
 /** Everything that the app knows about the order of the course after Part 1 (the script). */
 export interface LearningPathDefinition {
   phases: readonly LearningPhase[];
   parts: readonly LearningPathPart[];
   storyPlacements: Readonly<Record<string, string>>;
+  scriptTrack: ScriptTrack;
+  /** Null when the script comes first. */
+  scriptSchedule: ScriptSchedule | null;
 }
 
 export const LEARNING_PATH: LearningPathDefinition = {
   phases: LEARNING_PHASES,
   parts: LEARNING_PATH_PARTS,
   storyPlacements: STORY_PLACEMENTS,
+  scriptTrack: "first",
+  scriptSchedule: null,
 };

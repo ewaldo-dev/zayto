@@ -12,16 +12,19 @@ import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
 interface LessonIntroCardProps {
   word: WordRow;
   showLatin: boolean;
+  latinOnly?: boolean;
   onPlayAudio: (rate: AudioPlaybackRate) => void;
 }
 
 export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
   word,
   showLatin,
+  latinOnly = false,
   onPlayAudio,
 }) => {
   const theme = useSuryoyeTheme();
-  const scriptMode = useAppStore((s) => s.scriptMode);
+  const preference = useAppStore((s) => s.scriptMode);
+  const scriptMode = latinOnly ? "latin_only" : preference;
   const isDualStaged = scriptMode === "dual" && !showLatin;
 
   return (

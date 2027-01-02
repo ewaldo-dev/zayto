@@ -8,6 +8,7 @@ import {
   mapScriptEntriesToSheetItems,
 } from "../engine/learningPathActionModel";
 import { type LearningPathActionItem, LearningPathActionSheet } from "./LearningPathActionSheet";
+import { getScriptWording } from "../../../engine/scriptWording";
 
 interface ScriptLessonActionModalProps {
   item: ScriptLessonStatusItem | null;
@@ -57,7 +58,7 @@ export const ScriptLessonActionModal: React.FC<ScriptLessonActionModalProps> = (
     {
       key: "phase-exam",
       icon: <Award size={20} color={theme.saffronText} />,
-      title: "Fasetoets 1: Het schrift",
+      title: getScriptWording().examTitleNl,
       subtitle: "Test je volledige schriftbeheersing",
       onPress: () => {
         handleClose();

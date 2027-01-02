@@ -41,6 +41,7 @@ export function resolveSentenceBuildDirection(
 
 interface SentenceWordBuilderProps {
   sentence: SentenceRow;
+  latinOnly?: boolean;
   payload: SentenceBuildPayload;
   picked: readonly SentenceBuildChip[];
   contextLabel?: string;
@@ -53,6 +54,7 @@ interface SentenceWordBuilderProps {
 
 export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
   sentence,
+  latinOnly = false,
   payload,
   picked,
   contextLabel = "Bouw de zin",
@@ -63,7 +65,8 @@ export const SentenceWordBuilder: React.FC<SentenceWordBuilderProps> = ({
   onBackspace,
 }) => {
   const theme = useSuryoyeTheme();
-  const scriptMode = useAppStore((s) => s.scriptMode);
+  const preference = useAppStore((s) => s.scriptMode);
+  const scriptMode = latinOnly ? "latin_only" : preference;
   const isSertoOnly = scriptMode === "serto_only";
   const isLatinOnly = scriptMode === "latin_only";
   const direction = resolveSentenceBuildDirection(scriptMode);

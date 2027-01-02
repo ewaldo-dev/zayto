@@ -7,6 +7,7 @@ import { AlphabetLetterItem, AlphabetVowelItem } from "../../../core/db/reposito
 import { SkillPillar } from "../../../db/schema";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../../engine/learningPathMeta";
 import { isScriptVariantLetter, SCRIPT_VARIANT_ORDERS } from "../../../engine/scriptItemKind";
+import { getScriptWording } from "../../../engine/scriptWording";
 import {
   AlphabetQuizQuestion,
   buildAudioToSertoQuestion,
@@ -22,7 +23,6 @@ export { SCRIPT_PHASE_EXAM_KEY };
 export type ScriptExamPillar = "base_letters" | "joining_forms" | "variants" | "vowels";
 export type ScriptExamMode = "phase" | "placement";
 
-export const SCRIPT_PHASE_EXAM_TITLE_NL = "Fasetoets 1: Het schrift";
 export const SCRIPT_PHASE_EXAM_QUESTIONS = 20;
 export const SCRIPT_PLACEMENT_EXAM_QUESTIONS = 24;
 export const SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC = 300;
@@ -334,7 +334,7 @@ export function generateScriptPhaseExam(
   return {
     examKey: SCRIPT_PHASE_EXAM_KEY,
     mode: "phase",
-    titleNl: SCRIPT_PHASE_EXAM_TITLE_NL,
+    titleNl: getScriptWording().examTitleNl,
     timeLimitSec: SCRIPT_PHASE_EXAM_TIME_LIMIT_SEC,
     questions: shuffleWithRng(combined, rng),
   };
@@ -363,7 +363,7 @@ export function generateScriptPlacementExam(
   return {
     examKey: "placement_script",
     mode: "placement",
-    titleNl: SCRIPT_PHASE_EXAM_TITLE_NL,
+    titleNl: getScriptWording().examTitleNl,
     timeLimitSec: SCRIPT_PLACEMENT_EXAM_TIME_LIMIT_SEC,
     questions: shuffleWithRng(combined, rng),
   };

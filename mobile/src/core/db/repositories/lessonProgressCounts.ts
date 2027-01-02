@@ -1,6 +1,9 @@
 import { like } from "drizzle-orm";
 import { type LessonRow, studyMilestones } from "../../../db/schema";
-import { CHAPTER_RESUMED_MILESTONE_PREFIX } from "../../../engine/chapterStateModel";
+import {
+  CHAPTER_PRACTISED_MILESTONE_PREFIX,
+  CHAPTER_RESUMED_MILESTONE_PREFIX,
+} from "../../../engine/chapterStateModel";
 import { findPhaseExamKeyForOrder, isActivePathLesson } from "../../../engine/learningPathMeta";
 import type { MasteryStatus } from "../../../engine/srsMastery";
 import type { SuraytDrizzleDb } from "./BaseRepository";
@@ -22,13 +25,21 @@ export const EMPTY_LESSON_WORD_COUNTS: LessonWordCounts = {
   mastered: 0,
 };
 
-export function queryResumedLessonIds(db: SuraytDrizzleDb): Set<string> {
+function queryLessonIdsWithMilestone(db: SuraytDrizzleDb, prefix: string): Set<string> {
   const rows = db
     .select({ key: studyMilestones.key })
     .from(studyMilestones)
-    .where(like(studyMilestones.key, `${CHAPTER_RESUMED_MILESTONE_PREFIX}%`))
+    .where(like(studyMilestones.key, `${prefix}%`))
     .all();
-  return new Set(rows.map((row) => row.key.slice(CHAPTER_RESUMED_MILESTONE_PREFIX.length)));
+  return new Set(rows.map((row) => row.key.slice(prefix.length)));
+}
+
+export function queryResumedLessonIds(db: SuraytDrizzleDb): Set<string> {
+  return queryLessonIdsWithMilestone(db, CHAPTER_RESUMED_MILESTONE_PREFIX);
+}
+
+export function queryPractisedLessonIds(db: SuraytDrizzleDb): Set<string> {
+  return queryLessonIdsWithMilestone(db, CHAPTER_PRACTISED_MILESTONE_PREFIX);
 }
 
 /** Lessons of a passed phase that the learner did not test or start again since. */

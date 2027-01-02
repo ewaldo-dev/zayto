@@ -2,6 +2,8 @@ import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
 import { getDisplayPhaseNumber, getLearningPath } from "../../../engine/learningPathMeta";
 import { LearningProgressSnapshot, PhaseProgressSummary } from "../../../engine/learningProgress";
 import { ScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
+import { getScriptWording } from "../../../engine/scriptWording";
+import { isScriptMainStep } from "../../../engine/learningProgressModel";
 
 export interface CurriculumPartSummary {
   partNumber: number;
@@ -119,17 +121,21 @@ export function buildScriptAnchorStatusNl(
   totalCount: number
 ): string {
   const { completedCount } = summary;
+  const wording = getScriptWording();
   const scorePct = summary.phaseExamPassed ? summary.phaseExamBestScore : null;
   const skippedChapters = Math.max(0, summary.totalCount - completedCount);
 
   if (skippedChapters === 0) {
-    const scoreNl = scorePct !== null ? `Fasetoets 1: ${scorePct}%` : "Schrift aangetoond";
+    const scoreNl =
+      scorePct !== null ? `${wording.examShortNl}: ${scorePct}%` : "Schrift aangetoond";
     return !summary.isSkipped && totalCount > 0
       ? `${scoreNl}, ${learnedCount}/${totalCount} tekens geleerd`
       : scoreNl;
   }
   if (completedCount === 0) {
-    return scorePct !== null ? `Overgeslagen via Fasetoets 1 (${scorePct}%)` : "Overgeslagen";
+    return scorePct !== null
+      ? `Overgeslagen via ${wording.examInSentenceNl} (${scorePct}%)`
+      : "Overgeslagen";
   }
   const countsNl = formatChapterCountsNl({
     passedChapters: completedCount,
@@ -148,17 +154,29 @@ export function buildLearnPathHeaderSubtitle(
   scriptSummary: ScriptPhaseSummary
 ): string {
   if (progress.isScriptGateActive) {
-    return `Deel 1: ${scriptSummary.completedCount}/${scriptSummary.totalCount} lessen voor Fasetoets 1`;
+    return `Deel 1: ${scriptSummary.completedCount}/${scriptSummary.totalCount} lessen voor ${getScriptWording().examInSentenceNl}`;
   }
 
   return `${progress.passedChaptersCount} van ${progress.totalChaptersCount} hoofdstukken behaald`;
 }
 
+/** The next script step may not hide inside a collapsed phase (ADR-028). */
+function holdsScriptStep(phase: PhaseProgressSummary, openScriptOrder: number | null): boolean {
+  return phase.lessons.some((l) => l.orderIndex === openScriptOrder);
+}
+
 /**
  * Completed curriculum parts collapse by default unless they contain the active target.
  */
-export function shouldCollapsePartByDefault(part: CurriculumPartSummary): boolean {
-  return part.isFullyPassed && !part.hasActiveTarget;
+export function shouldCollapsePartByDefault(
+  part: CurriculumPartSummary,
+  openScriptOrder: number | null = null
+): boolean {
+  return (
+    part.isFullyPassed &&
+    !part.hasActiveTarget &&
+    !part.phases.some((phase) => holdsScriptStep(phase, openScriptOrder))
+  );
 }
 
 /**
@@ -167,9 +185,10 @@ export function shouldCollapsePartByDefault(part: CurriculumPartSummary): boolea
 export function shouldCollapsePhaseByDefault(
   phase: PhaseProgressSummary,
   activeLessonId: string | null,
-  activePhaseExamKey: string | null
+  activePhaseExamKey: string | null,
+  openScriptOrder: number | null = null
 ): boolean {
-  if (!phase.phaseExamPassed) {
+  if (!phase.phaseExamPassed || holdsScriptStep(phase, openScriptOrder)) {
     return false;
   }
   if (activePhaseExamKey && phase.phaseExamKey === activePhaseExamKey) {
@@ -192,11 +211,11 @@ export function getActiveJumpTarget(
   progress: LearningProgressSnapshot,
   scriptSummary: ScriptPhaseSummary
 ): ActiveJumpTarget | null {
-  if (progress.isScriptGateActive) {
+  if (isScriptMainStep(progress)) {
     if (scriptSummary.isPhaseExamReady) {
       return {
         targetKey: scriptSummary.phaseExamKey,
-        labelNl: "Naar Fasetoets 1",
+        labelNl: `Naar ${getScriptWording().examInSentenceNl}`,
       };
     }
     if (scriptSummary.activeLesson) {

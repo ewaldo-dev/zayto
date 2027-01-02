@@ -81,6 +81,7 @@ export function buildCheckExplanationStep(step: WordLessonStep): WordLessonStep 
     skillPillar: "vocabulary",
     repetitions: 0,
     isExplanation: true,
+    latinOnly: step.latinOnly,
   };
 }
 

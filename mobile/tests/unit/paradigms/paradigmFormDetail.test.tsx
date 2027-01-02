@@ -35,6 +35,7 @@ const Stage = ({ step }: { step: any }) => (
     step={step}
     feedback={null}
     scriptMode="dual"
+    silentMode={false}
     isKeyboardVisible={false}
     theme={useSuryoyeTheme()}
     onSubmitAnswer={jest.fn()}

@@ -16,7 +16,11 @@ import {
   parseOnboardingPreferences,
 } from "../../preferences/onboardingPreferencesModel";
 import { ONBOARDING_PREFS_META_KEY } from "../../preferences/userPreferencesModel";
-import { CHAPTER_RESUMED_MILESTONE_PREFIX } from "../../../engine/chapterStateModel";
+import {
+  CHAPTER_PRACTISED_MILESTONE_PREFIX,
+  CHAPTER_RESUMED_MILESTONE_PREFIX,
+} from "../../../engine/chapterStateModel";
+import type { TrackerTx } from "./TrackerRepository";
 import { BaseRepository, type SuraytDrizzleDb } from "./BaseRepository";
 import {
   mapCultureRow,
@@ -355,6 +359,14 @@ export class StudyContentRepository extends BaseRepository {
     this.db
       .insert(studyMilestones)
       .values({ key: `${CHAPTER_RESUMED_MILESTONE_PREFIX}${lessonId}`, completedAt: Date.now() })
+      .onConflictDoNothing()
+      .run();
+  }
+
+  /** Runs in the transaction that books the round. A later round keeps the first time. */
+  public markChapterPractised(lessonId: string, tx: TrackerTx): void {
+    tx.insert(studyMilestones)
+      .values({ key: `${CHAPTER_PRACTISED_MILESTONE_PREFIX}${lessonId}`, completedAt: Date.now() })
       .onConflictDoNothing()
       .run();
   }

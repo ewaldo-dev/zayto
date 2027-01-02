@@ -43,6 +43,9 @@ interface LearnPathPhaseSectionProps {
     needsRemediation: boolean,
     lastPhaseLessonId: string
   ) => void;
+  /** Draws the script steps after a chapter, when they stand between the chapters. */
+  renderScriptStops?: (orderIndex: number, isChapterPassed: boolean) => React.ReactNode;
+  openScriptOrder?: number | null;
   onMeasurePhaseLayout?: (phaseId: number, y: number) => void;
   onMeasureActiveRow?: (phaseId: number, y: number, height: number) => void;
 }
@@ -61,6 +64,8 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
   onTapChapter,
   onTapChapterStory,
   onTapPhaseExam,
+  renderScriptStops,
+  openScriptOrder = null,
   onMeasurePhaseLayout,
   onMeasureActiveRow,
 }) => {
@@ -91,7 +96,8 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
   const isCollapsedByDefault = shouldCollapsePhaseByDefault(
     phaseSummary,
     activeLessonId,
-    activePhaseExamKey
+    activePhaseExamKey,
+    openScriptOrder
   );
   const [manualExpanded, setManualExpanded] = useState(false);
   const isExpanded = !isCollapsedByDefault || manualExpanded;
@@ -251,14 +257,16 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
           <React.Fragment key={block[0].id}>
             {showBlockHeaders && <PathBlockHeader blockNumber={blockIdx + 1} chapters={nodes} />}
             {nodes.map((node) => (
-              <LearnPathChapterNode
-                key={node.lesson.id}
-                model={node}
-                phaseId={phase.id}
-                onTapChapter={onTapChapter}
-                onTapChapterStory={onTapChapterStory}
-                onMeasureActiveRow={onMeasureActiveRow}
-              />
+              <React.Fragment key={node.lesson.id}>
+                <LearnPathChapterNode
+                  model={node}
+                  phaseId={phase.id}
+                  onTapChapter={onTapChapter}
+                  onTapChapterStory={onTapChapterStory}
+                  onMeasureActiveRow={onMeasureActiveRow}
+                />
+                {renderScriptStops?.(node.lesson.orderIndex, node.isPassed)}
+              </React.Fragment>
             ))}
           </React.Fragment>
         );

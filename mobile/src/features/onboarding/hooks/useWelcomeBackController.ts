@@ -20,6 +20,7 @@ import { useAppStore } from "../../../store/useAppStore";
 import { hydrateStoreFromReplacedProgress } from "../../backup/engine/hydrateStoreFlags";
 import { describeProgressSummary, RESTORE_ERROR_MESSAGES_NL } from "../../backup/model/backupCopy";
 import { countLearnedWords } from "../../../engine/srsMastery";
+import { getScriptWording } from "../../../engine/scriptWording";
 
 export interface WelcomeBackSummary {
   levelProgress: LevelProgress;
@@ -82,16 +83,19 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
         : "Schriftlessen";
 
     const primary = progress.primaryAction;
+    const wording = getScriptWording();
     let resumeLabel = "Alle hoofdstukken afgerond. Klaar om te herhalen.";
     if (primary) {
       if (primary.kind === "script_lesson") {
         const lessonNum =
           primary.lesson.order ?? Math.min(scriptPhase.completedCount + 1, scriptPhase.totalCount);
-        resumeLabel = `Verder bij: Deel 1, schriftles ${lessonNum} van ${scriptPhase.totalCount}`;
+        resumeLabel = `Verder bij: ${wording.phaseLabelNl ? "Deel 1, " : ""}schriftles ${lessonNum} van ${scriptPhase.totalCount}`;
       } else if (primary.kind === "script_phase_exam") {
         resumeLabel = primary.needsRemediation
-          ? "Verder bij: Fouten oefenen voor Fasetoets 1: Het schrift"
-          : "Verder bij: Deel 1 (Fasetoets 1: Het schrift)";
+          ? `Verder bij: Fouten oefenen voor ${wording.examAfterStartNl}`
+          : wording.phaseLabelNl
+            ? `Verder bij: Deel 1 (${wording.examTitleNl})`
+            : `Verder bij: ${wording.examInSentenceNl}`;
       } else if (primary.kind === "lesson") {
         const shortTitle = getShortLessonTitle(primary.lesson.titleNl);
         resumeLabel = `Verder bij: Les ${primary.lesson.orderIndex}: ${shortTitle}`;

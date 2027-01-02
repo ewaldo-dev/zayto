@@ -135,7 +135,7 @@ export default function ParadigmPracticeScreen() {
                 step={step}
                 allowPresentPrefix={entry.paradigm.tense === "present"}
                 isReady={ctrl.isSentenceHeard}
-                showSerto={showSerto}
+                showSerto={showSerto && ctrl.isSertoOpen(step.sentence.suraytSerto)}
               />
             )}
 
@@ -143,6 +143,7 @@ export default function ParadigmPracticeScreen() {
               <ParadigmSpeakStage
                 step={step}
                 silentMode={ctrl.silentMode}
+                scriptMode={ctrl.scriptMode}
                 onCheckAnswered={ctrl.handleSpeakCheckAnswered}
                 onComplete={ctrl.handleSpeakComplete}
               />
@@ -154,6 +155,7 @@ export default function ParadigmPracticeScreen() {
                 step={step}
                 feedback={ctrl.state.feedback}
                 scriptMode={ctrl.scriptMode}
+                silentMode={ctrl.silentMode}
                 isKeyboardVisible={isKeyboardVisible}
                 theme={theme}
                 onOpenCheatSheet={ctrl.grammarCard ? ctrl.handleOpenCheatSheet : undefined}

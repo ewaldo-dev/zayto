@@ -10,7 +10,6 @@ import { tryRestoreExamSession } from "../exam/model/examSessionRestore";
 import {
   evaluateScriptExam,
   SCRIPT_PHASE_EXAM_KEY,
-  SCRIPT_PHASE_EXAM_TITLE_NL,
   type ScriptExamAnswer,
   type ScriptExamEvaluation,
   type ScriptExamQuestion,
@@ -21,6 +20,7 @@ import {
   resolveScriptExamEntry,
 } from "./model/scriptExamEntryModel";
 import ScriptExamScreen from "./ScriptExamScreen";
+import { getScriptWording } from "../../engine/scriptWording";
 
 function readEntry() {
   const summary = readScriptPhaseSummary();
@@ -56,19 +56,21 @@ export default function ScriptExamEntryScreen() {
 
   if (entry.screen === "exam" || isConfirmed) return <ScriptExamScreen mode={entry.mode} />;
 
+  const wording = getScriptWording();
   const copy =
     entry.screen === "repeat_start"
       ? buildScriptRepeatCopyNl(summary, examLevel)
       : {
-          introNl: EARLY_START_INTRO_NL,
+          introNl: wording.examEarlyIntroNl ?? EARLY_START_INTRO_NL,
           outcomesNl: buildScriptEarlyOutcomesNl(summary, examLevel),
         };
 
   return (
     <ExamEarlyStartView
-      title={SCRIPT_PHASE_EXAM_TITLE_NL}
+      title={wording.examTitleNl}
       intro={copy.introNl}
       outcomes={copy.outcomesNl}
+      startLabel={wording.examStartCtaNl}
       onStart={() => decideOnce(() => setIsConfirmed(true))}
       onBack={() => decideOnce(() => navigateBackOrReplace(router, "/(tabs)/learn"))}
     />

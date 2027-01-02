@@ -7,6 +7,8 @@ export type DictionarySortMode = "curriculum" | "az_nl" | "az_surayt";
 export type DictionaryFilter = "all" | "learned";
 export type ScriptSpeakingMode = SpeakingMode;
 export type DailyGoal = "calm" | "regular" | "intensive";
+/** What the learner wants to be able to do; only a path with the script beside it uses this. */
+export type LearningGoal = "speak" | "read_write";
 
 export interface UserPreferences {
   scriptMode: ScriptDisplayMode;
@@ -22,6 +24,7 @@ export interface UserPreferences {
   haptics: boolean;
   /** Ordinary lessons may ask up to two words of skipped chapters (ADR-025). */
   skippedWordCheck: boolean;
+  learningGoal: LearningGoal;
 }
 
 export interface ResolvedInitialUserPreferences {
@@ -44,6 +47,7 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   soundEffects: DEFAULT_SOUND_EFFECTS_ENABLED,
   haptics: true,
   skippedWordCheck: true,
+  learningGoal: "speak",
 };
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -68,6 +72,10 @@ function isScriptSpeakingMode(value: unknown): value is ScriptSpeakingMode {
 
 export function isDailyGoal(value: unknown): value is DailyGoal {
   return value === "calm" || value === "regular" || value === "intensive";
+}
+
+function isLearningGoal(value: unknown): value is LearningGoal {
+  return value === "speak" || value === "read_write";
 }
 
 function parseJsonObject(raw: string | undefined): Record<string, unknown> | null {
@@ -126,6 +134,9 @@ export function coerceUserPreferences(value: unknown): UserPreferences {
   }
   if (typeof value.skippedWordCheck === "boolean") {
     preferences.skippedWordCheck = value.skippedWordCheck;
+  }
+  if (isLearningGoal(value.learningGoal)) {
+    preferences.learningGoal = value.learningGoal;
   }
 
   return preferences;
@@ -224,6 +235,9 @@ export function applyUserPreferencesPatch(
   if (typeof patch.skippedWordCheck === "boolean") {
     next.skippedWordCheck = patch.skippedWordCheck;
   }
+  if (isLearningGoal(patch.learningGoal)) {
+    next.learningGoal = patch.learningGoal;
+  }
 
   return next;
 }
@@ -243,6 +257,7 @@ export function mergeImportedUserPreferencesJson(
     ...coerceUserPreferences(file),
     dailyGoal: isDailyGoal(file.dailyGoal) ? file.dailyGoal : local.dailyGoal,
     examLevel: isExamLevel(file.examLevel) ? file.examLevel : local.examLevel,
+    learningGoal: isLearningGoal(file.learningGoal) ? file.learningGoal : local.learningGoal,
     soundEffects: local.soundEffects,
     haptics: local.haptics,
   });

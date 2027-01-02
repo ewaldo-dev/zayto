@@ -34,6 +34,8 @@ interface LearnPathPartSectionProps {
     needsRemediation: boolean,
     lastPhaseLessonId: string
   ) => void;
+  renderScriptStops?: (orderIndex: number, isChapterPassed: boolean) => React.ReactNode;
+  openScriptOrder?: number | null;
   onMeasurePartLayout?: (partNumber: number, y: number) => void;
   onMeasureActiveInPart?: (partNumber: number, yRelativeToPart: number, height: number) => void;
 }
@@ -52,11 +54,13 @@ export const LearnPathPartSection: React.FC<LearnPathPartSectionProps> = ({
   onTapChapter,
   onTapChapterStory,
   onTapPhaseExam,
+  renderScriptStops,
+  openScriptOrder = null,
   onMeasurePartLayout,
   onMeasureActiveInPart,
 }) => {
   const theme = useSuryoyeTheme();
-  const isAnchorByDefault = shouldCollapsePartByDefault(part);
+  const isAnchorByDefault = shouldCollapsePartByDefault(part, openScriptOrder);
   const [manualExpanded, setManualExpanded] = useState(false);
 
   const phaseYMapRef = useRef<Record<number, number>>({});
@@ -133,6 +137,8 @@ export const LearnPathPartSection: React.FC<LearnPathPartSectionProps> = ({
           onTapChapter={onTapChapter}
           onTapChapterStory={onTapChapterStory}
           onTapPhaseExam={onTapPhaseExam}
+          renderScriptStops={renderScriptStops}
+          openScriptOrder={openScriptOrder}
           onMeasurePhaseLayout={handleMeasurePhase}
           onMeasureActiveRow={handleMeasureActiveRow}
         />

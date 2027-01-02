@@ -30,7 +30,7 @@ import { SCRIPT_PHASE_EXAM_KEY, ScriptExamMode } from "./engine/scriptExamEngine
 import { useScriptExamController } from "./hooks/useScriptExamController";
 import { useScriptExamResultNavigation } from "./hooks/useScriptExamResultNavigation";
 import { buildEarlyFailScoreRows, buildScriptExamResultCopyNl } from "./model/scriptExamEntryModel";
-import { getFirstCurriculumPartLabelNl } from "../../engine/learningPathMeta";
+import { getScriptWording } from "../../engine/scriptWording";
 
 export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
   const theme = useSuryoyeTheme();
@@ -81,12 +81,14 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
     });
   }, [router]);
 
+  const wording = getScriptWording();
+
   if (ctrl.needsRemediationGate) {
     return (
       <ExamGateView
         examTitle={ctrl.examTitle}
         title="Eerst je fouten oefenen"
-        subtitle="Oefen eerst de 5 gemiste letters en klinkers uit je vorige poging om Fasetoets 1 opnieuw te starten."
+        subtitle={`Oefen eerst de 5 gemiste letters en klinkers uit je vorige poging om ${wording.examInSentenceNl} opnieuw te starten.`}
         primaryLabel="Fouten oefenen (5 vragen)"
         backLabel="Terug naar leerpad"
         tone="terracotta"
@@ -150,7 +152,7 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
           isFirstPass ? (
             <>
               <SuryoyeButton
-                label={`Start met ${getFirstCurriculumPartLabelNl()}`}
+                label={wording.afterPassCtaNl}
                 variant="growth"
                 trailingIcon={ArrowRight}
                 onPress={() => leaveResult("part_two")}
@@ -158,7 +160,7 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
               />
               {lessonsDoneBefore < lessonsTotal && (
                 <SuryoyeButton
-                  label="Deel 1 toch oefenen"
+                  label={wording.practisePartAnywayNl}
                   variant="secondary"
                   onPress={() => leaveResult("part_one")}
                   style={styles.fullWidthBtn}
@@ -171,8 +173,8 @@ export default function ScriptExamScreen({ mode }: { mode: ScriptExamMode }) {
                 ctrl.areAllLessonsDone
                   ? "Verder in het leerpad"
                   : lessonsDoneBefore > 0
-                    ? "Verder met Deel 1"
-                    : "Start met Deel 1"
+                    ? `Verder met ${wording.partAfterMetNl}`
+                    : `Start met ${wording.partAfterMetNl}`
               }
               variant="primary"
               trailingIcon={ArrowRight}

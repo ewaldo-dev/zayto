@@ -5,6 +5,7 @@ import { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { RESTORE_ISSUE_HINT_NL } from "../../backup/model/backupCopy";
 import { OnboardingStepIntro } from "./OnboardingStepIntro";
+import { getScriptWording } from "../../../engine/scriptWording";
 
 /** `returning` is a way into the course, not a level, so it is never stored as a profile. */
 export type StartPoint = LearnerProfile | "returning";
@@ -15,7 +16,7 @@ interface StartPointOption {
   subtitleNl: string;
 }
 
-const START_POINTS: StartPointOption[] = [
+const buildStartPoints = (): StartPointOption[] => [
   {
     id: "beginner",
     titleNl: "Ik ben helemaal nieuw",
@@ -29,7 +30,7 @@ const START_POINTS: StartPointOption[] = [
   {
     id: "reader",
     titleNl: "Ik kan Serto al lezen",
-    subtitleNl: "Doe Fasetoets 1 en sla het schrift over.",
+    subtitleNl: `Doe ${getScriptWording().examInSentenceNl} en sla het schrift over.`,
   },
   {
     id: "returning",
@@ -54,8 +55,9 @@ export function OnboardingProfileStep({
   hasRestoreIssue,
   onSelect,
 }: OnboardingProfileStepProps) {
+  const startPoints = buildStartPoints();
   const options =
-    Platform.OS === "web" ? START_POINTS.filter(({ id }) => id !== "returning") : START_POINTS;
+    Platform.OS === "web" ? startPoints.filter(({ id }) => id !== "returning") : startPoints;
 
   return (
     <View style={styles.stepWrap} testID="onboarding-profile-step">

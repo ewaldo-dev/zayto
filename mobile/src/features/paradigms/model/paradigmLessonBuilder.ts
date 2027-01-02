@@ -4,6 +4,7 @@ import type {
 } from "../../../core/db/repositories/ParadigmRepository";
 import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
 import type { SentenceRow } from "../../../db/schema";
+import type { SertoAccess } from "../../../engine/scriptReadiness";
 import { splitSertoGraphemes } from "../../../engine/suraytLinguistics";
 import type { QuizOptionItem } from "../../quiz/components/QuizOptionList";
 import { buildParadigmRecognitionOptions, pickExtraDistractorTiles } from "./paradigmDistractors";
@@ -73,6 +74,8 @@ export interface BuildParadigmLessonInput {
   candidateSentences: readonly SentenceRow[];
   silentMode: boolean;
   scriptMode: ScriptDisplayMode;
+  /** For a learner who only wants to read and write Serto. */
+  skipSpeaking?: boolean;
 }
 
 const SINGULAR_FIRST_SECOND = new Set(["1sg", "1sg_m", "1sg_f", "2sg", "2sg_m", "2sg_f"]);
@@ -145,6 +148,18 @@ export function pickProductionQuestionType(
   const graphemes = splitSertoGraphemes(form.suraytSerto);
   const canUseTiles = graphemes.length >= 2 && graphemes.length <= 10;
   return preferTiles && canUseTiles ? "serto_tile_build" : "latin_type";
+}
+
+/**
+ * A paradigm opens in Serto as a whole, once every form is readable: the animation and the
+ * overview compare the forms, and a half empty comparison explains nothing.
+ */
+export function resolveParadigmScriptMode(
+  entry: ParadigmEntry,
+  access: SertoAccess,
+  preference: ScriptDisplayMode
+): ScriptDisplayMode {
+  return entry.forms.every((form) => access.isOpen(form.suraytSerto)) ? preference : "latin_only";
 }
 
 /**
@@ -227,7 +242,7 @@ export function buildParadigmLessonSteps(
 
     // A form with native audio goes first, so the learner can compare A/B where possible.
     // Without one, the learner says the form that just sounded in the sentence.
-    if (!silentMode && cluster.forms.length > 0) {
+    if (!silentMode && !input.skipSpeaking && cluster.forms.length > 0) {
       const speakTarget =
         cluster.forms.find((f) => f.audioUrl || f.audioAltUrl) ??
         example?.matchedForms[0] ??

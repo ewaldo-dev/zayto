@@ -33,6 +33,7 @@ test("keeps the same full-width card before and after recording", async () => {
       <ParadigmSpeakStage
         step={step}
         silentMode={false}
+        scriptMode="dual"
         onCheckAnswered={jest.fn()}
         onComplete={jest.fn()}
       />
@@ -42,4 +43,18 @@ test("keeps the same full-width card before and after recording", async () => {
     return JSON.stringify(view.toJSON());
   };
   expect(await draw(true)).toBe(await draw(false));
+});
+
+test("shows no Serto while the paradigm is not readable yet", async () => {
+  const view = await render(
+    <ParadigmSpeakStage
+      step={step}
+      silentMode={false}
+      scriptMode="latin_only"
+      onCheckAnswered={jest.fn()}
+      onComplete={jest.fn()}
+    />
+  );
+  expect(JSON.stringify(view.toJSON())).not.toMatch(/[\u0710-\u072f]/);
+  expect(view.getByText("cowad")).toBeTruthy();
 });

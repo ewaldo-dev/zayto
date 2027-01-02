@@ -1,39 +1,32 @@
 import React, { useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Award, BookOpen, ChevronRight, ChevronUp, Lock } from "lucide-react-native";
-import {
-  triggerNotificationHaptic,
-  triggerSelectionHaptic,
-} from "../../../core/utils/hapticsUtils";
+import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
+import { BookOpen, ChevronUp } from "lucide-react-native";
+import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { NavRowCard } from "@suryoye-ui";
-import { ActivePathCard } from "./ActivePathCard";
 import { CompletedPartAnchorCard } from "./CompletedPartAnchorCard";
-import {
-  buildPhaseExamActiveCardModel,
-  buildScriptLessonActiveCardModel,
-} from "./activePathCardModel";
-import {
-  ScriptLessonId,
-  ScriptLessonStatusItem,
-  ScriptPhaseSummary,
-} from "../../alphabet/engine/scriptCurriculum";
+import type { ScriptPhaseSummary } from "../../alphabet/engine/scriptCurriculum";
 import { buildScriptAnchorStatusNl } from "../engine/learnPathLayoutModel";
 import { resolveRailConnectors } from "../engine/learnPathPhaseModel";
-import { PathRailNodeProps, PathStopRow } from "./PathRailNode";
-import { PathRow, PathRowTag } from "./PathRow";
+import {
+  isEarlyScriptExam,
+  ScriptEarlyExamNote,
+  ScriptExamPathRow,
+  ScriptLessonPathRow,
+  type ScriptPathHandlers,
+} from "./LearnPathScriptRows";
+import { getScriptWording } from "../../../engine/scriptWording";
 
-interface LearnPathScriptPhaseProps {
+/** Stands beside the part numbers, which start at 1 when the script is not a part of its own. */
+const SCRIPT_SECTION_KEY = 0;
+
+interface LearnPathScriptPhaseProps extends ScriptPathHandlers {
   summary: ScriptPhaseSummary;
   showActiveHighlight: boolean;
   isPhaseExamActive: boolean;
   scriptLearnedCount: number;
   scriptTotalCount: number;
-  onOpenScriptLesson: (lessonId: ScriptLessonId) => void;
-  onOpenCompletedLesson: (item: ScriptLessonStatusItem) => void;
-  onOpenPhaseExam: () => void;
-  onOpenRemediation: () => void;
   onOpenAlphabetReference: () => void;
   onMeasurePartLayout?: (partNumber: number, y: number) => void;
   onMeasureActiveInPart?: (partNumber: number, yRelativeToPart: number, height: number) => void;
@@ -59,6 +52,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
   onMeasureActiveInPart,
 }) => {
   const theme = useSuryoyeTheme();
+  const wording = getScriptWording();
   const isAnchorByDefault = summary.isPhaseFullyPassed;
   const [manualExpanded, setManualExpanded] = useState(false);
 
@@ -68,83 +62,45 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
     const statusNl = buildScriptAnchorStatusNl(summary, scriptLearnedCount, scriptTotalCount);
 
     return (
-      <View onLayout={(e) => onMeasurePartLayout?.(1, e.nativeEvent.layout.y)}>
+      <View onLayout={(e) => onMeasurePartLayout?.(SCRIPT_SECTION_KEY, e.nativeEvent.layout.y)}>
         <CompletedPartAnchorCard
-          titleNl="Het schrift (Deel 1)"
+          titleNl={wording.partAnchorTitleNl}
           subtitleNl={statusNl}
-          accessibilityLabel={`Deel 1: Het schrift, ${statusNl}. Tik om uit te klappen`}
+          accessibilityLabel={`${wording.partTitleNl}, ${statusNl}. Tik om uit te klappen`}
           onExpand={() => setManualExpanded(true)}
         />
       </View>
     );
   }
 
-  const showsEarlyNote = summary.isPhaseExamEarly && !summary.phaseExamNeedsRemediation;
-
-  const handleTapPhaseExam = () => {
-    if (summary.phaseExamNeedsRemediation) {
-      onOpenRemediation();
-      return;
-    }
-    onOpenPhaseExam();
+  const showsEarlyNote = isEarlyScriptExam(summary);
+  const isExamActive = isPhaseExamActive && showActiveHighlight;
+  const handlers = {
+    onOpenScriptLesson,
+    onOpenCompletedLesson,
+    onOpenPhaseExam,
+    onOpenRemediation,
   };
-
-  const examTopConnector: PathRailNodeProps["topConnector"] = summary.isCompleted
-    ? "completed"
-    : "default";
-
-  const examRail: PathRailNodeProps =
-    isPhaseExamActive && showActiveHighlight
-      ? {
-          variant: "active",
-          tone: summary.phaseExamNeedsRemediation ? "terracotta" : "saffron",
-          icon: summary.phaseExamNeedsRemediation ? (
-            <Lock size={12} color={theme.onTerracotta} />
-          ) : (
-            <Award size={13} color={theme.onSaffron} />
-          ),
-          topConnector: examTopConnector,
-          bottomConnector: "hidden",
-        }
-      : summary.phaseExamPassed
-        ? {
-            variant: "done",
-            icon: <Award size={11} color={theme.onOlive} />,
-            topConnector: examTopConnector,
-            bottomConnector: "hidden",
-          }
-        : summary.isPhaseExamReady
-          ? {
-              variant: "examReady",
-              icon: <Award size={13} color={theme.onSaffron} />,
-              topConnector: examTopConnector,
-              bottomConnector: "hidden",
-            }
-          : {
-              variant: "idle",
-              icon: <Award size={13} color={theme.textMuted} />,
-              topConnector: examTopConnector,
-              bottomConnector: "hidden",
-            };
-
-  const examTrailing = summary.phaseExamPassed ? (
-    <PathRowTag label={`${summary.phaseExamBestScore ?? 100}%`} tone="olive" />
-  ) : summary.phaseExamNeedsRemediation ? (
-    <PathRowTag label="Fouten" tone="terracotta" />
-  ) : showsEarlyNote ? undefined : (
-    <PathRowTag label="Start" tone="primary" />
-  );
+  const handleMeasureActive = (e: LayoutChangeEvent) =>
+    onMeasureActiveInPart?.(
+      SCRIPT_SECTION_KEY,
+      e.nativeEvent.layout.y,
+      e.nativeEvent.layout.height
+    );
 
   return (
     <View
       style={styles.sectionWrap}
-      onLayout={(e) => onMeasurePartLayout?.(1, e.nativeEvent.layout.y)}
+      onLayout={(e) => onMeasurePartLayout?.(SCRIPT_SECTION_KEY, e.nativeEvent.layout.y)}
     >
       <View style={styles.headerBlock}>
-        <Text style={[styles.partHeader, { color: theme.primaryText }]}>DEEL 1: HET SCHRIFT</Text>
+        <Text style={[styles.partHeader, { color: theme.primaryText }]}>
+          {wording.partTitleNl.toUpperCase()}
+        </Text>
         <View style={styles.phaseHeaderRow}>
           <Text style={[styles.phaseLabel, { color: theme.textMuted }]}>
-            FASE 1: LETTERS & KLINKERS
+            {wording.phaseLabelNl ? `${wording.phaseLabelNl.toUpperCase()}: ` : ""}LETTERS &
+            KLINKERS
           </Text>
           {isAnchorByDefault && (
             <Pressable
@@ -154,7 +110,7 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
               }}
               accessibilityRole="button"
               accessibilityState={{ expanded: true }}
-              accessibilityLabel="Fase 1: Het schrift inklappen"
+              accessibilityLabel={`${wording.phaseLabelNl ? `${wording.phaseLabelNl}: ` : ""}Het schrift inklappen`}
               hitSlop={15}
               style={styles.collapseBtn}
             >
@@ -182,156 +138,40 @@ export const LearnPathScriptPhase: React.FC<LearnPathScriptPhaseProps> = ({
               </NavRowCard>
             )}
 
-            {showsEarlyNote && (
-              <NavRowCard onPress={onOpenPhaseExam}>
-                <Text style={[styles.stripText, { color: theme.textSecondary }]}>
-                  Lees je al Serto?{" "}
-                  <Text style={[styles.stripLink, { color: theme.primaryText }]}>
-                    Doe Fasetoets 1
-                  </Text>
-                </Text>
-              </NavRowCard>
-            )}
+            {showsEarlyNote && <ScriptEarlyExamNote onPress={onOpenPhaseExam} />}
           </View>
         )}
       </View>
 
       {summary.lessons.map((item, idx) => {
-        const isFirst = idx === 0;
-        const prevPassed = idx > 0 && summary.lessons[idx - 1].state === "completed";
-        const isPassed = item.state === "completed";
         const isActive = showActiveHighlight && item.state === "active" && !isPhaseExamActive;
-        const isLocked = item.isLocked;
-
-        const { topConnector, bottomConnector } = resolveRailConnectors({
-          isFirst,
-          isPassed,
-          isCurrentOrReady: isActive,
-          prevPassed,
-        });
-
-        const rail: PathRailNodeProps = isActive
-          ? {
-              variant: "active",
-              tone: "primary",
-              label: `S${item.lesson.order}`,
-              compactLabel: true,
-              topConnector,
-              bottomConnector,
-            }
-          : isPassed
-            ? {
-                variant: "done",
-                topConnector,
-                bottomConnector,
-              }
-            : isLocked
-              ? {
-                  variant: "locked",
-                  topConnector,
-                  bottomConnector,
-                }
-              : {
-                  variant: "idle",
-                  label: `S${item.lesson.order}`,
-                  compactLabel: true,
-                  topConnector,
-                  bottomConnector,
-                };
-
-        const handlePressRow = () => {
-          if (isLocked) {
-            triggerNotificationHaptic("warning");
-            Alert.alert(
-              "Les vergrendeld",
-              "Rond eerst de vorige schriftles af. Lees je al Serto? Doe dan Fasetoets 1.",
-              [
-                { text: "Annuleren", style: "cancel" },
-                { text: "Naar Fasetoets 1", onPress: onOpenPhaseExam },
-              ]
-            );
-            return;
-          }
-          if (isPassed) {
-            triggerSelectionHaptic();
-            onOpenCompletedLesson(item);
-            return;
-          }
-          onOpenScriptLesson(item.lesson.id);
-        };
-
-        const trailing = isPassed ? (
-          <PathRowTag label={`${item.bestScore ?? 100}%`} tone="olive" />
-        ) : !isLocked && item.bestScore !== null ? (
-          <PathRowTag label={`${item.bestScore}%`} tone="primary" />
-        ) : !isLocked ? (
-          <ChevronRight size={16} color={theme.textMuted} />
-        ) : undefined;
-
         return (
-          <PathStopRow
+          <ScriptLessonPathRow
             key={item.lesson.id}
-            rail={rail}
-            onLayout={
-              isActive
-                ? (e) =>
-                    onMeasureActiveInPart?.(1, e.nativeEvent.layout.y, e.nativeEvent.layout.height)
-                : undefined
-            }
-          >
-            {isActive ? (
-              <ActivePathCard
-                model={buildScriptLessonActiveCardModel({
-                  order: item.lesson.order,
-                  dashboardTitleNl: item.lesson.dashboardTitleNl,
-                  roundMetaNl: item.lesson.roundMetaNl,
-                  sertoPreview: item.lesson.sertoPreview,
-                })}
-                onPress={handlePressRow}
-              />
-            ) : (
-              <PathRow
-                title={item.lesson.dashboardTitleNl}
-                subtitle={item.lesson.roundMetaNl}
-                titleTone={isLocked ? "muted" : isPassed ? "secondary" : "primary"}
-                dimmed={isLocked}
-                trailing={trailing}
-                onPress={handlePressRow}
-              />
-            )}
-          </PathStopRow>
+            item={item}
+            isActive={isActive}
+            connectors={resolveRailConnectors({
+              isFirst: idx === 0,
+              isPassed: item.state === "completed",
+              isCurrentOrReady: isActive,
+              prevPassed: idx > 0 && summary.lessons[idx - 1].state === "completed",
+            })}
+            handlers={handlers}
+            onLayout={handleMeasureActive}
+          />
         );
       })}
 
-      {/* Closing Phase 1 Exam Row (Fasetoets 1: Het schrift) matching Part 2+ Phase Exams */}
-      <PathStopRow
-        rail={examRail}
-        onLayout={
-          isPhaseExamActive && showActiveHighlight
-            ? (e) => onMeasureActiveInPart?.(1, e.nativeEvent.layout.y, e.nativeEvent.layout.height)
-            : undefined
-        }
-      >
-        {isPhaseExamActive && showActiveHighlight ? (
-          <ActivePathCard
-            model={buildPhaseExamActiveCardModel({
-              displayPhaseNum: 1,
-              phaseTitle: "Het schrift",
-              needsRemediation: summary.phaseExamNeedsRemediation,
-              isScriptPhase: true,
-            })}
-            onPress={handleTapPhaseExam}
-          />
-        ) : (
-          <PathRow
-            title="Fasetoets 1: Het schrift"
-            subtitle={showsEarlyNote ? "Eerder doen" : undefined}
-            titleTone={summary.phaseExamPassed ? "olive" : "primary"}
-            trailing={examTrailing}
-            onPress={handleTapPhaseExam}
-          />
-        )}
-      </PathStopRow>
+      <ScriptExamPathRow
+        summary={summary}
+        isActive={isExamActive}
+        connectors={{
+          topConnector: summary.isCompleted ? "completed" : "default",
+          bottomConnector: "hidden",
+        }}
+        handlers={handlers}
+        onLayout={handleMeasureActive}
+      />
     </View>
   );
 };
@@ -362,5 +202,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-  stripLink: { fontFamily: SURAYT_FONTS.latinBold },
 });

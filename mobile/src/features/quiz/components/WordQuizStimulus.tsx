@@ -19,6 +19,8 @@ export interface WordQuizStimulusProps {
   word: WordQuizStimulusWord;
   useUnvocalizedSerto?: boolean;
   repetitions?: number;
+  /** The learner cannot read this word in Serto yet. */
+  latinOnly?: boolean;
   latinHintRevealed?: boolean;
   onRevealLatinHint?: () => void;
   onPlayAudio?: () => void;
@@ -38,6 +40,7 @@ export const WordQuizStimulus: React.FC<WordQuizStimulusProps> = ({
   word,
   useUnvocalizedSerto = false,
   repetitions = 0,
+  latinOnly = false,
   latinHintRevealed = false,
   onRevealLatinHint,
   onPlayAudio,
@@ -72,7 +75,7 @@ export const WordQuizStimulus: React.FC<WordQuizStimulusProps> = ({
   const resolution = resolveWordStimulusScript({
     task: mode,
     scriptContext,
-    preference,
+    preference: latinOnly ? "latin_only" : preference,
     examMode,
     repetitions,
     latinHintRevealed,

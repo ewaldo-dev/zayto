@@ -9,10 +9,15 @@ import {
 } from "../../../core/db/repositories";
 import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
 import type { ParadigmFormProgressRow, WordRow } from "../../../db/schema";
+import { adaptStepsToScript } from "../../../engine/lessonScriptAdapter";
 import { WordLessonStep } from "../../../engine/lessonSession";
+import { FULL_SERTO_ACCESS, type SertoAccess } from "../../../engine/scriptReadiness";
 import { interleaveByGroup } from "../../../engine/srsQueue";
 import { VARIANT_TO_BASE_ORDER } from "../../alphabet/model/alphabetHubModel";
-import type { ParadigmQuestionStep } from "../../paradigms/model/paradigmLessonBuilder";
+import {
+  resolveParadigmScriptMode,
+  type ParadigmQuestionStep,
+} from "../../paradigms/model/paradigmLessonBuilder";
 import {
   buildParadigmSrsQuestions,
   selectFormsForSrsTurn,
@@ -30,6 +35,8 @@ export interface ParadigmReviewQuestionStep {
   paradigmId: string;
   entry: ParadigmEntry;
   question: ParadigmQuestionStep;
+  /** Per paradigm: one can be readable while the next one is not. */
+  scriptMode: ScriptDisplayMode;
   siblingContext?: ParadigmSiblingContext;
   groupIndex: number;
   groupSize: number;
@@ -128,6 +135,7 @@ export interface MixedReviewBatchInput {
   silentMode: boolean;
   writingMuted: boolean;
   scriptMode?: ScriptDisplayMode;
+  sertoAccess?: SertoAccess;
   wordDue: number;
   scriptDue: number;
   paradigmDue?: number;
@@ -161,12 +169,17 @@ export function buildMixedReviewBatch(input: MixedReviewBatchInput): {
     allowScript ? input.scriptCards.slice(0, planned.scriptCount) : [],
     getScriptGroupKeys
   );
-  const wordSteps = new ReviewQuizSession(
-    wordCards,
-    [...input.wordPool],
-    input.silentMode,
-    input.writingMuted
-  ).getSteps();
+  const access = input.sertoAccess ?? FULL_SERTO_ACCESS;
+  const wordSteps = adaptStepsToScript(
+    new ReviewQuizSession(
+      wordCards,
+      [...input.wordPool],
+      input.silentMode,
+      input.writingMuted,
+      access.isOpen
+    ).getSteps(),
+    { access, distractorPool: input.wordPool, silentMode: input.silentMode }
+  );
   const scriptSteps = scriptCards.flatMap((card, idx) => {
     const step = buildScriptReviewStep(
       card,
@@ -182,9 +195,9 @@ export function buildMixedReviewBatch(input: MixedReviewBatchInput): {
   const selectedParadigms = allowParadigm
     ? (input.paradigmItems ?? []).slice(0, planned.paradigmCount)
     : [];
-  const scriptMode: ScriptDisplayMode = input.scriptMode ?? "dual";
   const paradigmGroups: ParadigmReviewQuestionStep[][] = selectedParadigms
     .map((item) => {
+      const scriptMode = resolveParadigmScriptMode(item.entry, access, input.scriptMode ?? "dual");
       const chosenForms = selectFormsForSrsTurn(item.entry.forms, item.formProgress);
       const questions = buildParadigmSrsQuestions({
         entry: item.entry,
@@ -210,6 +223,7 @@ export function buildMixedReviewBatch(input: MixedReviewBatchInput): {
         paradigmId: item.entry.paradigm.id,
         entry: item.entry,
         question,
+        scriptMode,
         siblingContext,
         groupIndex: idx,
         groupSize: questions.length,

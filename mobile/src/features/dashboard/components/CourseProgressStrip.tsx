@@ -7,8 +7,10 @@ import { TABULAR_NUMS } from "../../../theme/tokens";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import type { LearningProgressSnapshot, PhaseChapter } from "../../../engine/learningProgress";
+import { isScriptMainStep } from "../../../engine/learningProgressModel";
 import { hasStartedLesson } from "../../../engine/lessonStartModel";
 import { splitPhaseIntoBlocks } from "../../learning-path/engine/learnPathPhaseModel";
+import { getScriptWording } from "../../../engine/scriptWording";
 
 interface CourseProgressStripProps {
   progress: LearningProgressSnapshot;
@@ -66,14 +68,19 @@ export const CourseProgressStrip: React.FC<CourseProgressStripProps> = ({ progre
   let statusSubtextNl: string | undefined;
   let segments: ProgressSegment[];
 
-  if (progress.isScriptGateActive && progress.scriptPhase) {
+  if (isScriptMainStep(progress) && progress.scriptPhase) {
     const scriptPhase = progress.scriptPhase;
     const isScriptReady = scriptPhase.completedCount >= scriptPhase.totalCount;
 
-    titleNl = "Fase 1";
+    const { phaseLabelNl, examShortNl } = getScriptWording();
+    titleNl = phaseLabelNl ?? "Schrift";
     ratioNl = `${scriptPhase.completedCount}/${scriptPhase.totalCount}`;
-    statusSubtextNl = isScriptReady ? "Fasetoets klaar" : undefined;
-    a11yLabel = `Fase 1: Het schrift, ${scriptPhase.completedCount} van ${scriptPhase.totalCount} lessen behaald${statusSubtextNl ? `, ${statusSubtextNl}` : ""}`;
+    statusSubtextNl = isScriptReady
+      ? phaseLabelNl
+        ? "Fasetoets klaar"
+        : `${examShortNl} klaar`
+      : undefined;
+    a11yLabel = `${phaseLabelNl ? `${phaseLabelNl}: ` : ""}Het schrift, ${scriptPhase.completedCount} van ${scriptPhase.totalCount} lessen behaald${statusSubtextNl ? `, ${statusSubtextNl}` : ""}`;
     segments = scriptPhase.lessons.map((item) => ({
       key: item.lesson.id,
       isActive: item.state === "active" || item.state === "in_progress",

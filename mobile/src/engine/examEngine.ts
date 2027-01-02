@@ -9,12 +9,18 @@ import {
   getDisplayPhaseNumber,
   phaseExamKey,
 } from "./learningPathMeta";
+import { readSertoAccess } from "./learningProgressReader";
 import {
   buildDialogueExamOptions,
   buildQuestionForWord,
   CHAPTER_EXAM_MODALITIES,
   PHASE_EXAM_MODALITIES,
 } from "../features/exam/engine/examQuestionBuilder";
+import {
+  type ExamScriptMode,
+  planLatinQuestionTypes,
+  resolveExamScriptMode,
+} from "../features/exam/engine/examScriptMode";
 import {
   pickRotatingItems,
   selectRotatingByChapter,
@@ -39,6 +45,8 @@ interface BaseExamQuestion {
   pillar: ExamPillar;
   options: ExamOption[];
   extraDistractorTiles?: string[];
+  /** Only on a path with the script beside the conversations. */
+  examScriptMode?: ExamScriptMode;
 }
 
 export interface WordExamQuestion extends BaseExamQuestion {
@@ -84,6 +92,7 @@ export interface ExamEvaluation {
   pillarScores: PillarScore[];
   missedWordIds: string[];
   missedQuestions: ExamQuestion[];
+  examScriptMode?: ExamScriptMode;
 }
 
 export interface GeneratedExam {
@@ -147,14 +156,18 @@ export function generateChapterExam(lessonId: string, attemptNumber = 0): Genera
     ...CHAPTER_EXAM_MODALITIES.slice(0, shift),
   ];
 
+  const scriptMode = resolveExamScriptMode(readSertoAccess());
+  const askedWords = shuffle(selected.slice(0, CHAPTER_EXAM_QUESTION_COUNT));
+  const types = scriptMode === "latin" ? planLatinQuestionTypes(askedWords) : rotatedModalities;
   const usedOptionWordIds = new Set<string>();
-  const questions = shuffle(selected.slice(0, CHAPTER_EXAM_QUESTION_COUNT)).map((word, idx) =>
+  const questions = askedWords.map((word, idx) =>
     buildQuestionForWord(
       word,
-      rotatedModalities[idx % rotatedModalities.length],
+      types[idx % types.length],
       distractorPool,
       usedOptionWordIds,
-      idx + 1
+      idx + 1,
+      scriptMode
     )
   );
 
@@ -206,6 +219,7 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
     return evaluateSentenceCoreKnowledge(links, phaseWordIdSet).allCoreKnown;
   });
 
+  const scriptMode = resolveExamScriptMode(readSertoAccess());
   const dialogueQuestions: DialogueExamQuestion[] = [];
   if (phaseSentences.length >= 4) {
     const pickedSents = pickRotatingItems(phaseSentences, 2, attemptNumber * 2);
@@ -218,6 +232,7 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
           pillar: "listening",
           sentence: sent,
           options,
+          ...(scriptMode && { examScriptMode: scriptMode }),
         });
       }
     });
@@ -232,14 +247,20 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
   ];
 
   const selected = selectRotatingByChapter(wordsByChapter, wordCount, attemptNumber);
+  const askedWords = shuffle(selected);
+  const types =
+    scriptMode === "latin"
+      ? planLatinQuestionTypes(askedWords, dialogueQuestions.length)
+      : rotatedModalities;
   const usedOptionWordIds = new Set<string>();
-  const questions: ExamQuestion[] = shuffle(selected).map((word, idx) =>
+  const questions: ExamQuestion[] = askedWords.map((word, idx) =>
     buildQuestionForWord(
       word,
-      rotatedModalities[idx % rotatedModalities.length],
+      types[idx % types.length],
       phaseWords,
       usedOptionWordIds,
-      idx + 1
+      idx + 1,
+      scriptMode
     )
   );
 
@@ -314,7 +335,8 @@ export function buildReplacementQuestion(
     replacementType,
     optionPool.length > 0 ? optionPool : [freshWord],
     new Set<string>(),
-    Date.now()
+    Date.now(),
+    current.examScriptMode
   );
 }
 

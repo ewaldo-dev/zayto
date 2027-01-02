@@ -15,6 +15,7 @@ import {
   countLessonWords,
   EMPTY_LESSON_WORD_COUNTS,
   findSkippedLessonIds,
+  queryPractisedLessonIds,
   queryResumedLessonIds,
 } from "./lessonProgressCounts";
 import {
@@ -48,6 +49,7 @@ import { deriveChapterState, type ChapterState } from "../../../engine/chapterSt
 import {
   findLearningPhaseForOrder,
   findPhaseExamKeyForOrder,
+  getLearningPath,
   LESSON_ROUND_WORDS,
 } from "../../../engine/learningPathMeta";
 import { SkippedCheckRepository } from "./SkippedCheckRepository";
@@ -68,6 +70,8 @@ export interface LessonWithProgress extends LessonRow {
   chapterState: ChapterState;
   /** Started again after its phase exam skipped it. Only has meaning in a passed phase. */
   isResumed: boolean;
+  /** Finished a round of this chapter. Only kept on a path with the script beside it. */
+  isPractised?: boolean;
   /** Many of its checked words were missed (ADR-025). Only has meaning while it is skipped. */
   isRecommended?: boolean;
 }
@@ -221,6 +225,8 @@ export class LessonRepository extends BaseRepository {
     const allExams = this.db.select().from(examResults).all();
     const examByKey = new Map(allExams.map((e) => [e.examKey, e]));
     const resumedLessonIds = queryResumedLessonIds(this.db);
+    const practisedLessonIds =
+      getLearningPath().scriptTrack === "beside" ? queryPractisedLessonIds(this.db) : null;
 
     const skippedCheck = new SkippedCheckRepository(this.db).readState();
     const recommendedLessonIds = new Set(findRecommendedLessonIds(skippedCheck));
@@ -263,6 +269,7 @@ export class LessonRepository extends BaseRepository {
         hasAttemptedExam,
         chapterState,
         isResumed: resumedLessonIds.has(lesson.id),
+        ...(practisedLessonIds && { isPractised: practisedLessonIds.has(lesson.id) }),
         isRecommended: recommendedLessonIds.has(lesson.id),
       };
     });

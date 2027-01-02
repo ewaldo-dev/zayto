@@ -11,6 +11,7 @@ import {
   parsePhaseExamKey,
   SCRIPT_PHASE_EXAM_KEY,
 } from "./learningPathMeta";
+import { getScriptWording } from "./scriptWording";
 
 export type LockReason =
   | "script_phase_incomplete"
@@ -137,6 +138,11 @@ export type LearningNextAction =
       firstSkippedLesson: LessonWithProgress | null;
     };
 
+export type ScriptNextAction = Extract<
+  LearningNextAction,
+  { kind: "script_lesson" | "script_phase_exam" }
+>;
+
 export interface LearningProgressSnapshot {
   phases: PhaseProgressSummary[];
   currentPhase: PhaseProgressSummary | null;
@@ -153,6 +159,16 @@ export interface LearningProgressSnapshot {
   primaryAction: LearningNextAction | null;
   scriptPhase: ScriptPhaseSummary | null;
   isScriptGateActive: boolean;
+  /** The script step beside the main one. Null on the path that teaches the script first. */
+  scriptSideAction?: ScriptNextAction | null;
+}
+
+/** True when the script is the step to take now, whether or not it locks the chapters. */
+export function isScriptMainStep(
+  progress: Pick<LearningProgressSnapshot, "isScriptGateActive" | "primaryAction">
+): boolean {
+  const kind = progress.primaryAction?.kind;
+  return progress.isScriptGateActive || kind === "script_lesson" || kind === "script_phase_exam";
 }
 
 export const MAX_PENDING_CHAPTER_EXAMS_FOR_ADVANCE = 2;
@@ -224,9 +240,10 @@ export function resolveSessionMeta(
   }
 
   if (session.examKey === SCRIPT_PHASE_EXAM_KEY) {
+    const wording = getScriptWording();
     return {
-      titleNl: "Fasetoets 1: Het schrift",
-      subtitleNl: "Fase 1",
+      titleNl: wording.examTitleNl,
+      subtitleNl: wording.phaseLabelNl ?? "Serto lezen",
     };
   }
 

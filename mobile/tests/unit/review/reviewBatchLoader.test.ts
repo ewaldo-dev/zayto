@@ -1,6 +1,7 @@
 import type { SkillPillar, WordRow } from "../../../src/db/schema";
 import { loadReviewBatch } from "../../../src/features/review/model/reviewBatchLoader";
 import { useAppStore } from "../../../src/store/useAppStore";
+import { useBesidePath } from "../../helpers/besidePath";
 import { SAMPLE_WORDS } from "../../fixtures/words.fixture";
 
 const mockCards = jest.fn();
@@ -16,6 +17,11 @@ jest.mock("../../../src/core/db/repositories", () => ({
   alphabetRepository: { getAllLetters: () => [], getAllVowels: () => [] },
   analyticsRepository: { getReviewCardsByIds: (ids: string[]) => mockCards(ids) },
   missedWordsRepository: { getMissedToday: () => mockMissed() },
+  examRepository: { getResult: () => null },
+  studyContentRepository: {
+    getScriptLessonProgress: () => ({}),
+    isScriptPhaseSkipped: () => false,
+  },
 }));
 
 const card = (word: Partial<WordRow> = {}, passedPillars: SkillPillar[] = []) => ({
@@ -74,5 +80,18 @@ describe("question of a mistakes round", () => {
   ] as const)("keeps the usual choice for %s", (_label, pillar, value, silentMode, scriptMode) => {
     useAppStore.setState({ scriptMode });
     expect(questionFor(pillar, value, silentMode).type).toBe("surayt_to_nl");
+  });
+});
+
+describe("a mistakes round beside the script", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  test("does not ask Serto reading again while the word is not readable", () => {
+    useBesidePath();
+    const learned = card({}, ["vocabulary", "listening"]);
+    expect(questionFor("serto_reading", learned)).toMatchObject({
+      type: "nl_to_surayt_type",
+      latinOnly: true,
+    });
   });
 });

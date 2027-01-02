@@ -27,11 +27,13 @@ import { DashboardBackupNoticeCard } from "./components/DashboardBackupNoticeCar
 import { DashboardHeader } from "./components/DashboardHeader";
 import { DashboardHeroCard } from "./components/DashboardHeroCard";
 import { PracticeSuggestionRow } from "./components/PracticeSuggestionRow";
+import { ScriptSideRow } from "./components/ScriptSideRow";
 import { useOpenOnce } from "../../hooks/useOpenOnce";
 import { useDashboardSnapshot } from "./hooks/useDashboardSnapshot";
 import { resolvePracticeSuggestion } from "./model/practiceSuggestionModel";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../engine/learningPathMeta";
 import { countLearnedWords } from "../../engine/srsMastery";
+import { getScriptWording } from "../../engine/scriptWording";
 
 export default function DashboardScreen() {
   const theme = useSuryoyeTheme();
@@ -197,6 +199,12 @@ export default function DashboardScreen() {
       router.push({ pathname: "/exam/[key]", params: { key: examKey } });
     });
 
+  const openScriptSideAction = () => {
+    const side = progress.scriptSideAction;
+    if (side?.kind === "script_lesson") openScriptLesson(side.lesson.id);
+    else openScriptExam();
+  };
+
   const openLearnPath = () => {
     triggerImpactHaptic("light");
     router.push("/(tabs)/learn");
@@ -265,6 +273,10 @@ export default function DashboardScreen() {
           />
         )}
 
+        {progress.scriptSideAction && (
+          <ScriptSideRow action={progress.scriptSideAction} onPress={openScriptSideAction} />
+        )}
+
         {/* ZAY-34 Backup Upgrade Notice */}
         {showBackupUpgradeNotice ? (
           <DashboardBackupNoticeCard
@@ -296,7 +308,7 @@ export default function DashboardScreen() {
                   Kun je het schrift al lezen?
                 </Text>
                 <Text style={[styles.shortcutActionText, { color: theme.primaryText }]}>
-                  Doe Fasetoets 1
+                  Doe {getScriptWording().examInSentenceNl}
                 </Text>
               </NavRowCard>
             )}

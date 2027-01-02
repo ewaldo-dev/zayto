@@ -68,6 +68,7 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
         <LessonIntroCard
           word={step.word}
           showLatin={ctrl.showIntroLatin}
+          latinOnly={step.latinOnly}
           onPlayAudio={ctrl.handlePlayAudio}
         />
       )}
@@ -76,6 +77,7 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
         <SpeakShadowStep
           key={step.stepKey}
           word={step.word}
+          latinOnly={step.latinOnly}
           silentOptions={step.options}
           spokenCountThisRun={ctrl.spokenCountThisRun}
           silentMode={ctrl.silentMode || ctrl.sessionSpeakingMuted}
@@ -99,6 +101,7 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
         <SentenceWordBuilder
           key={step.stepKey}
           sentence={step.sentence}
+          latinOnly={step.latinOnly}
           payload={step.sentenceBuild}
           picked={ctrl.sentenceBuildPicked}
           contextLabel={step.dialogueContextLabel}
@@ -150,6 +153,7 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
               scriptContext="follow_preference"
               word={step.word}
               repetitions={reps}
+              latinOnly={step.latinOnly}
               latinHintRevealed={ctrl.latinHintRevealed}
               onRevealLatinHint={ctrl.revealLatinHint}
               onPlayAudio={() => playByHand(1.0)}

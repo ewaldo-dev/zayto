@@ -165,3 +165,68 @@ describe("ExamReportView", () => {
     });
   });
 });
+
+describe("the report beside the script", () => {
+  const score = (pillar: string, label: string, correct: number, total: number) => ({
+    pillar,
+    label,
+    correct,
+    total,
+    pct: 0,
+    passed: true,
+  });
+  const show = (examScriptMode: "latin" | "serto_build" | undefined) =>
+    render(
+      <ExamReportView
+        examTitle="Hoofdstuktoets"
+        evaluation={
+          {
+            totalCorrect: 5,
+            totalQuestions: 12,
+            totalPct: 42,
+            passed: false,
+            pillarScores: [
+              score("serto_reading", "Serto lezen", 0, 0),
+              score("listening", "Luisteren", 0, 0),
+              score("production", "Productie", 5, 12),
+            ],
+            missedWordIds: ["w"],
+            missedQuestions: [
+              {
+                id: "q",
+                type: "nl_to_surayt_type",
+                pillar: "production",
+                options: [],
+                word: { translationNl: "vrede", suraytLat: "šlomo", suraytSerto: "ܫܠܳܡܐ" },
+              },
+            ],
+            examScriptMode,
+          } as never
+        }
+        examLevel="normal"
+        canChangeExamLevel={false}
+        isOutcomeSaved
+        abortReason={null}
+        onBack={jest.fn()}
+      />
+    );
+
+  test("leaves out every part without questions, and Serto in a Latin exam", async () => {
+    const latin = await show("latin");
+    expect(latin.queryByText("Serto lezen")).toBeNull();
+    expect(latin.queryByText("Luisteren")).toBeNull();
+    expect(latin.getByText("Productie")).toBeTruthy();
+    expect(JSON.stringify(latin.toJSON())).not.toMatch(/[\u0710-\u072f]/);
+    await latin.unmount();
+
+    const built = await show("serto_build");
+    expect(built.queryByText("Luisteren")).toBeNull();
+    expect(JSON.stringify(built.toJSON())).toMatch(/[\u0710-\u072f]/);
+  });
+
+  test("keeps the untested parts on the current path", async () => {
+    const view = await show(undefined);
+    expect(view.getByText("Serto lezen")).toBeTruthy();
+    expect(view.getByText("Luisteren")).toBeTruthy();
+  });
+});

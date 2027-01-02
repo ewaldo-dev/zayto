@@ -3,6 +3,7 @@ import {
   ExamResultRow,
   LessonWithProgress,
 } from "../core/db/repositories";
+import type { LearningGoal } from "../core/preferences/userPreferencesModel";
 import { ScriptPhaseSummary } from "../features/alphabet/engine/scriptCurriculum";
 import {
   buildPhaseLockMessageNl,
@@ -24,8 +25,10 @@ import {
   OpenPhaseExam,
   PhaseChapter,
   PhaseProgressSummary,
+  isScriptMainStep,
   resolveChapterDisplayStatus,
 } from "./learningProgressModel";
+import { resolveScheduledScriptAction } from "./scriptScheduleModel";
 
 export {
   ChapterDisplayStatus,
@@ -36,6 +39,8 @@ export {
   OpenPhaseExam,
   PhaseChapter,
   PhaseProgressSummary,
+  ScriptNextAction,
+  isScriptMainStep,
 } from "./learningProgressModel";
 
 /**
@@ -48,7 +53,8 @@ export function resolveLearningProgress(
   examResults: Record<string, ExamResultRow>,
   activeSessions: ActiveExamSessionSummary[],
   nowMs = Date.now(),
-  scriptPhase: ScriptPhaseSummary | null = null
+  scriptPhase: ScriptPhaseSummary | null = null,
+  learningGoal: LearningGoal = "speak"
 ): LearningProgressSnapshot {
   // Exclude empty lessons and parked non-path alphabet chapters
   const playableLessons = allLessons
@@ -59,7 +65,8 @@ export function resolveLearningProgress(
     }))
     .sort((a, b) => a.orderIndex - b.orderIndex);
 
-  const pathPhases = getLearningPath().phases;
+  const { phases: pathPhases, scriptTrack, scriptSchedule } = getLearningPath();
+  const isBeside = scriptTrack === "beside";
   const isPhaseExamPassed = (phaseId: number) =>
     Boolean(examResults[phaseExamKey(phaseId)]?.passed);
 
@@ -68,7 +75,7 @@ export function resolveLearningProgress(
     playableLessons.some((l) => l.chapterState !== "upcoming") ||
     pathPhases.some((phase) => isPhaseExamPassed(phase.id));
   const isScriptGateActive = Boolean(
-    scriptPhase && !scriptPhase.isPhaseFullyPassed && !hasAnyRegularProgress
+    !isBeside && scriptPhase && !scriptPhase.isPhaseFullyPassed && !hasAnyRegularProgress
   );
   const scriptLockMessageNl = isScriptGateActive ? buildScriptLockMessageNl() : null;
 
@@ -80,7 +87,10 @@ export function resolveLearningProgress(
   const pendingChapterExams = pathLessons.filter(
     (l) => l.chapterState === "ready_for_exam" || l.chapterState === "needs_remediation"
   );
-  const pendingChapterExamsCount = pendingChapterExams.length;
+  // Beside the script, known words alone can finish a chapter: that never holds the learner back.
+  const pendingChapterExamsCount = isBeside
+    ? pendingChapterExams.filter((l) => l.isPractised || l.hasAttemptedExam).length
+    : pendingChapterExams.length;
 
   const phases: PhaseProgressSummary[] = [];
   const chapterLocks: Record<string, ChapterLockInfo> = {};
@@ -169,13 +179,24 @@ export function resolveLearningProgress(
     playableLessons,
     pathLessons,
     pendingChapterExams,
+    countedPendingExams: pendingChapterExamsCount,
     chapterLocks,
     phases,
     activeSessions,
     nowMs,
     scriptPhase,
-    isScriptGateActive,
+    isScriptFirst: isScriptGateActive || (isBeside && learningGoal === "read_write"),
   });
+  const scriptSideAction =
+    scriptSchedule && scriptPhase && !isScriptMainStep({ isScriptGateActive, primaryAction })
+      ? resolveScheduledScriptAction({
+          schedule: scriptSchedule,
+          scriptPhase,
+          playableLessons,
+          pathLessons,
+          chapterLocks,
+        })
+      : null;
   const { activeLessonId, activePhaseExamKey, targetPhaseId } = resolveActiveTarget(
     primaryAction,
     phases,
@@ -204,5 +225,6 @@ export function resolveLearningProgress(
     primaryAction,
     scriptPhase,
     isScriptGateActive,
+    ...(isBeside && { scriptSideAction }),
   };
 }

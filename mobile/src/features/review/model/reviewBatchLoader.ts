@@ -8,6 +8,8 @@ import {
   wordRepository,
 } from "../../../core/db/repositories";
 import type { SkillPillar, WordRow } from "../../../db/schema";
+import { readSertoAccess } from "../../../engine/learningProgressReader";
+import type { SertoAccess } from "../../../engine/scriptReadiness";
 import { splitSertoGraphemes } from "../../../engine/suraytLinguistics";
 import { useAppStore } from "../../../store/useAppStore";
 import {
@@ -27,23 +29,36 @@ export interface InitialReviewBatch {
 }
 
 /** False when the question of this skill cannot be shown to this learner now. */
-function canAskPillar(pillar: SkillPillar, word: WordRow, silentMode: boolean): boolean {
+function canAskPillar(
+  pillar: SkillPillar,
+  word: WordRow,
+  silentMode: boolean,
+  access: SertoAccess
+): boolean {
   if (pillar === "listening") return !silentMode && Boolean(word.audioUrl);
   if (pillar === "serto_reading") {
     const isLatinOnly = useAppStore.getState().scriptMode === "latin_only";
-    return !isLatinOnly && splitSertoGraphemes(word.suraytSerto).length > 0;
+    return (
+      !isLatinOnly &&
+      access.isOpen(word.suraytSerto) &&
+      splitSertoGraphemes(word.suraytSerto).length > 0
+    );
   }
   return true;
 }
 
 /** The given words, each set to ask the skill that went wrong today. */
-function loadMissedCards(wordIds: readonly string[], silentMode: boolean): DueReviewCard[] {
+function loadMissedCards(
+  wordIds: readonly string[],
+  silentMode: boolean,
+  access: SertoAccess
+): DueReviewCard[] {
   const cards = analyticsRepository.getReviewCardsByIds(wordIds);
   const missed = missedWordsRepository.getMissedToday();
   const pillarById = new Map(missed.map(({ wordId, skillPillar }) => [wordId, skillPillar]));
   return cards.map((card) => {
     const pillar = pillarById.get(card.word.id);
-    if (!pillar || !canAskPillar(pillar, card.word, silentMode)) return card;
+    if (!pillar || !canAskPillar(pillar, card.word, silentMode, access)) return card;
     return { ...card, preferredPillar: pillar };
   });
 }
@@ -51,11 +66,12 @@ function loadMissedCards(wordIds: readonly string[], silentMode: boolean): DueRe
 function loadPracticeCards(
   mode: Exclude<ReviewSessionMode, "due">,
   missedWordIds: readonly string[],
-  silentMode: boolean
+  silentMode: boolean,
+  access: SertoAccess
 ): DueReviewCard[] {
   switch (mode) {
     case "missed":
-      return loadMissedCards(missedWordIds, silentMode);
+      return loadMissedCards(missedWordIds, silentMode, access);
     case "struggle":
       return analyticsRepository.getStruggleReviewCards(10);
     case "early":
@@ -71,14 +87,16 @@ export function loadReviewBatch(
   missedWordIds: readonly string[]
 ): InitialReviewBatch {
   const pool = wordRepository.getDistractorPool(80);
+  const access = readSertoAccess();
 
   if (mode !== "due") {
-    const cards = loadPracticeCards(mode, missedWordIds, silentMode);
+    const cards = loadPracticeCards(mode, missedWordIds, silentMode, access);
     const result = buildMixedReviewBatch({
       mode,
       silentMode,
       writingMuted,
       scriptMode: useAppStore.getState().scriptMode,
+      sertoAccess: access,
       wordDue: cards.length,
       scriptDue: 0,
       paradigmDue: 0,
@@ -144,6 +162,7 @@ export function loadReviewBatch(
     silentMode,
     writingMuted,
     scriptMode: useAppStore.getState().scriptMode,
+    sertoAccess: access,
     wordDue,
     scriptDue,
     paradigmDue,

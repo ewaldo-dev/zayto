@@ -198,6 +198,7 @@ describe("UserPreferencesRepository", () => {
       soundEffects: true,
       haptics: false,
       skippedWordCheck: true,
+      learningGoal: "speak",
     };
     expect(repo.saveUserPreferences(first)).toEqual(first);
     expect(repo.resolveInitialUserPreferences()).toEqual({

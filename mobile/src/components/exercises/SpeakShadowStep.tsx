@@ -13,6 +13,7 @@ import { ShadowSpeakStage, ShadowSpeakStageSilentCheck } from "./ShadowSpeakStag
 
 interface SpeakShadowStepProps {
   word: WordRow;
+  latinOnly?: boolean;
   silentOptions?: readonly LessonOption[];
   spokenCountThisRun?: number;
   silentMode?: boolean;
@@ -28,6 +29,7 @@ interface SpeakShadowStepProps {
  */
 export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
   word,
+  latinOnly = false,
   silentOptions = [],
   spokenCountThisRun = 0,
   silentMode = false,
@@ -37,6 +39,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
   onUnmuteSpeakingSession,
 }) => {
   const theme = useSuryoyeTheme();
+  const forceMode = latinOnly ? "latin_only" : undefined;
 
   const prompt = useMemo<ShadowPrompt>(
     () => ({
@@ -74,6 +77,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
           <DualScriptText
             serto={word.suraytSerto}
             latin={word.suraytLat}
+            forceMode={forceMode}
             variant="lg"
             align="center"
             adaptiveScale
@@ -96,6 +100,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
         <DualScriptText
           serto={word.suraytSerto}
           latin={word.suraytLat}
+          forceMode={forceMode}
           variant="hero"
           align="center"
           adaptiveScale
@@ -127,6 +132,7 @@ export const SpeakShadowStep: React.FC<SpeakShadowStepProps> = ({
         <DualScriptText
           serto={word.suraytSerto}
           latin={word.suraytLat}
+          forceMode={forceMode}
           variant="xl"
           align="left"
           adaptiveScale

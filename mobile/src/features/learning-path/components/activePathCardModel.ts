@@ -1,5 +1,6 @@
-import { LessonRoundMeta, getFirstCurriculumPartLabelNl } from "../../../engine/learningPathMeta";
+import { LessonRoundMeta } from "../../../engine/learningPathMeta";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
+import { getScriptWording } from "../../../engine/scriptWording";
 
 export type ActivePathCardTone = "primary" | "terracotta" | "saffron";
 
@@ -112,10 +113,13 @@ export function buildPhaseExamActiveCardModel(
 ): ActivePathCardModel {
   const { displayPhaseNum, phaseTitle, needsRemediation, isScriptPhase = false } = input;
 
+  const wording = getScriptWording();
+  const examLabelNl = isScriptPhase ? wording.examShortNl : `Fasetoets ${displayPhaseNum}`;
+
   if (needsRemediation) {
     return {
       tone: "terracotta",
-      kickerNl: `FASETOETS ${displayPhaseNum}: FOUTEN OEFENEN`,
+      kickerNl: `${examLabelNl.toUpperCase()}: FOUTEN OEFENEN`,
       titleNl: phaseTitle,
       subtitleNl: "5 fouten oefenen voor herkansing",
       accessibilityActionNl: "Oefen fouten",
@@ -124,12 +128,10 @@ export function buildPhaseExamActiveCardModel(
 
   return {
     tone: "saffron",
-    kickerNl: `FASETOETS ${displayPhaseNum}`,
+    kickerNl: examLabelNl.toUpperCase(),
     titleNl: phaseTitle,
-    subtitleNl: isScriptPhase
-      ? `20 vragen, 4 pijlers → Ontgrendel ${getFirstCurriculumPartLabelNl()}`
-      : "20 vragen → Rond deze fase af",
-    accessibilityActionNl: "Start fasetoets",
+    subtitleNl: isScriptPhase ? wording.examCardSubtitleNl : "20 vragen → Rond deze fase af",
+    accessibilityActionNl: isScriptPhase ? wording.examStartCtaNl : "Start fasetoets",
   };
 }
 

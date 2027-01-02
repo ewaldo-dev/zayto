@@ -8,13 +8,11 @@ import { PHASE_EXAM_QUESTION_COUNT } from "../../../engine/examEngine";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { LearningNextAction } from "../../../engine/learningProgress";
-import {
-  getDisplayPhaseNumber,
-  getFirstCurriculumPartLabelNl,
-} from "../../../engine/learningPathMeta";
+import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { SCRIPT_PHASE_EXAM_QUESTIONS } from "../../alphabet/engine/scriptExamEngine";
 import { DashboardHeroActionHandlers, HeroCta, HeroSecondaryLessonLink } from "./HeroCardParts";
 import { createHeroCardStyles, HERO_CARD_RADIUS } from "./heroCardStyles";
+import { getScriptWording } from "../../../engine/scriptWording";
 
 type ScriptPhaseExamAction = Extract<LearningNextAction, { kind: "script_phase_exam" }>;
 type PhaseExamAction = Extract<LearningNextAction, { kind: "phase_exam" }>;
@@ -27,6 +25,7 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
   action,
   onOpenExam,
 }) => {
+  const wording = getScriptWording();
   const theme = useSuryoyeTheme();
   const isFocused = useIsFocused();
   const styles = createHeroCardStyles(theme);
@@ -62,17 +61,17 @@ export const ScriptPhaseExamHeroCard: React.FC<ScriptPhaseExamHeroCardProps> = (
           <View style={styles.kickerRow}>
             {isRem ? <Lock size={13} color={ink} /> : <Award size={13} color={ink} />}
             <Text style={[styles.heroKicker, { color: ink }]}>
-              {isRem ? "HERKANSING VEREIST" : "FASETOETS 1 KLAAR"}
+              {isRem ? "HERKANSING VEREIST" : `${wording.examShortNl.toUpperCase()} KLAAR`}
             </Text>
           </View>
           {isRem && <Pill tone="solidTranslucent" size="xs" label="5 fouten" />}
         </View>
 
-        <Text style={[styles.heroMainTitle, { color: ink }]}>Fasetoets 1: Het schrift</Text>
+        <Text style={[styles.heroMainTitle, { color: ink }]}>{wording.examTitleNl}</Text>
         <Text style={[styles.heroSubText, { color: mutedInk }]}>
           {isRem
-            ? "Oefen eerst je gemiste tekens om Fasetoets 1 opnieuw te doen."
-            : `Bewijs je schriftbeheersing op 4 pijlers en ontgrendel ${getFirstCurriculumPartLabelNl()}.`}
+            ? `Oefen eerst je gemiste tekens om ${wording.examInSentenceNl} opnieuw te doen.`
+            : wording.proveScriptNl}
         </Text>
 
         <View style={styles.heroFooter}>

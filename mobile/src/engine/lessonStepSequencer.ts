@@ -254,14 +254,16 @@ export function buildWordWritingSteps(
  * SRS Modality Rotation: selects the next missing skill channel per review card
  * (Listening -> Pure Serto -> Tile Builder / Typing / Progressive Word Writing)
  * with automatic Zow'e fading once a card is past learning. Support follows the current streak,
- * so a lapsed word gets its Latin script back.
+ * so a lapsed word gets its Latin script back. A word with letters that the learner has not
+ * learned yet skips Serto reading and writing, so its other skills still get their turn.
  */
 export function buildReviewStepForCard(
   card: DueReviewCard,
   distractorPool: WordRow[],
   seq: number,
   silentMode = false,
-  allowWriting = false
+  allowWriting = false,
+  canReadSerto = true
 ): WordLessonStep {
   const passed = new Set(card.passedPillars);
   const hasMeaningPillar =
@@ -269,7 +271,10 @@ export function buildReviewStepForCard(
   const graphemes = splitSertoGraphemes(card.word.suraytSerto);
   const useUnvocalized = card.status !== "new" && card.status !== "learning";
   const canWriteCard =
-    allowWriting && (card.correctStreak >= 2 || useUnvocalized) && isWordWritable(card.word);
+    allowWriting &&
+    canReadSerto &&
+    (card.correctStreak >= 2 || useUnvocalized) &&
+    isWordWritable(card.word);
   const writingStage: WritingStage =
     card.status === "mastered" ? "freehand" : useUnvocalized ? "copy" : "guided";
 
@@ -295,7 +300,7 @@ export function buildReviewStepForCard(
     type = "surayt_to_nl";
   } else if (!silentMode && !passed.has("listening") && card.word.audioUrl) {
     type = "audio_only";
-  } else if (!passed.has("serto_reading")) {
+  } else if (canReadSerto && !passed.has("serto_reading")) {
     type = "serto_only_to_nl";
   } else if (!passed.has("grammar_roots")) {
     type = productionType();

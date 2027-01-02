@@ -122,3 +122,40 @@ describe("Fase 4: atomic paradigm groups & consistent review counts", () => {
     }
   });
 });
+
+describe("the script of a paradigm in a review beside the script", () => {
+  test("is decided per paradigm, and one closed form keeps it in Latin", () => {
+    const [open, closed] = [makeHydratedVerb("open", "willen"), makeHydratedVerb("dicht", "gaan")];
+    closed.entry.forms[3].suraytSerto = "\u072c\u0742";
+    const { steps } = buildMixedReviewBatch({
+      mode: "due",
+      silentMode: false,
+      writingMuted: false,
+      scriptMode: "dual",
+      sertoAccess: {
+        track: "beside",
+        goal: "speak",
+        isScriptExamPassed: false,
+        isOpen: (serto) => !serto?.includes("\u0742"),
+      },
+      wordDue: 0,
+      scriptDue: 0,
+      paradigmDue: 2,
+      wordCards: [],
+      scriptCards: [],
+      paradigmItems: [open, closed],
+      wordPool: [],
+      allLetters: [],
+      allVowels: [],
+    });
+    const paradigmSteps = steps.filter(isParadigmReviewStep);
+    const modesOf = (id: string) =>
+      new Set(paradigmSteps.filter((s) => s.paradigmId === id).map((s) => s.scriptMode));
+    expect(modesOf("open")).toEqual(new Set(["dual"]));
+    expect(modesOf("dicht")).toEqual(new Set(["latin_only"]));
+    const closedTypes = paradigmSteps
+      .filter((s) => s.paradigmId === "dicht")
+      .map((s) => s.question.questionType);
+    expect(closedTypes).not.toContain("serto_tile_build");
+  });
+});

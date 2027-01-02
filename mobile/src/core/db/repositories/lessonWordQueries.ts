@@ -160,7 +160,11 @@ export function queryRoundWordsWithSrs(
         .map((row) => ({ ...row, orderIndex: 1000 }));
 }
 
-export function partitionAndSortRoundWords(joined: RoundWordWithSrs[]): {
+/** `byLessonOrder` leaves the priority tier out for new words: the chapter decides their order. */
+export function partitionAndSortRoundWords(
+  joined: RoundWordWithSrs[],
+  byLessonOrder = false
+): {
   unlearned: RoundWordWithSrs[];
   learned: RoundWordWithSrs[];
 } {
@@ -168,7 +172,7 @@ export function partitionAndSortRoundWords(joined: RoundWordWithSrs[]): {
     .filter((r) => !isWordLearnedForCurriculum(r.repetitions, r.meaningQualified))
     .sort((a, b) => {
       const tierDiff = (a.word.priorityTier ?? 2) - (b.word.priorityTier ?? 2);
-      if (tierDiff !== 0) return tierDiff;
+      if (!byLessonOrder && tierDiff !== 0) return tierDiff;
       const orderDiff = (a.orderIndex ?? 1000) - (b.orderIndex ?? 1000);
       if (orderDiff !== 0) return orderDiff;
       return a.word.id.localeCompare(b.word.id);

@@ -5,6 +5,7 @@ import { SurfaceCard } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { buildScriptRouteCopyNl } from "../model/scriptExamEntryModel";
+import { getScriptWording } from "../../../engine/scriptWording";
 
 interface ScriptExamRouteCardProps {
   lessonsDone: number;
@@ -17,6 +18,7 @@ export const ScriptExamRouteCard: React.FC<ScriptExamRouteCardProps> = ({
   lessonsTotal,
 }) => {
   const theme = useSuryoyeTheme();
+  const wording = getScriptWording();
   const copy = buildScriptRouteCopyNl(lessonsDone, lessonsTotal);
 
   const renderStop = (
@@ -55,7 +57,7 @@ export const ScriptExamRouteCard: React.FC<ScriptExamRouteCardProps> = ({
         copy.isSkipped ? SkipForward : Check,
         copy.isSkipped ? theme.textMuted : theme.oliveText,
         theme.textSecondary,
-        "Deel 1: Het schrift",
+        wording.partTitleNl,
         copy.partOneStatusNl,
         true
       )}
@@ -64,7 +66,7 @@ export const ScriptExamRouteCard: React.FC<ScriptExamRouteCardProps> = ({
         theme.oliveText,
         theme.textPrimary,
         copy.nextPartTitleNl,
-        "Hier begin je",
+        wording.nextStopStatusNl,
         false
       )}
     </SurfaceCard>

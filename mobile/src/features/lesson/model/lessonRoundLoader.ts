@@ -8,7 +8,8 @@ import {
 } from "../../../core/db/repositories";
 import { LessonRow, WordRow } from "../../../db/schema";
 import { LESSON_ROUND_WORDS } from "../../../engine/learningPathMeta";
-import { readLearningProgress } from "../../../engine/learningProgressReader";
+import { readLearningProgress, readSertoAccess } from "../../../engine/learningProgressReader";
+import { adaptStepsToScript } from "../../../engine/lessonScriptAdapter";
 import { LessonStep } from "../../../engine/lessonSession";
 import { useAppStore } from "../../../store/useAppStore";
 import {
@@ -177,7 +178,10 @@ function loadWriteTrainingRound(lessonId: string): LoadedLessonRound {
   if (!lesson) {
     return { roundData: null, steps: [], isCompleted: false, completionResolution: null };
   }
-  const chapterWords = wordRepository.getForLesson(lessonId);
+  const { isOpen } = readSertoAccess();
+  const chapterWords = wordRepository
+    .getForLesson(lessonId)
+    .filter((word) => isOpen(word.suraytSerto));
   const session = new WordWritingQuizSession(chapterWords, 5);
   const writeSteps = session.getSteps();
   return {
@@ -308,15 +312,11 @@ function loadNormalRound(lessonId: string, writingMuted = false): LoadedLessonRo
   };
 }
 
-/**
- * Loads lesson round data synchronously for the requested mode without calling
- * the full normal getRoundData() pipeline for write/refresh/remediation/speaking.
- */
-export function loadLessonRoundForMode(
+function loadRoundForMode(
   id: string | undefined,
   sessionMode: LessonSessionMode,
   examKey: string | undefined,
-  writingMuted = false
+  writingMuted: boolean
 ): LoadedLessonRound {
   if (sessionMode === "speaking") {
     return loadSpeakingCatchUpRound();
@@ -334,4 +334,24 @@ export function loadLessonRoundForMode(
     return loadRefreshRound(id, writingMuted);
   }
   return loadNormalRound(id, writingMuted);
+}
+
+/**
+ * Loads lesson round data synchronously for the requested mode without calling
+ * the full normal getRoundData() pipeline for write/refresh/remediation/speaking.
+ */
+export function loadLessonRoundForMode(
+  id: string | undefined,
+  sessionMode: LessonSessionMode,
+  examKey: string | undefined,
+  writingMuted = false
+): LoadedLessonRound {
+  const round = loadRoundForMode(id, sessionMode, examKey, writingMuted);
+  if (round.steps.length === 0) return round;
+  const steps = adaptStepsToScript(round.steps, {
+    access: readSertoAccess(),
+    distractorPool: round.roundData?.distractorPool ?? [],
+    silentMode: useAppStore.getState().reviewSilentMode,
+  });
+  return { ...round, steps };
 }

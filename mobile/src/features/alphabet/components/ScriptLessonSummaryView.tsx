@@ -23,6 +23,7 @@ import { ScriptLessonSummaryMeta } from "../model/scriptLessonCompletionModel";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
+import { getScriptWording } from "../../../engine/scriptWording";
 
 interface ScriptLessonSummaryViewProps {
   lessonTitleNl: string;
@@ -50,6 +51,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   onBack,
 }) => {
   const theme = useSuryoyeTheme();
+  const wording = getScriptWording();
   const todayXp = useAppStore((s) => s.todayXp);
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const activeToday = useAppStore(formatActiveTodayNl);
@@ -67,7 +69,13 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   const isPartTwoOpen = scriptProgress?.isPartTwoOpen ?? false;
   const scriptHint = isPartTwoOpen
     ? undefined
-    : formatMilestoneProximityNl(completedLessons, totalLessons, "les", "lessen", "Fasetoets 1");
+    : formatMilestoneProximityNl(
+        completedLessons,
+        totalLessons,
+        "les",
+        "lessen",
+        wording.examInSentenceNl
+      );
   const isPracticeFinished =
     showScriptProgress && isPartTwoOpen && passedThisRun && !nextScriptLesson;
   const allScriptLessonsDone = totalLessons > 0 && completedLessons >= totalLessons;
@@ -103,7 +111,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
         ? `Je hebt nu ${spokenCoverage.spoken} van de ${spokenCoverage.total} schriftklanken hardop geoefend.`
         : "Je uitspraakronde is afgerond."
     : isRemediationMode
-      ? "Fasetoets 1: Het schrift staat weer open voor een nieuwe poging."
+      ? `${wording.examSubjectNl} staat weer open voor een nieuwe poging.`
       : isWeakMode
         ? "Je schrift-SRS is bijgewerkt op basis van deze oefenronde."
         : passedThisRun
@@ -180,7 +188,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             />
           ) : isRemediationMode ? (
             <SuryoyeButton
-              label="Start Fasetoets 1: Het schrift"
+              label={`Start ${wording.examAfterStartNl}`}
               variant="saffron"
               trailingIcon={ArrowRight}
               onPress={onStartPhaseExam}
@@ -212,7 +220,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
             />
           ) : passedThisRun ? (
             <SuryoyeButton
-              label="Start Fasetoets 1: Het schrift"
+              label={`Start ${wording.examAfterStartNl}`}
               variant="saffron"
               trailingIcon={ArrowRight}
               onPress={onStartPhaseExam}

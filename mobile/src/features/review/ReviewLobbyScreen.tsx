@@ -17,6 +17,7 @@ import {
 } from "../../core/db/repositories";
 import { NavRowCard, Pill, TabScreenHeader } from "@suryoye-ui";
 import { SpeakingQueueBanner } from "../../components/exercises/SpeakingQueueBanner";
+import { getLearningPath } from "../../engine/learningPathMeta";
 import { readScriptPhaseSummary } from "../../engine/learningProgressReader";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import { useOpenOnce } from "../../hooks/useOpenOnce";
@@ -50,7 +51,8 @@ function readReviewLobbyState(): ReviewLobbyState {
   return {
     breakdown,
     struggleCount,
-    isScriptPhasePending: !scriptPhase.isPhaseFullyPassed,
+    isScriptPhasePending:
+      getLearningPath().scriptTrack === "first" && !scriptPhase.isPhaseFullyPassed,
     scriptDueCount,
     scriptLearnedCount,
     paradigmDueCount,
