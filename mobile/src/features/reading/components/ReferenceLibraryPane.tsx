@@ -13,6 +13,8 @@ import {
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   GrammarSectionItem,
+  type ParadigmGroup,
+  paradigmRepository,
   readingProgressRepository,
   ReadingTextItem,
   studyContentRepository,
@@ -21,6 +23,17 @@ import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { centeredContentStyle } from "../../../theme/layout";
 import { cleanSertoDisplay, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
+import { ParadigmGroupsSection } from "../../paradigms/components/ParadigmGroupsSection";
+import { ParadigmModal } from "../../paradigms/components/ParadigmModal";
+import {
+  buildParadigmCategorySummaries,
+  groupParadigmsForCatalog,
+  type ParadigmCategory,
+} from "../../paradigms/model/paradigmModel";
+import {
+  buildParadigmSearchIndex,
+  searchParadigmGroups,
+} from "../../paradigms/model/paradigmSearch";
 
 export type ReferencePaneMode = "readings" | "surcofo";
 
@@ -51,9 +64,11 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
 
   const [prevMode, setPrevMode] = useState<ReferencePaneMode>(mode);
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedParadigm, setSelectedParadigm] = useState<ParadigmGroup | null>(null);
   if (mode !== prevMode) {
     setPrevMode(mode);
     setSearchQuery("");
+    if (selectedParadigm) setSelectedParadigm(null);
   }
   const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
     mode === "readings" ? readingProgressRepository.getCompletedReadingIds() : new Set()
@@ -79,6 +94,21 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
     () => (mode === "surcofo" ? studyContentRepository.getSurcofoSections() : []),
     [mode]
   );
+
+  const paradigmCatalog = useMemo(() => {
+    if (mode !== "surcofo" || !paradigmRepository.hasParadigms()) {
+      return { categories: [], searchIndex: [] };
+    }
+    const grouped = groupParadigmsForCatalog(paradigmRepository.getAllParadigmsWithForms());
+    return {
+      categories: buildParadigmCategorySummaries(grouped),
+      searchIndex: buildParadigmSearchIndex([
+        ...grouped.verbs,
+        ...grouped.adjectives,
+        ...grouped.other,
+      ]),
+    };
+  }, [mode]);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -150,6 +180,21 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
     return groups.filter((g) => g.sections.length > 0);
   }, [surcofoSections, normalizedQuery]);
 
+  const paradigmMatches = useMemo(
+    () =>
+      mode === "surcofo" && normalizedQuery.length > 0
+        ? searchParadigmGroups(paradigmCatalog.searchIndex, searchQuery)
+        : [],
+    [mode, normalizedQuery, paradigmCatalog.searchIndex, searchQuery]
+  );
+
+  const handleSelectParadigmCategory = useCallback(
+    (category: ParadigmCategory) => {
+      router.push({ pathname: "/paradigms/[group]", params: { group: category } });
+    },
+    [router]
+  );
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -167,7 +212,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
             onChangeText={setSearchQuery}
             size="sm"
             placeholder={
-              mode === "readings" ? "Zoek een verhaal..." : "Zoek op grammaticaonderwerp..."
+              mode === "readings" ? "Zoek een verhaal..." : "Zoek op grammatica of rijtje..."
             }
             clearAccessibilityLabel="Zoekveld wissen"
           />
@@ -284,7 +329,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                 tijden, cijfers en kalender. Tik op een onderwerp voor de volledige pagina.
               </Text>
             )}
-            {surcofoGroups.length === 0 ? (
+            {surcofoGroups.length === 0 && paradigmMatches.length === 0 ? (
               <SurfaceCard padding="lg" style={styles.emptyCard}>
                 <EmptyStateView
                   variant="inline"
@@ -297,41 +342,63 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
                 />
               </SurfaceCard>
             ) : (
-              surcofoGroups.map((group) => (
-                <View key={group.key} style={styles.groupBlock}>
-                  <SectionHeader variant="kicker" title={group.labelNl} />
-                  <View style={styles.groupList}>
-                    {group.sections.map((sec) => {
-                      const tableCount =
-                        sec.blocks.subSections.length > 0
-                          ? sec.blocks.subSections.reduce((sum, sub) => sum + sub.tables.length, 0)
-                          : sec.blocks.tables.filter((t) => !(t.length === 1 && t[0]?.length === 1))
-                              .length;
-                      return (
-                        <NavRowCard
-                          key={sec.id}
-                          onPress={() => {
-                            triggerSelectionHaptic();
-                            router.push({ pathname: "/surcofo/[id]", params: { id: sec.id } });
-                          }}
-                        >
-                          <Text style={[styles.surcofoTitle, { color: theme.textPrimary }]}>
-                            {sec.titleNl}
-                          </Text>
-                          <Text style={[styles.surcofoSub, { color: theme.textMuted }]}>
-                            {tableCount} {tableCount === 1 ? "overzicht" : "overzichten"}
-                          </Text>
-                        </NavRowCard>
-                      );
-                    })}
+              <>
+                <ParadigmGroupsSection
+                  query={searchQuery}
+                  categories={paradigmCatalog.categories}
+                  matches={paradigmMatches}
+                  theme={theme}
+                  onSelectCategory={handleSelectParadigmCategory}
+                  onSelectMatch={(match) => setSelectedParadigm(match.group)}
+                />
+                {surcofoGroups.map((group) => (
+                  <View key={group.key} style={styles.groupBlock}>
+                    <SectionHeader variant="kicker" title={group.labelNl} />
+                    <View style={styles.groupList}>
+                      {group.sections.map((sec) => {
+                        const tableCount =
+                          sec.blocks.subSections.length > 0
+                            ? sec.blocks.subSections.reduce(
+                                (sum, sub) => sum + sub.tables.length,
+                                0
+                              )
+                            : sec.blocks.tables.filter(
+                                (t) => !(t.length === 1 && t[0]?.length === 1)
+                              ).length;
+                        return (
+                          <NavRowCard
+                            key={sec.id}
+                            onPress={() => {
+                              triggerSelectionHaptic();
+                              router.push({ pathname: "/surcofo/[id]", params: { id: sec.id } });
+                            }}
+                          >
+                            <Text style={[styles.surcofoTitle, { color: theme.textPrimary }]}>
+                              {sec.titleNl}
+                            </Text>
+                            <Text style={[styles.surcofoSub, { color: theme.textMuted }]}>
+                              {tableCount} {tableCount === 1 ? "overzicht" : "overzichten"}
+                            </Text>
+                          </NavRowCard>
+                        );
+                      })}
+                    </View>
                   </View>
-                </View>
-              ))
+                ))}
+              </>
             )}
           </>
         )}
         <KeyboardScrollSpacer insideTabBar />
       </ScrollView>
+
+      <ParadigmModal
+        group={selectedParadigm}
+        candidateSentences={
+          selectedParadigm ? paradigmRepository.getTranslatedAudioSentences() : []
+        }
+        onClose={() => setSelectedParadigm(null)}
+      />
     </View>
   );
 };
