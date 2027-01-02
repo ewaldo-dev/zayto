@@ -35,10 +35,10 @@ jest.mock("../../../src/engine/audio", () => ({
   },
 }));
 
-const mockGetVerbConjugationsByWordId = jest.fn(() => []);
-const mockGetParadigmGroupByWordId = jest.fn();
-const mockGetAllParadigmsWithForms = jest.fn(() => []);
-const mockGetTranslatedAudioSentences = jest.fn(() => []);
+const mockGetVerbConjugationsByWordId = jest.fn<unknown[], unknown[]>(() => []);
+const mockGetParadigmGroupByWordId = jest.fn<unknown, unknown[]>();
+const mockGetAllParadigmsWithForms = jest.fn<unknown[], unknown[]>(() => []);
+const mockGetTranslatedAudioSentences = jest.fn<unknown[], unknown[]>(() => []);
 
 jest.mock("../../../src/core/db/repositories", () => ({
   lessonRepository: {

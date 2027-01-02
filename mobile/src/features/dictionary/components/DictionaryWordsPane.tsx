@@ -106,7 +106,7 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
   );
 
   const emptyComponent = useMemo(() => {
-    if (ctrl.paradigmMatches.length > 0) return null;
+    if (ctrl.paradigmMatches.length > 0) return undefined;
     return (
       <DictionaryEmptyState
         theme={theme}

@@ -255,7 +255,7 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
                     ) : firstSentenceId ? (
                       <Pill
                         label="In zin"
-                        size="xs"
+                        size="sm"
                         tone="primary"
                         haptic
                         hitSlop={PILL_ROW_HIT_SLOP}
