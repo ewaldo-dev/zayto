@@ -36,6 +36,23 @@ jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerSelectionHaptic: jest.fn(),
 }));
 
+jest.mock("../../../src/core/db/repositories", () => ({
+  speakingProgressRepository: {
+    getItemState: jest.fn(() => ({
+      itemId: "w_abici",
+      itemKind: "word",
+      status: "confident",
+      attempts: 1,
+      confidentCount: 1,
+      pinned: false,
+      deferred: false,
+      lastPracticedAt: null,
+    })),
+    togglePinned: jest.fn(),
+    recordOutcome: jest.fn(),
+  },
+}));
+
 jest.mock("react-native-safe-area-context", () => ({
   SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -84,6 +101,7 @@ function makeSentence(id: string, lat: string, serto: string, nl: string): Sente
 const WILLEN_GROUP: ParadigmGroup = {
   id: "verb_a1bc_I",
   initialParadigmId: "par_a1bc_i_past",
+  initialPerson: "3pl",
   paradigms: [
     {
       paradigm: {
@@ -157,6 +175,12 @@ const SAMPLE_SENTENCES: SentenceRow[] = [
     "ܐܝܢܰܩܠܰܐ ܕܐܰܬ݂ܝ ܠܒܶܪܠܝܢ ܐܰܒܷܥ ܕܡܰܩܠܰܒ.",
     "Toen hij naar Berlijn kwam, wilde hij het omzetten."
   ),
+  makeSentence(
+    "s_abici",
+    "B zabno karyo azzën gab aršitakt w abici mene d rošam.",
+    "ܒܙܰܒܢܐ ܟܰܪܝܐ ܐܰܙܙܷܢ ܓܰܒ ܐܰܪܫܝܬܰܟܬ ܘܐܰܒܝܥܝ ܡܶܢܶܗ ܕܪܳܫܰܡ.",
+    "Binnen korte tijd gingen ze naar een architect en wilden ze een tekening."
+  ),
 ];
 
 describe("ParadigmModal", () => {
@@ -169,37 +193,44 @@ describe("ParadigmModal", () => {
     });
   });
 
-  test("renders Dutch tenses, anchor audio, no 'geen opname' text, and auto-scrolls on 'In zin'", async () => {
+  test("renders WordDetail-style hero, swaps form + examples + practice bar, and supports multi-step back", async () => {
     const scrollToSpy = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+    const onNavigateBack = jest.fn();
+    const onOpenWriteForm = jest.fn();
 
-    const { getByText, getByTestId, queryByText, getByLabelText } = await render(
+    const { getByText, queryByText, getByLabelText, queryByLabelText } = await render(
       <ParadigmModal
         group={WILLEN_GROUP}
         candidateSentences={SAMPLE_SENTENCES}
+        backLabel="Terug naar ze wilden"
+        onNavigateBack={onNavigateBack}
+        onOpenWriteForm={onOpenWriteForm}
         onClose={jest.fn()}
       />
     );
 
-    expect(getByText("willen")).toBeTruthy();
-    expect(getByText("Tegenwoordige tijd")).toBeTruthy();
-    expect(getByText("Verleden tijd")).toBeTruthy();
-    expect(getByText("Klinkt zoals")).toBeTruthy();
-    // Never render redundant "geen opname" label
+    // No Klinkt zoals, no In zin, no geen opname, no practice-paradigm button
+    expect(queryByText("Klinkt zoals")).toBeNull();
+    expect(queryByText("In zin")).toBeNull();
     expect(queryByText(/geen opname/i)).toBeNull();
-    // Source-only paradigm omits learner disclaimer
     expect(queryByText(/leerling Surayt/i)).toBeNull();
-    // Phase 3 does not render a disabled practice button
-    expect(queryByText(/Oefen dit rijtje/i)).toBeNull();
 
-    // Measure examples section y offset and tap "In zin" on abëc
-    await fireEvent(getByTestId("paradigm-examples-section"), "layout", {
-      nativeEvent: { layout: { y: 420 } },
-    });
-    await fireEvent.press(getByText("In zin"));
-    expect(scrollToSpy).toHaveBeenCalledWith({ y: 420, animated: true });
+    // Hero shows initialPerson "3pl" (abici) with person pill, base word pill, audio + speaking + Schrijf
+    expect(getByText("zij wilden")).toBeTruthy();
+    expect(getByText("Zij-vorm (mv.)")).toBeTruthy();
+    expect(getByText("willen")).toBeTruthy();
+    expect(getByLabelText("Beluister uitspraak")).toBeTruthy();
+    expect(getByText("Zeker")).toBeTruthy();
+    expect(getByLabelText("Schrijf abici")).toBeTruthy();
 
-    // Audio button on anchor/form triggers playback
-    await fireEvent.press(getByLabelText("Beluister voorbeeld abici"));
+    // Examples show ONLY abici's sentence
+    expect(
+      getByText("Binnen korte tijd gingen ze naar een architect en wilden ze een tekening.")
+    ).toBeTruthy();
+    expect(queryByText("Toen hij naar Berlijn kwam, wilde hij het omzetten.")).toBeNull();
+
+    // Tap header audio button
+    await fireEvent.press(getByLabelText("Beluister uitspraak"));
     expect(mockTogglePronunciation).toHaveBeenCalledWith(
       "w_abici",
       "https://example.com/abici.mp3",
@@ -207,18 +238,53 @@ describe("ParadigmModal", () => {
       null
     );
 
-    // Switching tense resets scroll to y=0 via the same shared scrollViewRef and stops audio
+    // Tap "abëc" in the form grid -> hero swaps to abëc, audio/speaking hide, Schrijf remains
     scrollToSpy.mockClear();
+    await fireEvent.press(getByLabelText("Kies vorm hij, abëc"));
+    expect(getByText("hij wilde")).toBeTruthy();
+    expect(getByText("Hij-vorm")).toBeTruthy();
+    expect(queryByLabelText("Beluister uitspraak")).toBeNull();
+    expect(queryByText("Zeker")).toBeNull();
+    expect(getByLabelText("Schrijf abëc")).toBeTruthy();
+    expect(getByText("Toen hij naar Berlijn kwam, wilde hij het omzetten.")).toBeTruthy();
+    expect(
+      queryByText("Binnen korte tijd gingen ze naar een architect en wilden ze een tekening.")
+    ).toBeNull();
+    expect(scrollToSpy).toHaveBeenCalledWith({ y: 0, animated: true });
+
+    // Tapping Schrijf invokes onOpenWriteForm with the unlinked abëc form
+    await fireEvent.press(getByLabelText("Schrijf abëc"));
+    expect(onOpenWriteForm).toHaveBeenCalledWith(
+      expect.objectContaining({ paradigmId: "par_a1bc_i_past", person: "3sg_m", suraytLat: "abëc" })
+    );
+
+    // Tap "abëcno" (0 sentences) -> quiet empty state
+    await fireEvent.press(getByLabelText("Kies vorm ik (m.), abëcno"));
+    expect(getByText("Nog geen voorbeeldzinnen met abëcno.")).toBeTruthy();
+
+    // Switch tense -> pushes history and shows noteNl
     await fireEvent.press(getByText("Tegenwoordige tijd"));
     expect(mockStopAudio).toHaveBeenCalled();
-    expect(getByText("obac")).toBeTruthy();
+    expect(getByText("hij wil")).toBeTruthy();
     expect(getByText("Korte opmerking voor testen.")).toBeTruthy();
-    expect(scrollToSpy).toHaveBeenCalledWith({ y: 0, animated: false });
+
+    // Step back: obac -> abëcno -> abëc -> abici -> parent WordDetailModal
+    await fireEvent.press(getByText("Terug naar ik (m.) wilde"));
+    expect(getByText("ik (m.) wilde")).toBeTruthy();
+
+    await fireEvent.press(getByText("Terug naar hij wilde"));
+    expect(getByText("hij wilde")).toBeTruthy();
+
+    await fireEvent.press(getByText("Terug naar zij wilden"));
+    expect(getByText("zij wilden")).toBeTruthy();
+
+    await fireEvent.press(getByText("Terug naar ze wilden"));
+    expect(onNavigateBack).toHaveBeenCalledTimes(1);
 
     scrollToSpy.mockRestore();
   });
 
-  test("shows learner disclaimer, handles 1-form missing slots ('Volgt nog'), 9-form verbs, and empty Serto", async () => {
+  test("shows learner disclaimer, 1-form missing slots ('Volgt nog'), 9-form verbs, and handles empty Serto", async () => {
     const oneFormColor: ParadigmGroup = {
       id: "par_color_oranje",
       initialParadigmId: "par_color_oranje",
@@ -248,13 +314,20 @@ describe("ParadigmModal", () => {
       ],
     };
 
-    const { getByText, getAllByText, queryByText, rerender } = await render(
-      <ParadigmModal group={oneFormColor} candidateSentences={[]} onClose={jest.fn()} />
+    const { getByText, getAllByText, queryByText, queryByLabelText, rerender } = await render(
+      <ParadigmModal
+        group={oneFormColor}
+        candidateSentences={[]}
+        onOpenWriteForm={jest.fn()}
+        onClose={jest.fn()}
+      />
     );
 
-    expect(queryByText("Klinkt zoals")).toBeNull();
     expect(getByText(/leerling Surayt/i)).toBeTruthy();
     expect(getAllByText("Volgt nog")).toHaveLength(2);
+    expect(getByText("Nog geen voorbeeldzinnen met burtuqoli.")).toBeTruthy();
+    // Empty Serto disables Schrijf cleanly without crashing
+    expect(queryByLabelText("Schrijf burtuqoli")).toBeNull();
 
     const nineFormVerbEntry: ParadigmEntry = {
       paradigm: {
@@ -297,29 +370,13 @@ describe("ParadigmModal", () => {
           paradigms: [nineFormVerbEntry],
         }}
         candidateSentences={[]}
+        onOpenWriteForm={jest.fn()}
         onClose={jest.fn()}
       />
     );
 
     expect(getByText("komen")).toBeTruthy();
-    expect(getByText("vorm 9")).toBeTruthy();
+    expect(getByText("oṯe_8")).toBeTruthy();
     expect(queryByText("Volgt nog")).toBeNull();
-  });
-
-  test("supports back navigation pill when opened from WordDetailModal", async () => {
-    const onBack = jest.fn();
-    const { getByText } = await render(
-      <ParadigmModal
-        group={WILLEN_GROUP}
-        candidateSentences={[]}
-        backLabel="Terug naar ze wilden"
-        onNavigateBack={onBack}
-        onClose={jest.fn()}
-      />
-    );
-
-    await fireEvent.press(getByText("Terug naar ze wilden"));
-    expect(mockStopAudio).toHaveBeenCalled();
-    expect(onBack).toHaveBeenCalledTimes(1);
   });
 });

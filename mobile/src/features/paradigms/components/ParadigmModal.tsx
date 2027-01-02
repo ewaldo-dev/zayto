@@ -1,70 +1,87 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LayoutChangeEvent, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { ArrowLeft } from "lucide-react-native";
 import {
   BottomSheet,
   Pill,
   PILL_ROW_HIT_SLOP,
-  SectionHeader,
   SegmentedControl,
   type SegmentedControlOption,
   SheetHeader,
-  SurfaceCard,
 } from "@suryoye-ui";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import type { ParadigmGroup } from "../../../core/db/repositories/ParadigmRepository";
+import type {
+  ParadigmFormEntry,
+  ParadigmGroup,
+} from "../../../core/db/repositories/ParadigmRepository";
 import type { SentenceRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
-import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
+import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import {
-  formatParadigmHeaderSubtitleNl,
+  type PracticeBarTarget,
+  WordDetailPracticeBar,
+} from "../../dictionary/components/WordDetailPracticeBar";
+import {
+  formatParadigmPersonPillNl,
   formatParadigmTenseNl,
   hasLearnerReviewedForms,
   PARADIGM_LEARNER_DISCLAIMER_NL,
+  resolveInitialSelectedPerson,
   resolveMissingPersons,
-  selectAnchorForm,
 } from "../model/paradigmModel";
 import { matchParadigmExampleSentences } from "../model/paradigmSentenceMatcher";
 import { ParadigmExamplesSection } from "./ParadigmExamplesSection";
+import { ParadigmFormGrid } from "./ParadigmFormGrid";
 
-const FORM_SERTO_STYLE = getSertoTextStyle("sm", false);
+const HERO_SERTO_STYLE = getSertoTextStyle("xl", false);
+
+interface FormHistoryStep {
+  paradigmId: string;
+  person: string;
+  label: string;
+}
 
 interface ParadigmModalProps {
   group: ParadigmGroup | null;
   candidateSentences: SentenceRow[];
   backLabel?: string | null;
   onNavigateBack?: () => void;
+  onOpenWriteForm?: (form: ParadigmFormEntry) => void;
   onClose: () => void;
 }
 
 /**
- * General bottom-sheet modal displaying any paradigm (verb tenses, adjectives,
- * colors, animals, persons, fixed forms) with Dutch labels, anchor audio,
- * matched audio example sentences with auto-scroll, missing slots, and disclaimer.
+ * Unified WordDetail-style paradigm sheet: displays the currently selected form
+ * in the hero with person pill and Schrijf/Spreek actions, tense tabs + compact
+ * form selector grid, multi-step back history, and examples for the selected form.
  */
 export const ParadigmModal: React.FC<ParadigmModalProps> = ({
   group,
   candidateSentences,
   backLabel,
   onNavigateBack,
+  onOpenWriteForm,
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const examplesYRef = useRef(0);
 
   const [prevGroupKey, setPrevGroupKey] = useState<string | null>(null);
   const [activeParadigmId, setActiveParadigmId] = useState<string | null>(null);
-  const [highlightedSentenceId, setHighlightedSentenceId] = useState<string | null>(null);
+  const [selectedPerson, setSelectedPerson] = useState<string | null>(null);
+  const [history, setHistory] = useState<FormHistoryStep[]>([]);
 
-  const groupKey = group ? `${group.id}::${group.initialParadigmId}` : null;
+  const groupKey = group
+    ? `${group.id}::${group.initialParadigmId}::${group.initialPerson ?? ""}`
+    : null;
+
   if (groupKey !== prevGroupKey) {
     setPrevGroupKey(groupKey);
     setActiveParadigmId(group?.initialParadigmId ?? group?.paradigms[0]?.paradigm.id ?? null);
-    setHighlightedSentenceId(null);
-    examplesYRef.current = 0;
+    setSelectedPerson(group?.initialPerson ?? null);
+    setHistory([]);
   }
 
   useEffect(() => {
@@ -76,9 +93,7 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
 
   const activeEntry = useMemo(() => {
     if (!group || group.paradigms.length === 0) return null;
-    return (
-      group.paradigms.find((p) => p.paradigm.id === activeParadigmId) ?? group.paradigms[0]
-    );
+    return group.paradigms.find((p) => p.paradigm.id === activeParadigmId) ?? group.paradigms[0];
   }, [group, activeParadigmId]);
 
   const tenseOptions = useMemo<readonly SegmentedControlOption<string>[]>(() => {
@@ -96,10 +111,27 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
     return matchParadigmExampleSentences(activeEntry, candidateSentences);
   }, [activeEntry, candidateSentences]);
 
-  const anchorForm = useMemo(
-    () => (activeEntry ? selectAnchorForm(activeEntry) : null),
-    [activeEntry]
-  );
+  const effectivePerson = useMemo(() => {
+    if (!activeEntry) return null;
+    return resolveInitialSelectedPerson(
+      activeEntry,
+      selectedPerson,
+      matchResult.sentenceIdsByPerson
+    );
+  }, [activeEntry, selectedPerson, matchResult.sentenceIdsByPerson]);
+
+  const selectedForm = useMemo(() => {
+    if (!activeEntry || !effectivePerson) return activeEntry?.forms[0] ?? null;
+    return activeEntry.forms.find((f) => f.person === effectivePerson) ?? activeEntry.forms[0] ?? null;
+  }, [activeEntry, effectivePerson]);
+
+  const selectedExamples = useMemo(() => {
+    if (!selectedForm) return [];
+    return matchResult.examples.filter((ex) =>
+      ex.matchedForms.some((f) => f.person === selectedForm.person)
+    );
+  }, [matchResult.examples, selectedForm]);
+
   const missingSlots = useMemo(
     () => (activeEntry ? resolveMissingPersons(activeEntry) : []),
     [activeEntry]
@@ -114,29 +146,123 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
     onClose();
   }, [onClose]);
 
-  const handleSelectTense = useCallback((nextId: string) => {
+  const handleSelectPerson = useCallback(
+    (nextPerson: string) => {
+      if (!activeEntry || !selectedForm || nextPerson === selectedForm.person) return;
+      suraytAudio.stop();
+      setHistory((prev) => [
+        ...prev,
+        {
+          paradigmId: activeEntry.paradigm.id,
+          person: selectedForm.person,
+          label: selectedForm.translationNl,
+        },
+      ]);
+      setSelectedPerson(nextPerson);
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+    },
+    [activeEntry, selectedForm]
+  );
+
+  const handleSelectTense = useCallback(
+    (nextParadigmId: string) => {
+      if (!group || !activeEntry || !selectedForm || nextParadigmId === activeEntry.paradigm.id) {
+        return;
+      }
+      suraytAudio.stop();
+      setHistory((prev) => [
+        ...prev,
+        {
+          paradigmId: activeEntry.paradigm.id,
+          person: selectedForm.person,
+          label: selectedForm.translationNl,
+        },
+      ]);
+      setActiveParadigmId(nextParadigmId);
+      const nextEntry = group.paradigms.find((p) => p.paradigm.id === nextParadigmId);
+      const keepsSamePerson = nextEntry?.forms.some((f) => f.person === selectedForm.person);
+      setSelectedPerson(keepsSamePerson ? selectedForm.person : null);
+    },
+    [group, activeEntry, selectedForm]
+  );
+
+  const handleStepBack = useCallback(() => {
     suraytAudio.stop();
-    setActiveParadigmId(nextId);
-    setHighlightedSentenceId(null);
-    examplesYRef.current = 0;
-  }, []);
+    if (history.length > 0) {
+      const previous = history[history.length - 1];
+      setHistory((prev) => prev.slice(0, -1));
+      setActiveParadigmId(previous.paradigmId);
+      setSelectedPerson(previous.person);
+      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+      return;
+    }
+    onNavigateBack?.();
+  }, [history, onNavigateBack]);
 
-  const handleExamplesLayout = useCallback((event: LayoutChangeEvent) => {
-    examplesYRef.current = event.nativeEvent.layout.y;
-  }, []);
+  const handleOpenWrite = useCallback(
+    (_target: PracticeBarTarget) => {
+      if (!selectedForm || !onOpenWriteForm) return;
+      onOpenWriteForm(selectedForm);
+    },
+    [onOpenWriteForm, selectedForm]
+  );
 
-  const handleJumpToSentence = useCallback((sentenceId: string) => {
-    setHighlightedSentenceId(sentenceId);
-    scrollViewRef.current?.scrollTo({ y: examplesYRef.current, animated: true });
-  }, []);
-
-  if (!group || !activeEntry) return null;
+  if (!group || !activeEntry || !selectedForm) return null;
 
   const allowPresentPrefix =
     activeEntry.paradigm.kind === "verb" && activeEntry.paradigm.tense === "present";
-  const headerSubtitle = formatParadigmHeaderSubtitleNl(activeEntry);
-  const singleTenseLabel =
-    tenseOptions.length === 0 ? formatParadigmTenseNl(activeEntry.paradigm.tense) : null;
+  const sertoDisplay = padSertoText(cleanSertoDisplay(selectedForm.suraytSerto));
+  const latinDisplay = cleanLatinDisplay(selectedForm.suraytLat);
+  const hasAudio = Boolean(selectedForm.audioUrl || selectedForm.audioAltUrl);
+  const audioItemId = selectedForm.wordId ?? `${selectedForm.paradigmId}_${selectedForm.person}`;
+
+  const activeBackLabel =
+    history.length > 0
+      ? `Terug naar ${history[history.length - 1].label}`
+      : backLabel && onNavigateBack
+        ? backLabel
+        : null;
+
+  const headerLeading = activeBackLabel ? (
+    <Pill
+      label={activeBackLabel}
+      size="sm"
+      tone="neutral"
+      bordered
+      haptic
+      accessibilityLabel={activeBackLabel}
+      leadingIcon={<ArrowLeft size={13} color={theme.textSecondary} />}
+      hitSlop={PILL_ROW_HIT_SLOP}
+      onPress={handleStepBack}
+      style={styles.backPill}
+    />
+  ) : (
+    <Pill label={activeEntry.paradigm.nameNl} tone="neutral" size="xs" />
+  );
+
+  const headerTrailing = hasAudio ? (
+    <BoundAudioIconButton
+      itemId={audioItemId}
+      onPress={() => {
+        suraytAudio.togglePronunciation(
+          audioItemId,
+          selectedForm.audioUrl,
+          1.0,
+          selectedForm.audioAltUrl
+        );
+      }}
+      size="lg"
+      accessibilityLabel="Beluister uitspraak"
+      stopAccessibilityLabel="Stop uitspraak"
+    />
+  ) : undefined;
+
+  const practiceTarget: PracticeBarTarget = {
+    id: selectedForm.wordId,
+    suraytLat: selectedForm.suraytLat,
+    audioUrl: selectedForm.audioUrl,
+    audioAltUrl: selectedForm.audioAltUrl,
+  };
 
   return (
     <BottomSheet
@@ -146,162 +272,57 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
       scrollable
       scrollViewRef={scrollViewRef}
       scrollResetKey={`${group.id}:${activeEntry.paradigm.id}`}
-      header={
-        <SheetHeader
-          title={activeEntry.paradigm.nameNl}
-          subtitle={headerSubtitle}
-          onClose={handleClose}
-        >
-          {backLabel && onNavigateBack && (
-            <View style={styles.backRow}>
-              <Pill
-                label={backLabel}
-                size="sm"
-                tone="neutral"
-                bordered
-                haptic
-                accessibilityLabel={backLabel}
-                leadingIcon={<ArrowLeft size={13} color={theme.textSecondary} />}
-                hitSlop={PILL_ROW_HIT_SLOP}
-                onPress={() => {
-                  suraytAudio.stop();
-                  onNavigateBack();
-                }}
-              />
-            </View>
-          )}
-        </SheetHeader>
-      }
+      header={<SheetHeader leading={headerLeading} trailing={headerTrailing} onClose={handleClose} />}
     >
       <View style={styles.body}>
-        {tenseOptions.length >= 2 && (
-          <SegmentedControl
-            testID="paradigm-tense-tabs"
-            variant="track"
-            size="sm"
-            haptic="selection"
-            options={tenseOptions}
-            value={activeEntry.paradigm.id}
-            onChange={handleSelectTense}
-          />
-        )}
+        <View style={styles.heroBlock}>
+          {sertoDisplay.length > 0 && (
+            <Text style={[HERO_SERTO_STYLE, styles.heroSerto, { color: theme.textPrimary }]}>
+              {sertoDisplay}
+            </Text>
+          )}
+          <Text style={[styles.heroLatin, { color: theme.textSecondary }]}>{latinDisplay}</Text>
+          <Text style={[styles.heroNl, { color: theme.textPrimary }]}>
+            {selectedForm.translationNl}
+          </Text>
+        </View>
 
-        {anchorForm && (
-          <SurfaceCard tone="surface" padding="sm" style={styles.anchorCard}>
-            <View style={styles.anchorTextWrap}>
-              <Text style={[styles.anchorKicker, { color: theme.textMuted }]}>Klinkt zoals</Text>
-              <Text style={[styles.anchorFormText, { color: theme.textPrimary }]}>
-                {anchorForm.suraytLat} ({anchorForm.translationNl})
-              </Text>
-            </View>
-            <BoundAudioIconButton
-              itemId={anchorForm.wordId ?? `${anchorForm.paradigmId}_${anchorForm.person}`}
-              onPress={() => {
-                suraytAudio.togglePronunciation(
-                  anchorForm.wordId ?? `${anchorForm.paradigmId}_${anchorForm.person}`,
-                  anchorForm.audioUrl,
-                  1.0,
-                  anchorForm.audioAltUrl
-                );
-              }}
-              size="md"
-              accessibilityLabel={`Beluister voorbeeld ${anchorForm.suraytLat}`}
-              stopAccessibilityLabel="Stop audio"
+        <View style={styles.pillRow}>
+          <Pill label={formatParadigmPersonPillNl(selectedForm.person)} tone="primary" size="xs" />
+          {activeBackLabel && (
+            <Pill label={activeEntry.paradigm.nameNl} tone="neutral" size="xs" />
+          )}
+        </View>
+
+        <WordDetailPracticeBar
+          key={`paradigm_practice_${selectedForm.paradigmId}_${selectedForm.person}`}
+          word={practiceTarget}
+          latinDisplay={latinDisplay}
+          hasSerto={sertoDisplay.length > 0}
+          theme={theme}
+          onOpenWrite={onOpenWriteForm ? handleOpenWrite : undefined}
+        />
+
+        <View style={[styles.selectorSection, { borderTopColor: theme.border }]}>
+          {tenseOptions.length >= 2 && (
+            <SegmentedControl
+              testID="paradigm-tense-tabs"
+              variant="track"
+              size="sm"
+              haptic="selection"
+              options={tenseOptions}
+              value={activeEntry.paradigm.id}
+              onChange={handleSelectTense}
             />
-          </SurfaceCard>
-        )}
+          )}
 
-        <View style={styles.tableBlock}>
-          <SectionHeader variant="kicker" title={singleTenseLabel ?? "Alle vormen"} />
-          <SurfaceCard tone="surface" padding="none">
-            {activeEntry.forms.map((form, idx) => {
-              const hasAudio = Boolean(form.audioUrl || form.audioAltUrl);
-              const sentenceIds = matchResult.sentenceIdsByPerson.get(form.person);
-              const firstSentenceId = sentenceIds?.[0] ?? null;
-              const cleanedSerto = form.suraytSerto ? cleanSertoDisplay(form.suraytSerto) : "";
-              const isLastRow = idx === activeEntry.forms.length - 1 && missingSlots.length === 0;
-              const audioItemId = form.wordId ?? `${form.paradigmId}_${form.person}`;
-
-              return (
-                <View
-                  key={`${form.paradigmId}_${form.person}`}
-                  style={[
-                    styles.formRow,
-                    !isLastRow && {
-                      borderBottomColor: theme.border,
-                      borderBottomWidth: StyleSheet.hairlineWidth,
-                    },
-                  ]}
-                >
-                  <View style={styles.formTopLine}>
-                    <Text style={[styles.translationText, { color: theme.textSecondary }]}>
-                      {form.translationNl}
-                    </Text>
-                    {hasAudio ? (
-                      <BoundAudioIconButton
-                        itemId={audioItemId}
-                        onPress={() => {
-                          suraytAudio.togglePronunciation(
-                            audioItemId,
-                            form.audioUrl,
-                            1.0,
-                            form.audioAltUrl
-                          );
-                        }}
-                        size="sm"
-                        accessibilityLabel={`Beluister ${form.suraytLat}`}
-                        stopAccessibilityLabel="Stop audio"
-                      />
-                    ) : firstSentenceId ? (
-                      <Pill
-                        label="In zin"
-                        size="sm"
-                        tone="primary"
-                        haptic
-                        hitSlop={PILL_ROW_HIT_SLOP}
-                        accessibilityLabel={`Ga naar voorbeeldzin met ${form.suraytLat}`}
-                        onPress={() => handleJumpToSentence(firstSentenceId)}
-                      />
-                    ) : null}
-                  </View>
-
-                  <View style={styles.formBottomLine}>
-                    <Text style={[styles.latinText, { color: theme.textPrimary }]}>
-                      {form.suraytLat}
-                    </Text>
-                    {cleanedSerto.length > 0 && (
-                      <Text
-                        style={[FORM_SERTO_STYLE, styles.sertoText, { color: theme.textPrimary }]}
-                      >
-                        {padSertoText(cleanedSerto)}
-                      </Text>
-                    )}
-                  </View>
-                </View>
-              );
-            })}
-
-            {missingSlots.map((slot, idx) => {
-              const isLast = idx === missingSlots.length - 1;
-              return (
-                <View
-                  key={`missing_${slot.person}`}
-                  style={[
-                    styles.missingRow,
-                    !isLast && {
-                      borderBottomColor: theme.border,
-                      borderBottomWidth: StyleSheet.hairlineWidth,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.translationText, { color: theme.textMuted }]}>
-                    {slot.labelNl}
-                  </Text>
-                  <Text style={[styles.pendingLabel, { color: theme.textMuted }]}>Volgt nog</Text>
-                </View>
-              );
-            })}
-          </SurfaceCard>
+          <ParadigmFormGrid
+            forms={activeEntry.forms}
+            missingSlots={missingSlots}
+            selectedPerson={selectedForm.person}
+            theme={theme}
+            onSelectPerson={handleSelectPerson}
+          />
         </View>
 
         {Boolean(activeEntry.paradigm.noteNl) && (
@@ -311,11 +332,10 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
         )}
 
         <ParadigmExamplesSection
-          examples={matchResult.examples}
+          selectedForm={selectedForm}
+          examples={selectedExamples}
           allowPresentPrefix={allowPresentPrefix}
-          highlightedSentenceId={highlightedSentenceId}
           theme={theme}
-          onLayout={handleExamplesLayout}
         />
 
         {showDisclaimer && (
@@ -329,92 +349,40 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
 };
 
 const styles = StyleSheet.create({
-  backRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 8,
+  backPill: {
+    flexShrink: 1,
+    minWidth: 0,
   },
   body: {
     gap: 14,
   },
-  anchorCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
+  heroBlock: {
+    alignItems: "stretch",
+    gap: 3,
   },
-  anchorTextWrap: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  anchorKicker: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-    textTransform: "uppercase",
-    letterSpacing: 0.4,
-  },
-  anchorFormText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  tableBlock: {
-    gap: 6,
-  },
-  formRow: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 4,
-  },
-  formTopLine: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  formBottomLine: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  translationText: {
-    flexShrink: 1,
-    minWidth: 0,
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  latinText: {
-    flex: 1,
-    minWidth: 0,
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 15,
-    lineHeight: 21,
-  },
-  sertoText: {
-    flexShrink: 1,
-    paddingHorizontal: 4,
-    includeFontPadding: true,
-    writingDirection: "rtl",
+  heroSerto: {
+    alignSelf: "stretch",
     textAlign: "right",
   },
-  missingRow: {
+  heroLatin: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 16,
+  },
+  heroNl: {
+    fontFamily: SURAYT_FONTS.latinBold,
+    fontSize: 20,
+    marginTop: 2,
+  },
+  pillRow: {
     flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
     flexWrap: "wrap",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    alignItems: "center",
     gap: 8,
   },
-  pendingLabel: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    fontStyle: "italic",
+  selectorSection: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 12,
+    gap: 10,
   },
   noteText: {
     fontFamily: SURAYT_FONTS.latinRegular,
