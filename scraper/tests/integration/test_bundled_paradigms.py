@@ -46,3 +46,14 @@ def test_bundled_database_equals_the_reviewed_file(bundled):
 def test_every_linked_card_exists_in_the_bundled_database(bundled):
     word_ids = {row[0] for row in bundled.execute("SELECT id FROM words")}
     validate_paradigms(load_paradigms(), word_ids)
+
+
+@pytest.mark.integration
+def test_cards_give_the_same_meaning_as_their_paradigm(bundled):
+    cards = {
+        "w_u07_komdabar_0e972b": "hij bestuurt, leidt",
+        "w_u17_mqadamle_449fd3": "hij is dichterbij gekomen",
+        "w_u23_maclalle_3b05fb": "zij hebben opgetild",
+    }
+    rows = bundled.execute("SELECT id, translation_nl FROM words").fetchall()
+    assert {word_id: text for word_id, text in rows if word_id in cards} == cards

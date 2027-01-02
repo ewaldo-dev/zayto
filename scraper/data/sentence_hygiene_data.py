@@ -111,6 +111,9 @@ WORD_TRANSLATION_FIXES: dict[str, str] = {
     "w_u02_arantin_c11284": "Argentinië",
     "w_u07_bri_89d0c3": "achter mij",
     "w_u07_rakiwoyo_62ae51": "hij bestaat uit",
+    "w_u07_komdabar_0e972b": "hij bestuurt, leidt",
+    "w_u17_mqadamle_449fd3": "hij is dichterbij gekomen",
+    "w_u23_maclalle_3b05fb": "zij hebben opgetild",
 }
 
 # Plural forms that had an English gloss behind them in the source.
