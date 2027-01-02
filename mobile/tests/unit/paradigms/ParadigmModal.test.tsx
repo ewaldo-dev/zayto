@@ -340,25 +340,16 @@ describe("ParadigmModal", () => {
         noteNl: null,
         orderIndex: 2,
       },
-      forms: [
-        "1sg_m",
-        "1sg_f",
-        "2sg_m",
-        "2sg_f",
-        "3sg_m",
-        "3sg_f",
-        "1pl",
-        "2pl",
-        "3pl",
-      ].map((person, idx) =>
-        makeForm({
-          paradigmId: "par_a1t2y_i_present",
-          person,
-          suraytLat: `oṯe_${idx}`,
-          suraytSerto: "ܐܳܬ݂ܶܐ",
-          translationNl: `vorm ${idx + 1}`,
-          orderIndex: idx + 1,
-        })
+      forms: ["1sg_m", "1sg_f", "2sg_m", "2sg_f", "3sg_m", "3sg_f", "1pl", "2pl", "3pl"].map(
+        (person, idx) =>
+          makeForm({
+            paradigmId: "par_a1t2y_i_present",
+            person,
+            suraytLat: `oṯe_${idx}`,
+            suraytSerto: "ܐܳܬ݂ܶܐ",
+            translationNl: `vorm ${idx + 1}`,
+            orderIndex: idx + 1,
+          })
       ),
     };
 

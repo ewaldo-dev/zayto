@@ -84,10 +84,7 @@ function scoreLatinTypoFallback(form: IndexedParadigmForm, q: string, qAlt: stri
   ) {
     return 20;
   }
-  if (
-    Math.abs(form.latNorm.length - q.length) <= 1 &&
-    levenshteinDistance(q, form.latNorm) <= 1
-  ) {
+  if (Math.abs(form.latNorm.length - q.length) <= 1 && levenshteinDistance(q, form.latNorm) <= 1) {
     return 15;
   }
   return 0;

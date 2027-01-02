@@ -62,7 +62,10 @@ export default function ParadigmCatalogScreen() {
   }, [items, query, searchIndex]);
 
   const handleBack = useCallback(() => {
-    navigateBackOrReplace(router, { pathname: "/(tabs)/dictionary", params: { section: "surcofo" } });
+    navigateBackOrReplace(router, {
+      pathname: "/(tabs)/dictionary",
+      params: { section: "surcofo" },
+    });
   }, [router]);
 
   const handleOpenWriteForm = useCallback(
@@ -176,9 +179,7 @@ export default function ParadigmCatalogScreen() {
 
       <ParadigmModal
         group={selectedGroup}
-        candidateSentences={
-          selectedGroup ? paradigmRepository.getTranslatedAudioSentences() : []
-        }
+        candidateSentences={selectedGroup ? paradigmRepository.getTranslatedAudioSentences() : []}
         onOpenWriteForm={handleOpenWriteForm}
         onClose={() => setSelectedGroup(null)}
       />

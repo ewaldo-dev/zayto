@@ -9,7 +9,12 @@ let mockGroupParam: string | undefined = "verbs";
 
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ group: mockGroupParam }),
-  useRouter: () => ({ back: mockBack, replace: mockReplace, push: mockPush, canGoBack: () => true }),
+  useRouter: () => ({
+    back: mockBack,
+    replace: mockReplace,
+    push: mockPush,
+    canGoBack: () => true,
+  }),
 }));
 
 jest.mock("react-native-safe-area-context", () => ({

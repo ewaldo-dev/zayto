@@ -60,12 +60,7 @@ describe("paradigmSentenceMatcher", () => {
       "ܐܘ ܐܰܕܰܝ ܟܳܡܬܰܠܦܰܢ ܠܘ ܐܰܚܘܢܐ ܘܟܳܡܰܪ ܠܶܗ:",
       "Aday belt zijn broer en zegt tegen hem:"
     ),
-    makeSentence(
-      "s_wayne",
-      "Hani wayne?",
-      "ܗܰܢܝ ܘܰܝܢܶܗ؟",
-      "Waren zij het?"
-    ),
+    makeSentence("s_wayne", "Hani wayne?", "ܗܰܢܝ ܘܰܝܢܶܗ؟", "Waren zij het?"),
     makeSentence(
       "s_hathe_false",
       "Haṯe iqarṯo Suryayto yo.",
@@ -254,9 +249,9 @@ describe("paradigmSentenceMatcher", () => {
         },
       ],
     };
-    expect(matchParadigmExampleSentences(wasFixed, sentences).examples.map((e) => e.sentence.id)).toEqual([
-      "s_wayne",
-    ]);
+    expect(
+      matchParadigmExampleSentences(wasFixed, sentences).examples.map((e) => e.sentence.id)
+    ).toEqual(["s_wayne"]);
   });
 
   test("highlights matched Latin and Serto tokens including ko-/k- prefixes", () => {

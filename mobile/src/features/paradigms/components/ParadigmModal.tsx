@@ -122,7 +122,9 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
 
   const selectedForm = useMemo(() => {
     if (!activeEntry || !effectivePerson) return activeEntry?.forms[0] ?? null;
-    return activeEntry.forms.find((f) => f.person === effectivePerson) ?? activeEntry.forms[0] ?? null;
+    return (
+      activeEntry.forms.find((f) => f.person === effectivePerson) ?? activeEntry.forms[0] ?? null
+    );
   }, [activeEntry, effectivePerson]);
 
   const selectedExamples = useMemo(() => {
@@ -272,7 +274,9 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
       scrollable
       scrollViewRef={scrollViewRef}
       scrollResetKey={`${group.id}:${activeEntry.paradigm.id}`}
-      header={<SheetHeader leading={headerLeading} trailing={headerTrailing} onClose={handleClose} />}
+      header={
+        <SheetHeader leading={headerLeading} trailing={headerTrailing} onClose={handleClose} />
+      }
     >
       <View style={styles.body}>
         <View style={styles.heroBlock}>
@@ -289,9 +293,7 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
 
         <View style={styles.pillRow}>
           <Pill label={formatParadigmPersonPillNl(selectedForm.person)} tone="primary" size="xs" />
-          {activeBackLabel && (
-            <Pill label={activeEntry.paradigm.nameNl} tone="neutral" size="xs" />
-          )}
+          {activeBackLabel && <Pill label={activeEntry.paradigm.nameNl} tone="neutral" size="xs" />}
         </View>
 
         <WordDetailPracticeBar
