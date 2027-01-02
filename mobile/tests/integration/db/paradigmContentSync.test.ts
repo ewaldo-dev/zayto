@@ -239,9 +239,8 @@ describe("updating the paradigms of a learner", () => {
     forms: raw.getAllSync("SELECT * FROM paradigm_forms ORDER BY paradigm_id, order_index"),
   });
   const version = (raw: RawSqliteDb) =>
-    raw.getFirstSync<{ value: string }>(
-      "SELECT value FROM app_meta WHERE key = 'content_version'"
-    )?.value;
+    raw.getFirstSync<{ value: string }>("SELECT value FROM app_meta WHERE key = 'content_version'")
+      ?.value;
 
   let sqlDb: SqlJsDatabase;
   let raw: RawSqliteDb;
@@ -284,9 +283,9 @@ describe("updating the paradigms of a learner", () => {
         paradigms: [paradigm("c", 1)],
         forms: [form("c", "1sg", 1, null), { ...form("c", "2sg", 2, null), surayt_serto: "" }],
       };
-      expect(() =>
-        upsertBundledContent(raw, makeSeed({ paradigmContent: broken }), 38)
-      ).toThrow(/constraint failed/);
+      expect(() => upsertBundledContent(raw, makeSeed({ paradigmContent: broken }), 38)).toThrow(
+        /constraint failed/
+      );
       expect(rows(raw)).toEqual(FULL);
       expect(version(raw)).toBe("37");
     });
