@@ -40,11 +40,13 @@ const USER_META_WHERE = [
 ].join(" OR ");
 
 /** Opens an in-memory copy of the bundled database; the file itself is only read. */
-export async function openBundledDbCopy(): Promise<Database> {
+export async function openBundledDbCopy(
+  bytes: Uint8Array = fs.readFileSync(BUNDLED_DB_PATH)
+): Promise<Database> {
   const SQL = await initSqlJs({
     locateFile: (file: string) => require.resolve(`sql.js/dist/${file}`),
   });
-  const sqlDb = new SQL.Database(fs.readFileSync(BUNDLED_DB_PATH));
+  const sqlDb = new SQL.Database(bytes);
   // Same bootstrap as the app: the bundled file lacks the runtime tables and newer columns.
   const db = {
     execSync: (source: string) => void sqlDb.exec(source),

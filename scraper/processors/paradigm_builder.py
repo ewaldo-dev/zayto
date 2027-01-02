@@ -125,7 +125,7 @@ def _code(char: str) -> str:
     return f"U+{ord(char):04X}"
 
 
-def _text_errors(field: str, value: Any) -> list[str]:
+def text_errors(field: str, value: Any) -> list[str]:
     if not isinstance(value, str) or not value:
         return [f"{field} must be a non-empty text"]
     errors = []
@@ -148,7 +148,7 @@ def _is_latin(char: str) -> bool:
     return char in " ʾ" or unicodedata.name(char, "").startswith("LATIN ")
 
 
-def _script_errors(form: dict[str, Any]) -> list[str]:
+def script_errors(form: dict[str, Any]) -> list[str]:
     errors = []
     for field, allowed in (("surayt_serto", _is_serto), ("surayt_lat", _is_latin)):
         value = form.get(field)
@@ -166,7 +166,7 @@ def _optional_errors(item: dict[str, Any], fields: tuple[str, ...]) -> list[str]
         if field not in item:
             errors.append(f"{field} is missing, use null")
         elif item[field] is not None:
-            errors += _text_errors(field, item[field])
+            errors += text_errors(field, item[field])
     return errors
 
 
@@ -183,7 +183,7 @@ def _order_errors(item: dict[str, Any], seen: set[int]) -> list[str]:
 def _header_errors(paradigm: dict[str, Any]) -> list[str]:
     kind, root, tense = paradigm.get("kind"), paradigm.get("root"), paradigm.get("tense")
     stem = paradigm.get("stem")
-    errors = _text_errors("name_nl", paradigm.get("name_nl"))
+    errors = text_errors("name_nl", paradigm.get("name_nl"))
     errors += _optional_errors(paradigm, ("root", "stem", "tense", "note_nl"))
     if kind not in PERSONS_BY_KIND:
         return [*errors, f"unknown kind {kind}"]
@@ -228,8 +228,8 @@ def _form_errors(
         person, word_id = form.get("person"), form.get("word_id")
         found = []
         for field in ("surayt_lat", "surayt_serto", "translation_nl"):
-            found += _text_errors(field, form.get(field))
-        found += _script_errors(form)
+            found += text_errors(field, form.get(field))
+        found += script_errors(form)
         found += _optional_errors(form, ("word_id",))
         found += _order_errors(form, orders)
         if person not in allowed_persons:

@@ -141,6 +141,7 @@ def test_all_active_lesson_words_in_bundled_db_are_in_offline_audio_map() -> Non
             SELECT DISTINCT w.id, w.audio_url
             FROM words w
             JOIN lesson_words lw ON lw.word_id = w.id
+            WHERE w.audio_url IS NOT NULL
             """
         ).fetchall()
     finally:

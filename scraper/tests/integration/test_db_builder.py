@@ -286,6 +286,20 @@ def _rebuild(
             }
         ],
     }
+    chapter = {
+        "id": "lesson_p01_hallo",
+        "slug": "p01-hallo",
+        "title_nl": "Hallo",
+        "title_surayt_lat": "šlomo",
+        "title_surayt_serto": "ܫܠܳܡܐ",
+        "description_nl": "Na dit hoofdstuk kun je groeten.",
+        "location_theme": "Wie ben jij?",
+        "order_index": 1,
+        "course_part": 1,
+        "word_ids": [row["id"] for row in seed["words"]],
+    }
+    learning_path = tmp_path / "learning_path.json"
+    learning_path.write_text(json.dumps({"chapters": [chapter], "words": []}), encoding="utf-8")
     seed_path, paradigms_path = tmp_path / "seed.json", tmp_path / "paradigms.json"
     seed_path.write_text(json.dumps(seed), encoding="utf-8")
     paradigms_path.write_text(json.dumps([paradigm]), encoding="utf-8")
@@ -296,6 +310,7 @@ def _rebuild(
         lambda: SuraytDatabaseBuilder(db_path=db_path),
     )
     argv = ["db_builder.py", "--clean-rebuild", "--no-enrich", "--paradigms", str(paradigms_path)]
+    argv += ["--learning-path", str(learning_path)]
     if version is not None:
         argv += ["--version", str(version)]
     monkeypatch.setattr("sys.argv", argv)
@@ -315,6 +330,24 @@ def test_clean_rebuild_writes_the_paradigms_again(populated_test_db, monkeypatch
     conn.close()
     assert forms == [("par_fhm_i_past", word_id)]
     assert version == ("37",)
+
+
+def test_clean_rebuild_writes_the_learning_path_again(populated_test_db, monkeypatch, tmp_path):
+    conn, db_path, seed = populated_test_db
+    word_id = conn.execute("SELECT id FROM words LIMIT 1").fetchone()[0]
+    conn.close()
+
+    _rebuild(monkeypatch, tmp_path, db_path, seed, word_id)
+
+    conn = sqlite3.connect(db_path)
+    lessons = conn.execute("SELECT id, course_part FROM lessons ORDER BY order_index").fetchall()
+    cards = conn.execute(
+        "SELECT word_id FROM lesson_words WHERE lesson_id = 'lesson_p01_hallo'"
+    ).fetchall()
+    conn.close()
+    assert lessons[0] == ("lesson_p01_hallo", 1)
+    assert {part for _, part in lessons[1:]} == {0}
+    assert cards == [(word_id,)]
 
 
 def test_rebuild_stops_when_a_linked_word_is_gone_and_keeps_existing_db(
@@ -352,5 +385,6 @@ def test_rebuild_preserves_existing_version_when_omitted_and_fails_on_new_path(
         _rebuild(monkeypatch, tmp_path, tmp_path / "brand_new.db", seed, word_id, version=None)
 
 
-def test_real_paradigms_are_the_default_source():
+def test_reviewed_files_are_the_default_source():
+    assert db_builder.LEARNING_PATH_PATH.parts[-3:] == ("scraper", "data", "learning_path.json")
     assert db_builder.PARADIGMS_PATH.parts[-3:] == ("scraper", "data", "paradigms.json")

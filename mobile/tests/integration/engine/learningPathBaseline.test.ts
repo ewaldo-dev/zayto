@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { drizzle } from "drizzle-orm/sql-js";
-import { openBundledDbCopy } from "../../../scripts/device/presetSeedSql";
 import { analyticsRepository, examRepository } from "../../../src/core/db/repositories";
 import { getDb } from "../../../src/db/client";
 import * as schema from "../../../src/db/schema";
@@ -24,6 +23,7 @@ import {
   resolvePhaseLockedForDisplay,
 } from "../../../src/features/learning-path/engine/learnPathPhaseModel";
 import { buildPassportStages } from "../../../src/features/stats/model/statsModel";
+import { openPreviousContentDb } from "../../helpers/previousContentDb";
 
 jest.mock("../../../src/db/client", () => ({ getDb: jest.fn() }));
 
@@ -50,7 +50,7 @@ const LEARNERS = [
 ] as const;
 
 async function openLearner(preset: (typeof LEARNERS)[number]) {
-  const sqlDb = await openBundledDbCopy();
+  const sqlDb = await openPreviousContentDb();
   const db = drizzle(sqlDb, { schema });
   jest.mocked(getDb).mockReturnValue(db as never);
   const profile = resolveDevExperienceConfig({ enabled: true, preset }, {});

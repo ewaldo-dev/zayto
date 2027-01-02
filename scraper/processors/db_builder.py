@@ -16,6 +16,11 @@ if str(SCRAPER_DIR) not in sys.path:
 from data.dictionary_cleanup_data import CANONICAL_WORD_MERGES  # noqa: E402
 from processors.content_hygiene import clean_content_hygiene  # noqa: E402
 from processors.dictionary_cleaner import clean_dictionary_entries  # noqa: E402
+from processors.learning_path_builder import (  # noqa: E402
+    LEARNING_PATH_PATH,
+    load_learning_path,
+    write_learning_path,
+)
 from processors.paradigm_builder import (  # noqa: E402
     PARADIGMS_PATH,
     load_paradigms,
@@ -416,6 +421,7 @@ class SuraytDatabaseBuilder:
         content_version: int = 1,
         clean_rebuild: bool = False,
         paradigms: list[dict[str, Any]] | None = None,
+        learning_path: dict[str, Any] | None = None,
         enrich_staging_path: Path | None = None,
     ) -> None:
         """
@@ -443,6 +449,7 @@ class SuraytDatabaseBuilder:
                 content_version=content_version,
                 run_cleanup=enrich_staging_path is None,
                 paradigms=paradigms,
+                learning_path=learning_path,
                 force_delete_journal=clean_rebuild,
             )
             if clean_rebuild:
@@ -474,6 +481,7 @@ class SuraytDatabaseBuilder:
         content_version: int,
         run_cleanup: bool,
         paradigms: list[dict[str, Any]] | None,
+        learning_path: dict[str, Any] | None,
         force_delete_journal: bool,
     ) -> None:
         conn = sqlite3.connect(str(target_path))
@@ -497,6 +505,8 @@ class SuraytDatabaseBuilder:
                 (str(content_version),),
             )
             # Last, because the steps above can still add or remove words.
+            if learning_path is not None:
+                write_learning_path(conn, learning_path)
             if paradigms is not None:
                 write_paradigms(conn, paradigms)
 
@@ -1066,6 +1076,12 @@ async def main() -> None:
         "--paradigms", type=Path, default=PARADIGMS_PATH, help="Reviewed paradigms to write"
     )
     parser.add_argument(
+        "--learning-path",
+        type=Path,
+        default=LEARNING_PATH_PATH,
+        help="Reviewed chapters and cards to write",
+    )
+    parser.add_argument(
         "--no-enrich",
         action="store_true",
         help="Skip curriculum_enricher staging merge (useful for isolated seed tests)",
@@ -1073,6 +1089,7 @@ async def main() -> None:
     args = parser.parse_args()
 
     paradigms = load_paradigms(args.paradigms)
+    learning_path = load_learning_path(args.learning_path)
     builder = SuraytDatabaseBuilder()
     version = args.version
     if version is None:
@@ -1111,6 +1128,7 @@ async def main() -> None:
         content_version=version,
         clean_rebuild=args.clean_rebuild or args.scrape,
         paradigms=paradigms,
+        learning_path=learning_path,
         enrich_staging_path=enrich_path,
     )
 
