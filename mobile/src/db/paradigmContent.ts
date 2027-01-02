@@ -32,6 +32,15 @@ export const PARADIGM_DDL = `
     UNIQUE (paradigm_id, order_index)
   );
   CREATE INDEX IF NOT EXISTS idx_paradigm_forms_word_id ON paradigm_forms(word_id);
+  CREATE TABLE IF NOT EXISTS paradigm_form_progress (
+    paradigm_id TEXT NOT NULL,
+    person TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    correct_count INTEGER NOT NULL DEFAULT 0,
+    last_is_correct INTEGER,
+    last_practiced_at INTEGER,
+    PRIMARY KEY (paradigm_id, person)
+  );
 `;
 
 /** The first bundled content version that ships the paradigms. */

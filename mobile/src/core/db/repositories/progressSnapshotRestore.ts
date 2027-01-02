@@ -4,6 +4,7 @@ import {
   dailyActivity,
   examResults,
   examSessions,
+  paradigmFormProgress,
   sentencePractice,
   speakingProgress,
   srsCards,
@@ -127,6 +128,7 @@ export function restoreSnapshotInTransaction(
 
   tx.delete(srsReviewLogs).run();
   tx.delete(sentencePractice).run();
+  tx.delete(paradigmFormProgress).run();
   tx.update(srsCards).set(DEFAULT_NEW_SRS_CARD_RESET).where(STUDIED_SRS_CARD_WHERE).run();
   tx.delete(dailyActivity).run();
   tx.delete(examResults).run();
@@ -239,6 +241,12 @@ export function restoreSnapshotInTransaction(
     tx.insert(sentencePractice).values(batch).onConflictDoNothing().run();
   });
 
+  if (payload.paradigmFormProgress?.length) {
+    insertChunked(payload.paradigmFormProgress, (batch) => {
+      tx.insert(paradigmFormProgress).values(batch).onConflictDoNothing().run();
+    });
+  }
+
   classifyReviewLogs(tx);
   rebuildItemPillars(tx);
   reconcileSrsRegistry(tx);
@@ -263,6 +271,7 @@ export function restoreSnapshotInTransaction(
     const expectedCounts = [
       [srsReviewLogs, payload.srsReviewLogs.length],
       [sentencePractice, sentenceRows.length],
+      [paradigmFormProgress, payload.paradigmFormProgress?.length ?? 0],
       [dailyActivity, payload.dailyActivity.length],
       [examResults, payload.examResults.length],
       [studyMilestones, payload.studyMilestones.length],

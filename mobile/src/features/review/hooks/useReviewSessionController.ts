@@ -8,6 +8,7 @@ import { resolveRoundBonusXp } from "../../../engine/levels";
 import { endSession } from "../../../engine/sessionFeedback";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
+import type { ParadigmStepFeedback } from "../../paradigms/model/paradigmPracticeMachine";
 import { FinalizeAnswerContext, useQuizStepState } from "../../quiz/hooks/useQuizStepState";
 import {
   clearActiveStudyContext,
@@ -15,11 +16,14 @@ import {
 } from "../../feedback/model/breadcrumbTracker";
 import {
   getReviewStepItemId,
+  isParadigmReviewStep,
   isScriptReviewStep,
   ReviewSessionMode,
   ReviewStep,
 } from "../model/reviewBatchBuilder";
 import { loadReviewBatch } from "../model/reviewBatchLoader";
+import { formatReviewExitMessageNl } from "../model/reviewDueModel";
+import { useParadigmReviewTurn } from "./useParadigmReviewTurn";
 
 const NO_WORDS: readonly string[] = [];
 
@@ -38,6 +42,7 @@ export function useReviewSessionController(
     initialCardCount: number;
     initialWordCount: number;
     initialScriptCount: number;
+    initialParadigmCount: number;
   }>(() => {
     const initial = loadReviewBatch(mode, silentMode, false, missedWordIds);
     return {
@@ -45,9 +50,11 @@ export function useReviewSessionController(
       initialCardCount: initial.steps.length,
       initialWordCount: initial.wordCount,
       initialScriptCount: initial.scriptCount,
+      initialParadigmCount: initial.paradigmCount,
     };
   });
-  const { steps, initialCardCount, initialWordCount, initialScriptCount } = batchMeta;
+  const { steps, initialCardCount, initialWordCount, initialScriptCount, initialParadigmCount } =
+    batchMeta;
   const setSteps = useCallback((updater: (prev: ReviewStep[]) => ReviewStep[]) => {
     setBatchMeta((prev) => ({ ...prev, steps: updater(prev.steps) }));
   }, []);
@@ -59,6 +66,7 @@ export function useReviewSessionController(
   const [firstTryCorrect, setFirstTryCorrect] = useState(0);
   const [remainingWordDueCount, setRemainingWordDueCount] = useState(0);
   const [remainingScriptDueCount, setRemainingScriptDueCount] = useState(0);
+  const [remainingParadigmDueCount, setRemainingParadigmDueCount] = useState(0);
 
   const retriedItemIdsRef = useRef<Set<string>>(new Set());
   const isFinishingRef = useRef(false);
@@ -66,7 +74,10 @@ export function useReviewSessionController(
   const mountedRouteKeyRef = useRef(routeKey);
 
   const currentStep = steps[currentIdx] ?? null;
-  const currentWordStep = currentStep && !isScriptReviewStep(currentStep) ? currentStep : null;
+  const currentWordStep =
+    currentStep && !isScriptReviewStep(currentStep) && !isParadigmReviewStep(currentStep)
+      ? currentStep
+      : null;
 
   const handleAnswerFinalized = useCallback(
     (ctx: FinalizeAnswerContext) => {
@@ -111,7 +122,7 @@ export function useReviewSessionController(
               { haptic: false }
             );
           }
-        } else {
+        } else if (!isParadigmReviewStep(currentStep)) {
           suraytAudio.playPronunciation(
             currentStep.word.id,
             currentStep.word.audioUrl,
@@ -127,7 +138,7 @@ export function useReviewSessionController(
 
   const persistAnswer = useCallback(
     async (ctx: FinalizeAnswerContext) => {
-      if (!currentStep) return 0;
+      if (!currentStep || isParadigmReviewStep(currentStep)) return 0;
       const isRetry = Boolean(currentStep.isRetry);
       const res = isScriptReviewStep(currentStep)
         ? await recordExerciseAttempt({
@@ -167,8 +178,20 @@ export function useReviewSessionController(
     onAnswerFinalized: handleAnswerFinalized,
     persistAnswer,
   });
-  const { resetSessionAnswerState, resetStepAnswerState, markStepStarted, markAudioAutoplayed } =
-    quizState;
+  const {
+    addSessionXp,
+    resetSessionAnswerState,
+    resetStepAnswerState,
+    markStepStarted,
+    markAudioAutoplayed,
+  } = quizState;
+
+  const {
+    answer: answerParadigm,
+    clearFeedback: clearParadigmFeedback,
+    resetRound: resetParadigmRound,
+    ...paradigmTurn
+  } = useParadigmReviewTurn(currentStep, addSessionXp);
 
   useEffect(() => {
     if (isCompleted || !currentWordStep) {
@@ -222,6 +245,16 @@ export function useReviewSessionController(
     }
   }, [currentStep, currentWordStep, isCompleted, silentMode, markStepStarted, markAudioAutoplayed]);
 
+  const handleParadigmAnswer = useCallback(
+    (payload: ParadigmStepFeedback) => {
+      if (!answerParadigm(payload)) return;
+      setFirstTryTotal((n) => n + 1);
+      if (payload.isCorrect) setFirstTryCorrect((n) => n + 1);
+      setResolvedCardCount((n) => n + 1);
+    },
+    [answerParadigm]
+  );
+
   const startNewRound = useCallback(() => {
     const next = loadReviewBatch(mode, silentMode, writingMutedForSession, missedWordIds);
     retriedItemIdsRef.current = new Set();
@@ -232,6 +265,7 @@ export function useReviewSessionController(
       initialCardCount: next.steps.length,
       initialWordCount: next.wordCount,
       initialScriptCount: next.scriptCount,
+      initialParadigmCount: next.paradigmCount,
     });
     setCurrentIdx(0);
     setResolvedCardCount(0);
@@ -240,8 +274,17 @@ export function useReviewSessionController(
     setFirstTryCorrect(0);
     setRemainingWordDueCount(0);
     setRemainingScriptDueCount(0);
+    setRemainingParadigmDueCount(0);
+    resetParadigmRound();
     resetSessionAnswerState();
-  }, [mode, silentMode, writingMutedForSession, missedWordIds, resetSessionAnswerState]);
+  }, [
+    mode,
+    silentMode,
+    writingMutedForSession,
+    missedWordIds,
+    resetParadigmRound,
+    resetSessionAnswerState,
+  ]);
 
   useEffect(() => {
     if (mountedRouteKeyRef.current === routeKey) {
@@ -255,7 +298,12 @@ export function useReviewSessionController(
     setWritingMutedForSession(true);
     setSteps((prev) =>
       prev.map((step, idx) => {
-        if (idx < currentIdx || isScriptReviewStep(step) || step.type !== "word_write") {
+        if (
+          idx < currentIdx ||
+          isScriptReviewStep(step) ||
+          isParadigmReviewStep(step) ||
+          step.type !== "word_write"
+        ) {
           return step;
         }
         return convertWordWriteStepToFallback(step);
@@ -267,6 +315,10 @@ export function useReviewSessionController(
     setWritingMutedForSession(false);
   };
 
+  const waitForAnswers = async () => {
+    await Promise.all([quizState.waitForInFlightAnswer(), paradigmTurn.waitForSaves()]);
+  };
+
   const handleNext = async () => {
     triggerSelectionHaptic();
     if (currentIdx + 1 < steps.length) {
@@ -274,6 +326,7 @@ export function useReviewSessionController(
       if (lastAdvancedStepRef.current === stepId) return;
       lastAdvancedStepRef.current = stepId;
       setCurrentIdx((n) => n + 1);
+      clearParadigmFeedback();
       resetStepAnswerState();
       return;
     }
@@ -282,13 +335,13 @@ export function useReviewSessionController(
     isFinishingRef.current = true;
 
     try {
-      await quizState.waitForInFlightAnswer();
+      await waitForAnswers();
 
       // Complete round cleanly with bonus XP and summary view (never infinite loop)
       try {
         const bonusXp = resolveRoundBonusXp(firstTryCorrect, firstTryTotal);
         await recordLessonCompletion(bonusXp);
-        quizState.addSessionXp(bonusXp);
+        addSessionXp(bonusXp);
       } catch {
         // Ignore transient XP bonus errors
       }
@@ -296,9 +349,11 @@ export function useReviewSessionController(
       try {
         setRemainingWordDueCount(analyticsRepository.countDueWords());
         setRemainingScriptDueCount(analyticsRepository.getDueScriptReviewCount());
+        setRemainingParadigmDueCount(analyticsRepository.getDueParadigmReviewCount());
       } catch {
         setRemainingWordDueCount(0);
         setRemainingScriptDueCount(0);
+        setRemainingParadigmDueCount(0);
       }
       setIsCompleted(true);
     } finally {
@@ -306,21 +361,21 @@ export function useReviewSessionController(
     }
   };
 
-  const exitItemLabel =
-    initialWordCount > 0 && initialScriptCount > 0
-      ? "woorden en tekens"
-      : initialScriptCount > 0
-        ? "tekens"
-        : "woorden";
-  const exitMessage = `Je beantwoorde ${exitItemLabel} blijven bewaard.`;
+  const answeredSteps = steps.slice(0, currentIdx + (quizState.isAnswered ? 1 : 0));
+  const exitMessage = formatReviewExitMessageNl({
+    hasWords: answeredSteps.some((s) => !isScriptReviewStep(s) && !isParadigmReviewStep(s)),
+    hasScript: answeredSteps.some(isScriptReviewStep),
+    hasParadigms: paradigmTurn.hasSavedTurn,
+    isParadigmUnfinished: paradigmTurn.isUnfinished,
+  });
   const hasSessionProgress = !isCompleted && firstTryTotal > 0;
 
   const sessionSoFar = {
     firstTryCorrect,
     firstTryTotal,
     spokenCount: 0,
-    hasRightAnswer: quizState.hasRightAnswer,
-    waitForAnswers: quizState.waitForInFlightAnswer,
+    hasRightAnswer: quizState.hasRightAnswer || paradigmTurn.hasRightAnswer,
+    waitForAnswers,
   };
 
   const accuracy = firstTryTotal > 0 ? Math.round((firstTryCorrect / firstTryTotal) * 100) : 100;
@@ -331,10 +386,12 @@ export function useReviewSessionController(
     resolvedCardCount,
     initialWordCount,
     initialScriptCount,
+    initialParadigmCount,
     currentIdx,
     currentStep,
     selectedOptionId: quizState.selectedOptionId,
     isAnswered: quizState.isAnswered,
+    paradigmFeedback: paradigmTurn.feedback,
     isLastCorrect: quizState.isLastCorrect,
     feedbackNote: quizState.feedbackNote,
     lastEarnedXp: quizState.lastEarnedXp,
@@ -347,11 +404,13 @@ export function useReviewSessionController(
     sessionXp: quizState.sessionXp,
     remainingWordDueCount,
     remainingScriptDueCount,
+    remainingParadigmDueCount,
     handleSelectOption: quizState.handleSelectOption,
     handleTypingSubmit: quizState.handleTypingSubmit,
     handleTileSubmit: quizState.handleTileSubmit,
     handleCheckAnswered: quizState.handleCheckAnswered,
     handleWritingComplete: quizState.handleWritingComplete,
+    handleParadigmAnswer,
     handleSkipWritingSession,
     handleUnmuteWritingSession,
     handleNext,

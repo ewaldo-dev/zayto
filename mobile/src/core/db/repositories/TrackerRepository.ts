@@ -17,6 +17,8 @@ import { isScriptVariantLetter, ScriptItemKind } from "../../../engine/scriptIte
 import { isSameLocalDay } from "../../utils/localDate";
 import { countActiveDays, queryStatsSnapshot, TrackerStats } from "./activityStatsQueries";
 import { BaseRepository, SuraytDrizzleDb } from "./BaseRepository";
+import { writeParadigmTurn } from "./paradigmTurnQueries";
+import { buildDefaultCard } from "./srsCardQueries";
 
 export type TrackerTx = Parameters<Parameters<SuraytDrizzleDb["transaction"]>[0]>[0];
 
@@ -81,26 +83,23 @@ export interface TrackerActivityInput {
   xpEarned: number;
 }
 
-function buildDefaultCard(itemId: string, itemType: SrsItemType): SrsCardRow {
-  return {
-    itemId,
-    itemType,
-    status: "new",
-    easinessFactor: 2.5,
-    stability: 0.0,
-    difficulty: 5.0,
-    intervalDays: 0,
-    repetitions: 0,
-    lapses: 0,
-    correctStreak: 0,
-    totalReviews: 0,
-    totalCorrect: 0,
-    avgResponseMs: 0,
-    lastReviewedAt: null,
-    nextReviewAt: 0,
-    meaningQualified: 0,
-    archivedAt: null,
-  };
+export interface TrackerParadigmFormOutcome {
+  person: string;
+  isCorrect: boolean;
+}
+
+export interface TrackerParadigmTurnInput {
+  paradigmId: string;
+  rating: Extract<ReviewRating, 1 | 2 | 3>;
+  isCardCorrect: boolean;
+  passedPillars: readonly SkillPillar[];
+  formOutcomes: readonly TrackerParadigmFormOutcome[];
+  responseTimeMs: number;
+  nowMs: number;
+  todayIso: string;
+  xpEarned: number;
+  studySeconds: number;
+  isLessonCompletion: boolean;
 }
 
 /**
@@ -295,6 +294,27 @@ export class TrackerRepository extends BaseRepository {
           xpEarned: input.xpEarned,
         });
       }
+    });
+  }
+
+  /**
+   * Atomically books one completed paradigm lesson or review turn, including daily activity.
+   * See `writeParadigmTurn` for the card, log, pillar, and form rules.
+   */
+  applyParadigmTurn(
+    input: TrackerParadigmTurnInput,
+    computeNext: ComputeNextCard
+  ): TrackerCardDecision {
+    return this.db.transaction((tx) => {
+      const decision = writeParadigmTurn(tx, input, computeNext);
+      this.upsertDailyActivity(tx, {
+        dateIso: input.todayIso,
+        studySeconds: input.studySeconds,
+        reviewsCompleted: !input.isLessonCompletion && input.isCardCorrect ? 1 : 0,
+        lessonsCompleted: input.isLessonCompletion ? 1 : 0,
+        xpEarned: input.xpEarned,
+      });
+      return decision;
     });
   }
 

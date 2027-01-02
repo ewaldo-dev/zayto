@@ -3,18 +3,27 @@ import {
   analyticsRepository,
   DueReviewCard,
   missedWordsRepository,
+  paradigmProgressRepository,
+  paradigmRepository,
   wordRepository,
 } from "../../../core/db/repositories";
 import type { SkillPillar, WordRow } from "../../../db/schema";
 import { splitSertoGraphemes } from "../../../engine/suraytLinguistics";
 import { useAppStore } from "../../../store/useAppStore";
-import { buildMixedReviewBatch, ReviewSessionMode, ReviewStep } from "./reviewBatchBuilder";
+import {
+  buildMixedReviewBatch,
+  type DueParadigmHydratedItem,
+  ReviewSessionMode,
+  ReviewStep,
+} from "./reviewBatchBuilder";
+import { collectCategoryForms } from "../../paradigms/model/paradigmDistractors";
 import { resolvePlannedReviewCounts } from "./reviewDueModel";
 
 export interface InitialReviewBatch {
   steps: ReviewStep[];
   wordCount: number;
   scriptCount: number;
+  paradigmCount: number;
 }
 
 /** False when the question of this skill cannot be shown to this learner now. */
@@ -69,36 +78,87 @@ export function loadReviewBatch(
       mode,
       silentMode,
       writingMuted,
+      scriptMode: useAppStore.getState().scriptMode,
       wordDue: cards.length,
       scriptDue: 0,
+      paradigmDue: 0,
       wordCards: cards,
       scriptCards: [],
+      paradigmItems: [],
       wordPool: pool,
       allLetters: [],
       allVowels: [],
-      planned: { wordCount: cards.length, scriptCount: 0, totalCount: cards.length },
+      planned: {
+        wordCount: cards.length,
+        scriptCount: 0,
+        paradigmCount: 0,
+        totalCount: cards.length,
+      },
     });
-    return { steps: result.steps, wordCount: result.wordCount, scriptCount: result.scriptCount };
+    return {
+      steps: result.steps,
+      wordCount: result.wordCount,
+      scriptCount: result.scriptCount,
+      paradigmCount: result.paradigmCount,
+    };
   }
 
   const wordDue = analyticsRepository.countDueWords();
   const scriptDue = analyticsRepository.getDueScriptReviewCount();
-  const planned = resolvePlannedReviewCounts(wordDue, scriptDue);
+  const paradigmDue = analyticsRepository.getDueParadigmReviewCount();
+  const planned = resolvePlannedReviewCounts(wordDue, scriptDue, paradigmDue);
   const wordCards = analyticsRepository.getDueReviewQueue(planned.wordCount);
   const scriptCards =
     planned.scriptCount > 0 ? analyticsRepository.getDueScriptReviewQueue(planned.scriptCount) : [];
+
+  const paradigmItems: DueParadigmHydratedItem[] = [];
+  if (planned.paradigmCount > 0) {
+    const dueParadigms = analyticsRepository.getDueParadigmReviewQueue(planned.paradigmCount);
+    const allParadigms = paradigmRepository.getAllParadigmsWithForms();
+    const progressByPid = paradigmProgressRepository.getFormProgressBatch(
+      dueParadigms.map((p) => p.paradigmId)
+    );
+    for (const card of dueParadigms) {
+      const group = paradigmRepository.getParadigmGroupById(card.paradigmId);
+      const entry = group?.paradigms.find((p) => p.paradigm.id === card.paradigmId);
+      if (!entry) continue;
+      const siblingCandidate =
+        group?.paradigms.find((p) => p.paradigm.id !== card.paradigmId) ?? null;
+      const siblingEntry =
+        siblingCandidate &&
+        paradigmProgressRepository.hasLearnedSrsCard(siblingCandidate.paradigm.id)
+          ? siblingCandidate
+          : null;
+      paradigmItems.push({
+        card,
+        entry,
+        formProgress: progressByPid.get(card.paradigmId) ?? [],
+        siblingEntry,
+        categoryDistractorForms: collectCategoryForms(entry, allParadigms),
+      });
+    }
+  }
+
   const result = buildMixedReviewBatch({
     mode,
     silentMode,
     writingMuted,
+    scriptMode: useAppStore.getState().scriptMode,
     wordDue,
     scriptDue,
+    paradigmDue,
     wordCards,
     scriptCards,
+    paradigmItems,
     wordPool: pool,
     allLetters: scriptCards.length ? alphabetRepository.getAllLetters("syriac") : [],
     allVowels: scriptCards.length ? alphabetRepository.getAllVowels() : [],
     planned,
   });
-  return { steps: result.steps, wordCount: result.wordCount, scriptCount: result.scriptCount };
+  return {
+    steps: result.steps,
+    wordCount: result.wordCount,
+    scriptCount: result.scriptCount,
+    paradigmCount: result.paradigmCount,
+  };
 }

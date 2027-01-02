@@ -4,6 +4,7 @@ import {
   dailyActivity,
   examResults,
   examSessions,
+  paradigmFormProgress,
   sentencePractice,
   speakingProgress,
   srsCards,
@@ -281,6 +282,16 @@ export class ProgressBackupRepository extends BaseRepository {
       .from(speakingProgress)
       .get();
 
+    const paradigmFormAgg = this.db
+      .select({
+        count: sql<number>`count(*)`,
+        attempts: sql<number>`coalesce(sum(${paradigmFormProgress.attempts}), 0)`,
+        correct: sql<number>`coalesce(sum(${paradigmFormProgress.correctCount}), 0)`,
+        maxAt: sql<number>`coalesce(max(${paradigmFormProgress.lastPracticedAt}), 0)`,
+      })
+      .from(paradigmFormProgress)
+      .get();
+
     const metaRows = this.db
       .select()
       .from(appMeta)
@@ -300,6 +311,7 @@ export class ProgressBackupRepository extends BaseRepository {
       examAgg,
       milestoneAgg,
       speakingAgg,
+      paradigmFormAgg,
       metaRows.map((r) => [r.key, r.value]),
     ]);
   }
@@ -353,6 +365,11 @@ export class ProgressBackupRepository extends BaseRepository {
       .from(sentencePractice)
       .orderBy(asc(sentencePractice.sentenceId))
       .all();
+    const paradigmFormRows = this.db
+      .select()
+      .from(paradigmFormProgress)
+      .orderBy(asc(paradigmFormProgress.paradigmId), asc(paradigmFormProgress.person))
+      .all();
 
     const activity = this.db.select().from(dailyActivity).orderBy(asc(dailyActivity.dateIso)).all();
     const exams = this.db.select().from(examResults).orderBy(asc(examResults.examKey)).all();
@@ -381,6 +398,7 @@ export class ProgressBackupRepository extends BaseRepository {
       ...(this.getMetaValue(SRS_PROGRESS_TABLES_MIGRATED_META_KEY) === "1"
         ? { sentencePractice: sentenceRows }
         : {}),
+      ...(paradigmFormRows.length > 0 ? { paradigmFormProgress: paradigmFormRows } : {}),
       dailyActivity: activity,
       examResults: exams,
       studyMilestones: milestones,
@@ -411,6 +429,7 @@ export class ProgressBackupRepository extends BaseRepository {
       tx.delete(srsReviewLogs).run();
       tx.delete(srsItemPillars).run();
       tx.delete(sentencePractice).run();
+      tx.delete(paradigmFormProgress).run();
       tx.update(srsCards).set(DEFAULT_NEW_SRS_CARD_RESET).where(STUDIED_SRS_CARD_WHERE).run();
       tx.delete(dailyActivity).run();
       tx.delete(examSessions).run();

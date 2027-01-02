@@ -48,9 +48,6 @@ describe("updating an existing installation to the paradigms", () => {
   test("from version 34, with the progress of a learner unchanged", async () => {
     const local = await openBundledDbCopy();
     try {
-      local.exec(`
-        DROP TABLE IF EXISTS paradigm_forms; DROP TABLE IF EXISTS paradigms;
-        UPDATE app_meta SET value = '34' WHERE key = 'content_version';`);
       const backup = path.resolve(__dirname, "../../fixtures/backups/content34/part_2_done.json");
       const inspection = inspectProgressBackup(fs.readFileSync(backup, "utf8"));
       if (inspection.status !== "ok") throw new Error(`Unreadable: ${inspection.status}`);
@@ -58,6 +55,12 @@ describe("updating an existing installation to the paradigms", () => {
       repository.restoreProgressSnapshot(inspection.payload, "import");
       const before = repository.exportProgressSnapshot(0);
       expect(before.srsCards.length).toBeGreaterThan(0);
+
+      // Back to version 34 only now: the restore above runs today's code, which needs the tables
+      local.exec(`
+        DROP TABLE IF EXISTS paradigm_form_progress;
+        DROP TABLE IF EXISTS paradigm_forms; DROP TABLE IF EXISTS paradigms;
+        UPDATE app_meta SET value = '34' WHERE key = 'content_version';`);
 
       update(local);
 

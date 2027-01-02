@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { AlertCircle, Volume2, VolumeX } from "lucide-react-native";
+import { AlertCircle, BookOpen, RotateCcw, Volume2, VolumeX } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle, COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
 import { preventOrphanWrap, SURAYT_FONTS } from "../../theme/typography";
@@ -33,6 +33,8 @@ interface ReviewLobbyState {
   isScriptPhasePending: boolean;
   scriptDueCount: number;
   scriptLearnedCount: number;
+  paradigmDueCount: number;
+  paradigmLearnedCount: number;
   wordSpeakingSummary: SpeakingSummary;
 }
 
@@ -42,6 +44,8 @@ function readReviewLobbyState(): ReviewLobbyState {
   const scriptPhase = readScriptPhaseSummary();
   const scriptDueCount = analyticsRepository.getDueScriptReviewCount();
   const scriptLearnedCount = analyticsRepository.getScriptLearnedCount();
+  const paradigmDueCount = analyticsRepository.getDueParadigmReviewCount();
+  const paradigmLearnedCount = analyticsRepository.getParadigmLearnedCount();
   const wordSpeakingSummary = speakingProgressRepository.getTrackedSummaryByKinds(["word"]);
   return {
     breakdown,
@@ -49,6 +53,8 @@ function readReviewLobbyState(): ReviewLobbyState {
     isScriptPhasePending: !scriptPhase.isPhaseFullyPassed,
     scriptDueCount,
     scriptLearnedCount,
+    paradigmDueCount,
+    paradigmLearnedCount,
     wordSpeakingSummary,
   };
 }
@@ -77,9 +83,10 @@ export default function ReviewLobbyScreen() {
 
   const wordDueCount = state.breakdown.dueNowCount;
   const scriptDueCount = state.scriptDueCount;
+  const paradigmDueCount = state.paradigmDueCount;
   const learnedCount = countLearnedWords(state.breakdown);
-  const planned = resolvePlannedReviewCounts(wordDueCount, scriptDueCount);
-  const totalDueCount = wordDueCount + scriptDueCount;
+  const planned = resolvePlannedReviewCounts(wordDueCount, scriptDueCount, paradigmDueCount);
+  const totalDueCount = wordDueCount + scriptDueCount + paradigmDueCount;
   const earlyRoundSize = Math.min(10, learnedCount);
   const vm = buildReviewLobbyViewModel({
     dueCount: wordDueCount,
@@ -87,26 +94,17 @@ export default function ReviewLobbyScreen() {
     isScriptPhasePending: state.isScriptPhasePending,
     scriptDueCount,
     scriptLearnedCount: state.scriptLearnedCount,
+    paradigmDueCount,
+    paradigmLearnedCount: state.paradigmLearnedCount,
   });
-  const wordUnit = learnedCount === 1 ? "geleerd woord" : "geleerde woorden";
-  const scriptUnit = state.scriptLearnedCount === 1 ? "teken" : "tekens";
-  const caughtUpBody = preventOrphanWrap(
-    learnedCount > 0 && state.scriptLearnedCount > 0
-      ? `${learnedCount} ${wordUnit} en ${state.scriptLearnedCount} ${scriptUnit} zitten fris in je geheugen.`
-      : learnedCount === 1
-        ? "Je geleerde woord zit fris in je geheugen."
-        : learnedCount > 0
-          ? `Al je ${learnedCount} geleerde woorden zitten fris in je geheugen.`
-          : state.scriptLearnedCount === 1
-            ? "Je geoefende teken zit fris in je geheugen."
-            : `Al je ${state.scriptLearnedCount} geoefende tekens zitten fris in je geheugen.`
-  );
   const heroBody =
-    planned.wordCount > 0 && planned.scriptCount > 0
-      ? "Korte ronde uit je geleerde woorden en geoefende tekens. Je kunt op elk moment veilig stoppen."
-      : planned.scriptCount > 0
-        ? "Korte ronde uit je geoefende tekens. Je kunt op elk moment veilig stoppen."
-        : "Korte ronde van maximaal 10 kaarten uit je geleerde woorden. Je kunt op elk moment veilig stoppen.";
+    planned.paradigmCount > 0
+      ? "Korte ronde met 2 tot 3 vragen per rijtje. Je kunt op elk moment veilig stoppen."
+      : planned.wordCount > 0 && planned.scriptCount > 0
+        ? "Korte ronde uit je geleerde woorden en geoefende tekens. Je kunt op elk moment veilig stoppen."
+        : planned.scriptCount > 0
+          ? "Korte ronde uit je geoefende tekens. Je kunt op elk moment veilig stoppen."
+          : "Korte ronde van maximaal 10 kaarten uit je geleerde woorden. Je kunt op elk moment veilig stoppen.";
 
   const startSession = (mode: "due" | "early" | "struggle") =>
     openOnce(() => {
@@ -165,20 +163,38 @@ export default function ReviewLobbyScreen() {
           <ReviewDueHeroCard
             wordDueCount={wordDueCount}
             scriptDueCount={scriptDueCount}
+            paradigmDueCount={paradigmDueCount}
             plannedWordCount={planned.wordCount}
             plannedScriptCount={planned.scriptCount}
+            plannedParadigmCount={planned.paradigmCount}
             heroBody={heroBody}
             compact={isCompactHeight}
             onStartDue={() => startSession("due")}
           />
         ) : vm.isCaughtUp ? (
           <ReviewCaughtUpCard
-            caughtUpBody={caughtUpBody}
+            caughtUpBody={preventOrphanWrap(vm.caughtUpBody)}
             learnedCount={learnedCount}
             earlyRoundSize={earlyRoundSize}
             compact={isCompactHeight}
             onStartEarly={() => startSession("early")}
-            onPracticeAlphabet={() => router.push("/alphabet/practice")}
+            otherAction={
+              state.scriptLearnedCount > 0
+                ? {
+                    label: "Alfabet oefenen",
+                    icon: RotateCcw,
+                    onPress: () => router.push("/alphabet/practice"),
+                  }
+                : {
+                    label: "Rijtjes bekijken",
+                    icon: BookOpen,
+                    onPress: () =>
+                      router.push({
+                        pathname: "/(tabs)/dictionary",
+                        params: { section: "surcofo" },
+                      }),
+                  }
+            }
           />
         ) : (
           <View style={[styles.emptyCenterWrap, isCompactHeight && styles.emptyCenterWrapCompact]}>

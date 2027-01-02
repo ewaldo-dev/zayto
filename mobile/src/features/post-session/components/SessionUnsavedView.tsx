@@ -4,18 +4,14 @@ import { ArrowLeft, RotateCcw, TriangleAlert } from "lucide-react-native";
 import { ResultHero, ResultSummaryLayout, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 
-interface ScriptLessonUnsavedViewProps {
+interface SessionUnsavedViewProps {
   isSaving: boolean;
   onRetry: () => void;
   onLeave: () => void;
 }
 
-/** Shown in place of the summary when the result of a script lesson could not be stored. */
-export function ScriptLessonUnsavedView({
-  isSaving,
-  onRetry,
-  onLeave,
-}: ScriptLessonUnsavedViewProps) {
+/** Shown in place of the summary when the result of a lesson could not be stored. */
+export function SessionUnsavedView({ isSaving, onRetry, onLeave }: SessionUnsavedViewProps) {
   const theme = useSuryoyeTheme();
 
   // The hardware back button does what "Terug zonder opslaan" does, and waits for a save.

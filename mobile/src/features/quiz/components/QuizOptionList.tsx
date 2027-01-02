@@ -10,6 +10,8 @@ export interface QuizOptionItem {
   id: string;
   wordId?: string;
   labelPrimary: string;
+  /** Small line under the label, such as the number and gender of a form. */
+  labelSecondary?: string;
   isCorrect: boolean;
 }
 
@@ -63,16 +65,23 @@ export const QuizOptionList: React.FC<QuizOptionListProps> = ({
               },
             ]}
           >
-            <Text
-              selectable={!examMode}
-              style={[
-                isSyriac ? styles.optionTextSerto : styles.optionText,
-                examMode && styles.optionTextCenter,
-                { color: visual.textColor },
-              ]}
-            >
-              {isSyriac ? padSertoText(cleanSertoDisplay(opt.labelPrimary)) : opt.labelPrimary}
-            </Text>
+            <View style={styles.optionLabels}>
+              <Text
+                selectable={!examMode}
+                style={[
+                  isSyriac ? styles.optionTextSerto : styles.optionText,
+                  examMode && styles.optionTextCenter,
+                  { color: visual.textColor },
+                ]}
+              >
+                {isSyriac ? padSertoText(cleanSertoDisplay(opt.labelPrimary)) : opt.labelPrimary}
+              </Text>
+              {opt.labelSecondary && (
+                <Text style={[styles.optionDetail, { color: visual.textColor }]}>
+                  {opt.labelSecondary}
+                </Text>
+              )}
+            </View>
 
             {visual.kind === "correct" && visual.iconColor && (
               <View style={styles.iconSlot}>
@@ -107,13 +116,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     paddingVertical: 16,
   },
+  optionLabels: {
+    flex: 1,
+    minWidth: 0,
+  },
   optionText: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 16,
     lineHeight: 22,
-    flex: 1,
     flexShrink: 1,
     minWidth: 0,
+  },
+  optionDetail: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 13,
+    lineHeight: 18,
   },
   optionTextCenter: {
     textAlign: "center",
@@ -125,7 +142,6 @@ const styles = StyleSheet.create({
     writingDirection: "rtl",
     includeFontPadding: true,
     paddingHorizontal: 6,
-    flex: 1,
     flexShrink: 1,
     minWidth: 0,
   },

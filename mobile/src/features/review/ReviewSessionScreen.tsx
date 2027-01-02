@@ -20,6 +20,8 @@ import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput"
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { useLeaveSession } from "../../hooks/useLeaveSession";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
+import { ParadigmFeedbackDock } from "../paradigms/components/ParadigmFeedbackDock";
+import { ParadigmQuestionStage } from "../paradigms/components/ParadigmQuestionStage";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildPrimaryWordWriteTarget } from "../writing/engine/writingTargetBuilder";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
@@ -34,7 +36,7 @@ import { WordQuizStimulus } from "../quiz/components/WordQuizStimulus";
 import { getWordQuizPromptLabel } from "../quiz/model/quizPromptLabels";
 import { ReviewSummaryView } from "./components/ReviewSummaryView";
 import { ScriptReviewPromptCard } from "./components/ScriptReviewPromptCard";
-import { isScriptReviewStep } from "./model/reviewBatchBuilder";
+import { isParadigmReviewStep, isScriptReviewStep } from "./model/reviewBatchBuilder";
 import { parseMissedWordIds, parseReviewSessionMode } from "./model/reviewSessionRoute";
 import { useReviewSessionController } from "./hooks/useReviewSessionController";
 
@@ -85,6 +87,7 @@ export default function ReviewSessionScreen() {
   const activeWriteWord =
     ctrl.currentStep &&
     !isScriptReviewStep(ctrl.currentStep) &&
+    !isParadigmReviewStep(ctrl.currentStep) &&
     ctrl.currentStep.type === "word_write"
       ? ctrl.currentStep.word
       : null;
@@ -106,10 +109,12 @@ export default function ReviewSessionScreen() {
         cardCount={ctrl.initialCardCount}
         wordCount={ctrl.initialWordCount}
         scriptCount={ctrl.initialScriptCount}
+        paradigmCount={ctrl.initialParadigmCount}
         accuracy={ctrl.accuracy}
         sessionXp={ctrl.sessionXp}
         remainingWordDueCount={ctrl.remainingWordDueCount}
         remainingScriptDueCount={ctrl.remainingScriptDueCount}
+        remainingParadigmDueCount={ctrl.remainingParadigmDueCount}
         onNextRound={ctrl.startNewRound}
         onFinish={handleBack}
       />
@@ -118,8 +123,13 @@ export default function ReviewSessionScreen() {
 
   const currentStep = ctrl.currentStep;
   const scriptStep = currentStep && isScriptReviewStep(currentStep) ? currentStep : null;
+  const paradigmStep = currentStep && isParadigmReviewStep(currentStep) ? currentStep : null;
   const isScriptStep = Boolean(scriptStep);
-  const isTypingStep = currentStep && !isScriptStep && currentStep.type === "nl_to_surayt_type";
+  const isParadigmStep = Boolean(paradigmStep);
+  const isTypingStep =
+    currentStep &&
+    ((!isScriptStep && !isParadigmStep && currentStep.type === "nl_to_surayt_type") ||
+      (isParadigmStep && paradigmStep?.question.questionType === "latin_type"));
   if (!currentStep) {
     return (
       <SafeAreaView
@@ -148,10 +158,12 @@ export default function ReviewSessionScreen() {
 
   const promptLabel = isScriptReviewStep(currentStep)
     ? currentStep.promptTitleNl
-    : getWordQuizPromptLabel({
-        type: currentStep.type,
-        useUnvocalizedSerto: Boolean(currentStep.useUnvocalizedSerto),
-      });
+    : isParadigmReviewStep(currentStep)
+      ? ""
+      : getWordQuizPromptLabel({
+          type: currentStep.type,
+          useUnvocalizedSerto: Boolean(currentStep.useUnvocalizedSerto),
+        });
 
   return (
     <SafeAreaView
@@ -190,13 +202,29 @@ export default function ReviewSessionScreen() {
           {currentStep.isRetry && (
             <Pill label="Nog een keer proberen" tone="gold" size="sm" style={styles.retryBadge} />
           )}
-          <Text style={[styles.promptLabel, { color: theme.textSecondary }]}>{promptLabel}</Text>
+          {!isParadigmStep && (
+            <Text style={[styles.promptLabel, { color: theme.textSecondary }]}>{promptLabel}</Text>
+          )}
+
+          {paradigmStep && (
+            <ParadigmQuestionStage
+              entry={paradigmStep.entry}
+              step={paradigmStep.question}
+              feedback={ctrl.paradigmFeedback}
+              scriptMode={scriptMode}
+              isKeyboardVisible={isKeyboardVisible}
+              theme={theme}
+              siblingContext={paradigmStep.siblingContext}
+              contextPillLabel={`Rijtje: ${paradigmStep.entry.paradigm.nameNl} (${paradigmStep.groupIndex + 1}/${paradigmStep.groupSize})`}
+              onSubmitAnswer={ctrl.handleParadigmAnswer}
+            />
+          )}
 
           {scriptStep && (
             <ScriptReviewPromptCard step={scriptStep} onManualPlay={ctrl.markManualPlay} />
           )}
 
-          {!isScriptStep && currentStep.type === "serto_tile_build" && (
+          {!isScriptStep && !isParadigmStep && currentStep.type === "serto_tile_build" && (
             <SertoTileBuilder
               key={currentStep.stepKey}
               word={currentStep.word}
@@ -205,27 +233,30 @@ export default function ReviewSessionScreen() {
             />
           )}
 
-          {!isScriptStep && currentStep.type === "word_write" && activeWriteTarget && (
-            <WritingExerciseStep
-              key={currentStep.stepKey}
-              target={activeWriteTarget}
-              stage={currentStep.writingStage ?? "guided"}
-              promptTitleNl={currentStep.word.translationNl}
-              promptSubtitleNl={cleanLatinDisplay(currentStep.word.suraytLat)}
-              hideSubtitleInFreehand
-              audioItemId={currentStep.word.id}
-              audioUrl={currentStep.word.audioUrl}
-              audioAltUrl={currentStep.word.audioAltUrl}
-              silentMode={silentMode}
-              disabled={ctrl.isAnswered}
-              onCheckAnswered={ctrl.handleCheckAnswered}
-              onComplete={ctrl.handleWritingComplete}
-              onSkipWritingSession={ctrl.handleSkipWritingSession}
-              onDrawingStateChange={setIsDrawing}
-            />
-          )}
+          {!isScriptStep &&
+            !isParadigmStep &&
+            currentStep.type === "word_write" &&
+            activeWriteTarget && (
+              <WritingExerciseStep
+                key={currentStep.stepKey}
+                target={activeWriteTarget}
+                stage={currentStep.writingStage ?? "guided"}
+                promptTitleNl={currentStep.word.translationNl}
+                promptSubtitleNl={cleanLatinDisplay(currentStep.word.suraytLat)}
+                hideSubtitleInFreehand
+                audioItemId={currentStep.word.id}
+                audioUrl={currentStep.word.audioUrl}
+                audioAltUrl={currentStep.word.audioAltUrl}
+                silentMode={silentMode}
+                disabled={ctrl.isAnswered}
+                onCheckAnswered={ctrl.handleCheckAnswered}
+                onComplete={ctrl.handleWritingComplete}
+                onSkipWritingSession={ctrl.handleSkipWritingSession}
+                onDrawingStateChange={setIsDrawing}
+              />
+            )}
 
-          {!isScriptStep && currentStep.type === "nl_to_surayt_type" && (
+          {!isScriptStep && !isParadigmStep && currentStep.type === "nl_to_surayt_type" && (
             <PhoneticTypeInput
               key={currentStep.stepKey}
               word={currentStep.word}
@@ -235,7 +266,7 @@ export default function ReviewSessionScreen() {
             />
           )}
 
-          {currentStep.options.length > 0 && (
+          {!isParadigmStep && currentStep.options.length > 0 && (
             <View>
               {currentStep.type === "surayt_to_nl" && (
                 <WordQuizStimulus
@@ -276,7 +307,17 @@ export default function ReviewSessionScreen() {
           )}
         </ScrollView>
 
-        {ctrl.isAnswered && (
+        {isParadigmStep && paradigmStep && ctrl.paradigmFeedback && (
+          <ParadigmFeedbackDock
+            entry={paradigmStep.entry}
+            question={paradigmStep.question}
+            feedback={ctrl.paradigmFeedback}
+            scriptMode={scriptMode}
+            onNext={ctrl.handleNext}
+          />
+        )}
+
+        {!isParadigmStep && !isParadigmReviewStep(currentStep) && ctrl.isAnswered && (
           <BottomDock>
             <QuizFeedbackDock
               isCorrect={Boolean(ctrl.isLastCorrect)}

@@ -53,6 +53,7 @@ const mockBreakdown = {
   masteredCount: 0,
 };
 let mockScriptLearnedCount = 0;
+let mockParadigmLearnedCount = 0;
 const mockSaveUserPreferences = jest.fn();
 
 jest.mock("../../../src/core/db/repositories", () => ({
@@ -61,6 +62,8 @@ jest.mock("../../../src/core/db/repositories", () => ({
     countStruggleWords: (limit: number) => Math.min(limit, mockStruggleWords.length),
     getDueScriptReviewCount: () => 0,
     getScriptLearnedCount: () => mockScriptLearnedCount,
+    getDueParadigmReviewCount: () => 0,
+    getParadigmLearnedCount: () => mockParadigmLearnedCount,
   },
   examRepository: {
     getResult: () => null,
@@ -86,6 +89,7 @@ describe("ReviewLobbyScreen responsive layout", () => {
     mockBreakdown.reviewCount = 0;
     mockBreakdown.masteredCount = 0;
     mockScriptLearnedCount = 0;
+    mockParadigmLearnedCount = 0;
     mockSaveUserPreferences.mockReset();
     mockSaveUserPreferences.mockImplementation((preferences: unknown) => preferences);
     useAppStore.setState({ reviewSilentMode: false });
@@ -197,6 +201,33 @@ describe("ReviewLobbyScreen responsive layout", () => {
       )
     ).toBeTruthy();
     await combinedMany.unmount();
+  });
+
+  test.each([
+    [0, 0, 1, "Je geoefende rijtje zit fris in je geheugen."],
+    [0, 0, 4, "Al je 4 geoefende rijtjes zitten fris in je geheugen."],
+    [0, 1, 0, "Je geoefende teken zit fris in je geheugen."],
+    [0, 3, 1, "3 tekens en 1 rijtje zitten fris in je geheugen."],
+    [5, 3, 2, "5 geleerde woorden, 3 tekens en 2 rijtjes zitten fris in je geheugen."],
+  ])("names %i words, %i letters, and %i paradigms", async (words, script, paradigms, body) => {
+    mockBreakdown.learningCount = words;
+    mockScriptLearnedCount = script;
+    mockParadigmLearnedCount = paradigms;
+    const view = await render(<ReviewLobbyScreen />);
+    expect(view.getByText(preventOrphanWrap(body))).toBeTruthy();
+  });
+
+  test("with only paradigms the button opens the paradigm overview, not the alphabet", async () => {
+    mockPush.mockClear();
+    mockBreakdown.learningCount = 0;
+    mockParadigmLearnedCount = 2;
+    const { getByText, queryByText } = await render(<ReviewLobbyScreen />);
+    expect(queryByText("Alfabet oefenen")).toBeNull();
+    await fireEvent.press(getByText("Rijtjes bekijken"));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/(tabs)/dictionary",
+      params: { section: "surcofo" },
+    });
   });
 
   test("switches sound pill from elevated (Geluid aan) to primary (Stil oefenen) and persists", async () => {

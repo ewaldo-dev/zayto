@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ArrowRight, CheckCircle2, Layers, RotateCcw } from "lucide-react-native";
+import { ArrowRight, CheckCircle2, Layers, type LucideIcon, RotateCcw } from "lucide-react-native";
 import { Pill, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -10,8 +10,10 @@ import { ReviewStatusCard } from "./ReviewStatusCard";
 interface ReviewDueHeroCardProps {
   wordDueCount: number;
   scriptDueCount: number;
+  paradigmDueCount?: number;
   plannedWordCount: number;
   plannedScriptCount: number;
+  plannedParadigmCount?: number;
   heroBody: string;
   compact: boolean;
   onStartDue: () => void;
@@ -23,8 +25,10 @@ interface ReviewDueHeroCardProps {
 export function ReviewDueHeroCard({
   wordDueCount,
   scriptDueCount,
+  paradigmDueCount = 0,
   plannedWordCount,
   plannedScriptCount,
+  plannedParadigmCount = 0,
   heroBody,
   compact,
   onStartDue,
@@ -48,14 +52,14 @@ export function ReviewDueHeroCard({
           </Text>
         </View>
         <Pill
-          label={`${formatDueCountsNl(wordDueCount, scriptDueCount)} open`}
+          label={`${formatDueCountsNl(wordDueCount, scriptDueCount, paradigmDueCount)} open`}
           tone="solidTranslucent"
           style={styles.heroPill}
         />
       </View>
 
       <Text style={[styles.heroTitle, { color: theme.onSolid }]}>
-        {formatDueCountsNl(plannedWordCount, plannedScriptCount)} oefenen
+        {formatDueCountsNl(plannedWordCount, plannedScriptCount, plannedParadigmCount)} oefenen
       </Text>
       <Text style={[styles.heroBody, { color: theme.onSolidMuted }]}>{heroBody}</Text>
 
@@ -83,7 +87,8 @@ interface ReviewCaughtUpCardProps {
   earlyRoundSize: number;
   compact: boolean;
   onStartEarly: () => void;
-  onPracticeAlphabet: () => void;
+  /** Takes the place of an early round when there are no learned words yet. */
+  otherAction: { label: string; icon: LucideIcon; onPress: () => void };
 }
 
 /**
@@ -95,7 +100,7 @@ export function ReviewCaughtUpCard({
   earlyRoundSize,
   compact,
   onStartEarly,
-  onPracticeAlphabet,
+  otherAction,
 }: ReviewCaughtUpCardProps) {
   const theme = useSuryoyeTheme();
 
@@ -124,12 +129,12 @@ export function ReviewCaughtUpCard({
         </View>
       ) : (
         <SuryoyeButton
-          testID="review-alphabet-btn"
-          label="Alfabet oefenen"
+          testID="review-other-btn"
+          label={otherAction.label}
           variant="growth"
           haptic="impact"
-          icon={RotateCcw}
-          onPress={onPracticeAlphabet}
+          icon={otherAction.icon}
+          onPress={otherAction.onPress}
           style={[styles.fullWidthBtn, compact && styles.btnCompact]}
         />
       )}

@@ -123,9 +123,19 @@ jest.mock("react-native-reanimated", () => {
     Text: mockText,
     createAnimatedComponent: (Comp: unknown) => Comp,
   };
+  const layoutAnimation = {
+    duration: () => layoutAnimation,
+    delay: () => layoutAnimation,
+    easing: () => layoutAnimation,
+  };
   return {
     __esModule: true,
     default: Animated,
+    FadeIn: layoutAnimation,
+    FadeInLeft: layoutAnimation,
+    FadeInRight: layoutAnimation,
+    FadeOut: layoutAnimation,
+    LinearTransition: layoutAnimation,
     Easing: {
       linear: (t: number) => t,
       cubic: (t: number) => t,

@@ -8,6 +8,7 @@ import {
   trackerRepository,
   ComputeNextCard,
   TrackerBatchAttemptEntry,
+  TrackerParadigmFormOutcome,
 } from "../core/db/repositories";
 import type { TrackerTx } from "../core/db/repositories/TrackerRepository";
 import {
@@ -139,6 +140,72 @@ function buildExerciseAttemptEntry(
       computeNext,
     },
   };
+}
+
+export interface RecordParadigmTurnParams {
+  paradigmId: string;
+  rating: Extract<ReviewRating, 1 | 2 | 3>;
+  isCardCorrect: boolean;
+  passedPillars: readonly SkillPillar[];
+  formOutcomes: readonly TrackerParadigmFormOutcome[];
+  responseTimeMs: number;
+  xpEarned: number;
+  isLessonCompletion: boolean;
+  immediateLevelUpModal?: boolean;
+}
+
+/**
+ * Atomically records a completed paradigm lesson or SRS review turn for one `conjugation` card.
+ */
+export async function recordParadigmTurn(
+  params: RecordParadigmTurnParams
+): Promise<{ xpEarned: number; rating: ReviewRating }> {
+  const nowMs = Date.now();
+  const todayIso = toLocalIsoDate(new Date(nowMs));
+  const oldTotalXp = useAppStore.getState().totalXp;
+  const studySeconds = Math.max(5, Math.round(params.responseTimeMs / 1000));
+
+  const computeNext: ComputeNextCard = ({ card, itemType, attemptType }) => ({
+    nextState: calculateNextSrsState({
+      card,
+      policy: getSrsItemPolicy(itemType),
+      rating: params.rating,
+      attemptType,
+      responseTimeMs: params.responseTimeMs,
+      nowMs,
+    }),
+    meaningQualified: card.meaningQualified === 1 || params.isCardCorrect ? 1 : 0,
+  });
+
+  trackerRepository.applyParadigmTurn(
+    {
+      paradigmId: params.paradigmId,
+      rating: params.rating,
+      isCardCorrect: params.isCardCorrect,
+      passedPillars: params.passedPillars,
+      formOutcomes: params.formOutcomes,
+      responseTimeMs: params.responseTimeMs,
+      nowMs,
+      todayIso,
+      xpEarned: params.xpEarned,
+      studySeconds,
+      isLessonCompletion: params.isLessonCompletion,
+    },
+    computeNext
+  );
+
+  // The turn is stored now. A failure below must not look like a failed save, or trying again
+  // would book the same turn twice.
+  try {
+    markProgressBackupDirty();
+    const synced = refreshStatsAfterActivity();
+    checkAndQueueLevelUp(oldTotalXp, synced.totalXp, Boolean(params.immediateLevelUpModal));
+    scheduleDeferredProgressBackupSync();
+    if (params.isLessonCompletion) sessionCompletedListener?.();
+  } catch (err) {
+    console.warn("Failed to refresh after a stored paradigm turn:", err);
+  }
+  return { xpEarned: params.xpEarned, rating: params.rating };
 }
 
 export interface PhaseExamActivity {

@@ -10,6 +10,7 @@ import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { claimPostSessionOffer } from "../post-session/engine/postSessionOfferEngine";
+import { SessionUnsavedView } from "../post-session/components/SessionUnsavedView";
 import { buildPostSessionOfferHref } from "../post-session/engine/postSessionOfferRoute";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildLetterTarget } from "../writing/engine/writingTargetBuilder";
@@ -19,7 +20,6 @@ import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
 import { ScriptLessonBottomDock } from "./components/ScriptLessonBottomDock";
 import { ScriptLessonBriefingView } from "./components/ScriptLessonBriefingView";
 import { ScriptLessonSummaryView } from "./components/ScriptLessonSummaryView";
-import { ScriptLessonUnsavedView } from "./components/ScriptLessonUnsavedView";
 import { ScriptSpeakStage } from "./components/ScriptSpeakStage";
 import { useScriptLessonController } from "./hooks/useScriptLessonController";
 
@@ -111,7 +111,7 @@ export default function ScriptLessonScreen() {
 
   if (ctrl.summaryMeta && !ctrl.summaryMeta.isSaved) {
     return (
-      <ScriptLessonUnsavedView
+      <SessionUnsavedView
         isSaving={ctrl.isSaving}
         onRetry={ctrl.retrySave}
         onLeave={() => leaveSummaryOnce(handleExit)}

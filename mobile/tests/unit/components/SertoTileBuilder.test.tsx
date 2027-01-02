@@ -55,7 +55,24 @@ describe("SertoTileBuilder", () => {
       await fireEvent.press(getByTestId(`serto-tile-${idx}`));
     }
     await fireEvent.press(getByText("Controleer"));
-    expect(onSubmit).toHaveBeenCalledWith(true);
+    expect(onSubmit).toHaveBeenCalledWith(true, targetWord.suraytSerto);
+  });
+
+  test("shows an extra tile joined like a real one, but checks it without the joiner", async () => {
+    const onSubmit = jest.fn();
+    const { getByTestId, getByText } = await render(
+      <SertoTileBuilder
+        word={targetWord}
+        disabled={false}
+        onSubmit={onSubmit}
+        extraDistractorTiles={["\u200Dܡ\u200D", "ܢ"]}
+      />
+    );
+    const first = buildSertoTileChunks(targetWord.suraytSerto).length;
+    await fireEvent.press(getByTestId(`serto-tile-${first}`));
+    await fireEvent.press(getByTestId(`serto-tile-${first + 1}`));
+    await fireEvent.press(getByText("Controleer"));
+    expect(onSubmit).toHaveBeenCalledWith(false, "ܡܢ");
   });
 
   test("preserves distractors containing pipe characters", async () => {

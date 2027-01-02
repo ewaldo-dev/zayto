@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { WordRow } from "../../db/schema";
-import { buildSertoTileChunks } from "../../engine/suraytLinguistics";
+import { buildSertoTileChunks, ZWJ } from "../../engine/suraytLinguistics";
 import { shuffle } from "../../core/utils/arrayUtils";
 import { suraytAudio } from "../../engine/audio";
 import { SurfaceCard, SuryoyeButton } from "@suryoye-ui";
@@ -18,14 +18,18 @@ interface TileItem {
 
 interface SertoTileBuilderProps {
   word: WordRow;
+  /** Small line under the prompt, such as the number and gender of a form. */
+  promptDetailNl?: string;
   disabled: boolean;
-  onSubmit: (isCorrect: boolean) => void;
+  onSubmit: (isCorrect: boolean, assembledSerto?: string) => void;
+  /** In their joined shape, like the real tiles. */
   extraDistractorTiles?: string[];
   examMode?: boolean;
 }
 
 export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
   word,
+  promptDetailNl,
   disabled,
   onSubmit,
   extraDistractorTiles,
@@ -44,10 +48,10 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
       display: chunk.display,
     }));
     const distractors: string[] = distractorKey ? distractorKey.split("\u0000") : [];
-    const distractorItems: TileItem[] = distractors.map((raw, offset) => ({
+    const distractorItems: TileItem[] = distractors.map((display, offset) => ({
       idx: targetChunks.length + offset,
-      raw,
-      display: raw,
+      raw: display.split(ZWJ).join(""),
+      display,
     }));
     return shuffle([...baseItems, ...distractorItems]);
   }, [targetChunks, distractorKey]);
@@ -77,7 +81,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
   const handleCheck = () => {
     if (disabled || !canCheck) return;
     const expected = targetChunks.map((c) => c.raw).join("");
-    onSubmit(assembledSerto === expected);
+    onSubmit(assembledSerto === expected, assembledSerto);
   };
 
   return (
@@ -85,9 +89,19 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
       {/* Unified card: target word + counter + audio + auto-scaling RTL assembly bar */}
       <SurfaceCard tone="elevated" padding="md" style={styles.unifiedCard}>
         <View style={styles.targetRow}>
-          <Text selectable={false} style={[styles.targetNl, { color: theme.textPrimary }]}>
-            {word.translationNl}
-          </Text>
+          <View style={styles.targetLabels}>
+            <Text selectable={false} style={[styles.targetNl, { color: theme.textPrimary }]}>
+              {word.translationNl}
+            </Text>
+            {promptDetailNl && (
+              <Text
+                selectable={false}
+                style={[styles.targetDetail, { color: theme.textSecondary }]}
+              >
+                {promptDetailNl}
+              </Text>
+            )}
+          </View>
           {!examMode && (
             <View style={styles.targetRight}>
               <Text style={[styles.slotCounter, { color: theme.textMuted }]}>
@@ -195,13 +209,21 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 16,
   },
+  targetLabels: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: 10,
+  },
   targetNl: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 22,
     lineHeight: 31,
     includeFontPadding: true,
-    flex: 1,
-    paddingRight: 10,
+  },
+  targetDetail: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 14,
+    lineHeight: 20,
   },
   targetRight: {
     flexDirection: "row",

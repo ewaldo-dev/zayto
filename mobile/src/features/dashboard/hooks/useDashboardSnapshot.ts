@@ -96,15 +96,16 @@ function readFirstRoundNewWords({ primaryAction }: LearningProgressSnapshot): nu
 function readPracticeSupply(wordDueCount: number, nowMs: number): PracticeSupply {
   try {
     const missedWordIds = limitMissedWords(missedWordsRepository.getMissedTodayIds(nowMs));
-    const { wordCount, scriptCount, totalCount } = resolvePlannedReviewCounts(
+    const { wordCount, scriptCount, paradigmCount, totalCount } = resolvePlannedReviewCounts(
       wordDueCount,
-      analyticsRepository.getDueScriptReviewCount(nowMs)
+      analyticsRepository.getDueScriptReviewCount(nowMs),
+      analyticsRepository.getDueParadigmReviewCount(nowMs)
     );
     return {
       missedWordIds,
       reviewCount: totalCount,
       reviewLoad: totalCount
-        ? analyticsRepository.getForgettingLoad(wordCount, scriptCount, nowMs)
+        ? analyticsRepository.getForgettingLoad(wordCount, scriptCount, nowMs, paradigmCount)
         : 0,
     };
   } catch (err) {

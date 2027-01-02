@@ -49,7 +49,7 @@ export const SYRIAC_RIGHT_JOIN_ONLY = new Set([
   0x072c, // Taw ܬ
 ]);
 
-const ZWJ = "\u200D";
+export const ZWJ = "\u200D";
 
 export function canSertoJoinLeft(grapheme: string): boolean {
   const baseCode = grapheme.codePointAt(0) ?? 0;
@@ -79,7 +79,7 @@ export function resolveSertoContextualForm(
  * Formats a single Serto letter tile in its true contextual form (initial/medial/final)
  * via Unicode Zero-Width Joiner (\u200D), respecting right-join-only letters.
  */
-function formatContextualSertoTile(graphemes: string[], index: number): string {
+export function formatContextualSertoTile(graphemes: readonly string[], index: number): string {
   const current = graphemes[index];
   if (!current) return "";
 
@@ -99,12 +99,13 @@ export interface SertoTileChunk {
  * - Short words (2-4 letters): individual contextual letter tiles.
  * - Longer words (5+ letters): grouped into connected 2-3 letter syllable chunks
  *   to avoid tiny dot-like isolated letters and keep multi-row grids compact.
+ * `isGrouped` forces one of both, for extra tiles that must match the size of another word's tiles.
  */
-export function buildSertoTileChunks(serto: string): SertoTileChunk[] {
+export function buildSertoTileChunks(serto: string, isGrouped?: boolean): SertoTileChunk[] {
   const graphemes = splitSertoGraphemes(serto);
   if (graphemes.length === 0) return [];
 
-  if (graphemes.length <= 4) {
+  if (!(isGrouped ?? graphemes.length > 4)) {
     return graphemes.map((raw, idx) => ({
       raw,
       display: formatContextualSertoTile(graphemes, idx),

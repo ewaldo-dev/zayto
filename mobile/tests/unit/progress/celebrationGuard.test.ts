@@ -11,6 +11,7 @@ const RESULT_SCREENS = [
   "features/chapter-story/components/StoryCompletionView.tsx",
   "features/exam/components/ExamReportView.tsx",
   "features/lesson/components/LessonSummaryView.tsx",
+  "features/paradigms/components/ParadigmSummaryView.tsx",
   "features/review/components/ReviewSummaryView.tsx",
 ];
 

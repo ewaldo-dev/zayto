@@ -73,7 +73,8 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
   onCantSpeakNow,
 }) => {
   const theme = useSuryoyeTheme();
-  const rec = useShadowRecorder(prompt, { autoPlayNative });
+  const hasNativeAudio = Boolean(prompt.audioUrl || prompt.audioAltUrl);
+  const rec = useShadowRecorder(prompt, { autoPlayNative: autoPlayNative && hasNativeAudio });
 
   // A clip that still plays would keep the cue of the finished step silent.
   const handleComplete = () => {
@@ -156,8 +157,8 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
         playNativeNormal: rec.playNativeNormal,
       })}
 
-      {/* Phase 1: Single symmetric Listen + 0.75x row (pre-recording or web) */}
-      {!hasRecording && (
+      {/* Phase 1: Single symmetric Listen + 0.75x row (pre-recording or web, only with native audio) */}
+      {!hasRecording && hasNativeAudio && (
         <Animated.View testID="shadow-listen-row" {...idleWrapperProps} style={idleStyle}>
           <AudioPlaybackControls
             size="compact"
@@ -280,6 +281,7 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
         <ShadowComparePanel
           playbackPhase={rec.playbackPhase}
           hasHeardOwnVoice={rec.hasHeardOwnVoice}
+          hasNativeAudio={hasNativeAudio}
           kinestheticCheckNl={kinestheticCheckNl}
           doneLabelNl={doneLabelNl}
           needsPracticeLabelNl={needsPracticeLabelNl}
@@ -299,6 +301,7 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
       {isWeb && (
         <ShadowWebFallback
           key={prompt.id}
+          hasNativeAudio={hasNativeAudio}
           kinestheticCheckNl={kinestheticCheckNl}
           doneLabelNl={doneLabelNl}
           onPlayNative={rec.playNativeNormal}

@@ -103,16 +103,19 @@ describe("review due model", () => {
     expect(resolvePlannedReviewCounts(8, 5)).toEqual({
       wordCount: 8,
       scriptCount: MAX_MIXED_SCRIPT_STEPS,
+      paradigmCount: 0,
       totalCount: 10,
     });
     expect(resolvePlannedReviewCounts(0, 12)).toEqual({
       wordCount: 0,
       scriptCount: MAX_SCRIPT_ONLY_STEPS,
+      paradigmCount: 0,
       totalCount: 8,
     });
     expect(resolvePlannedReviewCounts(20, 0)).toEqual({
       wordCount: 10,
       scriptCount: 0,
+      paradigmCount: 0,
       totalCount: 10,
     });
   });

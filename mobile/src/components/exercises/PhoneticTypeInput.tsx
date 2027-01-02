@@ -15,19 +15,25 @@ import {
 
 interface PhoneticTypeInputProps {
   word: WordRow;
+  /** Small line under the prompt, such as the number and gender of a form. */
+  promptDetailNl?: string;
   disabled: boolean;
   /** Passed by the screen, which already tracks the keyboard for its own layout. */
   isKeyboardVisible: boolean;
   onSubmit: (result: PhoneticTypingResult) => void;
+  /** Optional strict evaluator (e.g. paradigm typing check against sibling forms). */
+  evaluateInput?: (userInput: string) => PhoneticTypingResult;
   examMode?: boolean;
   keepKeyboardOpen?: boolean;
 }
 
 export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
   word,
+  promptDetailNl,
   disabled,
   isKeyboardVisible,
   onSubmit,
+  evaluateInput,
   examMode = false,
   keepKeyboardOpen = false,
 }) => {
@@ -50,7 +56,7 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
     if (!keepKeyboardOpen) {
       Keyboard.dismiss();
     }
-    const res = evaluatePhoneticTyping(value, word);
+    const res = evaluateInput ? evaluateInput(value) : evaluatePhoneticTyping(value, word);
     setVerdict(res.verdict);
     onSubmit(res);
   };
@@ -87,6 +93,11 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
         <Text selectable={false} style={[styles.promptNl, { color: theme.textPrimary }]}>
           {word.translationNl}
         </Text>
+        {promptDetailNl && (
+          <Text selectable={false} style={[styles.promptDetail, { color: theme.textSecondary }]}>
+            {promptDetailNl}
+          </Text>
+        )}
       </SurfaceCard>
 
       <View
@@ -166,6 +177,12 @@ const styles = StyleSheet.create({
     lineHeight: 31,
     textAlign: "center",
     includeFontPadding: true,
+  },
+  promptDetail: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
   },
   inputRow: {
     flexDirection: "row",

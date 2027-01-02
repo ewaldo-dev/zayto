@@ -62,6 +62,8 @@ jest.mock("../../../src/core/db/repositories", () => {
         })),
       countDueWords: () => mockCountDueWords(),
       getDueScriptReviewCount: () => mockGetDueScriptReviewCount(),
+      getDueParadigmReviewCount: () => 0,
+      getDueParadigmReviewQueue: () => [],
       getStruggleReviewCards: jest.fn(() => [
         {
           word: SAMPLE_WORDS[0],

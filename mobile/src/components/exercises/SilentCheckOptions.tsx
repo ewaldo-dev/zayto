@@ -8,6 +8,8 @@ import { SURAYT_FONTS } from "../../theme/typography";
 export interface SilentCheckOptionItem {
   id: string;
   label: string;
+  /** Small line under the label, such as the number and gender of a form. */
+  detail?: string;
   isCorrect: boolean;
 }
 
@@ -61,7 +63,14 @@ export const SilentCheckOptions: React.FC<SilentCheckOptionsProps> = ({
                 },
               ]}
             >
-              <Text style={[styles.checkOptText, { color: visual.textColor }]}>{opt.label}</Text>
+              <View style={styles.checkOptLabels}>
+                <Text style={[styles.checkOptText, { color: visual.textColor }]}>{opt.label}</Text>
+                {opt.detail && (
+                  <Text style={[styles.checkOptDetail, { color: visual.textColor }]}>
+                    {opt.detail}
+                  </Text>
+                )}
+              </View>
               {visual.kind === "correct" && visual.iconColor && (
                 <View style={styles.iconSlot}>
                   <CheckCircle2 size={16} color={visual.iconColor} />
@@ -84,6 +93,8 @@ const styles = StyleSheet.create({
   checkWrap: { gap: 8 },
   checkQuestion: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 14 },
   checkOptions: { gap: 8 },
+  checkOptLabels: { flex: 1, minWidth: 0 },
+  checkOptDetail: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, lineHeight: 17 },
   checkOpt: {
     flexDirection: "row",
     alignItems: "center",

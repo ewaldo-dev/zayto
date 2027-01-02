@@ -32,8 +32,14 @@ jest.mock("../../../src/engine/audio", () => ({
   },
 }));
 
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ push: (...args: unknown[]) => mockPush(...args) }),
+}));
+
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({
   triggerSelectionHaptic: jest.fn(),
+  triggerImpactHaptic: jest.fn(),
 }));
 
 jest.mock("../../../src/core/db/repositories", () => ({

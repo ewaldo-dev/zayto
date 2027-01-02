@@ -13,6 +13,8 @@ export interface ResultSummaryLayoutProps {
   progress?: React.ReactNode;
   statusLines?: readonly StatusLineProps[];
   actions: React.ReactNode;
+  /** Details to look back on, below the actions. */
+  details?: React.ReactNode;
   embedded?: boolean;
   testID?: string;
 }
@@ -31,6 +33,7 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
   progress,
   statusLines = [],
   actions,
+  details,
   embedded = false,
   testID,
 }) => {
@@ -51,6 +54,7 @@ export const ResultSummaryLayout: React.FC<ResultSummaryLayoutProps> = ({
         </View>
       ) : null}
       <View style={styles.actionsWrap}>{actions}</View>
+      {details ? <View style={styles.detailsWrap}>{details}</View> : null}
     </>
   );
 
@@ -124,6 +128,10 @@ const styles = StyleSheet.create({
   statusWrap: {
     width: "100%",
     gap: 6,
+  },
+  detailsWrap: {
+    width: "100%",
+    marginTop: 4,
   },
   actionsWrap: {
     width: "100%",
