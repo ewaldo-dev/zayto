@@ -129,6 +129,9 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
       }
     }
 
+    // The notice about the renewed path comes first, and only then does a chapter number make sense.
+    const waitsForNotice = isPathNoticePending();
+
     return {
       levelProgress: getLevelProgress(totalXp),
       totalXp,
@@ -137,8 +140,8 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
       learnedLabel,
       completedLessonsCount,
       completedLessonsLabel,
-      resumeLabel,
-      canResumeOnPath: primary !== null && primary.kind !== "completed",
+      resumeLabel: waitsForNotice ? "Klaar om verder te leren." : resumeLabel,
+      canResumeOnPath: !waitsForNotice && primary !== null && primary.kind !== "completed",
     };
   } catch (err) {
     console.warn("Failed to build welcome-back summary:", err);

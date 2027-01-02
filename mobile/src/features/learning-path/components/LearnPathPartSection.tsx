@@ -99,9 +99,7 @@ export const LearnPathPartSection: React.FC<LearnPathPartSectionProps> = ({
       <View onLayout={(e) => onMeasurePartLayout?.(part.partNumber, e.nativeEvent.layout.y)}>
         <CompletedPartAnchorCard
           titleNl={`${part.titleNl} (Deel ${part.partNumber})`}
-          subtitleNl={
-            part.isBeforeStart ? BEFORE_START_LABEL_NL : buildPartMilestoneSubtitle(part)
-          }
+          subtitleNl={part.isBeforeStart ? BEFORE_START_LABEL_NL : buildPartMilestoneSubtitle(part)}
           isBeforeStart={part.isBeforeStart}
           onExpand={() => setManualExpanded(true)}
         />
@@ -122,7 +120,11 @@ export const LearnPathPartSection: React.FC<LearnPathPartSectionProps> = ({
               triggerSelectionHaptic();
               setManualExpanded(false);
             }}
-            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: true }}
+            aria-expanded
+            accessibilityLabel={`Deel ${part.partNumber}: ${part.titleNl} inklappen`}
+            hitSlop={15}
             style={styles.collapseBtn}
           >
             <Text style={[styles.collapseBtnText, { color: theme.textSecondary }]}>Inklappen</Text>

@@ -10,6 +10,7 @@ import {
   SuryoyeButton,
 } from "@suryoye-ui";
 import { getLearningPath } from "../../engine/learningPathMeta";
+import { useAppStore } from "../../store/useAppStore";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { StartPointSheet } from "./components/StartPointSheet";
@@ -31,6 +32,7 @@ export default function PathRenewedScreen() {
 function PathRenewedView() {
   const theme = useSuryoyeTheme();
   const ctrl = usePathRenewedController();
+  const hasStreak = useAppStore((s) => s.currentStreak > 0);
   const { partNl, chapterNl, reasonNl } = describeStartPoint(ctrl.startPoint);
 
   return (
@@ -42,16 +44,26 @@ function PathRenewedView() {
             icon={<Signpost size={32} color={theme.primaryText} />}
             tone="primary"
             title="Het leerpad is vernieuwd"
-            subtitle="Je woorden, XP en reeks zijn er nog."
+            subtitle={
+              hasStreak ? "Je woorden, XP en reeks zijn er nog." : "Je woorden en XP zijn er nog."
+            }
           />
         }
         progress={
-          <SurfaceCard tone="elevated" padding="md" style={styles.card}>
-            <Text style={[styles.label, { color: theme.textSecondary }]}>Jouw startpunt</Text>
-            <Text style={[styles.part, { color: theme.textPrimary }]}>{partNl}</Text>
-            <Text style={[styles.chapter, { color: theme.textPrimary }]}>{chapterNl}</Text>
-            <Text style={[styles.reason, { color: theme.textSecondary }]}>{reasonNl}</Text>
-          </SurfaceCard>
+          <>
+            <Text style={[styles.note, { color: theme.textSecondary }]}>
+              De hoofdstukken zijn nieuw ingedeeld en tellen daarom opnieuw.
+            </Text>
+            <SurfaceCard tone="elevated" padding="md" style={styles.card}>
+              <Text style={[styles.label, { color: theme.textSecondary }]}>Jouw startpunt</Text>
+              <Text style={[styles.part, { color: theme.textPrimary }]}>{partNl}</Text>
+              <Text style={[styles.chapter, { color: theme.textPrimary }]}>{chapterNl}</Text>
+              <Text style={[styles.reason, { color: theme.textSecondary }]}>{reasonNl}</Text>
+              <Text style={[styles.later, { color: theme.textSecondary }]}>
+                Je kunt dit later veranderen bij Instellingen.
+              </Text>
+            </SurfaceCard>
+          </>
         }
         actions={
           <>
@@ -93,5 +105,13 @@ const styles = StyleSheet.create({
   part: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 18, lineHeight: 25, marginTop: 4 },
   chapter: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 15, lineHeight: 21, marginTop: 2 },
   reason: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14, lineHeight: 20, marginTop: 10 },
+  later: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14, lineHeight: 20, marginTop: 2 },
+  note: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: "center",
+    marginBottom: 14,
+  },
   fullWidth: { width: "100%" },
 });

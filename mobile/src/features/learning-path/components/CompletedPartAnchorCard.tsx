@@ -38,6 +38,8 @@ export const CompletedPartAnchorCard: React.FC<CompletedPartAnchorCardProps> = (
         accessible
         accessibilityRole="button"
         accessibilityState={{ expanded: false }}
+        // React Native Web drops `accessibilityState`.
+        aria-expanded={false}
         accessibilityLabel={
           accessibilityLabel ?? `${titleNl}, ${subtitleNl}. Tik om uit te klappen`
         }

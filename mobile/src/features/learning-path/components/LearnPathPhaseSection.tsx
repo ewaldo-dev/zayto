@@ -122,6 +122,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
           accessible
           accessibilityRole="button"
           accessibilityState={{ expanded: false }}
+          aria-expanded={false}
           accessibilityLabel={buildCollapsedPhaseAccessibilityLabel(
             displayPhaseNum,
             phase.title,
@@ -246,6 +247,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
             }}
             accessibilityRole="button"
             accessibilityState={{ expanded: true }}
+            aria-expanded
             accessibilityLabel={`Fase ${displayPhaseNum}: ${phase.title} inklappen`}
             hitSlop={15}
             style={styles.collapsePhaseBtn}

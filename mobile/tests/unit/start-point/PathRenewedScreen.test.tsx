@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { LearningStartPoint } from "../../../src/engine/startPointModel";
 import { StartPointSettingsRow } from "../../../src/features/start-point/components/StartPointSettingsRow";
 import PathRenewedScreen from "../../../src/features/start-point/PathRenewedScreen";
+import { useAppStore } from "../../../src/store/useAppStore";
 import { useRenewedPath } from "../../helpers/renewedPath";
 
 const mockReplace = jest.fn();
@@ -41,6 +42,7 @@ let exitApp: jest.SpyInstance;
 beforeEach(() => {
   jest.clearAllMocks();
   useRenewedPath();
+  useAppStore.setState({ currentStreak: 4 });
   jest.spyOn(console, "warn").mockImplementation(() => {});
   exitApp = jest.spyOn(BackHandler, "exitApp").mockImplementation(() => {});
   jest.spyOn(BackHandler, "addEventListener").mockImplementation((_event, handler) => {
@@ -66,9 +68,18 @@ describe("the notice", () => {
       "Deel 2: Dagelijks leven",
       "Vanaf hoofdstuk 5",
       "Ons advies op basis van je voortgang.",
+      "De hoofdstukken zijn nieuw ingedeeld en tellen daarom opnieuw.",
+      "Je kunt dit later veranderen bij Instellingen.",
     ]) {
       expect(screen.getByText(text)).toBeTruthy();
     }
+  });
+
+  it("does not promise a streak to a learner who has none", async () => {
+    useAppStore.setState({ currentStreak: 0 });
+    await render(<PathRenewedScreen />);
+    expect(screen.getByText("Je woorden en XP zijn er nog.")).toBeTruthy();
+    expect(screen.queryByText(/reeks/)).toBeNull();
   });
 
   it("stores that it was seen before it opens the learning path, once for a double tap", async () => {
@@ -101,6 +112,8 @@ describe("another start point", () => {
     await render(<PathRenewedScreen />);
     await openSheet();
     expect(screen.getAllByRole("radio")).toHaveLength(3);
+    expect(screen.getByRole("header", { name: "Waar wil je beginnen?" })).toBeTruthy();
+    expect(screen.getByText(/open\. Wat erna komt, speel je stap voor stap vrij\./)).toBeTruthy();
     await fireEvent.press(screen.getByText("Vanaf hoofdstuk 7"));
 
     expect(mockChoose).toHaveBeenCalledWith(104);

@@ -292,6 +292,9 @@ describe("WelcomeBackScreen", () => {
     mockPathNotice = true;
     try {
       const withConsent = await render(<WelcomeBackScreen />);
+      expect(withConsent.queryByText(/Verder bij/)).toBeNull();
+      expect(withConsent.queryByText("Ga verder waar je gebleven was")).toBeNull();
+      expect(withConsent.getByText("Verder leren")).toBeTruthy();
       await fireEvent.press(withConsent.getByTestId("welcome-back-continue-btn"));
       expect(mockReplace.mock.calls).toEqual([["/path-renewed"]]);
       await withConsent.unmount();

@@ -6,7 +6,10 @@ import { resolveLearningProgress } from "../../../src/engine/learningProgress";
 import { resolveScriptPhaseSummary } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import { buildEarlyStartOutcomesNl } from "../../../src/features/exam/model/examEntryModel";
 import { LearnPathPartSection } from "../../../src/features/learning-path/components/LearnPathPartSection";
-import { buildCurriculumParts } from "../../../src/features/learning-path/engine/learnPathLayoutModel";
+import {
+  buildCurriculumParts,
+  buildLearnPathHeaderSubtitle,
+} from "../../../src/features/learning-path/engine/learnPathLayoutModel";
 import { buildScriptStops } from "../../../src/features/learning-path/engine/scriptStopsModel";
 import { buildPassportStages } from "../../../src/features/stats/model/statsModel";
 import { SURYOYE_PALETTE } from "../../../src/theme/colors";
@@ -80,6 +83,24 @@ describe("the learning path before the start point", () => {
     expect(style.minHeight).toBeGreaterThanOrEqual(48);
     expect(style.borderColor).not.toBe(SURYOYE_PALETTE.light.olive);
     expect(style.opacity).toBe(1);
+  });
+
+  it("can be folded again with a labelled button", async () => {
+    await renderPart(makeProgress(103), 0);
+    await fireEvent.press(screen.getByRole("button"));
+    const collapse = screen.getByLabelText("Deel 1: Eerste gesprekken inklappen");
+    expect(collapse.props.accessibilityRole).toBe("button");
+    await fireEvent.press(collapse);
+    expect(screen.getByText("Eerste gesprekken (Deel 1)")).toBeTruthy();
+  });
+
+  it("the header names the start instead of a zero, until a chapter is passed", () => {
+    const script = resolveScriptPhaseSummary({}, false, null);
+    const header = (...args: Parameters<typeof makeProgress>) =>
+      buildLearnPathHeaderSubtitle(makeProgress(...args), script);
+    expect(header(103)).toBe("Je start bij hoofdstuk 5");
+    expect(header(101)).toBe("0 van 10 hoofdstukken behaald");
+    expect(header(103, { 5: PASSED })).toBe("1 van 10 hoofdstukken behaald");
   });
 
   it("folds only the phases before it inside the part with the start point", async () => {

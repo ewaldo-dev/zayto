@@ -166,6 +166,12 @@ export function buildLearnPathHeaderSubtitle(
     );
   }
 
+  // A zero after a later start point would read as lost progress (ADR-029).
+  const startPhase = progress.phases.find((phase) => !phase.isBeforeStart);
+  if (progress.passedChaptersCount === 0 && startPhase && startPhase !== progress.phases[0]) {
+    return `Je start bij hoofdstuk ${startPhase.phase.minOrder}`;
+  }
+
   return `${progress.passedChaptersCount} van ${progress.totalChaptersCount} hoofdstukken behaald`;
 }
 
