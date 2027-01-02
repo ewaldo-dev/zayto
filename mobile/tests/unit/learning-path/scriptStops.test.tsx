@@ -1,3 +1,4 @@
+import { Alert } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import type { ActiveExamSessionSummary } from "../../../src/core/db/repositories";
 import type { LearningGoal } from "../../../src/core/preferences/userPreferencesModel";
@@ -6,10 +7,14 @@ import {
   resolveScriptPhaseSummary,
   SCRIPT_LESSONS,
 } from "../../../src/features/alphabet/engine/scriptCurriculum";
+import { SCRIPT_ROUNDS } from "../../../src/features/alphabet/engine/scriptRounds";
 import { LearnPathPartSection } from "../../../src/features/learning-path/components/LearnPathPartSection";
 import { ScriptStopsAfterChapter } from "../../../src/features/learning-path/components/LearnPathScriptRows";
 import { buildCurriculumParts } from "../../../src/features/learning-path/engine/learnPathLayoutModel";
-import { buildScriptStops } from "../../../src/features/learning-path/engine/scriptStopsModel";
+import {
+  buildScriptStops,
+  type ScriptStops,
+} from "../../../src/features/learning-path/engine/scriptStopsModel";
 import { useBesidePath } from "../../helpers/besidePath";
 import { makeExamResult, makeLesson } from "../engine/learningProgressFixtures";
 
@@ -17,7 +22,10 @@ jest.mock("../../../src/core/db/repositories", () => ({}));
 jest.mock("expo-router", () => ({ useIsFocused: () => true }));
 afterEach(() => jest.restoreAllMocks());
 
-function makeSummary(lessonsDone: number, isExamPassed = false) {
+function makeSummary(lessonsDone: number, isExamPassed = false, extraRounds = 0) {
+  const firstOpen = SCRIPT_ROUNDS.filter(
+    ({ lessonId }) => lessonId === SCRIPT_LESSONS[lessonsDone]?.id
+  );
   const entries = SCRIPT_LESSONS.slice(0, lessonsDone).map(({ id }) => [
     id,
     { status: "completed", bestScore: 90 },
@@ -25,12 +33,18 @@ function makeSummary(lessonsDone: number, isExamPassed = false) {
   return resolveScriptPhaseSummary(
     Object.fromEntries(entries) as never,
     false,
-    isExamPassed ? makeExamResult("phase_script") : null
+    isExamPassed ? makeExamResult("phase_script") : null,
+    Object.fromEntries(
+      firstOpen
+        .slice(0, extraRounds)
+        .map(({ key }) => [key, { status: "completed", bestScore: 90 }])
+    ) as never
   );
 }
 
 const handlers = {
   onOpenScriptLesson: jest.fn(),
+  onRepeatLetters: jest.fn(),
   onOpenCompletedLesson: jest.fn(),
   onOpenPhaseExam: jest.fn(),
   onOpenRemediation: jest.fn(),
@@ -92,17 +106,22 @@ test("the script has its own section on the current path, for reading and writin
   expect(buildScriptStops(makeSummary(0), "speak")).not.toBeNull();
 });
 
-test("every script step has one place, and the next one is known", () => {
+const orders = [1, 2, 3, 4, 5, 6];
+const lettersOf = (stops: ScriptStops) => orders.map((o) => stops.lettersAfter(o));
+
+test("every letter round has one place, and the next one is known", () => {
   useBesidePath();
-  const orders = [1, 2, 3, 4, 5, 6];
   const stops = buildScriptStops(makeSummary(0), "speak")!;
-  expect(orders.map((o) => stops.lessonsAfter(o).map((i) => i.lesson.order))).toEqual([
-    [1],
-    [2],
-    [3],
-    [4, 5],
-    [6],
-    [],
+  expect(lettersOf(stops).map((stop) => stop?.rounds.map((r) => r.key).length ?? 0)).toEqual([
+    3, 3, 3, 5, 3, 0,
+  ]);
+  expect(lettersOf(stops).map((stop) => stop?.state)).toEqual([
+    "open",
+    "later",
+    "later",
+    "later",
+    "later",
+    undefined,
   ]);
   expect(orders.filter(stops.hasExamAfter)).toEqual([5]);
   expect(stops.openOrder).toBe(1);
@@ -110,37 +129,54 @@ test("every script step has one place, and the next one is known", () => {
   expect(buildScriptStops(makeSummary(6), "speak")!.openOrder).toBe(5);
 });
 
-test("the list runs chapter, script lesson, chapter, with the exam at its own place", async () => {
+test("the line of a chapter tells what is next and how far the learner is", () => {
   useBesidePath();
-  const view = await renderPart(0);
+  const lineOf = (lessonsDone: number, rounds: number, order: number) => {
+    const stop = buildScriptStops(makeSummary(lessonsDone, false, rounds), "speak")!;
+    const { titleNl, progressNl } = stop.lettersAfter(order)!;
+    return [titleNl, progressNl];
+  };
+  expect(lineOf(0, 0, 1)).toEqual(["Letters: 3 nieuw", "0 van 3"]);
+  expect(lineOf(0, 1, 1)).toEqual(["Letters: 2 nieuw", "1 van 3"]);
+  expect(lineOf(1, 0, 1)).toEqual(["Letters: 3 van 3", "3 van 3"]);
+  expect(lineOf(3, 0, 4)).toEqual(["Letters verbinden", "0 van 5"]);
+  expect(lineOf(4, 0, 4)).toEqual(["Extra tekens: 3 nieuw", "2 van 5"]);
+  expect(lineOf(5, 0, 5)).toEqual(["Klinkers: 3 nieuw", "0 van 3"]);
+});
+
+test("the list runs chapter, letters, chapter, with the exam at its own place", async () => {
+  useBesidePath();
+  const view = await renderPart(1);
   const all = JSON.stringify(view.toJSON());
-  const titles = [
-    "Les 1",
-    `Schriftles 1: ${SCRIPT_LESSONS[0].dashboardTitleNl}`,
-    "Les 2",
-    `Schriftles 2: ${SCRIPT_LESSONS[1].dashboardTitleNl}`,
-    "Les 3",
-    "Les 5",
-    "Schriftles 6",
-    "Schrifttoets",
-    "Les 6",
-  ];
-  const places = titles.map((title) => all.indexOf(title));
+  const places = ["Les 1", "Letters: 3 van 3", "Les 2", "0 van 3", "Les 3", "Schrifttoets", "Les 6"]
+    .map((title) => all.indexOf(title)); // prettier-ignore
   expect(places).not.toContain(-1);
   expect(places).toEqual([...places].sort((a, b) => a - b));
 
-  await fireEvent.press(view.getByText(titles[1]));
-  expect(handlers.onOpenScriptLesson).toHaveBeenCalledWith("script_01_letters_a");
+  await fireEvent.press(view.getAllByLabelText("Letters: 3 nieuw. 0 van 3 rondes klaar")[0]);
+  expect(handlers.onOpenScriptLesson).toHaveBeenCalledWith("script_02_letters_b", SCRIPT_ROUNDS[3]);
+  await fireEvent.press(view.getByText("Letters: 3 van 3"));
+  expect(handlers.onRepeatLetters.mock.calls[0][0].rounds).toEqual(SCRIPT_ROUNDS.slice(0, 3));
 });
 
-test("a passed phase stays open as long as the next script step is in it", async () => {
+test("letters that come later explain themselves and point to the exam", async () => {
+  useBesidePath();
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
+  handlers.onOpenScriptLesson.mockClear();
+  const view = await renderPart(0);
+  await fireEvent.press(view.getAllByText("Letters: 3 nieuw")[1]);
+  expect(alert).toHaveBeenCalledTimes(1);
+  expect(handlers.onOpenScriptLesson).not.toHaveBeenCalled();
+});
+
+test("a passed phase stays open as long as the next letters are in it", async () => {
   useBesidePath();
   const open = await renderPart(1, 3, [101]);
-  expect(open.getByText(/Schriftles 2/)).toBeTruthy();
+  expect(open.getByText("Letters: 3 van 3")).toBeTruthy();
   await open.unmount();
   const closed = await renderPart(3, 3, [101]);
-  expect(closed.queryByText(/Schriftles 2/)).toBeNull();
-  expect(closed.getByText(/Schriftles 4/)).toBeTruthy();
+  expect(closed.queryByText("Letters: 3 van 3")).toBeNull();
+  expect(closed.getByText("Letters verbinden")).toBeTruthy();
 });
 
 test("a script exam that is half done is the active card, and the list can scroll to it", async () => {

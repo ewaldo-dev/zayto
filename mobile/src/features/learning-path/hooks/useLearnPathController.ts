@@ -30,6 +30,9 @@ import {
   getActiveJumpTarget,
 } from "../engine/learnPathLayoutModel";
 import { useAppStore } from "../../../store/useAppStore";
+import type { ScriptRoundDefinition } from "../../alphabet/engine/scriptRounds";
+import { getLearningPath } from "../../../engine/learningPathMeta";
+import { buildScriptLessonHref } from "../../../engine/courseStepRoute";
 import { buildScriptStops } from "../engine/scriptStopsModel";
 import { useLearnPathScroll } from "./useLearnPathScroll";
 
@@ -136,9 +139,12 @@ export function useLearnPathController(
     router.push({ pathname: "/chapter-story/[id]", params: { id: story.id } });
   };
 
-  const handleOpenScriptLesson = (lessonId: ScriptLessonId) => {
+  const handleOpenScriptLesson = (lessonId: ScriptLessonId, round?: ScriptRoundDefinition) => {
     triggerImpactHaptic("light");
-    router.push({ pathname: "/alphabet/lesson/[id]", params: { id: lessonId } });
+    const { nextRound } = scriptSummary;
+    // Beside the words a started script lesson goes on with its next round.
+    const isStarted = getLearningPath().scriptSchedule && nextRound?.lessonId === lessonId;
+    router.push(buildScriptLessonHref(lessonId, round ?? (isStarted ? nextRound : undefined)));
   };
 
   const handleOpenScriptPhaseExam = () => {

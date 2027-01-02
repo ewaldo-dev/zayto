@@ -37,7 +37,7 @@ function resolve(
 
 const sideOf = (progress: ReturnType<typeof resolve>) => {
   const side = progress.scriptSideAction;
-  return side?.kind === "script_lesson" ? side.lesson.id : (side?.kind ?? null);
+  return side?.kind ?? null;
 };
 
 describe("learning progress beside the script", () => {

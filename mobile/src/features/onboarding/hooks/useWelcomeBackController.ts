@@ -1,3 +1,4 @@
+import { describeRound } from "../../alphabet/engine/scriptRoundTexts";
 import { useRef, useState } from "react";
 import { useRouter } from "expo-router";
 import { formatBackupTimestampRelative } from "../../../core/backup/backupTimestampFormatter";
@@ -104,7 +105,9 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
     const wording = getScriptWording();
     let resumeLabel = "Alle hoofdstukken afgerond. Klaar om te herhalen.";
     if (primary) {
-      if (primary.kind === "script_lesson") {
+      if (primary.kind === "script_lesson" && primary.round) {
+        resumeLabel = `Verder bij: ${describeRound(primary.round).titleNl}`;
+      } else if (primary.kind === "script_lesson") {
         const lessonNum =
           primary.lesson.order ?? Math.min(scriptPhase.completedCount + 1, scriptPhase.totalCount);
         resumeLabel = `Verder bij: ${wording.phaseLabelNl ? "Deel 1, " : ""}schriftles ${lessonNum} van ${scriptPhase.totalCount}`;

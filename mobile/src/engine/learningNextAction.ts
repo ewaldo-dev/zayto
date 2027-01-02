@@ -198,18 +198,16 @@ export function resolveActiveTarget(
   phases: PhaseProgressSummary[],
   scriptPhase: ScriptPhaseSummary | null
 ): ActiveTarget {
+  if (primaryAction?.kind === "script_lesson" && primaryAction.alternative) {
+    // The letters are a line under the chapter, so the chapter stays the active card.
+    return resolveActiveTarget(primaryAction.alternative, phases, scriptPhase);
+  }
+
   let activeLessonId: string | null = null;
   let activePhaseExamKey: string | null = null;
   let targetPhaseId: number | null = null;
 
-  if (primaryAction?.kind === "script_lesson" && primaryAction.alternative) {
-    // The letters belong to the chapter that goes on after them.
-    targetPhaseId = resolveActiveTarget(
-      primaryAction.alternative,
-      phases,
-      scriptPhase
-    ).targetPhaseId;
-  } else if (primaryAction) {
+  if (primaryAction) {
     switch (primaryAction.kind) {
       case "resume_exam":
       case "expired_exam":

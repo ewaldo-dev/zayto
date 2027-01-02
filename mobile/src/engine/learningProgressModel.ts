@@ -155,6 +155,8 @@ export type ScriptNextAction = Extract<
   { kind: "script_lesson" | "script_phase_exam" }
 >;
 
+export type ScriptExamAction = Extract<ScriptNextAction, { kind: "script_phase_exam" }>;
+
 export interface LearningProgressSnapshot {
   phases: PhaseProgressSummary[];
   currentPhase: PhaseProgressSummary | null;
@@ -171,8 +173,8 @@ export interface LearningProgressSnapshot {
   primaryAction: LearningNextAction | null;
   scriptPhase: ScriptPhaseSummary | null;
   isScriptGateActive: boolean;
-  /** The script step beside the main one. Null on the path that teaches the script first. */
-  scriptSideAction?: ScriptNextAction | null;
+  /** The script exam beside the main step. Absent on the path that teaches the script first. */
+  scriptSideAction?: ScriptExamAction | null;
 }
 
 /** True when the script is the step to take now, whether or not it locks the chapters. */

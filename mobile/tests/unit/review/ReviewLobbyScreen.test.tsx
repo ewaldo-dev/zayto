@@ -76,6 +76,7 @@ jest.mock("../../../src/core/db/repositories", () => ({
   studyContentRepository: {
     isScriptPhaseSkipped: () => false,
     getScriptLessonProgress: () => ({}),
+    getScriptRoundProgress: () => ({}),
   },
   userPreferencesRepository: {
     saveUserPreferences: (...args: unknown[]) => mockSaveUserPreferences(...args),

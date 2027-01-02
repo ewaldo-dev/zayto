@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { type Href, useRouter } from "expo-router";
 import { markBackupNoticeSeenAndDirty } from "../../core/backup/progressBackupService";
 import { isBetaRequiringReinstall } from "../../core/config/releaseChannel";
 import { progressBackupRepository } from "../../core/db/repositories";
@@ -27,6 +27,8 @@ import { DashboardBackupNoticeCard } from "./components/DashboardBackupNoticeCar
 import { DashboardHeader } from "./components/DashboardHeader";
 import { DashboardHeroCard } from "./components/DashboardHeroCard";
 import { PracticeSuggestionRow } from "./components/PracticeSuggestionRow";
+import type { ScriptRoundDefinition } from "../alphabet/engine/scriptRounds";
+import { buildScriptLessonHref } from "../../engine/courseStepRoute";
 import { ScriptSideRow } from "./components/ScriptSideRow";
 import { useOpenOnce } from "../../hooks/useOpenOnce";
 import { useDashboardSnapshot } from "./hooks/useDashboardSnapshot";
@@ -63,6 +65,7 @@ export default function DashboardScreen() {
   const {
     progress,
     firstRoundNewWords,
+    letterSigns,
     breakdown,
     practice,
     wordOfTheDay,
@@ -185,11 +188,14 @@ export default function DashboardScreen() {
       });
     });
 
-  const openScriptLesson = (lessonId: ScriptLessonId) =>
+  const openStep = (href: Href) =>
     openOnce(() => {
       triggerImpactHaptic("light");
-      router.push({ pathname: "/alphabet/lesson/[id]", params: { id: lessonId } });
+      router.push(href);
     });
+
+  const openScriptLesson = (lessonId: ScriptLessonId, round?: ScriptRoundDefinition) =>
+    openStep(buildScriptLessonHref(lessonId, round));
 
   const openScriptExam = () =>
     openOnce(() => {
@@ -206,12 +212,6 @@ export default function DashboardScreen() {
       }
       router.push({ pathname: "/exam/[key]", params: { key: examKey } });
     });
-
-  const openScriptSideAction = () => {
-    const side = progress.scriptSideAction;
-    if (side?.kind === "script_lesson") openScriptLesson(side.lesson.id);
-    else openScriptExam();
-  };
 
   const openLearnPath = () => {
     triggerImpactHaptic("light");
@@ -272,17 +272,19 @@ export default function DashboardScreen() {
           <DashboardHeroCard
             action={progress.primaryAction}
             firstRoundNewWords={firstRoundNewWords}
+            letterSigns={letterSigns}
             onOpenLesson={openLesson}
             onOpenExam={openExam}
             onOpenReview={openReview}
             onOpenScriptLesson={openScriptLesson}
+            onOpenStep={openStep}
             onOpenLearnPath={openLearnPath}
             onExamExpired={refreshSnapshot}
           />
         )}
 
         {progress.scriptSideAction && (
-          <ScriptSideRow action={progress.scriptSideAction} onPress={openScriptSideAction} />
+          <ScriptSideRow action={progress.scriptSideAction} onPress={openScriptExam} />
         )}
 
         {/* ZAY-34 Backup Upgrade Notice */}

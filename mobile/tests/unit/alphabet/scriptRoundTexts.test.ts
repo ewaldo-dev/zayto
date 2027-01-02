@@ -33,7 +33,7 @@ test.each([
   [11, "3 extra tekens", "Leer 3 extra tekens"],
   [14, "3 nieuwe klinkers", "Leer 3 nieuwe klinkers"],
 ])("round %i is called %s", (index, titleNl, taskNl) => {
-  expect(describeRound(SCRIPT_ROUNDS[index])).toEqual({ titleNl, taskNl });
+  expect(describeRound(SCRIPT_ROUNDS[index])).toMatchObject({ titleNl, taskNl });
 });
 
 test.each([

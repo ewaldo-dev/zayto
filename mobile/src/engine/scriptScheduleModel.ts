@@ -13,6 +13,7 @@ import {
   type ChapterLockInfo,
   type CourseRound,
   hasVisitedChapter,
+  type ScriptExamAction,
   type ScriptNextAction,
 } from "./learningProgressModel";
 
@@ -86,7 +87,7 @@ function readPosition({ playableLessons, pathLessons, chapterLocks }: ScriptSche
 }
 
 /** The script exam once the chapters with letters are behind the learner. */
-export function resolveScheduledScriptExam(input: ScriptScheduleInput): ScriptNextAction | null {
+export function resolveScheduledScriptExam(input: ScriptScheduleInput): ScriptExamAction | null {
   const action = buildScriptAction(input.scriptPhase);
   if (action?.kind !== "script_phase_exam") return null;
   const { current, lastOpenOrder, visited } = readPosition(input);

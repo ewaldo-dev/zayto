@@ -8,6 +8,7 @@ const RESULT_SCREENS = [
   "features/alphabet/ScriptExamScreen.tsx",
   "features/alphabet/components/AlphabetPracticeSummary.tsx",
   "features/alphabet/components/ScriptLessonSummaryView.tsx",
+  "features/alphabet/components/ScriptRoundSummaryView.tsx",
   "features/chapter-story/components/StoryCompletionView.tsx",
   "features/exam/components/ExamReportView.tsx",
   "features/lesson/components/LessonSummaryView.tsx",

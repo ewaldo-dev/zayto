@@ -20,6 +20,7 @@ jest.mock("../../../src/core/db/repositories", () => ({
   examRepository: { getResult: () => null },
   studyContentRepository: {
     getScriptLessonProgress: () => ({}),
+    getScriptRoundProgress: () => ({}),
     isScriptPhaseSkipped: () => false,
   },
 }));

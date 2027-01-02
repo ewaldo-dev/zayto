@@ -1,4 +1,5 @@
 import React from "react";
+import type { Href } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { ArrowRight, Lock, type LucideIcon } from "lucide-react-native";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
@@ -8,6 +9,7 @@ import { DualScriptText } from "../../../components/typography/DualScriptText";
 import { LessonWithProgress } from "../../../core/db/repositories";
 import { getShortLessonTitle } from "../../../engine/learningPathMeta";
 import { ScriptLessonId } from "../../alphabet/engine/scriptCurriculum";
+import type { ScriptRoundDefinition } from "../../alphabet/engine/scriptRounds";
 import type { LessonRouteParams } from "../../lesson/model/lessonCompletionModel";
 import { createHeroCardStyles, HERO_CTA_CUTOUT_FONT_SIZE, HERO_CTA_RADIUS } from "./heroCardStyles";
 import { useReduceTransparency } from "../../../hooks/useReduceTransparency";
@@ -17,7 +19,9 @@ export interface DashboardHeroActionHandlers {
   onOpenLesson: (lessonId: string, params?: LessonRouteParams) => void;
   onOpenExam: (examKey: string) => void;
   onOpenReview: () => void;
-  onOpenScriptLesson: (lessonId: ScriptLessonId) => void;
+  onOpenScriptLesson: (lessonId: ScriptLessonId, round?: ScriptRoundDefinition) => void;
+  /** Opens the step that a card offers beside its main action. */
+  onOpenStep: (href: Href) => void;
   onOpenLearnPath: () => void;
   onExamExpired?: () => void;
 }

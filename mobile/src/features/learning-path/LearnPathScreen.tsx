@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ArrowDown, ArrowUp } from "lucide-react-native";
@@ -17,6 +17,8 @@ import {
   ScriptEarlyExamNote,
   ScriptStopsAfterChapter,
 } from "./components/LearnPathScriptRows";
+import { LetterRepeatSheet } from "./components/LetterRepeatSheet";
+import type { LetterStop } from "./engine/scriptStopsModel";
 import { ScriptLessonActionModal } from "./components/ScriptLessonActionModal";
 import { useLearnPathController } from "./hooks/useLearnPathController";
 
@@ -25,6 +27,7 @@ export default function LearnPathScreen() {
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const ctrl = useLearnPathController(scrollViewRef);
   const { scriptStops } = ctrl;
+  const [repeatedLetters, setRepeatedLetters] = useState<LetterStop | null>(null);
   const scriptHandlers = {
     onOpenScriptLesson: ctrl.handleOpenScriptLesson,
     onOpenCompletedLesson: ctrl.setSelectedScriptLesson,
@@ -39,7 +42,7 @@ export default function LearnPathScreen() {
           isChapterPassed={isChapterPassed}
           stops={scriptStops}
           summary={ctrl.scriptSummary}
-          handlers={scriptHandlers}
+          handlers={{ ...scriptHandlers, onRepeatLetters: setRepeatedLetters }}
           isExamActive={isScriptExamActive}
           onMeasureActive={onMeasureActive}
         />
@@ -123,6 +126,11 @@ export default function LearnPathScreen() {
         onStartWriting={ctrl.handleStartChapterWriting}
         onRetakeExam={ctrl.handleRetakeChapterExam}
         onOpenWordList={ctrl.handleOpenChapterWordList}
+      />
+      <LetterRepeatSheet
+        stop={repeatedLetters}
+        onClose={() => setRepeatedLetters(null)}
+        onRepeat={(round) => ctrl.handleOpenScriptLesson(round.lessonId, round)}
       />
       <ScriptLessonActionModal
         item={ctrl.selectedScriptLesson}

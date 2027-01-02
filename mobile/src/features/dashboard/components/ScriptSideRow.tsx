@@ -1,27 +1,22 @@
 import { StyleSheet, Text, View } from "react-native";
 import { NavRowCard } from "@suryoye-ui";
-import type { ScriptNextAction } from "../../../engine/learningProgressModel";
+import type { ScriptExamAction } from "../../../engine/learningProgressModel";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import { getScriptWording } from "../../../engine/scriptWording";
 
 interface ScriptSideRowProps {
-  action: ScriptNextAction;
+  action: ScriptExamAction;
   onPress: () => void;
 }
 
-/** One calm row under the main step, for the script that runs beside the conversations. */
+/** One calm row under the main step, for the script exam once its chapters are done. */
 export function ScriptSideRow({ action, onPress }: ScriptSideRowProps) {
   const theme = useSuryoyeTheme();
-  const isLesson = action.kind === "script_lesson";
-  const titleNl = isLesson
-    ? `Schriftles ${action.lesson.order}: ${action.lesson.dashboardTitleNl}`
-    : getScriptWording().examTitleNl;
-  const detailNl = isLesson
-    ? action.lesson.roundMetaNl
-    : action.needsRemediation
-      ? "Oefen eerst de tekens die je miste"
-      : "Laat zien dat je Serto kunt lezen";
+  const titleNl = getScriptWording().examTitleNl;
+  const detailNl = action.needsRemediation
+    ? "Oefen eerst de tekens die je miste"
+    : "Laat zien dat je Serto kunt lezen";
 
   return (
     <View style={styles.wrap}>

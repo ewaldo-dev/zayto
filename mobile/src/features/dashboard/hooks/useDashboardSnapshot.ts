@@ -23,6 +23,7 @@ import {
   resolveScriptPhaseSummary,
   ScriptPhaseSummary,
 } from "../../alphabet/engine/scriptCurriculum";
+import { readRoundSigns, type RoundSign } from "../../alphabet/model/roundSigns";
 import { resolvePlannedReviewCounts } from "../../review/model/reviewDueModel";
 import { limitMissedWords } from "../../review/model/reviewSessionRoute";
 import type { PracticeSupply } from "../model/practiceSuggestionModel";
@@ -31,6 +32,8 @@ export interface DashboardSnapshot {
   progress: LearningProgressSnapshot;
   /** New words in the first round, only when the next lesson card shows them. */
   firstRoundNewWords: number | null;
+  /** The signs of the letter round, only when that is the main step. */
+  letterSigns: readonly RoundSign[];
   breakdown: VocabularyBreakdown;
   practice: PracticeSupply;
   wordOfTheDay: WordRow | null;
@@ -43,6 +46,8 @@ interface RawDashboardData {
   progress: LearningProgressSnapshot;
   /** New words in the first round, only when the next lesson card shows them. */
   firstRoundNewWords: number | null;
+  /** The signs of the letter round, only when that is the main step. */
+  letterSigns: readonly RoundSign[];
   breakdown: VocabularyBreakdown;
   practice: PracticeSupply;
   wordOfTheDay: WordRow | null;
@@ -74,6 +79,7 @@ function createEmptyRawDashboardData(nowMs = Date.now()): RawDashboardData {
   return {
     progress: resolveLearningProgress([], {}, [], nowMs, scriptPhase),
     firstRoundNewWords: null,
+    letterSigns: [],
     breakdown: EMPTY_BREAKDOWN,
     practice: EMPTY_PRACTICE,
     wordOfTheDay: null,
@@ -89,6 +95,16 @@ function readFirstRoundNewWords({ primaryAction }: LearningProgressSnapshot): nu
   } catch (err) {
     console.warn("Failed to read the size of the first round:", err);
     return null;
+  }
+}
+
+function readLetterSigns({ primaryAction }: LearningProgressSnapshot): RoundSign[] {
+  if (primaryAction?.kind !== "script_lesson" || !primaryAction.round) return [];
+  try {
+    return readRoundSigns(primaryAction.round);
+  } catch (err) {
+    console.warn("Failed to read the signs of the letter round:", err);
+    return [];
   }
 }
 
@@ -123,6 +139,7 @@ function readRawDashboardData(nowMs = Date.now()): RawDashboardData {
   return {
     progress,
     firstRoundNewWords: readFirstRoundNewWords(progress),
+    letterSigns: readLetterSigns(progress),
     breakdown,
     practice: readPracticeSupply(breakdown.dueNowCount, nowMs),
     wordOfTheDay,
@@ -164,6 +181,7 @@ export function useDashboardSnapshot(options: UseDashboardSnapshotOptions = {}):
   return {
     progress: raw.progress,
     firstRoundNewWords: raw.firstRoundNewWords,
+    letterSigns: raw.letterSigns,
     breakdown: raw.breakdown,
     practice: raw.practice,
     wordOfTheDay: raw.wordOfTheDay,

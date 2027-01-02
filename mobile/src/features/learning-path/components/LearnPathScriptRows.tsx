@@ -14,7 +14,9 @@ import {
   ScriptLessonStatusItem,
   ScriptPhaseSummary,
 } from "../../alphabet/engine/scriptCurriculum";
-import type { ScriptStops } from "../engine/scriptStopsModel";
+import type { ScriptRoundDefinition } from "../../alphabet/engine/scriptRounds";
+import type { LetterStop, ScriptStops } from "../engine/scriptStopsModel";
+import { LetterStopRow } from "./LetterStopRow";
 import { ActivePathCard } from "./ActivePathCard";
 import {
   buildPhaseExamActiveCardModel,
@@ -24,16 +26,19 @@ import { PathConnectorState, PathRailNodeProps, PathStopRow } from "./PathRailNo
 import { PathRow, PathRowTag } from "./PathRow";
 
 export interface ScriptPathHandlers {
-  onOpenScriptLesson: (lessonId: ScriptLessonId) => void;
+  onOpenScriptLesson: (lessonId: ScriptLessonId, round?: ScriptRoundDefinition) => void;
   onOpenCompletedLesson: (item: ScriptLessonStatusItem) => void;
   onOpenPhaseExam: () => void;
   onOpenRemediation: () => void;
 }
 
+/** Between the chapters, where the letters of a chapter are one line. */
+export interface LetterPathHandlers extends ScriptPathHandlers {
+  onRepeatLetters: (stop: LetterStop) => void;
+}
+
 interface ScriptLessonPathRowProps {
   item: ScriptLessonStatusItem;
-  /** Names the row a script lesson, and keeps a passed one as quiet as a passed chapter. */
-  isBetweenChapters?: boolean;
   isActive: boolean;
   connectors: { topConnector: PathConnectorState; bottomConnector: PathConnectorState };
   handlers: ScriptPathHandlers;
@@ -42,7 +47,6 @@ interface ScriptLessonPathRowProps {
 
 export const ScriptLessonPathRow: React.FC<ScriptLessonPathRowProps> = ({
   item,
-  isBetweenChapters = false,
   isActive,
   connectors,
   handlers,
@@ -52,7 +56,6 @@ export const ScriptLessonPathRow: React.FC<ScriptLessonPathRowProps> = ({
   const wording = getScriptWording();
   const { lesson, isLocked, bestScore } = item;
   const isPassed = item.state === "completed";
-  const isQuiet = isBetweenChapters && isPassed;
   const label = `S${lesson.order}`;
 
   const rail: PathRailNodeProps = isActive
@@ -85,7 +88,7 @@ export const ScriptLessonPathRow: React.FC<ScriptLessonPathRowProps> = ({
   };
 
   const trailing = isPassed ? (
-    <PathRowTag label={`${bestScore ?? 100}%`} tone="olive" compact={isQuiet} />
+    <PathRowTag label={`${bestScore ?? 100}%`} tone="olive" />
   ) : isLocked ? undefined : bestScore !== null ? (
     <PathRowTag label={`${bestScore}%`} tone="primary" />
   ) : (
@@ -93,7 +96,7 @@ export const ScriptLessonPathRow: React.FC<ScriptLessonPathRowProps> = ({
   );
 
   return (
-    <PathStopRow rail={rail} compact={isQuiet} onLayout={isActive ? onLayout : undefined}>
+    <PathStopRow rail={rail} onLayout={isActive ? onLayout : undefined}>
       {isActive ? (
         <ActivePathCard
           model={buildScriptLessonActiveCardModel({
@@ -106,14 +109,9 @@ export const ScriptLessonPathRow: React.FC<ScriptLessonPathRowProps> = ({
         />
       ) : (
         <PathRow
-          title={
-            isBetweenChapters
-              ? `Schriftles ${lesson.order}: ${lesson.dashboardTitleNl}`
-              : lesson.dashboardTitleNl
-          }
-          subtitle={isQuiet ? undefined : lesson.roundMetaNl}
-          density={isQuiet ? "compact" : "default"}
-          titleTone={isLocked || isQuiet ? "muted" : isPassed ? "secondary" : "primary"}
+          title={lesson.dashboardTitleNl}
+          subtitle={lesson.roundMetaNl}
+          titleTone={isLocked ? "muted" : isPassed ? "secondary" : "primary"}
           dimmed={isLocked}
           trailing={trailing}
           onPress={handlePress}
@@ -233,8 +231,8 @@ interface ScriptStopsAfterChapterProps {
   isChapterPassed: boolean;
   stops: ScriptStops;
   summary: ScriptPhaseSummary;
-  handlers: ScriptPathHandlers;
-  /** A half done script exam is the active card. A script lesson never is: it stands beside. */
+  handlers: LetterPathHandlers;
+  /** A half done script exam is the active card. The letters never are: they stand beside. */
   isExamActive: boolean;
   onMeasureActive?: (event: LayoutChangeEvent) => void;
 }
@@ -251,18 +249,10 @@ export const ScriptStopsAfterChapter: React.FC<ScriptStopsAfterChapterProps> = (
 }) => {
   const line: PathConnectorState = isChapterPassed ? "completed" : "default";
   const connectors = { topConnector: line, bottomConnector: line };
+  const letters = stops.lettersAfter(orderIndex);
   return (
     <>
-      {stops.lessonsAfter(orderIndex).map((item) => (
-        <ScriptLessonPathRow
-          key={item.lesson.id}
-          item={item}
-          isBetweenChapters
-          isActive={false}
-          connectors={connectors}
-          handlers={handlers}
-        />
-      ))}
+      {letters && <LetterStopRow stop={letters} connectors={connectors} handlers={handlers} />}
       {stops.hasExamAfter(orderIndex) && (
         <ScriptExamPathRow
           summary={summary}

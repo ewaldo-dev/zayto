@@ -102,6 +102,21 @@ function buildHeroCardStyles(theme: SuryoyeTheme) {
       color: theme.onSolid,
       marginTop: -2,
     },
+    letterRoundGlyph: {
+      fontFamily: SURAYT_FONTS.sertoRegular,
+      fontSize: 34,
+      lineHeight: 54,
+      color: theme.onSolid,
+      paddingHorizontal: 8,
+      includeFontPadding: true,
+      writingDirection: "rtl",
+    },
+    letterRoundSound: {
+      fontFamily: SURAYT_FONTS.latinBold,
+      fontSize: 15,
+      lineHeight: 20,
+      color: theme.onSolid,
+    },
     scriptPreviewMore: {
       paddingHorizontal: 10,
       paddingVertical: 8,

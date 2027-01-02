@@ -10,7 +10,8 @@ import { useSuryoyeTheme } from "../../../theme/colors";
 import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebration";
 import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
 import type { ScriptLessonSummaryMeta } from "../model/scriptLessonCompletionModel";
-import { OpenedWordsCard, type RoundSign, RoundSignsCard } from "./OpenedWordsCard";
+import { OpenedWordsCard, RoundSignsCard } from "./OpenedWordsCard";
+import type { RoundSign } from "../model/roundSigns";
 
 interface ScriptRoundSummaryViewProps {
   summaryMeta: ScriptLessonSummaryMeta;

@@ -49,6 +49,7 @@ const HANDLERS = {
   onOpenExam: jest.fn(),
   onOpenReview: jest.fn(),
   onOpenScriptLesson: jest.fn(),
+  onOpenStep: jest.fn(),
   onOpenLearnPath: jest.fn(),
 };
 

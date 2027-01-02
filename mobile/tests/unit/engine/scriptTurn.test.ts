@@ -141,3 +141,11 @@ test("the script exam waits for the last chapter with letters", () => {
   expect(resolve({ chapters, exams, rounds: 16 }).scriptSideAction).toBeNull();
   expect(resolve({ chapters: [passed], rounds: 17 }).scriptSideAction).toBeNull();
 });
+
+test("the chapter stays the active card of the path while the letters have their turn", () => {
+  useBesidePath();
+  const chapters = [makeLesson(1, { learnedWords: 5, isPractised: true })];
+  const progress = resolve({ chapters, last: "words" });
+  expect(progress.primaryAction?.kind).toBe("script_lesson");
+  expect(progress.activeLessonId).toBe(chapters[0].id);
+});

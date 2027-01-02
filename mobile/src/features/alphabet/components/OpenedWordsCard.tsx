@@ -20,8 +20,8 @@ import {
   padSertoText,
   SURAYT_FONTS,
 } from "../../../theme/typography";
-import type { ScriptIntroCard } from "../engine/scriptCurriculum";
 import type { OpenedWords } from "../model/openedWordsModel";
+import type { RoundSign } from "../model/roundSigns";
 
 const REVEAL_DELAY_MS = 700;
 const REVEAL_STAGGER_MS = 250;
@@ -105,8 +105,6 @@ export const OpenedWordsCard: React.FC<{ opened: OpenedWords }> = ({ opened }) =
     </SurfaceCard>
   );
 };
-
-export type RoundSign = Pick<ScriptIntroCard, "id" | "sertoMain" | "soundDisplay">;
 
 /** The signs of the round, for when they open no word yet. */
 export const RoundSignsCard: React.FC<{ signs: readonly RoundSign[] }> = ({ signs }) => {

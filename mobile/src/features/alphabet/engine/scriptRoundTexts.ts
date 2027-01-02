@@ -12,16 +12,36 @@ function getSignKind({ lessonId }: ScriptRoundDefinition): SignKind {
 const countSigns = (rounds: readonly ScriptRoundDefinition[]) =>
   rounds.reduce((sum, { orders, vowelIds }) => sum + orders.length + vowelIds.length, 0);
 
+export interface RoundTextsNl {
+  titleNl: string;
+  taskNl: string;
+  /** The button under the signs themselves. */
+  startNl: string;
+  /** The line on the learning path, such as "Letters: 3 nieuw". */
+  pathNl: string;
+  /** Without "new", for a round that is done. */
+  repeatNl: string;
+}
+
 /** What a letter round is called on Start, on the path, and on buttons. */
-export function describeRound(round: ScriptRoundDefinition): { titleNl: string; taskNl: string } {
+export function describeRound(round: ScriptRoundDefinition): RoundTextsNl {
   const kind = getSignKind(round);
   if (kind === "joining") {
-    return { titleNl: "Letters verbinden", taskNl: "Leer letters verbinden" };
+    const titleNl = "Letters verbinden";
+    const taskNl = "Leer letters verbinden";
+    return { titleNl, taskNl, startNl: taskNl, pathNl: titleNl, repeatNl: titleNl };
   }
-  const nounNl =
-    kind === "extras" ? "extra tekens" : kind === "vowels" ? "nieuwe klinkers" : "nieuwe letters";
-  const titleNl = `${countSigns([round])} ${nounNl}`;
-  return { titleNl, taskNl: `Leer ${titleNl}` };
+  const count = countSigns([round]);
+  const nounNl = { letters: "letters", extras: "tekens", vowels: "klinkers" }[kind];
+  const titleNl = `${count} ${kind === "extras" ? "extra" : "nieuwe"} ${nounNl}`;
+  const headNl = { letters: "Letters", extras: "Extra tekens", vowels: "Klinkers" }[kind];
+  return {
+    titleNl,
+    taskNl: `Leer ${titleNl}`,
+    startNl: `Leer deze ${nounNl}`,
+    pathNl: `${headNl}: ${count} nieuw`,
+    repeatNl: `${count} ${kind === "extras" ? "extra " : ""}${nounNl}`,
+  };
 }
 
 export interface KnownSignsNl {
