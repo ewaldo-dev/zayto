@@ -7,6 +7,7 @@ import {
   ResultHero,
   ResultSummaryLayout,
   SmoothProgressBar,
+  StatusLine,
   SurfaceCard,
   SuryoyeButton,
 } from "@suryoye-ui";
@@ -35,7 +36,7 @@ interface ParadigmSummaryViewProps {
   onDone: () => void;
 }
 
-/** The result of a paradigm lesson: the paradigm itself, with what the learner knows of it. */
+/** The result of a paradigm lesson: the day first, then the paradigm itself to look back on. */
 export const ParadigmSummaryView: React.FC<ParadigmSummaryViewProps> = ({
   entry,
   result,
@@ -73,30 +74,11 @@ export const ParadigmSummaryView: React.FC<ParadigmSummaryViewProps> = ({
       }
       progress={
         <>
-          <SurfaceCard tone="elevated" padding="md">
-            <View style={styles.formsCard}>
-              <View style={styles.formsHeader}>
-                <Text style={[styles.formsTitle, { color: theme.textPrimary }]}>Jouw rijtje</Text>
-                <Text style={[styles.formsCount, { color: theme.oliveText }]}>
-                  {result.knownCount} van {total} goed
-                </Text>
-              </View>
-              <SmoothProgressBar
-                fullWidth
-                accessibilityLabel="Vormen die je kent"
-                progressPct={(result.knownCount / total) * 100}
-                fromPct={(result.previousKnownCount / total) * 100}
-                trackColor={theme.borderStrong}
-                fillColor={theme.oliveIndicator}
-                height={8}
-              />
-              <View style={styles.grid}>
-                {result.forms.map((item) => (
-                  <ResultFormCell key={item.form.person} item={item} showSerto={showSerto} />
-                ))}
-              </View>
-            </View>
-          </SurfaceCard>
+          <View style={styles.statusLines}>
+            {statusLines.map((line) => (
+              <StatusLine key={line.text} {...line} />
+            ))}
+          </View>
           <GoalProgressCard
             title="Dagdoel"
             meta={`+${sessionXp} XP, ${daily.metaNl}`}
@@ -107,14 +89,39 @@ export const ParadigmSummaryView: React.FC<ParadigmSummaryViewProps> = ({
           />
         </>
       }
-      statusLines={statusLines}
       actions={
         <SuryoyeButton
           testID="paradigm-summary-done-btn"
-          label="Klaar"
+          label={isEarned ? "Ga zo door" : "Ik blijf oefenen"}
           variant="primary"
           onPress={onDone}
         />
+      }
+      details={
+        <SurfaceCard tone="elevated" padding="md">
+          <View style={styles.formsCard}>
+            <View style={styles.formsHeader}>
+              <Text style={[styles.formsTitle, { color: theme.textPrimary }]}>Jouw rijtje</Text>
+              <Text style={[styles.formsCount, { color: theme.oliveText }]}>
+                {result.knownCount} van {total} goed
+              </Text>
+            </View>
+            <SmoothProgressBar
+              fullWidth
+              accessibilityLabel="Vormen die je kent"
+              progressPct={(result.knownCount / total) * 100}
+              fromPct={(result.previousKnownCount / total) * 100}
+              trackColor={theme.borderStrong}
+              fillColor={theme.oliveIndicator}
+              height={8}
+            />
+            <View style={styles.grid}>
+              {result.forms.map((item) => (
+                <ResultFormCell key={item.form.person} item={item} showSerto={showSerto} />
+              ))}
+            </View>
+          </View>
+        </SurfaceCard>
       }
     />
   );
@@ -161,6 +168,10 @@ const ResultFormCell: React.FC<{ item: ParadigmResultForm; showSerto: boolean }>
 };
 
 const styles = StyleSheet.create({
+  statusLines: {
+    gap: 6,
+    marginBottom: 6,
+  },
   formsCard: {
     gap: 12,
   },

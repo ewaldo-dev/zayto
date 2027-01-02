@@ -60,6 +60,15 @@ describe("ParadigmSummaryView", () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  test("puts the day and the button above the paradigm", async () => {
+    useAppStore.setState({ practicedToday: true, currentStreak: 5 });
+    const text = JSON.stringify((await renderSummary(true)).toJSON());
+    const order = ["Komt morgen terug", "reeks van 5 dagen", "Dagdoel", "Ga zo door", "Jouw rijtje"];
+    const positions = order.map((label) => text.indexOf(label));
+    expect(positions).not.toContain(-1);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  });
+
   test("leaps when this lesson reached the daily goal", async () => {
     useAppStore.setState({ todayXp: 90 });
     await renderSummary(true);
@@ -69,6 +78,7 @@ describe("ParadigmSummaryView", () => {
   test("stays calm after a weak round", async () => {
     const view = await renderSummary(false);
     expect(view.getByText("Rijtje afgerond")).toBeTruthy();
+    expect(view.getByText("Ik blijf oefenen")).toBeTruthy();
     expect(mockOlive).not.toHaveBeenCalled();
   });
 });
