@@ -216,6 +216,8 @@ function buildDevPresets() {
     phase_1_done: chapterPreset(phase1End, { todayXp: 65, streakDays: 7 }),
     phase_2_done: chapterPreset(phase2End, { level: 7, todayXp: 70, streakDays: 10 }),
     phase_4_done: chapterPreset(phaseEndOrder(4), { level: 10, todayXp: 70, streakDays: 12 }),
+    // The same learner, moved to a test version of the renewed path (ADR-029). Browser only.
+    renewed_path: chapterPreset(phaseEndOrder(4), { level: 10, todayXp: 70, streakDays: 12 }),
     two_exams_open: atChapter(5, "ready_for_exam", {
       level: 5,
       chapters: { 6: "ready_for_exam" },

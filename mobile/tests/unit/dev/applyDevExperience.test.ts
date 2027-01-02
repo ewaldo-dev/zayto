@@ -6,6 +6,10 @@ import { useAppStore } from "../../../src/store/useAppStore";
 jest.mock("../../../src/dev/devStartupConfig", () => ({
   DEV_STARTUP_CONFIG: { enabled: true, preset: "fresh", applyMode: "always" },
 }));
+jest.mock("../../../src/dev/renewedPathPreview", () => ({
+  enableRenewedPathPreview: jest.fn(),
+  restoreLiveLessons: jest.fn(),
+}));
 jest.mock("../../../src/core/preferences/userPreferencesActions", () => ({
   hydrateUserPreferencesFromDb: jest.fn(),
 }));
