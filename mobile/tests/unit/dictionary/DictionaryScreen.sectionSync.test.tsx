@@ -78,8 +78,8 @@ jest.mock("../../../src/features/dictionary/components/DictionaryOptionsSheet", 
 jest.mock("../../../src/features/dictionary/components/DictionaryWordRow", () => ({
   DictionaryWordRow: () => null,
 }));
-jest.mock("../../../src/features/dictionary/components/VerbConjugationModal", () => ({
-  VerbConjugationModal: () => null,
+jest.mock("../../../src/features/paradigms/components/ParadigmModal", () => ({
+  ParadigmModal: () => null,
 }));
 jest.mock("../../../src/features/dictionary/components/WordDetailModal", () => ({
   WordDetailModal: () => null,
@@ -98,6 +98,11 @@ jest.mock("../../../src/features/dictionary/useDictionaryController", () => ({
     isAlphaMode: false,
     effectiveActiveLetter: "",
     alphabetIndex: [],
+    paradigmMatches: [],
+    selectedParadigm: null,
+    handleOpenParadigmMatch: jest.fn(),
+    handleCloseParadigm: jest.fn(),
+    handleBackFromParadigm: jest.fn(),
     flatResult: { items: [], stickyHeaderIndices: [] },
     listAnimatedStyle: {},
     handleViewableItemsChanged: { current: jest.fn() },

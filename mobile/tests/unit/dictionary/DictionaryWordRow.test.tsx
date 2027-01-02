@@ -58,4 +58,36 @@ describe("DictionaryWordRow", () => {
     expect(card.height).toBeUndefined();
     expect(Number(card.minHeight) + Number(card.marginBottom)).toBe(layout.length);
   });
+
+  test("renders silent words without audio icon or 'geen opname' text", async () => {
+    const [silentItem] = prepareDictionaryEntries([
+      {
+        word: {
+          ...SAMPLE_WORDS[0],
+          translationNl: "Arameeër",
+          suraytLat: "Suryoyo",
+          suraytSerto: "ܣܘܪܝܳܝܐ",
+          audioUrl: null,
+          audioAltUrl: null,
+        },
+        lessonTitleNl: null,
+        lessonOrderIndex: null,
+        lessons: [],
+        learningState: "new",
+        repetitions: 0,
+        hasConjugations: false,
+      },
+    ]);
+    const { getByText, queryByText } = await render(
+      <DictionaryWordRow
+        item={silentItem}
+        theme={buildSuryoyeTheme("light")}
+        metrics={METRICS}
+        onPressRow={jest.fn()}
+        onPressAudio={jest.fn()}
+      />
+    );
+    expect(getByText("Suryoyo")).toBeTruthy();
+    expect(queryByText(/geen opname/i)).toBeNull();
+  });
 });

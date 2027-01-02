@@ -20,9 +20,10 @@ import { AlphabetPickerModal } from "./AlphabetPickerModal";
 import { DictionaryHeader } from "./DictionaryHeader";
 import { DictionaryEmptyState, DictionarySectionHeader } from "./DictionaryListChrome";
 import { DictionaryOptionsSheet } from "./DictionaryOptionsSheet";
+import { DictionaryParadigmMatchesSection } from "./DictionaryParadigmMatchesSection";
 import { DictionaryWordRow } from "./DictionaryWordRow";
-import { VerbConjugationModal } from "./VerbConjugationModal";
 import { WordDetailModal } from "./WordDetailModal";
+import { ParadigmModal } from "../../paradigms/components/ParadigmModal";
 
 const keyExtractor = (item: DictionaryListItem): string => item.key;
 
@@ -41,7 +42,7 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
   // A native Modal stays on screen above a hidden pane, so a hidden pane closes its sheets.
   if (!isActive) {
     if (ctrl.selectedEntry) ctrl.handleCloseDetail();
-    if (ctrl.selectedVerb) ctrl.setSelectedVerb(null);
+    if (ctrl.selectedParadigm) ctrl.handleCloseParadigm();
     if (ctrl.optionsVisible) ctrl.setOptionsVisible(false);
     if (ctrl.alphabetPickerVisible) ctrl.setAlphabetPickerVisible(false);
   }
@@ -104,16 +105,22 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
     ]
   );
 
-  const emptyComponent = useMemo(
-    () => (
+  const emptyComponent = useMemo(() => {
+    if (ctrl.paradigmMatches.length > 0) return null;
+    return (
       <DictionaryEmptyState
         theme={theme}
         canReset={ctrl.isSearching || ctrl.effectiveFilter !== "all"}
         onReset={ctrl.handleResetFilters}
       />
-    ),
-    [theme, ctrl.isSearching, ctrl.effectiveFilter, ctrl.handleResetFilters]
-  );
+    );
+  }, [
+    theme,
+    ctrl.isSearching,
+    ctrl.effectiveFilter,
+    ctrl.handleResetFilters,
+    ctrl.paradigmMatches.length,
+  ]);
 
   const showAlphaRail = ctrl.alphabetIndex.length > 1;
   const hasActiveOptions =
@@ -198,7 +205,17 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
             ]}
             ListHeaderComponent={listHeaderComponent}
             ListEmptyComponent={emptyComponent}
-            ListFooterComponent={<KeyboardScrollSpacer insideTabBar />}
+            ListFooterComponent={
+              <>
+                <DictionaryParadigmMatchesSection
+                  query={ctrl.query}
+                  matches={ctrl.paradigmMatches}
+                  theme={theme}
+                  onSelectMatch={ctrl.handleOpenParadigmMatch}
+                />
+                <KeyboardScrollSpacer insideTabBar />
+              </>
+            }
           />
         </Animated.View>
 
@@ -247,10 +264,18 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
         onSelectRelatedWord={ctrl.handleSelectRelatedWord}
       />
 
-      <VerbConjugationModal
-        word={ctrl.selectedVerb}
-        conjugations={ctrl.selectedConjugations}
-        onClose={() => ctrl.setSelectedVerb(null)}
+      <ParadigmModal
+        group={ctrl.selectedParadigm?.group ?? null}
+        candidateSentences={ctrl.selectedParadigm?.candidateSentences ?? []}
+        backLabel={
+          ctrl.selectedParadigm?.returnToEntry
+            ? `Terug naar ${ctrl.selectedParadigm.returnToEntry.word.translationNl}`
+            : null
+        }
+        onNavigateBack={
+          ctrl.selectedParadigm?.returnToEntry ? ctrl.handleBackFromParadigm : undefined
+        }
+        onClose={ctrl.handleCloseParadigm}
       />
     </>
   );

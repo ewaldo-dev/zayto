@@ -66,7 +66,8 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 
   if (!entry) return null;
 
-  const { word, learningState, repetitions, hasConjugations } = entry;
+  const { word, learningState, repetitions, hasConjugations, hasParadigms } = entry;
+  const hasForms = Boolean(hasParadigms || hasConjugations);
   const sertoDisplay = padSertoText(cleanSertoDisplay(word.suraytSerto));
   const latinDisplay = cleanLatinDisplay(word.suraytLat);
 
@@ -157,9 +158,9 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
           </View>
         )}
 
-        {hasConjugations && (
+        {hasForms && (
           <SuryoyeButton
-            label="Bekijk werkwoordvervoegingen"
+            label="Alle vormen"
             variant="secondary"
             haptic="selection"
             icon={BookText}

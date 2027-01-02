@@ -35,16 +35,27 @@ jest.mock("../../../src/engine/audio", () => ({
   },
 }));
 
+const mockGetVerbConjugationsByWordId = jest.fn(() => []);
+const mockGetParadigmGroupByWordId = jest.fn();
+const mockGetAllParadigmsWithForms = jest.fn(() => []);
+const mockGetTranslatedAudioSentences = jest.fn(() => []);
+
 jest.mock("../../../src/core/db/repositories", () => ({
   lessonRepository: {
     getActivePathLessonOrderIndex: () => 1,
   },
+  paradigmRepository: {
+    getAllParadigmsWithForms: (...args: unknown[]) => mockGetAllParadigmsWithForms(...args),
+    getParadigmGroupByWordId: (...args: unknown[]) => mockGetParadigmGroupByWordId(...args),
+    getTranslatedAudioSentences: (...args: unknown[]) => mockGetTranslatedAudioSentences(...args),
+  },
   studyContentRepository: {
-    getVerbConjugationsByWordId: jest.fn(() => []),
+    getVerbConjugationsByWordId: (...args: unknown[]) => mockGetVerbConjugationsByWordId(...args),
   },
   wordRepository: {
     getDictionaryCatalog: () => [],
     getDictionaryProgressSignature: () => "sig",
+    getCandidateExampleSentences: () => [],
   },
 }));
 
@@ -146,5 +157,89 @@ describe("useDictionaryController view preference wiring", () => {
     expect(result.current.query).toBe("hallo");
     expect(scrollToOffset).not.toHaveBeenCalled();
     expect(useAppStore.getState().dictionaryFilter).toBe("all");
+  });
+
+  test("opens paradigms from word detail, falls back per word to verb_conjugations, and searches forms >= 2 chars", async () => {
+    mockGetAllParadigmsWithForms.mockReturnValue([
+      {
+        paradigm: {
+          id: "par_fixed_was",
+          kind: "fixed",
+          nameNl: "was, waren",
+          root: null,
+          stem: null,
+          tense: null,
+          noteNl: null,
+          orderIndex: 1,
+        },
+        forms: [
+          {
+            paradigmId: "par_fixed_was",
+            person: "3pl",
+            suraytLat: "wayne",
+            suraytSerto: "ܘܰܝܢܶܗ",
+            translationNl: "zij waren",
+            origin: "source",
+            wordId: null,
+            orderIndex: 1,
+            audioUrl: null,
+            audioAltUrl: null,
+          },
+        ],
+      },
+    ]);
+    mockGetParadigmGroupByWordId.mockReturnValue(null);
+    mockGetVerbConjugationsByWordId.mockReturnValue([
+      {
+        id: 1,
+        wordId: SAMPLE_WORDS[0].id,
+        tense: "present",
+        person: "1sg",
+        suraytLat: "kozanno",
+        suraytSerto: "ܟܳܐܙܰܢܢܐ",
+      },
+    ]);
+
+    const { flatListRef } = createHarness();
+    const { result } = await renderHook(() => useDictionaryController(flatListRef));
+
+    // 1-char query skips paradigm footer search
+    await act(async () => {
+      result.current.handleChangeQuery("w");
+    });
+    expect(result.current.paradigmMatches).toEqual([]);
+
+    // >= 2 chars finds form even when word_id is null
+    await act(async () => {
+      result.current.handleChangeQuery("wayne");
+    });
+    expect(result.current.paradigmMatches).toHaveLength(1);
+    expect(result.current.paradigmMatches[0].group.id).toBe("par_fixed_was");
+
+    // Per-word fallback to legacy verb_conjugations when paradigmRepository returns null
+    const entry = {
+      word: SAMPLE_WORDS[0],
+      lessonTitleNl: null,
+      lessonOrderIndex: 1,
+      lessons: [],
+      learningState: "new" as const,
+      repetitions: 0,
+      hasConjugations: true,
+    };
+    await act(async () => {
+      result.current.handleOpenDetail(entry);
+    });
+    await act(async () => {
+      result.current.handleOpenConjugations(SAMPLE_WORDS[0]);
+    });
+    expect(result.current.selectedParadigm?.group.id).toBe(`legacy_${SAMPLE_WORDS[0].id}`);
+    expect(result.current.selectedParadigm?.returnToEntry?.word.id).toBe(SAMPLE_WORDS[0].id);
+
+    // Back from ParadigmModal reopens the previous WordDetailModal
+    await act(async () => {
+      result.current.handleBackFromParadigm();
+    });
+    expect(result.current.selectedParadigm).toBeNull();
+    expect(result.current.selectedEntry?.word.id).toBe(SAMPLE_WORDS[0].id);
   });
 });

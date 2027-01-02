@@ -4,12 +4,23 @@ import { useFocusEffect } from "expo-router";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import {
   lessonRepository,
+  paradigmRepository,
   studyContentRepository,
   wordRepository,
 } from "../../core/db/repositories";
+import type { ParadigmGroup } from "../../core/db/repositories/ParadigmRepository";
 import type { DictionaryWordEntry } from "../../core/db/repositories/WordRepository";
-import type { VerbConjugationRow, WordRow } from "../../db/schema";
+import type { SentenceRow, WordRow } from "../../db/schema";
 import { suraytAudio } from "../../engine/audio";
+import {
+  buildLegacyParadigmGroup,
+  groupParadigmsForCatalog,
+} from "../paradigms/model/paradigmModel";
+import {
+  buildParadigmSearchIndex,
+  type ParadigmSearchMatch,
+  searchParadigmGroups,
+} from "../paradigms/model/paradigmSearch";
 import {
   type AlphabetIndexEntry,
   computePreparedCounts,
@@ -25,6 +36,12 @@ import {
 import { DEFAULT_ROW_METRICS, DictionaryRowMetrics } from "./dictionaryRowLayout";
 import { useDictionaryViewPreferences } from "./hooks/useDictionaryViewPreferences";
 import { buildWordDetailContext, type WordDetailContext } from "./wordContextGraph";
+
+export interface SelectedParadigmState {
+  group: ParadigmGroup;
+  candidateSentences: SentenceRow[];
+  returnToEntry: DictionaryWordEntry | null;
+}
 
 function loadWordDetailContext(word: WordRow, catalog: DictionaryWordEntry[]): WordDetailContext {
   const candidateSentences = wordRepository.getCandidateExampleSentences(word);
@@ -78,8 +95,14 @@ export function useDictionaryController(
   }, [detailHistory]);
 
   const [selectedContext, setSelectedContext] = useState<WordDetailContext | null>(null);
-  const [selectedVerb, setSelectedVerb] = useState<WordRow | null>(null);
-  const [selectedConjugations, setSelectedConjugations] = useState<VerbConjugationRow[]>([]);
+  const [selectedParadigm, setSelectedParadigm] = useState<SelectedParadigmState | null>(null);
+
+  const paradigmSearchIndex = useMemo(() => {
+    const entries = paradigmRepository.getAllParadigmsWithForms();
+    if (entries.length === 0) return [];
+    const grouped = groupParadigmsForCatalog(entries);
+    return buildParadigmSearchIndex([...grouped.verbs, ...grouped.adjectives, ...grouped.other]);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -120,6 +143,14 @@ export function useDictionaryController(
   );
 
   const isSearching = query.trim().length > 0;
+
+  const paradigmMatches = useMemo(
+    () =>
+      isSearching
+        ? searchParadigmGroups(paradigmSearchIndex, query, { enforceMinLength: true })
+        : [],
+    [isSearching, paradigmSearchIndex, query]
+  );
 
   const cachedView = useMemo(
     () =>
@@ -212,12 +243,46 @@ export function useDictionaryController(
     setDetailHistory([]);
   }, []);
 
-  const handleOpenConjugations = useCallback((word: WordRow) => {
+  const handleOpenConjugations = useCallback(
+    (word: WordRow) => {
+      const returnToEntry = selectedEntry;
+      setSelectedEntry(null);
+      setDetailHistory([]);
+      const group = paradigmRepository.getParadigmGroupByWordId(word.id);
+      const resolvedGroup =
+        group ??
+        buildLegacyParadigmGroup(word, studyContentRepository.getVerbConjugationsByWordId(word.id));
+      setSelectedParadigm({
+        group: resolvedGroup,
+        candidateSentences: paradigmRepository.getTranslatedAudioSentences(),
+        returnToEntry,
+      });
+    },
+    [selectedEntry]
+  );
+
+  const handleOpenParadigmMatch = useCallback((match: ParadigmSearchMatch) => {
     setSelectedEntry(null);
     setDetailHistory([]);
-    setSelectedConjugations(studyContentRepository.getVerbConjugationsByWordId(word.id));
-    setSelectedVerb(word);
+    setSelectedParadigm({
+      group: match.group,
+      candidateSentences: paradigmRepository.getTranslatedAudioSentences(),
+      returnToEntry: null,
+    });
   }, []);
+
+  const handleCloseParadigm = useCallback(() => {
+    setSelectedParadigm(null);
+  }, []);
+
+  const handleBackFromParadigm = useCallback(() => {
+    const previous = selectedParadigm?.returnToEntry ?? null;
+    setSelectedParadigm(null);
+    if (previous) {
+      setSelectedEntry(previous);
+      setSelectedContext(loadWordDetailContext(previous.word, catalog));
+    }
+  }, [catalog, selectedParadigm]);
 
   // A ref: a new height must not render the list again, or measuring could loop.
   const handleListHeaderLayout = useCallback((height: number) => {
@@ -294,9 +359,8 @@ export function useDictionaryController(
     selectedEntry,
     detailHistory,
     selectedContext,
-    selectedVerb,
-    setSelectedVerb,
-    selectedConjugations,
+    selectedParadigm,
+    paradigmMatches,
     counts,
     filteredEntries,
     isSearching,
@@ -316,6 +380,9 @@ export function useDictionaryController(
     handleNavigateBackDetail,
     handleCloseDetail,
     handleOpenConjugations,
+    handleOpenParadigmMatch,
+    handleCloseParadigm,
+    handleBackFromParadigm,
     getItemLayout,
     handleJumpToEntry,
     handleListHeaderLayout,
