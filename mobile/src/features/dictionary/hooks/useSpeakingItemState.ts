@@ -8,8 +8,6 @@ import {
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 
 const EMPTY_SPEAKING_STATE: SpeakingItemRecord = {
-  itemId: "",
-  itemKind: "word",
   status: "unspoken",
   attempts: 0,
   confidentCount: 0,
