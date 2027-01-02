@@ -12,12 +12,14 @@ import {
 } from "../../../core/config/learningPreferencesCopy";
 import { buildScriptDisplayModeOptions } from "../../../core/config/scriptDisplayModeOptions";
 import { buildSpeakingModeOptions } from "../../../core/config/speakingModeOptions";
+import { getLearningPath } from "../../../engine/learningPathMeta";
 import { BACKUP_SCREEN_TITLE_NL } from "../../backup/model/backupCopy";
 import { REMINDER_PRESETS, REMINDER_SETTING_TITLE_NL } from "../../reminders/model/reminderPresets";
 import type { SettingsSearchEntry } from "./settingsSearchModel";
 
 export type SettingsRowId =
   | "scriptMode"
+  | "startPoint"
   | "examLevel"
   | "skippedCheck"
   | "silentMode"
@@ -64,6 +66,7 @@ export const SETTINGS_SEARCH_INDEX: Record<SettingsRowId, SettingsSearchEntry> =
     "serto latijn letters lettertype transcriptie weergave",
     ...buildScriptDisplayModeOptions().map((option) => option.titleNl)
   ),
+  startPoint: entry(lessons, "Startpunt", "leerpad niveau beginnen hoofdstuk deel advies"),
   examLevel: entry(
     lessons,
     EXAM_LEVEL_TITLE_NL,
@@ -126,6 +129,7 @@ export function getAvailableSettingsRows({
   if (isWeb) {
     for (const id of ["vibration", "reminders", "backup", "shakeFeedback"] as const) absent.add(id);
   }
+  if (!getLearningPath().previousPath) absent.add("startPoint");
   if (!hasSkippedChapters) absent.add("skippedCheck");
   if (!canReviewInStore) absent.add("storeReview");
   return (Object.keys(SETTINGS_SEARCH_INDEX) as SettingsRowId[]).filter((id) => !absent.has(id));

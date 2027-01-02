@@ -2,6 +2,7 @@ import React from "react";
 import { fireEvent, render } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import WelcomeBackScreen from "../../../src/features/onboarding/WelcomeBackScreen";
+import { useRenewedPath } from "../../helpers/renewedPath";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 jest.mock("react-native-safe-area-context", () => ({
@@ -36,6 +37,7 @@ jest.mock("../../../src/core/backup/progressBackupTransfer", () => ({
 }));
 
 const mockSetWelcomeBackPending = jest.fn();
+let mockPathNotice = false;
 const mockGetAllWithProgress = jest.fn();
 const mockGetAllResults = jest.fn(() => ({}));
 const mockGetActiveSessionSummaries = jest.fn(() => []);
@@ -69,6 +71,10 @@ jest.mock("../../../src/core/db/repositories", () => ({
     isBackupNoticeSeen: () => false,
     getLastManualExportAtMs: () => null,
     getLinkedProgressFile: () => (mockLinkedUri ? { uri: mockLinkedUri } : null),
+  },
+  learningStartRepository: {
+    isNoticePending: () => mockPathNotice,
+    getStartPhaseId: () => null,
   },
   lessonRepository: {
     getAllWithProgress: () => mockGetAllWithProgress(),
@@ -250,6 +256,26 @@ describe("WelcomeBackScreen", () => {
     expect(mockSetWelcomeBackPending).toHaveBeenCalledWith(false);
     expect(mockMarkProgressBackupDirty).not.toHaveBeenCalled();
     expect(mockReplace).toHaveBeenCalledWith("/(tabs)/learn");
+  });
+
+  test("goes to the notice about the renewed path first, but only after consent", async () => {
+    useRenewedPath();
+    mockPathNotice = true;
+    try {
+      const withConsent = await render(<WelcomeBackScreen />);
+      await fireEvent.press(withConsent.getByTestId("welcome-back-continue-btn"));
+      expect(mockReplace.mock.calls).toEqual([["/path-renewed"]]);
+      await withConsent.unmount();
+
+      mockReplace.mockClear();
+      useAppStore.setState({ legalAccepted: false });
+      const withoutConsent = await render(<WelcomeBackScreen />);
+      await fireEvent.press(withoutConsent.getByTestId("welcome-back-continue-btn"));
+      expect(mockReplace.mock.calls).toEqual([["/onboarding"]]);
+    } finally {
+      mockPathNotice = false;
+      jest.restoreAllMocks();
+    }
   });
 
   test("asks for missing consent before the learner goes on", async () => {

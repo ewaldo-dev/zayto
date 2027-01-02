@@ -32,6 +32,7 @@ import { useOpenOnce } from "../../hooks/useOpenOnce";
 import { useDashboardSnapshot } from "./hooks/useDashboardSnapshot";
 import { resolvePracticeSuggestion } from "./model/practiceSuggestionModel";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../engine/learningPathMeta";
+import { isPathNoticePending } from "../../engine/learningPathTransition";
 import { countLearnedWords } from "../../engine/srsMastery";
 import { getSertoAccess } from "../../engine/learningProgressReader";
 import { getScriptWording } from "../../engine/scriptWording";
@@ -54,6 +55,7 @@ export default function DashboardScreen() {
   const lastReminderOfferAtMs = useAppStore((s) => s.reminder.lastOfferedAtMs);
   const cloudBackupNoticeSeen = useAppStore((s) => s.cloudBackupNoticeSeen);
   const [welcomeBackPending] = useState(() => progressBackupRepository.isWelcomeBackPending());
+  const [pathNoticePending] = useState(isPathNoticePending);
   const [backupNoticeDismissed, setBackupNoticeDismissed] = useState(
     () => cloudBackupNoticeSeen || progressBackupRepository.isBackupNoticeSeen()
   );
@@ -96,16 +98,19 @@ export default function DashboardScreen() {
     const needsInitialOnboarding = isBrandNewScriptLearner && !onboardingPrefs.completed;
     if (needsLegalConsent || needsInitialOnboarding) {
       router.replace("/onboarding");
+      return;
     }
+    if (pathNoticePending) router.replace("/path-renewed");
   }, [
     isBrandNewScriptLearner,
     onboardingPrefs.completed,
     onboardingPrefs.legalAcceptedAt,
+    pathNoticePending,
     router,
     welcomeBackPending,
   ]);
 
-  if (welcomeBackPending) {
+  if (welcomeBackPending || pathNoticePending) {
     return null;
   }
 

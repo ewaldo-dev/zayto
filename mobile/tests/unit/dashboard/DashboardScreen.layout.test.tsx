@@ -4,6 +4,7 @@ import { fireEvent, render } from "@testing-library/react-native";
 import DashboardScreen from "../../../src/features/dashboard/DashboardScreen";
 import { useAppStore } from "../../../src/store/useAppStore";
 import { useBesidePath } from "../../helpers/besidePath";
+import { useRenewedPath } from "../../helpers/renewedPath";
 
 const mockCreateElement = React.createElement;
 const mockText = Text;
@@ -17,6 +18,8 @@ const NO_PRACTICE = { missedWordIds: [] as string[], reviewCount: 0, reviewLoad:
 let mockPractice = NO_PRACTICE;
 const mockIsBackupNoticeSeen = jest.fn(() => false);
 const mockIsWelcomeBackPending = jest.fn(() => false);
+const mockIsNoticePending = jest.fn(() => false);
+let mockConsentAt: string | null = "2026-12-01T00:00:00.000Z";
 
 jest.mock("expo-router", () => ({
   useIsFocused: () => true,
@@ -33,6 +36,7 @@ jest.mock("../../../src/core/backup/progressBackupService", () => ({
 }));
 
 jest.mock("../../../src/core/db/repositories", () => ({
+  learningStartRepository: { isNoticePending: () => mockIsNoticePending() },
   progressBackupRepository: {
     isBackupNoticeSeen: () => mockIsBackupNoticeSeen(),
     isWelcomeBackPending: () => mockIsWelcomeBackPending(),
@@ -78,7 +82,7 @@ jest.mock("../../../src/features/dashboard/hooks/useDashboardSnapshot", () => ({
     },
     onboardingPrefs: {
       completed: true,
-      legalAcceptedAt: "2026-12-01T00:00:00.000Z",
+      legalAcceptedAt: mockConsentAt,
       learnerProfile: mockLearnerProfile,
     },
   }),
@@ -114,6 +118,38 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
       dailyGoalXp: 100,
       currentStreak: 3,
       scriptMode: "dual",
+    });
+  });
+
+  describe("the notice about the renewed path", () => {
+    beforeEach(() => mockIsNoticePending.mockReturnValue(true));
+    afterEach(() => {
+      mockIsNoticePending.mockReturnValue(false);
+      mockConsentAt = "2026-12-01T00:00:00.000Z";
+      jest.restoreAllMocks();
+    });
+
+    test("opens instead of Start, without showing Start first", async () => {
+      useRenewedPath();
+      const view = await render(<DashboardScreen />);
+      expect(mockReplace.mock.calls).toEqual([["/path-renewed"]]);
+      expect(view.toJSON()).toBeNull();
+    });
+
+    test("waits for Welkom terug and for consent", async () => {
+      useRenewedPath();
+      mockIsWelcomeBackPending.mockReturnValue(true);
+      const first = await render(<DashboardScreen />);
+      await first.unmount();
+      mockIsWelcomeBackPending.mockReturnValue(false);
+      mockConsentAt = null;
+      await render(<DashboardScreen />);
+      expect(mockReplace.mock.calls).toEqual([["/welcome-back"], ["/onboarding"]]);
+    });
+
+    test("never shows on the live path", async () => {
+      await render(<DashboardScreen />);
+      expect(mockReplace).not.toHaveBeenCalled();
     });
   });
 

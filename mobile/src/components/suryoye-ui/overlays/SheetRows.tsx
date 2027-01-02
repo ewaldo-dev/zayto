@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Check } from "lucide-react-native";
 import { triggerSelectionHaptic } from "@/core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "@/theme/colors";
@@ -36,10 +36,17 @@ export const SheetOptionRow: React.FC<SheetOptionRowProps> = ({
 }) => {
   const theme = useSuryoyeTheme();
 
+  const isButton = accessibilityRole === "button";
+  const handlePress = () => {
+    if (disabled) return;
+    if (haptic) triggerSelectionHaptic();
+    onPress();
+  };
+
   // Android announces a radio through `checked`; iOS reads `selected`.
   const baseState = {
     ...(accessibilityRole !== "switch" && { selected }),
-    ...(accessibilityRole !== "button" && { checked: selected }),
+    ...(!isButton && { checked: selected }),
   };
   const accessibilityState = disabled ? { ...baseState, disabled: true } : baseState;
   const disabledColor = selected ? theme.textSecondary : theme.disabledText;
@@ -62,15 +69,23 @@ export const SheetOptionRow: React.FC<SheetOptionRowProps> = ({
   return (
     <Pressable
       disabled={disabled}
-      onPress={() => {
-        if (disabled) return;
-        if (haptic) triggerSelectionHaptic();
-        onPress();
-      }}
+      onPress={handlePress}
+      // React Native Web only maps the spacebar to a press for buttons, not for radios or switches.
+      onKeyDown={
+        Platform.OS === "web" && !isButton
+          ? (event) => {
+              if (event.nativeEvent.key !== " ") return;
+              event.preventDefault();
+              handlePress();
+            }
+          : undefined
+      }
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
       accessibilityState={accessibilityState}
+      // React Native Web drops `accessibilityState`.
+      aria-checked={isButton ? undefined : selected}
       style={({ pressed }) => [
         styles.optionRow,
         {

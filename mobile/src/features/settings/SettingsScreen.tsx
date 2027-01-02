@@ -33,6 +33,7 @@ import { getScriptDisplayModeSummaryNl } from "../../core/config/scriptDisplayMo
 import { useSuryoyeTheme } from "../../theme/colors";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { BACKUP_SCREEN_TITLE_NL } from "../backup/model/backupCopy";
+import { StartPointSettingsRow } from "../start-point/components/StartPointSettingsRow";
 import { DailyPracticeSection } from "./components/DailyPracticeSection";
 import { ExamLevelSettingsRow } from "./components/ExamLevelSettingsRow";
 import {
@@ -87,6 +88,7 @@ export default function SettingsScreen() {
               onPress={closingKeyboard(ctrl.openScriptModeSheet)}
             />
           ) : null}
+          {shows("startPoint") ? <StartPointSettingsRow /> : null}
           {shows("examLevel") ? <ExamLevelSettingsRow /> : null}
           {shows("skippedCheck") ? <SkippedCheckSettingsRow /> : null}
         </SettingsSection>

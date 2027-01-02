@@ -14,3 +14,14 @@ export function runLearningPathTransition(): void {
     console.warn("Failed to move the learner to the new learning path:", err);
   }
 }
+
+/** Whether the learner still has to see that the path was renewed. */
+export function isPathNoticePending(): boolean {
+  if (getLearningPath().previousPath === null) return false;
+  try {
+    return learningStartRepository.isNoticePending();
+  } catch (err) {
+    console.warn("Failed to read the notice about the new learning path:", err);
+    return false;
+  }
+}

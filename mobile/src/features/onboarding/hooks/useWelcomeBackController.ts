@@ -14,6 +14,7 @@ import {
 } from "../../../core/db/repositories";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { getDisplayPhaseNumber, getShortLessonTitle } from "../../../engine/learningPathMeta";
+import { isPathNoticePending } from "../../../engine/learningPathTransition";
 import { readLearningProgress } from "../../../engine/learningProgressReader";
 import { getLevelProgress, LevelProgress } from "../../../engine/levels";
 import { useAppStore } from "../../../store/useAppStore";
@@ -191,6 +192,10 @@ export function useWelcomeBackController() {
     }
     // A reinstall drops the file link, so offer it again once the learner reaches the tabs.
     useAppStore.getState().setSaveOfferArmed(true);
+    if (isPathNoticePending()) {
+      router.replace("/path-renewed");
+      return;
+    }
     router.replace(summary.canResumeOnPath ? "/(tabs)/learn" : "/(tabs)");
   };
 

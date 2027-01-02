@@ -92,6 +92,7 @@ function RootLayout() {
               />
               <Stack.Screen name="onboarding" options={LOCKED_SCREEN} />
               <Stack.Screen name="welcome-back" options={LOCKED_SCREEN} />
+              <Stack.Screen name="path-renewed" options={LOCKED_SCREEN} />
               <Stack.Screen name="exam-level-offer" options={LOCKED_SCREEN} />
               <Stack.Screen name="reminder-offer" options={LOCKED_SCREEN} />
               <Stack.Screen name="save-progress" options={LOCKED_SCREEN} />

@@ -4,13 +4,14 @@ import {
   progressBackupRepository,
   studyContentRepository,
 } from "../../../core/db/repositories";
+import { isPathNoticePending } from "../../../engine/learningPathTransition";
 import { readLearningProgress } from "../../../engine/learningProgressReader";
 import { useAppStore } from "../../../store/useAppStore";
 import { isBusyRoute, resolveReminderDestination } from "../model/reminderDestinationModel";
 
 /**
  * Picks the screen for a tapped reminder from the progress at that moment, or `null` to stay
- * put: during setup, "Welkom terug", or a session that is already open.
+ * put: during setup, "Welkom terug", the notice of a renewed path, or a session that is already open.
  */
 export function readReminderDestination(segments: readonly string[]): Href | null {
   if (isBusyRoute(segments)) return null;
@@ -18,7 +19,8 @@ export function readReminderDestination(segments: readonly string[]): Href | nul
   if (
     !onboarding.legalAcceptedAt ||
     !onboarding.completed ||
-    progressBackupRepository.isWelcomeBackPending()
+    progressBackupRepository.isWelcomeBackPending() ||
+    isPathNoticePending()
   ) {
     return null;
   }

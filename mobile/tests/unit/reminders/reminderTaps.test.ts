@@ -2,6 +2,7 @@ import React from "react";
 import { render } from "@testing-library/react-native";
 import type { LearningNextAction } from "../../../src/engine/learningProgressModel";
 import { readReminderDestination } from "../../../src/features/reminders/engine/reminderTapEngine";
+import { useRenewedPath } from "../../helpers/renewedPath";
 import { ReminderTapHandler } from "../../../src/features/reminders/components/ReminderTapHandler";
 
 const mockNavigate = jest.fn();
@@ -22,6 +23,7 @@ jest.mock("../../../src/features/reminders/engine/reminderService", () => ({
 
 let mockOnboarding = { completed: true, legalAcceptedAt: "2026-01-01" as string | null };
 let mockWelcomeBack = false;
+let mockPathNotice = false;
 let mockDue = 0;
 let mockParadigmDue = 0;
 let mockAction: LearningNextAction | null = null;
@@ -35,6 +37,10 @@ jest.mock("../../../src/core/db/repositories", () => ({
     getDueParadigmReviewCount: () => mockParadigmDue,
   },
   examRepository: { getAllResults: () => ({}), getActiveSessionSummaries: () => [] },
+  learningStartRepository: {
+    isNoticePending: () => mockPathNotice,
+    getStartPhaseId: () => null,
+  },
   lessonRepository: { getAllWithProgress: () => [] },
   progressBackupRepository: { isWelcomeBackPending: () => mockWelcomeBack },
   studyContentRepository: {
@@ -52,6 +58,7 @@ beforeEach(() => {
   mockSegments = ["(tabs)"];
   mockOnboarding = { completed: true, legalAcceptedAt: "2026-01-01" };
   mockWelcomeBack = false;
+  mockPathNotice = false;
   mockDue = 0;
   mockParadigmDue = 0;
   mockAction = LESSON;
@@ -86,6 +93,17 @@ describe("reminder taps", () => {
     mockOnboarding = { completed: true, legalAcceptedAt: "2026-01-01" };
     mockWelcomeBack = true;
     expect(readReminderDestination([])).toBeNull();
+  });
+
+  test("stays put while the notice about the renewed path waits or is open", () => {
+    useRenewedPath();
+    expect(readReminderDestination([])).not.toBeNull();
+    expect(readReminderDestination(["path-renewed"])).toBeNull();
+    mockPathNotice = true;
+    expect(readReminderDestination(["(tabs)"])).toBeNull();
+    jest.restoreAllMocks();
+    // The live path never asks.
+    expect(readReminderDestination(["(tabs)"])).not.toBeNull();
   });
 
   test.each([

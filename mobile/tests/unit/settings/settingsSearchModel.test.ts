@@ -8,6 +8,8 @@ import {
   normalizeSearchText,
 } from "../../../src/features/settings/model/settingsSearchModel";
 
+import { useRenewedPath } from "../../helpers/renewedPath";
+
 const everyRow = getAvailableSettingsRows({
   isWeb: false,
   hasSkippedChapters: true,
@@ -20,6 +22,22 @@ const find = (query: string, ids: readonly SettingsRowId[] = everyRow) => {
 };
 
 const SOUND_CARD = ["silentMode", "speakingMode", "autoPlayAudio", "soundEffects", "vibration"];
+
+describe("the start point", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  test("is a setting only on a path that follows on an older one", () => {
+    expect(everyRow).not.toContain("startPoint");
+    useRenewedPath();
+    const rows = getAvailableSettingsRows({
+      isWeb: false,
+      hasSkippedChapters: false,
+      canReviewInStore: false,
+    });
+    expect(find("niveau", rows)).toContain("startPoint");
+    expect(find("beginnen", rows)).toEqual(["startPoint"]);
+  });
+});
 
 describe("settings search", () => {
   test.each([

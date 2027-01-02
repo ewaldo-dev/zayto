@@ -4,6 +4,7 @@ import type { LearningNextAction } from "../../../engine/learningProgressModel";
 const FULL_SCREEN_ROUTES = new Set([
   "onboarding",
   "welcome-back",
+  "path-renewed",
   "lesson",
   "review-session",
   "exam",

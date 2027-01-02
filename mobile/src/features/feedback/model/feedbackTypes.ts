@@ -64,7 +64,8 @@ export function isOnboardingRoute(pathname: string | null | undefined): boolean 
   return (
     pathname === "/onboarding" ||
     pathname.startsWith("/onboarding/") ||
-    pathname === "/welcome-back"
+    pathname === "/welcome-back" ||
+    pathname === "/path-renewed"
   );
 }
 
@@ -86,6 +87,7 @@ const EXACT_SCREEN_LABELS: Record<string, string> = {
   "/settings/licenses": "Open-source licenties",
   "/onboarding": "Kennismaking",
   "/welcome-back": "Welkom terug",
+  "/path-renewed": "Leerpad vernieuwd",
   "/review-session": "Oefensessie",
   "/alphabet": "Het schrift",
   "/alphabet/practice": "Schrift oefenen",
