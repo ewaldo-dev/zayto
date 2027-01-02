@@ -80,9 +80,7 @@ FORM_COLUMNS = (
     "order_index",
 )
 
-PERSONAL = frozenset(
-    "1sg 1sg_m 1sg_f 2sg 2sg_m 2sg_f 3sg 3sg_m 3sg_f 1pl 2pl 3pl".split()
-)
+PERSONAL = frozenset("1sg 1sg_m 1sg_f 2sg 2sg_m 2sg_f 3sg 3sg_m 3sg_f 1pl 2pl 3pl".split())
 PERSONS_BY_KIND = {
     "verb": PERSONAL,
     "fixed": PERSONAL,
