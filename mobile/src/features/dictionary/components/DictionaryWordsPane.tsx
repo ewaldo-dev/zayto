@@ -177,6 +177,21 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
     ]
   );
 
+  const listFooterComponent = useMemo(
+    () => (
+      <View collapsable={false}>
+        <DictionaryParadigmMatchesSection
+          query={ctrl.query}
+          matches={ctrl.paradigmMatches}
+          theme={theme}
+          onSelectMatch={ctrl.handleOpenParadigmMatch}
+        />
+        <KeyboardScrollSpacer insideTabBar />
+      </View>
+    ),
+    [ctrl.query, ctrl.paradigmMatches, theme, ctrl.handleOpenParadigmMatch]
+  );
+
   return (
     <>
       {isAlphabeticalSortMode(ctrl.visualSortMode) && !ctrl.isSearching && (
@@ -208,24 +223,16 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
             maxToRenderPerBatch={8}
             windowSize={5}
             updateCellsBatchingPeriod={25}
-            removeClippedSubviews={Platform.OS === "android" && !ctrl.isAlphaMode}
+            removeClippedSubviews={
+              Platform.OS === "android" && !ctrl.isAlphaMode && !ctrl.isSearching
+            }
             contentContainerStyle={[
               styles.listContent,
               showAlphaRail && styles.listContentWithRail,
             ]}
             ListHeaderComponent={listHeaderComponent}
             ListEmptyComponent={emptyComponent}
-            ListFooterComponent={
-              <>
-                <DictionaryParadigmMatchesSection
-                  query={ctrl.query}
-                  matches={ctrl.paradigmMatches}
-                  theme={theme}
-                  onSelectMatch={ctrl.handleOpenParadigmMatch}
-                />
-                <KeyboardScrollSpacer insideTabBar />
-              </>
-            }
+            ListFooterComponent={listFooterComponent}
           />
         </Animated.View>
 
