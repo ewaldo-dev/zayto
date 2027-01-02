@@ -46,7 +46,7 @@ beforeEach(() => {
   jest.spyOn(console, "warn").mockImplementation(() => {});
   exitApp = jest.spyOn(BackHandler, "exitApp").mockImplementation(() => {});
   jest.spyOn(BackHandler, "addEventListener").mockImplementation((_event, handler) => {
-    pressBack = handler;
+    pressBack = handler as typeof pressBack;
     return { remove: jest.fn() };
   });
   mockStartPoint = { phase: 103, advice: 103, origin: "transition", noticePending: true };

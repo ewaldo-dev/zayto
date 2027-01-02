@@ -170,7 +170,7 @@ describe("countLessonWords with a checked word", () => {
       ["chapter_lesson_02", { passed: 0 }],
     ]);
 
-    const skipped = findSkippedLessonIds(phaseLessons as never, exams, new Set());
+    const skipped = findSkippedLessonIds(phaseLessons as never, exams, new Set(), null);
     expect(skipped.has("lesson_01")).toBe(false);
     expect(skipped.has("lesson_02")).toBe(true);
   });
