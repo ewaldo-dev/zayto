@@ -112,12 +112,31 @@ describe("paradigmPracticeMachine", () => {
     });
     state = reduceParadigmPracticeState(state, { type: "NEXT" });
     expect(state.phase).toBe("completed");
-    expect(state.completionCommitted).toBe(false);
+    expect(reduceParadigmPracticeState(state, { type: "NEXT" })).toBe(state);
+  });
 
-    const committed = reduceParadigmPracticeState(state, { type: "MARK_COMMITTED" });
-    expect(committed.completionCommitted).toBe(true);
-    // Repeated NEXT or MARK_COMMITTED keeps state completed & committed
-    expect(reduceParadigmPracticeState(committed, { type: "NEXT" }).phase).toBe("completed");
+  test("a retry shows the same options with the right answer in another place", () => {
+    const question = makeQuestionStep("q1", "recognition");
+    if (question.kind !== "question") throw new Error("no question");
+    const options = ["a", "b", "c", "d"].map((id) => ({
+      id,
+      labelPrimary: id,
+      isCorrect: id === "b",
+    }));
+    const state = reduceParadigmPracticeState(
+      createParadigmPracticeState([{ ...question, options }]),
+      {
+        type: "SUBMIT_ANSWER",
+        isCorrect: false,
+        verdict: "wrong_person",
+        matchedOtherForm: null,
+        matchedOtherTense: null,
+      }
+    );
+    const retry = state.steps[1];
+    if (retry.kind !== "question") throw new Error("no retry");
+    expect(retry.options.map((o) => o.id).sort()).toEqual(["a", "b", "c", "d"]);
+    expect(retry.options.findIndex((o) => o.isCorrect)).not.toBe(1);
   });
 });
 

@@ -41,8 +41,6 @@ export const PARADIGM_DDL = `
     last_practiced_at INTEGER,
     PRIMARY KEY (paradigm_id, person)
   );
-  CREATE INDEX IF NOT EXISTS idx_paradigm_form_progress_paradigm
-    ON paradigm_form_progress(paradigm_id);
 `;
 
 /** The first bundled content version that ships the paradigms. */

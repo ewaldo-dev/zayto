@@ -301,6 +301,7 @@ export const ShadowRecorderControl: React.FC<ShadowRecorderControlProps> = ({
       {isWeb && (
         <ShadowWebFallback
           key={prompt.id}
+          hasNativeAudio={hasNativeAudio}
           kinestheticCheckNl={kinestheticCheckNl}
           doneLabelNl={doneLabelNl}
           onPlayNative={rec.playNativeNormal}

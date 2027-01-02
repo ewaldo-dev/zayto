@@ -6,13 +6,8 @@ import { convertWordWriteStepToFallback } from "../../../engine/lessonSession";
 import { suraytAudio } from "../../../engine/audio";
 import { resolveRoundBonusXp } from "../../../engine/levels";
 import { endSession } from "../../../engine/sessionFeedback";
-import { recordExerciseAttempt, recordLessonCompletion, recordParadigmTurn } from "../../../engine/tracker";
-import { useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
+import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
 import { useAppStore } from "../../../store/useAppStore";
-import {
-  evaluateParadigmSrsTurn,
-  type ParadigmQuestionOutcome,
-} from "../../paradigms/model/paradigmGradingModel";
 import type { ParadigmStepFeedback } from "../../paradigms/model/paradigmPracticeMachine";
 import { FinalizeAnswerContext, useQuizStepState } from "../../quiz/hooks/useQuizStepState";
 import {
@@ -23,11 +18,12 @@ import {
   getReviewStepItemId,
   isParadigmReviewStep,
   isScriptReviewStep,
-  type ParadigmReviewQuestionStep,
   ReviewSessionMode,
   ReviewStep,
 } from "../model/reviewBatchBuilder";
 import { loadReviewBatch } from "../model/reviewBatchLoader";
+import { formatReviewExitMessageNl } from "../model/reviewDueModel";
+import { useParadigmReviewTurn } from "./useParadigmReviewTurn";
 
 const NO_WORDS: readonly string[] = [];
 
@@ -71,20 +67,6 @@ export function useReviewSessionController(
   const [remainingWordDueCount, setRemainingWordDueCount] = useState(0);
   const [remainingScriptDueCount, setRemainingScriptDueCount] = useState(0);
   const [remainingParadigmDueCount, setRemainingParadigmDueCount] = useState(0);
-  const [paradigmFeedback, setParadigmFeedback] = useState<ParadigmStepFeedback | null>(null);
-
-  const paradigmAnswerSounds = useAnswerFeedback();
-  const paradigmAccRef = useRef<
-    Map<
-      string,
-      {
-        outcomes: ParadigmQuestionOutcome[];
-        formOutcomes: { person: string; isCorrect: boolean }[];
-        startedAtMs: number;
-      }
-    >
-  >(new Map());
-  const paradigmInFlightRef = useRef<Promise<unknown>>(Promise.resolve());
 
   const retriedItemIdsRef = useRef<Set<string>>(new Set());
   const isFinishingRef = useRef(false);
@@ -196,8 +178,20 @@ export function useReviewSessionController(
     onAnswerFinalized: handleAnswerFinalized,
     persistAnswer,
   });
-  const { resetSessionAnswerState, resetStepAnswerState, markStepStarted, markAudioAutoplayed } =
-    quizState;
+  const {
+    addSessionXp,
+    resetSessionAnswerState,
+    resetStepAnswerState,
+    markStepStarted,
+    markAudioAutoplayed,
+  } = quizState;
+
+  const {
+    answer: answerParadigm,
+    clearFeedback: clearParadigmFeedback,
+    resetRound: resetParadigmRound,
+    ...paradigmTurn
+  } = useParadigmReviewTurn(currentStep, addSessionXp);
 
   useEffect(() => {
     if (isCompleted || !currentWordStep) {
@@ -253,57 +247,17 @@ export function useReviewSessionController(
 
   const handleParadigmAnswer = useCallback(
     (payload: ParadigmStepFeedback) => {
-      if (!currentStep || !isParadigmReviewStep(currentStep) || paradigmFeedback !== null) return;
-      const step: ParadigmReviewQuestionStep = currentStep;
-      paradigmAnswerSounds.answered(payload.isCorrect);
-      setParadigmFeedback(payload);
+      if (!answerParadigm(payload)) return;
       setFirstTryTotal((n) => n + 1);
       if (payload.isCorrect) setFirstTryCorrect((n) => n + 1);
       setResolvedCardCount((n) => n + 1);
-
-      const existing = paradigmAccRef.current.get(step.paradigmId) ?? {
-        outcomes: [],
-        formOutcomes: [],
-        startedAtMs: Date.now(),
-      };
-      existing.outcomes.push({
-        skill: step.question.skill,
-        firstTryCorrect: payload.isCorrect,
-      });
-      existing.formOutcomes.push({
-        person: step.question.targetForm.person,
-        isCorrect: payload.isCorrect,
-      });
-      paradigmAccRef.current.set(step.paradigmId, existing);
-
-      // Only book the 1 SRS card atomically once the last question of the paradigm group finishes.
-      if (step.isLastInGroup) {
-        paradigmAccRef.current.delete(step.paradigmId);
-        const turnOutcome = evaluateParadigmSrsTurn(step.entry.forms.length, existing.outcomes);
-        const xpEarned = existing.outcomes.filter((o) => o.firstTryCorrect).length * 5;
-        const elapsedMs = Math.max(1000, Date.now() - existing.startedAtMs);
-        paradigmInFlightRef.current = recordParadigmTurn({
-          paradigmId: step.paradigmId,
-          rating: turnOutcome.rating,
-          isCardCorrect: turnOutcome.isCardCorrect,
-          passedPillars: turnOutcome.passedPillars,
-          formOutcomes: existing.formOutcomes,
-          responseTimeMs: elapsedMs,
-          xpEarned,
-          isLessonCompletion: false,
-          immediateLevelUpModal: false,
-        }).then((res) => {
-          if (res.xpEarned > 0) quizState.addSessionXp(res.xpEarned);
-        });
-      }
     },
-    [currentStep, paradigmAnswerSounds, paradigmFeedback, quizState]
+    [answerParadigm]
   );
 
   const startNewRound = useCallback(() => {
     const next = loadReviewBatch(mode, silentMode, writingMutedForSession, missedWordIds);
     retriedItemIdsRef.current = new Set();
-    paradigmAccRef.current.clear();
     isFinishingRef.current = false;
     lastAdvancedStepRef.current = null;
     setBatchMeta({
@@ -321,10 +275,16 @@ export function useReviewSessionController(
     setRemainingWordDueCount(0);
     setRemainingScriptDueCount(0);
     setRemainingParadigmDueCount(0);
-    setParadigmFeedback(null);
-    paradigmAnswerSounds.reset();
+    resetParadigmRound();
     resetSessionAnswerState();
-  }, [mode, silentMode, writingMutedForSession, missedWordIds, paradigmAnswerSounds, resetSessionAnswerState]);
+  }, [
+    mode,
+    silentMode,
+    writingMutedForSession,
+    missedWordIds,
+    resetParadigmRound,
+    resetSessionAnswerState,
+  ]);
 
   useEffect(() => {
     if (mountedRouteKeyRef.current === routeKey) {
@@ -355,6 +315,10 @@ export function useReviewSessionController(
     setWritingMutedForSession(false);
   };
 
+  const waitForAnswers = async () => {
+    await Promise.all([quizState.waitForInFlightAnswer(), paradigmTurn.waitForSaves()]);
+  };
+
   const handleNext = async () => {
     triggerSelectionHaptic();
     if (currentIdx + 1 < steps.length) {
@@ -362,7 +326,7 @@ export function useReviewSessionController(
       if (lastAdvancedStepRef.current === stepId) return;
       lastAdvancedStepRef.current = stepId;
       setCurrentIdx((n) => n + 1);
-      setParadigmFeedback(null);
+      clearParadigmFeedback();
       resetStepAnswerState();
       return;
     }
@@ -371,13 +335,13 @@ export function useReviewSessionController(
     isFinishingRef.current = true;
 
     try {
-      await Promise.all([quizState.waitForInFlightAnswer(), paradigmInFlightRef.current]);
+      await waitForAnswers();
 
       // Complete round cleanly with bonus XP and summary view (never infinite loop)
       try {
         const bonusXp = resolveRoundBonusXp(firstTryCorrect, firstTryTotal);
         await recordLessonCompletion(bonusXp);
-        quizState.addSessionXp(bonusXp);
+        addSessionXp(bonusXp);
       } catch {
         // Ignore transient XP bonus errors
       }
@@ -397,23 +361,21 @@ export function useReviewSessionController(
     }
   };
 
-  const exitItemLabel =
-    initialWordCount > 0 && initialScriptCount > 0
-      ? "woorden en tekens"
-      : initialScriptCount > 0
-        ? "tekens"
-        : "woorden";
-  const exitMessage = `Je beantwoorde ${exitItemLabel} blijven bewaard.`;
+  const answeredSteps = steps.slice(0, currentIdx + (quizState.isAnswered ? 1 : 0));
+  const exitMessage = formatReviewExitMessageNl({
+    hasWords: answeredSteps.some((s) => !isScriptReviewStep(s) && !isParadigmReviewStep(s)),
+    hasScript: answeredSteps.some(isScriptReviewStep),
+    hasParadigms: paradigmTurn.hasSavedTurn,
+    isParadigmUnfinished: paradigmTurn.isUnfinished,
+  });
   const hasSessionProgress = !isCompleted && firstTryTotal > 0;
 
   const sessionSoFar = {
     firstTryCorrect,
     firstTryTotal,
     spokenCount: 0,
-    hasRightAnswer: quizState.hasRightAnswer || paradigmAnswerSounds.hasRightAnswer,
-    waitForAnswers: async () => {
-      await Promise.all([quizState.waitForInFlightAnswer(), paradigmInFlightRef.current]);
-    },
+    hasRightAnswer: quizState.hasRightAnswer || paradigmTurn.hasRightAnswer,
+    waitForAnswers,
   };
 
   const accuracy = firstTryTotal > 0 ? Math.round((firstTryCorrect / firstTryTotal) * 100) : 100;
@@ -429,7 +391,7 @@ export function useReviewSessionController(
     currentStep,
     selectedOptionId: quizState.selectedOptionId,
     isAnswered: quizState.isAnswered,
-    paradigmFeedback,
+    paradigmFeedback: paradigmTurn.feedback,
     isLastCorrect: quizState.isLastCorrect,
     feedbackNote: quizState.feedbackNote,
     lastEarnedXp: quizState.lastEarnedXp,

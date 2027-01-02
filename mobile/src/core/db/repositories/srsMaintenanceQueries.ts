@@ -68,6 +68,7 @@ export function classifyReviewLogs(db: SrsStatementRunner): void {
 /**
  * A pillar counts when it was passed after the latest scheduled mistake on the item, and after
  * the latest extra mistake on the pillar itself: the same rule as `TrackerRepository` applies.
+ * An extra mistake on a paradigm clears nothing, as in `writeParadigmTurn`.
  * Needs `idx_logs_item_id`: without it, 20,000 logs take seconds instead of milliseconds.
  */
 export function rebuildItemPillars(db: SrsStatementRunner): void {
@@ -87,6 +88,7 @@ export function rebuildItemPillars(db: SrsStatementRunner): void {
           AND ${wrong.reviewedAt} >= ${srsReviewLogs.reviewedAt}
           AND (${wrong.attemptType} = 'scheduled'
             OR (${wrong.attemptType} = 'extra_practice'
+              AND ${wrong.itemType} IS NOT 'conjugation'
               AND ${wrong.skillPillar} = ${srsReviewLogs.skillPillar})))
     GROUP BY ${srsReviewLogs.itemId}, ${srsReviewLogs.skillPillar}`);
 }

@@ -1,5 +1,5 @@
-import React, { useCallback } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useRef } from "react";
+import { ScrollView, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -10,15 +10,13 @@ import {
   SuryoyeButton,
 } from "@suryoye-ui";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
-import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { useLeaveSession } from "../../hooks/useLeaveSession";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
-import { SURAYT_FONTS } from "../../theme/typography";
-import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
-import type { AnswerDetail, AnswerNote } from "../quiz/model/quizFeedbackSolution";
+import { SessionUnsavedView } from "../post-session/components/SessionUnsavedView";
+import { ParadigmFeedbackDock } from "./components/ParadigmFeedbackDock";
 import { ParadigmGrammarSheet } from "./components/ParadigmGrammarSheet";
 import { ParadigmGrammarStage } from "./components/ParadigmGrammarStage";
 import { ParadigmQuestionStage } from "./components/ParadigmQuestionStage";
@@ -26,8 +24,6 @@ import { ParadigmSentenceStage } from "./components/ParadigmSentenceStage";
 import { ParadigmSpeakStage } from "./components/ParadigmSpeakStage";
 import { ParadigmSummaryView } from "./components/ParadigmSummaryView";
 import { useParadigmPracticeController } from "./hooks/useParadigmPracticeController";
-import { buildErrorContrastRuleNl } from "./model/paradigmGrammarCards";
-import { formatParadigmWrongFeedbackNl } from "./model/paradigmLessonBuilder";
 
 export default function ParadigmPracticeScreen() {
   const theme = useSuryoyeTheme();
@@ -42,6 +38,14 @@ export default function ParadigmPracticeScreen() {
   const handleExit = useCallback(() => {
     navigateBackOrReplace(router, "/(tabs)/dictionary");
   }, [router]);
+
+  /** A second tap during the transition would go back twice. */
+  const isLeavingUnsavedRef = useRef(false);
+  const leaveUnsavedOnce = useCallback(() => {
+    if (isLeavingUnsavedRef.current) return;
+    isLeavingUnsavedRef.current = true;
+    handleExit();
+  }, [handleExit]);
 
   const leaveSession = useLeaveSession(ctrl.sessionSoFar, handleExit);
   const exitGuard = useSessionExitGuard({
@@ -70,6 +74,15 @@ export default function ParadigmPracticeScreen() {
   const showSerto = ctrl.scriptMode !== "latin_only";
 
   if (ctrl.state.phase === "completed") {
+    if (ctrl.isSaveFailed) {
+      return (
+        <SessionUnsavedView
+          isSaving={ctrl.isSaving}
+          onRetry={ctrl.retrySave}
+          onLeave={leaveUnsavedOnce}
+        />
+      );
+    }
     // Empty for the moment in which the result is stored
     if (!ctrl.savedResult) {
       return <View style={[styles.safeArea, { backgroundColor: theme.background }]} />;
@@ -92,40 +105,6 @@ export default function ParadigmPracticeScreen() {
     ctrl.state.steps[ctrl.state.currentIndex + 1]?.kind === "sentence"
       ? "Hoor het in een zin"
       : "Oefen deze vormen";
-  const questionFeedbackSolution: AnswerDetail | null =
-    step?.kind === "question" && feedback && !feedback.isCorrect
-      ? {
-          serto: step.targetForm.suraytSerto,
-          latin: cleanLatinDisplay(step.targetForm.suraytLat),
-          mode: ctrl.scriptMode === "latin_only" ? "latin_only" : "dual",
-        }
-      : null;
-  const questionFeedbackNote: AnswerNote | null =
-    feedback?.isCorrect && feedback.verdict === "almost"
-      ? { verdictNl: "Bijna exact!" }
-      : null;
-  const wrongHintLine =
-    step?.kind === "question" && feedback && !feedback.isCorrect
-      ? [
-          feedback.verdict === "wrong_person"
-            ? formatParadigmWrongFeedbackNl(
-                "wrong_person",
-                step.targetForm,
-                feedback.matchedOtherForm,
-                feedback.matchedOtherTense,
-                entry.paradigm.tense
-              )
-            : null,
-          buildErrorContrastRuleNl(
-            feedback.matchedOtherForm,
-            step.targetForm,
-            entry,
-            feedback.matchedOtherTense
-          ),
-        ]
-          .filter(Boolean)
-          .join(" ")
-      : null;
 
   return (
     <SafeAreaView
@@ -214,22 +193,14 @@ export default function ParadigmPracticeScreen() {
             </BottomDock>
           )}
 
-          {ctrl.state.phase === "feedback" && feedback && (
-            <BottomDock>
-              {wrongHintLine && (
-                <Text style={[styles.dockHint, { color: theme.textSecondary }]}>
-                  {wrongHintLine}
-                </Text>
-              )}
-              <QuizFeedbackDock
-                isCorrect={feedback.isCorrect}
-                isRetry={step?.kind === "question" && Boolean(step.isRetry)}
-                earnedXp={feedback.isCorrect ? 5 : 0}
-                feedbackNote={questionFeedbackNote}
-                solution={questionFeedbackSolution}
-                onNext={ctrl.handleNext}
-              />
-            </BottomDock>
+          {ctrl.state.phase === "feedback" && feedback && step?.kind === "question" && (
+            <ParadigmFeedbackDock
+              entry={entry}
+              question={step}
+              feedback={feedback}
+              scriptMode={ctrl.scriptMode}
+              onNext={ctrl.handleNext}
+            />
           )}
         </Animated.View>
 
@@ -260,11 +231,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 24,
-  },
-  dockHint: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 17,
-    marginBottom: 6,
   },
 });

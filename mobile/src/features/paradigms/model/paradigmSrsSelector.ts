@@ -5,22 +5,25 @@ import type {
 import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
 import type { ParadigmFormProgressRow } from "../../../db/schema";
 import type { ParadigmQuestionSkill } from "./paradigmGradingModel";
+import { buildParadigmRecognitionOptions, pickExtraDistractorTiles } from "./paradigmDistractors";
 import {
-  buildParadigmRecognitionOptions,
   type ParadigmQuestionStep,
   type ParadigmQuestionType,
-  pickExtraDistractorTiles,
   pickProductionQuestionType,
 } from "./paradigmLessonBuilder";
 
 export interface BuildParadigmSrsQuestionsInput {
   entry: ParadigmEntry;
   selectedForms: readonly ParadigmFormEntry[];
+  formProgress: readonly ParadigmFormProgressRow[];
+  /** Of the card: rotates which form is recognised instead of produced. */
+  repetitions: number;
   categoryDistractorForms: readonly ParadigmFormEntry[];
   /** Active sibling tense (present/past) for cross-tense interleaving, if learned. */
   siblingEntry: ParadigmEntry | null;
   silentMode: boolean;
   scriptMode: ScriptDisplayMode;
+  rng?: () => number;
 }
 
 /**
@@ -56,31 +59,37 @@ export function selectFormsForSrsTurn(
 }
 
 /**
+ * One form is recognised and comes first, the rest is produced. A missed form is always produced,
+ * the harder skill, so the recognised form rotates over the others.
+ */
+function orderByRole(
+  forms: readonly ParadigmFormEntry[],
+  formProgress: readonly ParadigmFormProgressRow[],
+  repetitions: number
+): ParadigmFormEntry[] {
+  const missed = new Set(
+    formProgress.filter((row) => row.lastIsCorrect === 0).map((row) => row.person)
+  );
+  const known = forms.filter((form) => !missed.has(form.person));
+  const candidates = known.length > 0 ? known : forms;
+  const recognised = candidates[repetitions % candidates.length];
+  return [recognised, ...forms.filter((form) => form !== recognised)];
+}
+
+/**
  * Builds the 2 (for 2-form paradigms) or 3 (for >= 3-form paradigms) SRS questions for one
  * paradigm turn. Cheat sheets are always disabled in SRS (`allowCheatSheet: false`).
  */
 export function buildParadigmSrsQuestions(
   input: BuildParadigmSrsQuestionsInput
 ): ParadigmQuestionStep[] {
-  const { entry, selectedForms, categoryDistractorForms, siblingEntry, silentMode, scriptMode } =
-    input;
-  const siblingForms = siblingEntry?.forms ?? [];
+  const { entry, categoryDistractorForms, siblingEntry, silentMode, scriptMode, rng } = input;
+  if (input.selectedForms.length === 0) return [];
+  const forms = orderByRole(input.selectedForms, input.formProgress, input.repetitions);
   let tileToggle = true;
 
-  return selectedForms.map((form, idx) => {
-    // 2 forms: [recognition, production]; 3 forms: [recognition, recognition, production] or [rec, prod, prod]
-    const skill: ParadigmQuestionSkill =
-      selectedForms.length <= 2
-        ? idx === 0
-          ? "recognition"
-          : "production"
-        : idx === 0
-          ? "recognition"
-          : idx === 1
-            ? "production"
-            : form.audioUrl && !silentMode
-              ? "recognition"
-              : "production";
+  return forms.map((form, idx) => {
+    const skill: ParadigmQuestionSkill = idx === 0 ? "recognition" : "production";
 
     if (skill === "recognition") {
       const canAudio = !silentMode && Boolean(form.audioUrl || form.audioAltUrl);
@@ -98,7 +107,8 @@ export function buildParadigmSrsQuestions(
           form,
           entry.forms,
           categoryDistractorForms,
-          siblingForms
+          siblingEntry?.forms,
+          rng
         ),
       };
     }
@@ -117,7 +127,7 @@ export function buildParadigmSrsQuestions(
       options: [],
       extraDistractorTiles:
         questionType === "serto_tile_build"
-          ? pickExtraDistractorTiles(form, entry.forms)
+          ? pickExtraDistractorTiles(form, entry.forms, rng)
           : undefined,
     };
   });

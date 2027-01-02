@@ -6,6 +6,8 @@ import { SURAYT_FONTS } from "../../theme/typography";
 import { Pill, SuryoyeButton } from "@suryoye-ui";
 
 interface ShadowWebFallbackProps {
+  /** Without a recording there is nothing to hear or compare, only something to read aloud. */
+  hasNativeAudio: boolean;
   kinestheticCheckNl?: string | null;
   doneLabelNl: string;
   onPlayNative: () => Promise<void>;
@@ -19,13 +21,14 @@ const WEB_STEP_LABELS = ["1. Luister", "2. Spreek na", "3. Vergelijk"] as const;
  * hold-to-record microphone capture is unavailable. Keyed by prompt.id.
  */
 export const ShadowWebFallback: React.FC<ShadowWebFallbackProps> = ({
+  hasNativeAudio,
   kinestheticCheckNl,
   doneLabelNl,
   onPlayNative,
   onComplete,
 }) => {
   const theme = useSuryoyeTheme();
-  const [webStep, setWebStep] = useState<0 | 1 | 2>(0);
+  const [webStep, setWebStep] = useState<0 | 1 | 2>(hasNativeAudio ? 0 : 2);
   const isAdvancingRef = useRef(false);
 
   const handleAdvance = async () => {
@@ -50,21 +53,25 @@ export const ShadowWebFallback: React.FC<ShadowWebFallbackProps> = ({
 
   return (
     <View style={styles.evalStage}>
-      <View style={styles.webStepsRow}>
-        {WEB_STEP_LABELS.map((label, idx) => {
-          const active = webStep === idx;
-          const done = webStep > idx;
-          return (
-            <Pill
-              key={label}
-              label={label}
-              tone={active ? "primary" : done ? "olive" : "neutral"}
-              size="xs"
-              bordered
-            />
-          );
-        })}
-      </View>
+      {hasNativeAudio ? (
+        <View style={styles.webStepsRow}>
+          {WEB_STEP_LABELS.map((label, idx) => {
+            const active = webStep === idx;
+            const done = webStep > idx;
+            return (
+              <Pill
+                key={label}
+                label={label}
+                tone={active ? "primary" : done ? "olive" : "neutral"}
+                size="xs"
+                bordered
+              />
+            );
+          })}
+        </View>
+      ) : (
+        <Text style={[styles.tipLine, { color: theme.textSecondary }]}>Lees het hardop voor.</Text>
+      )}
 
       {kinestheticCheckNl && (
         <Text style={[styles.tipLine, { color: theme.textSecondary }]}>{kinestheticCheckNl}</Text>

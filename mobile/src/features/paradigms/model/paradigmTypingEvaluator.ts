@@ -49,6 +49,37 @@ export function normalizeParadigmTypingInput(raw: string): string {
     .replace(/ë/g, "e");
 }
 
+const DIGRAPHS: Readonly<Record<string, string>> = {
+  š: "sh",
+  ž: "zh",
+  č: "ch",
+  ġ: "gh",
+  ḏ: "dh",
+  ṯ: "th",
+};
+
+/**
+ * Every spelling a phone keyboard can give for a form: per letter with a digraph either the bare
+ * letter or the digraph. It starts from the form, so `ch` is only ever č and never c with h.
+ * The first one is the bare spelling.
+ */
+function listTypedSpellings(latin: string): string[] {
+  let spellings = [""];
+  for (const letter of normalizeNfcStrict(latin)) {
+    const bare = normalizeParadigmTypingInput(letter) || letter;
+    const digraph = DIGRAPHS[letter];
+    spellings = [
+      ...spellings.map((start) => start + bare),
+      ...(digraph ? spellings.map((start) => start + digraph) : []),
+    ];
+  }
+  return spellings;
+}
+
+function distanceToClosest(typed: string, spellings: readonly string[]): number {
+  return Math.min(...spellings.map((spelling) => levenshteinDistance(typed, spelling)));
+}
+
 function normalizeSertoStrict(raw: string): string {
   return cleanSertoDisplay(raw).normalize("NFC").replace(/[\u2009\u200B\s]+/g, "");
 }
@@ -56,8 +87,7 @@ function normalizeSertoStrict(raw: string): string {
 interface CandidateEntry {
   form: ParadigmFormEntry;
   tense: "present" | "past" | null;
-  nfc: string;
-  norm: string;
+  spellings: string[];
 }
 
 function collectOtherCandidates(
@@ -75,8 +105,7 @@ function collectOtherCandidates(
     others.push({
       form,
       tense: null,
-      nfc,
-      norm: normalizeParadigmTypingInput(form.suraytLat),
+      spellings: listTypedSpellings(form.suraytLat),
     });
   }
 
@@ -88,8 +117,7 @@ function collectOtherCandidates(
       others.push({
         form,
         tense: sibling.siblingTense,
-        nfc,
-        norm: normalizeParadigmTypingInput(form.suraytLat),
+        spellings: listTypedSpellings(form.suraytLat),
       });
     }
   }
@@ -99,7 +127,8 @@ function collectOtherCandidates(
 
 /**
  * Evaluates typed Latin input for a paradigm form.
- * Checks NFC-exact first, rejects ambiguous bare-ASCII diacritic collisions, and checks all other
+ * Checks NFC-exact first, rejects ambiguous bare-ASCII diacritic collisions, accepts digraphs
+ * (`sh` for š) as right but `almost`, so the official spelling shows, and checks all other
  * forms in the paradigm (plus optional sibling tense) before allowing a 1-char typo (`almost`).
  */
 export function evaluateParadigmTyping(
@@ -123,7 +152,8 @@ export function evaluateParadigmTyping(
   }
 
   const targetNfc = normalizeNfcStrict(target.suraytLat);
-  const targetNorm = normalizeParadigmTypingInput(target.suraytLat);
+  const targetSpellings = listTypedSpellings(target.suraytLat);
+  const [targetBare] = targetSpellings;
 
   // 1. Exact NFC match (with diacritics) always wins immediately.
   if (userNfc === targetNfc) {
@@ -138,12 +168,9 @@ export function evaluateParadigmTyping(
 
   const others = collectOtherCandidates(target, paradigmForms, sibling);
 
-  // 2. Check if another distinct form in the SAME paradigm shares the same bare-ASCII string.
-  const hasSameParadigmDiacriticCollision = others.some(
-    (other) => other.tense === null && other.norm === targetNorm
-  );
-  if (userNorm === targetNorm) {
-    if (hasSameParadigmDiacriticCollision) {
+  // 2. A keyboard spelling of the target counts, unless another form in the SAME paradigm has it too.
+  if (targetSpellings.includes(userNorm)) {
+    if (others.some((other) => other.tense === null && other.spellings.includes(userNorm))) {
       return {
         verdict: "wrong_spelling",
         isCorrect: false,
@@ -153,7 +180,7 @@ export function evaluateParadigmTyping(
       };
     }
     return {
-      verdict: "exact",
+      verdict: userNorm === targetBare ? "exact" : "almost",
       isCorrect: true,
       expectedDisplay,
       matchedOtherForm: null,
@@ -162,12 +189,12 @@ export function evaluateParadigmTyping(
   }
 
   // 3. Compare against all other forms (same paradigm first, then sibling tense).
-  const targetDist = levenshteinDistance(userNorm, targetNorm);
+  const targetDist = distanceToClosest(userNorm, targetSpellings);
   let bestOther: CandidateEntry | null = null;
   let bestOtherDist = Infinity;
 
   for (const other of others) {
-    const dist = levenshteinDistance(userNorm, other.norm);
+    const dist = distanceToClosest(userNorm, other.spellings);
     const isCloser = dist < bestOtherDist;
     const isSameDistPreferSameParadigm =
       dist === bestOtherDist && bestOther !== null && bestOther.tense !== null && other.tense === null;
@@ -180,7 +207,7 @@ export function evaluateParadigmTyping(
   const matchedOtherClosely =
     bestOther !== null &&
     (bestOtherDist === 0 ||
-      (bestOtherDist === 1 && bestOther.norm.length >= 4 && bestOtherDist <= targetDist));
+      (bestOtherDist === 1 && bestOther.spellings[0].length >= 4 && bestOtherDist <= targetDist));
 
   if (matchedOtherClosely && bestOther) {
     return {
@@ -193,7 +220,7 @@ export function evaluateParadigmTyping(
   }
 
   // 4. Safe 1-char typo only when no other form is at distance <= 1 and word length >= 4.
-  if (targetDist === 1 && targetNorm.length >= 4 && bestOtherDist >= 2) {
+  if (targetDist === 1 && targetBare.length >= 4 && bestOtherDist >= 2) {
     return {
       verdict: "almost",
       isCorrect: true,

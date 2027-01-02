@@ -94,6 +94,8 @@ describe("buildParadigmSrsQuestions", () => {
     const questions = buildParadigmSrsQuestions({
       entry,
       selectedForms: ANIMAL_2_FORMS,
+      formProgress: [],
+      repetitions: 0,
       categoryDistractorForms: ANIMAL_CAT,
       siblingEntry: null,
       silentMode: false,
@@ -114,6 +116,8 @@ describe("buildParadigmSrsQuestions", () => {
     const questions = buildParadigmSrsQuestions({
       entry,
       selectedForms: [VERB_FORMS[3], VERB_FORMS[4], VERB_FORMS[5]],
+      formProgress: [],
+      repetitions: 0,
       categoryDistractorForms: [],
       siblingEntry: PAST_SIBLING,
       silentMode: true,
@@ -125,5 +129,45 @@ describe("buildParadigmSrsQuestions", () => {
     const prod = questions.filter((q) => q.skill === "production");
     expect(prod.length).toBeGreaterThanOrEqual(1);
     expect(prod.every((q) => q.questionType === "latin_type")).toBe(true);
+  });
+});
+
+describe("recognised or produced", () => {
+  const entry = { paradigm: PAST_SIBLING.paradigm, forms: VERB_FORMS } as ParadigmEntry;
+  const row = (person: string, lastIsCorrect: number): ParadigmFormProgressRow => ({
+    paradigmId: "par_will",
+    person,
+    attempts: 1,
+    correctCount: lastIsCorrect,
+    lastIsCorrect,
+    lastPracticedAt: 1,
+  });
+  const roles = (persons: string[], missed: string[], repetitions: number) =>
+    buildParadigmSrsQuestions({
+      entry,
+      selectedForms: persons.map((p) => VERB_FORMS.find((f) => f.person === p)!),
+      formProgress: persons.map((p) => row(p, missed.includes(p) ? 0 : 1)),
+      repetitions,
+      categoryDistractorForms: [],
+      siblingEntry: null,
+      silentMode: false,
+      scriptMode: "dual",
+    }).map((q) => `${q.skill}:${q.targetForm.person}`);
+
+  test("a missed form is produced, and the recognised form rotates over the others", () => {
+    const persons = ["3sg_f", "1sg_m", "2sg"];
+    expect(roles(persons, ["3sg_f"], 0)).toEqual([
+      "recognition:1sg_m",
+      "production:3sg_f",
+      "production:2sg",
+    ]);
+    expect(roles(persons, ["3sg_f"], 1)[0]).toBe("recognition:2sg");
+    expect(roles(persons, ["3sg_f"], 2)[0]).toBe("recognition:1sg_m");
+  });
+
+  test("with every form missed, the recognised form still rotates", () => {
+    const persons = ["1sg_m", "3sg_m"];
+    const first = [0, 1].map((repetitions) => roles(persons, persons, repetitions)[0]);
+    expect(first).toEqual(["recognition:1sg_m", "recognition:3sg_m"]);
   });
 });

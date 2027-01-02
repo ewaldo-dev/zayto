@@ -16,6 +16,7 @@ import {
   ReviewSessionMode,
   ReviewStep,
 } from "./reviewBatchBuilder";
+import { collectCategoryForms } from "../../paradigms/model/paradigmDistractors";
 import { resolvePlannedReviewCounts } from "./reviewDueModel";
 
 export interface InitialReviewBatch {
@@ -124,22 +125,15 @@ export function loadReviewBatch(
       const siblingCandidate =
         group?.paradigms.find((p) => p.paradigm.id !== card.paradigmId) ?? null;
       const siblingEntry =
-        siblingCandidate && paradigmProgressRepository.hasActiveSrsCard(siblingCandidate.paradigm.id)
+        siblingCandidate && paradigmProgressRepository.hasLearnedSrsCard(siblingCandidate.paradigm.id)
           ? siblingCandidate
           : null;
-      const categoryDistractorForms = allParadigms
-        .filter(
-          (other) =>
-            other.paradigm.kind === entry.paradigm.kind && other.paradigm.id !== entry.paradigm.id
-        )
-        .flatMap((other) => other.forms)
-        .slice(0, 20);
       paradigmItems.push({
         card,
         entry,
         formProgress: progressByPid.get(card.paradigmId) ?? [],
         siblingEntry,
-        categoryDistractorForms,
+        categoryDistractorForms: collectCategoryForms(entry, allParadigms),
       });
     }
   }

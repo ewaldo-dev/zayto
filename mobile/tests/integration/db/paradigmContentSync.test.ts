@@ -18,7 +18,6 @@ import { createRawSqliteAdapter } from "../../setup/rawSqliteAdapter";
 const OBJECTS_SQL =
   "SELECT name FROM sqlite_master WHERE name LIKE '%paradigm%' AND name NOT LIKE 'sqlite_%' ORDER BY name";
 const OBJECTS = [
-  "idx_paradigm_form_progress_paradigm",
   "idx_paradigm_forms_word_id",
   "paradigm_form_progress",
   "paradigm_forms",

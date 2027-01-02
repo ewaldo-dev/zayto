@@ -1,10 +1,11 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull } from "drizzle-orm";
 import {
   paradigmFormProgress,
   type ParadigmFormProgressRow,
   srsCards,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
+import { ACTIVE_PARADIGM_CARD_WHERE } from "./srsCardQueries";
 
 /**
  * Drizzle ORM repository for per-form paradigm practice progress (`paradigm_form_progress`).
@@ -53,15 +54,16 @@ export class ParadigmProgressRepository extends BaseRepository {
     return row?.nextReviewAt ?? null;
   }
 
-  hasActiveSrsCard(paradigmId: string): boolean {
+  /** True after a right answer since the last reset, the rule for every learned item. */
+  hasLearnedSrsCard(paradigmId: string): boolean {
     const row = this.db
       .select({ itemId: srsCards.itemId })
       .from(srsCards)
       .where(
         and(
           eq(srsCards.itemId, paradigmId),
-          eq(srsCards.itemType, "conjugation"),
-          isNull(srsCards.archivedAt)
+          ACTIVE_PARADIGM_CARD_WHERE,
+          gte(srsCards.repetitions, 1)
         )
       )
       .get();

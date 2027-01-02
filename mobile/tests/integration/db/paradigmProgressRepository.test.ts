@@ -116,7 +116,7 @@ describe("Fase 2: paradigm storage, atomic turn transaction, backup, and schedul
     );
 
     reconcileSrsRegistry(db);
-    expect(progressRepo.hasActiveSrsCard("par_a1bc_i_present")).toBe(true);
+    expect(progressRepo.hasLearnedSrsCard("par_a1bc_i_present")).toBe(true);
   });
 
   test("extra_practice mistake never wipes earned pillars, while scheduled lapse clears them", () => {

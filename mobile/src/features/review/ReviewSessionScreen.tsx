@@ -20,6 +20,7 @@ import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput"
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { useLeaveSession } from "../../hooks/useLeaveSession";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
+import { ParadigmFeedbackDock } from "../paradigms/components/ParadigmFeedbackDock";
 import { ParadigmQuestionStage } from "../paradigms/components/ParadigmQuestionStage";
 import { WritingExerciseStep } from "../writing/components/WritingExerciseStep";
 import { buildPrimaryWordWriteTarget } from "../writing/engine/writingTargetBuilder";
@@ -304,28 +305,13 @@ export default function ReviewSessionScreen() {
         </ScrollView>
 
         {isParadigmStep && paradigmStep && ctrl.paradigmFeedback && (
-          <BottomDock>
-            <QuizFeedbackDock
-              isCorrect={ctrl.paradigmFeedback.isCorrect}
-              isRetry={Boolean(paradigmStep.isRetry)}
-              earnedXp={ctrl.paradigmFeedback.isCorrect ? 5 : 0}
-              feedbackNote={
-                ctrl.paradigmFeedback.isCorrect && ctrl.paradigmFeedback.verdict === "almost"
-                  ? { verdictNl: "Bijna exact!" }
-                  : null
-              }
-              solution={
-                ctrl.paradigmFeedback.isCorrect
-                  ? null
-                  : {
-                      serto: paradigmStep.question.targetForm.suraytSerto,
-                      latin: cleanLatinDisplay(paradigmStep.question.targetForm.suraytLat),
-                      mode: scriptMode === "latin_only" ? "latin_only" : "dual",
-                    }
-              }
-              onNext={ctrl.handleNext}
-            />
-          </BottomDock>
+          <ParadigmFeedbackDock
+            entry={paradigmStep.entry}
+            question={paradigmStep.question}
+            feedback={ctrl.paradigmFeedback}
+            scriptMode={scriptMode}
+            onNext={ctrl.handleNext}
+          />
         )}
 
         {!isParadigmStep && !isParadigmReviewStep(currentStep) && ctrl.isAnswered && (

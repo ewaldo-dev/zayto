@@ -29,6 +29,7 @@ describe("ShadowWebFallback", () => {
     const { getByText, getByTestId } = await render(
       <ShadowWebFallback
         kinestheticCheckNl="Zeg de klank rustig na."
+        hasNativeAudio
         doneLabelNl="Klinkt goed"
         onPlayNative={onPlayNative}
         onComplete={onComplete}
@@ -54,6 +55,24 @@ describe("ShadowWebFallback", () => {
     expect(triggerSelectionHaptic).toHaveBeenCalledTimes(1);
   });
 
+  test("without a recording there is one step: read aloud and finish", async () => {
+    const onPlayNative = jest.fn();
+    const onComplete = jest.fn();
+    const { getByText, queryByText } = await render(
+      <ShadowWebFallback
+        hasNativeAudio={false}
+        doneLabelNl="Klinkt goed"
+        onPlayNative={onPlayNative}
+        onComplete={onComplete}
+      />
+    );
+    expect(queryByText(/Luister|Vergelijk/)).toBeNull();
+    expect(getByText("Lees het hardop voor.")).toBeTruthy();
+    await fireEvent.press(getByText("Klinkt goed"));
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onPlayNative).not.toHaveBeenCalled();
+  });
+
   test("ignores overlapping taps while native audio playback is in flight", async () => {
     let resolvePlay!: () => void;
     const onPlayNative = jest.fn(
@@ -66,6 +85,7 @@ describe("ShadowWebFallback", () => {
 
     const { getByText } = await render(
       <ShadowWebFallback
+        hasNativeAudio
         doneLabelNl="Klinkt goed"
         onPlayNative={onPlayNative}
         onComplete={onComplete}

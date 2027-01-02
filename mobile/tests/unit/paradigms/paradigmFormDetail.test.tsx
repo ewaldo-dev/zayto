@@ -1,10 +1,7 @@
 import React from "react";
 import { render } from "@testing-library/react-native";
 import { ParadigmQuestionStage } from "../../../src/features/paradigms/components/ParadigmQuestionStage";
-import {
-  buildParadigmRecognitionOptions,
-  formatParadigmWrongFeedbackNl,
-} from "../../../src/features/paradigms/model/paradigmLessonBuilder";
+import { buildParadigmRecognitionOptions } from "../../../src/features/paradigms/model/paradigmDistractors";
 import { formatParadigmFormDetailNl } from "../../../src/features/paradigms/model/paradigmModel";
 import { useSuryoyeTheme } from "../../../src/theme/colors";
 
@@ -37,7 +34,7 @@ const Stage = ({ step }: { step: any }) => (
     entry={entry}
     step={step}
     feedback={null}
-    scriptMode="both"
+    scriptMode="dual"
     isKeyboardVisible={false}
     theme={useSuryoyeTheme()}
     onSubmitAnswer={jest.fn()}
@@ -76,15 +73,5 @@ describe("number and gender in paradigm questions", () => {
     const view = await render(<Stage step={step} />);
     expect(view.getByText("meervoud")).toBeTruthy();
     expect(view.getByText("vrouwelijk, enkelvoud")).toBeTruthy();
-  });
-
-  test("keeps abbreviations out of the feedback", () => {
-    expect(formatParadigmWrongFeedbackNl("wrong_person", plural, feminine, null, "present")).toBe(
-      "Dat is ik, vrouwelijk (cawdono). Gevraagd: zij, meervoud (cawdi)."
-    );
-    expect(formatParadigmWrongFeedbackNl("wrong_person", plural, feminine, "past", "present")).toBe(
-      "Dat is ik werk (vrouwelijk, enkelvoud, verleden tijd). " +
-        "Gevraagd: zij werken (meervoud, tegenwoordige tijd)."
-    );
   });
 });

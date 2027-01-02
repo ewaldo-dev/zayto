@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ArrowRight, CheckCircle2, Layers, RotateCcw } from "lucide-react-native";
+import { ArrowRight, CheckCircle2, Layers, type LucideIcon, RotateCcw } from "lucide-react-native";
 import { Pill, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -87,7 +87,8 @@ interface ReviewCaughtUpCardProps {
   earlyRoundSize: number;
   compact: boolean;
   onStartEarly: () => void;
-  onPracticeAlphabet: () => void;
+  /** Takes the place of an early round when there are no learned words yet. */
+  otherAction: { label: string; icon: LucideIcon; onPress: () => void };
 }
 
 /**
@@ -99,7 +100,7 @@ export function ReviewCaughtUpCard({
   earlyRoundSize,
   compact,
   onStartEarly,
-  onPracticeAlphabet,
+  otherAction,
 }: ReviewCaughtUpCardProps) {
   const theme = useSuryoyeTheme();
 
@@ -128,12 +129,12 @@ export function ReviewCaughtUpCard({
         </View>
       ) : (
         <SuryoyeButton
-          testID="review-alphabet-btn"
-          label="Alfabet oefenen"
+          testID="review-other-btn"
+          label={otherAction.label}
           variant="growth"
           haptic="impact"
-          icon={RotateCcw}
-          onPress={onPracticeAlphabet}
+          icon={otherAction.icon}
+          onPress={otherAction.onPress}
           style={[styles.fullWidthBtn, compact && styles.btnCompact]}
         />
       )}

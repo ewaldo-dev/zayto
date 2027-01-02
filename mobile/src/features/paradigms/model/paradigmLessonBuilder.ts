@@ -4,14 +4,10 @@ import type {
 } from "../../../core/db/repositories/ParadigmRepository";
 import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
 import type { SentenceRow } from "../../../db/schema";
-import { buildSertoTileChunks, splitSertoGraphemes } from "../../../engine/suraytLinguistics";
+import { splitSertoGraphemes } from "../../../engine/suraytLinguistics";
 import type { QuizOptionItem } from "../../quiz/components/QuizOptionList";
-import {
-  cleanParadigmTranslationNl,
-  formatParadigmFormDetailNl,
-  formatParadigmPersonFullNl,
-  resolveMissingPersons,
-} from "./paradigmModel";
+import { buildParadigmRecognitionOptions, pickExtraDistractorTiles } from "./paradigmDistractors";
+import { resolveMissingPersons } from "./paradigmModel";
 import {
   matchParadigmExampleSentences,
   pickSeriesExample,
@@ -86,7 +82,6 @@ export interface BuildParadigmLessonInput {
   candidateSentences: readonly SentenceRow[];
   silentMode: boolean;
   scriptMode: ScriptDisplayMode;
-  writingMuted: boolean;
 }
 
 const SINGULAR_FIRST_SECOND = new Set(["1sg", "1sg_m", "1sg_f", "2sg", "2sg_m", "2sg_f"]);
@@ -150,63 +145,6 @@ export function splitParadigmIntoClusters(forms: readonly ParadigmFormEntry[]): 
   return chunks;
 }
 
-/**
- * Builds 4 distinct recognition options for a paradigm form: prioritizes forms from the same
- * paradigm, and supplements with same-category forms for 2- and 3-form paradigms.
- */
-export function buildParadigmRecognitionOptions(
-  target: ParadigmFormEntry,
-  paradigmForms: readonly ParadigmFormEntry[],
-  categoryDistractorForms: readonly ParadigmFormEntry[],
-  extraSiblingForms: readonly ParadigmFormEntry[] = []
-): QuizOptionItem[] {
-  const options: QuizOptionItem[] = [
-    {
-      id: `${target.paradigmId}_${target.person}`,
-      wordId: target.wordId ?? undefined,
-      labelPrimary: cleanParadigmTranslationNl(target.translationNl),
-      labelSecondary: formatParadigmFormDetailNl(target.person),
-      isCorrect: true,
-    },
-  ];
-  const seenLabels = new Set<string>([target.translationNl.trim().toLowerCase()]);
-
-  const tryAdd = (form: ParadigmFormEntry) => {
-    if (options.length >= 4) return;
-    const key = form.translationNl.trim().toLowerCase();
-    if (!key || seenLabels.has(key)) return;
-    seenLabels.add(key);
-    options.push({
-      id: `${form.paradigmId}_${form.person}`,
-      wordId: form.wordId ?? undefined,
-      labelPrimary: cleanParadigmTranslationNl(form.translationNl),
-      labelSecondary: formatParadigmFormDetailNl(form.person),
-      isCorrect: false,
-    });
-  };
-
-  // Optional 1 cross-tense distractor first when supplied (SRS interleaving)
-  for (const sibling of extraSiblingForms) {
-    if (options.length >= 2) break;
-    if (sibling.suraytLat.trim().toLowerCase() === target.suraytLat.trim().toLowerCase()) continue;
-    tryAdd(sibling);
-  }
-
-  for (const form of paradigmForms) {
-    if (form.person === target.person) continue;
-    tryAdd(form);
-  }
-
-  for (const catForm of categoryDistractorForms) {
-    if (catForm.paradigmId === target.paradigmId) continue;
-    tryAdd(catForm);
-  }
-
-  // Deterministic spread so the correct option isn't always first
-  const shift = (target.orderIndex + options.length) % options.length;
-  return [...options.slice(shift), ...options.slice(0, shift)];
-}
-
 export function pickProductionQuestionType(
   form: ParadigmFormEntry,
   scriptMode: ScriptDisplayMode,
@@ -216,24 +154,6 @@ export function pickProductionQuestionType(
   const graphemes = splitSertoGraphemes(form.suraytSerto);
   const canUseTiles = graphemes.length >= 2 && graphemes.length <= 10;
   return preferTiles && canUseTiles ? "serto_tile_build" : "latin_type";
-}
-
-export function pickExtraDistractorTiles(
-  target: ParadigmFormEntry,
-  paradigmForms: readonly ParadigmFormEntry[]
-): string[] {
-  const targetChunks = new Set(buildSertoTileChunks(target.suraytSerto).map((c) => c.raw));
-  const extras: string[] = [];
-  for (const form of paradigmForms) {
-    if (form.person === target.person) continue;
-    for (const chunk of buildSertoTileChunks(form.suraytSerto)) {
-      if (!targetChunks.has(chunk.raw) && !extras.includes(chunk.raw)) {
-        extras.push(chunk.raw);
-        if (extras.length >= 2) return extras;
-      }
-    }
-  }
-  return extras;
 }
 
 /**
@@ -363,28 +283,4 @@ export function buildParadigmLessonSteps(
     entry,
     steps,
   };
-}
-
-export function formatParadigmWrongFeedbackNl(
-  verdict: "wrong_person" | "wrong_spelling",
-  target: ParadigmFormEntry,
-  matchedOther: ParadigmFormEntry | null,
-  matchedOtherTense: "present" | "past" | null,
-  targetTense: "present" | "past" | null
-): string {
-  const targetLabel = formatParadigmPersonFullNl(target.person);
-  if (verdict === "wrong_person" && matchedOther) {
-    const otherLabel = formatParadigmPersonFullNl(matchedOther.person);
-    if (matchedOtherTense && targetTense && matchedOtherTense !== targetTense) {
-      const otherTenseNl = matchedOtherTense === "past" ? "verleden tijd" : "tegenwoordige tijd";
-      const targetTenseNl = targetTense === "past" ? "verleden tijd" : "tegenwoordige tijd";
-      const describe = (form: ParadigmFormEntry, tenseNl: string) => {
-        const details = [formatParadigmFormDetailNl(form.person), tenseNl].filter(Boolean);
-        return `${cleanParadigmTranslationNl(form.translationNl)} (${details.join(", ")})`;
-      };
-      return `Dat is ${describe(matchedOther, otherTenseNl)}. Gevraagd: ${describe(target, targetTenseNl)}.`;
-    }
-    return `Dat is ${otherLabel} (${matchedOther.suraytLat}). Gevraagd: ${targetLabel} (${target.suraytLat}).`;
-  }
-  return `Juiste vorm voor ${targetLabel}: ${target.suraytLat}.`;
 }

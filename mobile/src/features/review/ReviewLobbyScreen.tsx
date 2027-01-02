@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { AlertCircle, Volume2, VolumeX } from "lucide-react-native";
+import { AlertCircle, BookOpen, RotateCcw, Volume2, VolumeX } from "lucide-react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle, COMPACT_HEIGHT_BREAKPOINT } from "../../theme/layout";
 import { preventOrphanWrap, SURAYT_FONTS } from "../../theme/typography";
@@ -97,19 +97,6 @@ export default function ReviewLobbyScreen() {
     paradigmDueCount,
     paradigmLearnedCount: state.paradigmLearnedCount,
   });
-  const wordUnit = learnedCount === 1 ? "geleerd woord" : "geleerde woorden";
-  const scriptUnit = state.scriptLearnedCount === 1 ? "teken" : "tekens";
-  const caughtUpBody = preventOrphanWrap(
-    learnedCount > 0 && state.scriptLearnedCount > 0
-      ? `${learnedCount} ${wordUnit} en ${state.scriptLearnedCount} ${scriptUnit} zitten fris in je geheugen.`
-      : learnedCount === 1
-        ? "Je geleerde woord zit fris in je geheugen."
-        : learnedCount > 0
-          ? `Al je ${learnedCount} geleerde woorden zitten fris in je geheugen.`
-          : state.scriptLearnedCount === 1
-            ? "Je geoefende teken zit fris in je geheugen."
-            : `Al je ${state.scriptLearnedCount} geoefende tekens zitten fris in je geheugen.`
-  );
   const heroBody =
     planned.paradigmCount > 0
       ? "Korte ronde met 2 tot 3 vragen per rijtje. Je kunt op elk moment veilig stoppen."
@@ -186,12 +173,28 @@ export default function ReviewLobbyScreen() {
           />
         ) : vm.isCaughtUp ? (
           <ReviewCaughtUpCard
-            caughtUpBody={caughtUpBody}
+            caughtUpBody={preventOrphanWrap(vm.caughtUpBody)}
             learnedCount={learnedCount}
             earlyRoundSize={earlyRoundSize}
             compact={isCompactHeight}
             onStartEarly={() => startSession("early")}
-            onPracticeAlphabet={() => router.push("/alphabet/practice")}
+            otherAction={
+              state.scriptLearnedCount > 0
+                ? {
+                    label: "Alfabet oefenen",
+                    icon: RotateCcw,
+                    onPress: () => router.push("/alphabet/practice"),
+                  }
+                : {
+                    label: "Rijtjes bekijken",
+                    icon: BookOpen,
+                    onPress: () =>
+                      router.push({
+                        pathname: "/(tabs)/dictionary",
+                        params: { section: "surcofo" },
+                      }),
+                  }
+            }
           />
         ) : (
           <View style={[styles.emptyCenterWrap, isCompactHeight && styles.emptyCenterWrapCompact]}>

@@ -33,7 +33,6 @@ export interface ParadigmPracticeState {
   retriedStepKeys: string[];
   retriesQueued: number;
   spokenConfidentCount: number;
-  completionCommitted: boolean;
 }
 
 export type ParadigmPracticeAction =
@@ -47,8 +46,7 @@ export type ParadigmPracticeAction =
       matchedOtherTense: "present" | "past" | null;
       selectedOptionId?: string | null;
     }
-  | { type: "NEXT" }
-  | { type: "MARK_COMMITTED" };
+  | { type: "NEXT" };
 
 export const MAX_PARADIGM_LESSON_RETRIES = 3;
 
@@ -72,7 +70,6 @@ export function createParadigmPracticeState(
     retriedStepKeys: [],
     retriesQueued: 0,
     spokenConfidentCount: 0,
-    completionCommitted: false,
   };
 }
 
@@ -95,10 +92,6 @@ export function reduceParadigmPracticeState(
   state: ParadigmPracticeState,
   action: ParadigmPracticeAction
 ): ParadigmPracticeState {
-  if (action.type === "MARK_COMMITTED") {
-    return state.completionCommitted ? state : { ...state, completionCommitted: true };
-  }
-
   if (state.phase === "completed") {
     return state;
   }
@@ -174,6 +167,8 @@ export function reduceParadigmPracticeState(
         stepKey: `${currentStep.stepKey}_retry`,
         isRetry: true,
         allowCheatSheet: false,
+        // Moves the right answer, so remembering its place is not enough.
+        options: [...currentStep.options.slice(1), ...currentStep.options.slice(0, 1)],
       };
       const insertAt = findRetryInsertIndex(state.steps, state.currentIndex);
       nextSteps = [

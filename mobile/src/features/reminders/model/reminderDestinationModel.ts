@@ -20,6 +20,7 @@ export function isBusyRoute(segments: readonly string[]): boolean {
   if (FULL_SCREEN_ROUTES.has(root)) return true;
   if (root === "alphabet") return ALPHABET_SESSIONS.has(child);
   if (root === "dictionary") return child === "write";
+  if (root === "paradigms") return child === "practice";
   return root === "reading" && child !== undefined;
 }
 

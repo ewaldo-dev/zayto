@@ -127,6 +127,43 @@ describe("evaluateParadigmTyping", () => {
     });
   });
 
+  const PULL = makeForm("par_grs", "3sg_m", "grëšše", "ܓܪܷܫܫܶܗ", "hij trok", 1);
+  const PULL_FEM = makeForm("par_grs", "3sg_f", "grëšša", "ܓܪܷܫܫܰܗ", "zij trok", 2);
+
+  test.each(["greshshe", "gresshe", "greshse", "grešshe"])(
+    "accepts %s as right, and still shows the official spelling",
+    (typed) => {
+      expect(evaluateParadigmTyping(typed, PULL, [PULL, PULL_FEM])).toMatchObject({
+        verdict: "almost",
+        isCorrect: true,
+        expectedDisplay: "grëšše",
+      });
+    }
+  );
+
+  test("takes each letter on its own: sh for š beside a bare t for ṯ", () => {
+    const target = makeForm("par_x", "a", "šoṯe", "ܫܳܬ݂ܶܐ", "x");
+    for (const typed of ["shote", "sothe", "shothe"]) {
+      expect(evaluateParadigmTyping(typed, target, [target]).isCorrect).toBe(true);
+    }
+    expect(evaluateParadigmTyping("sote", target, [target]).verdict).toBe("exact");
+  });
+
+  test("reads ch as č only, never as c with h", () => {
+    const withCh = makeForm("par_x", "a", "čoko", "ܟ", "x");
+    const withAyin = makeForm("par_y", "a", "cokolo", "ܥ", "y");
+    expect(evaluateParadigmTyping("choko", withCh, [withCh]).isCorrect).toBe(true);
+    expect(evaluateParadigmTyping("chokkolo", withAyin, [withAyin]).isCorrect).toBe(false);
+  });
+
+  test("recognises another person in the same digraph spelling", () => {
+    expect(evaluateParadigmTyping("greshsha", PULL, [PULL, PULL_FEM])).toMatchObject({
+      verdict: "wrong_person",
+      isCorrect: false,
+      matchedOtherForm: PULL_FEM,
+    });
+  });
+
   test("returns wrong_spelling for unrecognized garbled input", () => {
     const target = BUY_PAST_FORMS[0];
     const result = evaluateParadigmTyping("blabla", target, BUY_PAST_FORMS);
@@ -240,6 +277,29 @@ describe("bulk verification across all 320 complete paradigms in surayt.db", () 
       }
     }
     expect(collisions).toEqual([]);
+  });
+
+  const withDigraphs = (latin: string) =>
+    [..."šžčġḏṯ"].reduce(
+      (text, letter, i) => text.split(letter).join(["sh", "zh", "ch", "gh", "dh", "th"][i]),
+      latin.normalize("NFC").toLowerCase()
+    );
+
+  test("accepts every form in digraph spelling, but never for another form", () => {
+    const wrong: string[] = [];
+    for (const { forms } of completeEntries) {
+      for (const target of forms) {
+        const typed = withDigraphs(target.suraytLat);
+        if (!evaluateParadigmTyping(typed, target, forms).isCorrect) wrong.push(typed);
+        for (const other of forms) {
+          if (other.suraytLat.toLowerCase() === target.suraytLat.toLowerCase()) continue;
+          if (evaluateParadigmTyping(typed, other, forms).isCorrect) {
+            wrong.push(`${typed} for ${other.suraytLat}`);
+          }
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
   });
 
   test("never accepts any other form in the same paradigm as correct", () => {

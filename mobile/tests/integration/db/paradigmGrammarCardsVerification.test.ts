@@ -122,16 +122,11 @@ describe("Fase 5: structural verification of grammar cards against all 323 parad
     expect(errors).toEqual([]);
   });
 
-  test("produces truthful Dutch error contrast rules including cross-tense cases", () => {
+  test("names the ending of the asked form after a mistake", () => {
     const willPresent = allEntries.find((e) => e.paradigm.id === "par_a1bc_i_present")!;
-    const obac = willPresent.forms.find((f) => f.person === "3sg_m")!;
     const ebco = willPresent.forms.find((f) => f.person === "3sg_f")!;
 
-    const sameTenseRule = buildErrorContrastRuleNl(obac, ebco, willPresent, null);
-    expect(sameTenseRule).toContain("-o");
-
-    const crossTenseRule = buildErrorContrastRuleNl(obac, ebco, willPresent, "past");
-    expect(crossTenseRule.toLowerCase()).toContain("tijd");
+    expect(buildErrorContrastRuleNl(ebco, willPresent)).toContain("-o");
   });
 
   test("animates every series of every complete paradigm with exactly the stored forms", () => {
@@ -192,8 +187,7 @@ describe("Fase 5: structural verification of grammar cards against all 323 parad
         categoryDistractorForms: [],
         candidateSentences,
         silentMode: false,
-        scriptMode: "both",
-        writingMuted: false,
+        scriptMode: "dual",
       });
       const steps = plan?.steps ?? [];
       const used = new Set<string>();

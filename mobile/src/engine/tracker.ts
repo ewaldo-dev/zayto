@@ -194,12 +194,16 @@ export async function recordParadigmTurn(
     computeNext
   );
 
-  const synced = refreshStatsAfterActivity();
-  checkAndQueueLevelUp(oldTotalXp, synced.totalXp, Boolean(params.immediateLevelUpModal));
-  markProgressBackupDirty();
-  scheduleDeferredProgressBackupSync();
-  if (params.isLessonCompletion) {
-    sessionCompletedListener?.();
+  // The turn is stored now. A failure below must not look like a failed save, or trying again
+  // would book the same turn twice.
+  try {
+    markProgressBackupDirty();
+    const synced = refreshStatsAfterActivity();
+    checkAndQueueLevelUp(oldTotalXp, synced.totalXp, Boolean(params.immediateLevelUpModal));
+    scheduleDeferredProgressBackupSync();
+    if (params.isLessonCompletion) sessionCompletedListener?.();
+  } catch (err) {
+    console.warn("Failed to refresh after a stored paradigm turn:", err);
   }
   return { xpEarned: params.xpEarned, rating: params.rating };
 }

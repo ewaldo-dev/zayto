@@ -381,7 +381,6 @@ export const paradigmFormProgress = sqliteTable(
   },
   (table) => ({
     pk: primaryKey({ columns: [table.paradigmId, table.person] }),
-    paradigmIdx: index("idx_paradigm_form_progress_paradigm").on(table.paradigmId),
   })
 );
 

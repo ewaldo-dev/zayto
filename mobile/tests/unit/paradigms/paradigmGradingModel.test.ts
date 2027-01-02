@@ -117,7 +117,6 @@ describe("evaluateParadigmSrsTurn", () => {
       isCardCorrect: true,
       rating: 3,
       passedPillars: ["vocabulary", "grammar_roots"],
-      failedPillars: [],
     });
 
     // 1/2 with production right -> Hard (2), only grammar_roots passed
@@ -127,7 +126,6 @@ describe("evaluateParadigmSrsTurn", () => {
       isCardCorrect: true,
       rating: 2,
       passedPillars: ["grammar_roots"],
-      failedPillars: ["vocabulary"],
     });
 
     // 1/2 with production wrong -> Again (1)
@@ -137,7 +135,6 @@ describe("evaluateParadigmSrsTurn", () => {
       isCardCorrect: false,
       rating: 1,
       passedPillars: [],
-      failedPillars: ["grammar_roots"],
     });
 
     // 0/2 -> Again (1)
@@ -147,7 +144,6 @@ describe("evaluateParadigmSrsTurn", () => {
       isCardCorrect: false,
       rating: 1,
       passedPillars: [],
-      failedPillars: ["vocabulary", "grammar_roots"],
     });
   });
 
@@ -163,7 +159,6 @@ describe("evaluateParadigmSrsTurn", () => {
       isCardCorrect: true,
       rating: 3,
       passedPillars: ["vocabulary", "grammar_roots"],
-      failedPillars: [],
     });
 
     // 2/3 with production right -> Hard (2), both pillars passed
@@ -177,7 +172,6 @@ describe("evaluateParadigmSrsTurn", () => {
       isCardCorrect: true,
       rating: 2,
       passedPillars: ["vocabulary", "grammar_roots"],
-      failedPillars: [],
     });
 
     // 2/3 with ONLY production wrong -> Hard (2), grammar_roots NOT passed and marked failed
@@ -191,7 +185,6 @@ describe("evaluateParadigmSrsTurn", () => {
       isCardCorrect: true,
       rating: 2,
       passedPillars: ["vocabulary"],
-      failedPillars: ["grammar_roots"],
     });
 
     // 1/3 -> Again (1)
@@ -205,7 +198,6 @@ describe("evaluateParadigmSrsTurn", () => {
       isCardCorrect: false,
       rating: 1,
       passedPillars: [],
-      failedPillars: ["grammar_roots"],
     });
   });
 });

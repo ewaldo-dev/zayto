@@ -407,17 +407,9 @@ export function splitStemAndEnding(
  * Builds a concise 1-sentence Dutch rule hint for Type C error feedback.
  */
 export function buildErrorContrastRuleNl(
-  _chosen: ParadigmFormEntry | null,
   expected: ParadigmFormEntry,
-  entry: ParadigmEntry,
-  matchedOtherTense: "present" | "past" | null
+  entry: ParadigmEntry
 ): string {
-  const targetTense = entry.paradigm.tense;
-  if (matchedOtherTense && targetTense && matchedOtherTense !== targetTense) {
-    const targetTenseNl = targetTense === "past" ? "verleden tijd" : "tegenwoordige tijd";
-    return `Let op de tijd: hier is de ${targetTenseNl} gevraagd.`;
-  }
-
   const card = resolveParadigmGrammarCard(entry);
   const split = splitStemAndEnding(expected, card.patternKey);
   if (split.ending.length > 0) {

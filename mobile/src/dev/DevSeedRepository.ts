@@ -38,6 +38,7 @@ import {
   lessons,
   lessonWords,
   sentencePractice,
+  paradigmFormProgress,
   speakingProgress,
   srsCards,
   srsItemPillars,
@@ -78,6 +79,7 @@ export const USER_PROGRESS_TABLES = [
   examResults,
   studyMilestones,
   speakingProgress,
+  paradigmFormProgress,
   feedbackOutbox,
 ];
 export const USER_META_PREFIXES_TO_CLEAR = ["reading_bookmark:", "reading_ex_progress:"];

@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { WordRow } from "../../db/schema";
-import { buildSertoTileChunks } from "../../engine/suraytLinguistics";
+import { buildSertoTileChunks, ZWJ } from "../../engine/suraytLinguistics";
 import { shuffle } from "../../core/utils/arrayUtils";
 import { suraytAudio } from "../../engine/audio";
 import { SurfaceCard, SuryoyeButton } from "@suryoye-ui";
@@ -22,6 +22,7 @@ interface SertoTileBuilderProps {
   promptDetailNl?: string;
   disabled: boolean;
   onSubmit: (isCorrect: boolean, assembledSerto?: string) => void;
+  /** In their joined shape, like the real tiles. */
   extraDistractorTiles?: string[];
   examMode?: boolean;
 }
@@ -47,10 +48,10 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
       display: chunk.display,
     }));
     const distractors: string[] = distractorKey ? distractorKey.split("\u0000") : [];
-    const distractorItems: TileItem[] = distractors.map((raw, offset) => ({
+    const distractorItems: TileItem[] = distractors.map((display, offset) => ({
       idx: targetChunks.length + offset,
-      raw,
-      display: raw,
+      raw: display.split(ZWJ).join(""),
+      display,
     }));
     return shuffle([...baseItems, ...distractorItems]);
   }, [targetChunks, distractorKey]);

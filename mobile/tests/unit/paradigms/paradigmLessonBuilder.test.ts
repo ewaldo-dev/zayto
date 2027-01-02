@@ -140,7 +140,6 @@ describe("buildParadigmLessonSteps", () => {
         candidateSentences: [],
         silentMode: false,
         scriptMode: "dual",
-        writingMuted: false,
       })
     ).toBeNull();
   });
@@ -153,7 +152,6 @@ describe("buildParadigmLessonSteps", () => {
       candidateSentences: [],
       silentMode: false,
       scriptMode: "dual",
-      writingMuted: false,
     });
     expect(plan).not.toBeNull();
     if (!plan) return;
@@ -188,7 +186,6 @@ describe("buildParadigmLessonSteps", () => {
       candidateSentences: [],
       silentMode: false,
       scriptMode: "dual",
-      writingMuted: false,
     })!;
     const animalRec = animalPlan.steps.filter(
       (s) => s.kind === "question" && s.skill === "recognition"
@@ -207,7 +204,6 @@ describe("buildParadigmLessonSteps", () => {
       candidateSentences: [],
       silentMode: false,
       scriptMode: "dual",
-      writingMuted: false,
     })!;
     const adjRec = adjPlan.steps.filter((s) => s.kind === "question" && s.skill === "recognition");
     expect(adjRec.length).toBeGreaterThanOrEqual(1);
@@ -227,7 +223,6 @@ describe("buildParadigmLessonSteps", () => {
       candidateSentences: [],
       silentMode: false,
       scriptMode: "latin_only",
-      writingMuted: true,
     })!;
 
     const questions = plan.steps.filter((s) => s.kind === "question");
@@ -249,7 +244,7 @@ describe("speaking steps", () => {
       categoryDistractorForms: [],
       candidateSentences: [],
       silentMode,
-      scriptMode: "both",
+      scriptMode: "dual",
     })!.steps;
 
   test("follows every grammar screen with one speaking step, preferring a form with audio", () => {
@@ -292,7 +287,7 @@ describe("sentence steps", () => {
       categoryDistractorForms: [],
       candidateSentences: [sentence],
       silentMode,
-      scriptMode: "both",
+      scriptMode: "dual",
     })!.steps;
 
   test("sounds right after the animation, and the learner then says the form just heard", () => {

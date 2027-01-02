@@ -271,6 +271,7 @@ export function restoreSnapshotInTransaction(
     const expectedCounts = [
       [srsReviewLogs, payload.srsReviewLogs.length],
       [sentencePractice, sentenceRows.length],
+      [paradigmFormProgress, payload.paradigmFormProgress?.length ?? 0],
       [dailyActivity, payload.dailyActivity.length],
       [examResults, payload.examResults.length],
       [studyMilestones, payload.studyMilestones.length],

@@ -8,7 +8,7 @@ import {
   ParadigmFormEntry,
 } from "../../../core/db/repositories";
 import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
-import type { ParadigmFormProgressRow, SkillPillar, WordRow } from "../../../db/schema";
+import type { ParadigmFormProgressRow, WordRow } from "../../../db/schema";
 import { WordLessonStep } from "../../../engine/lessonSession";
 import { interleaveByGroup } from "../../../engine/srsQueue";
 import { VARIANT_TO_BASE_ORDER } from "../../alphabet/model/alphabetHubModel";
@@ -36,7 +36,6 @@ export interface ParadigmReviewQuestionStep {
   isLastInGroup: boolean;
   isRetry?: boolean;
   repetitions: number;
-  skillPillar: SkillPillar;
   options: [];
 }
 
@@ -190,10 +189,13 @@ export function buildMixedReviewBatch(input: MixedReviewBatchInput): {
       const questions = buildParadigmSrsQuestions({
         entry: item.entry,
         selectedForms: chosenForms,
+        formProgress: item.formProgress,
+        repetitions: item.card.repetitions,
         categoryDistractorForms: item.categoryDistractorForms,
         siblingEntry: item.siblingEntry,
         silentMode: input.silentMode,
         scriptMode,
+        rng: input.rng,
       });
       const siblingContext: ParadigmSiblingContext | undefined =
         item.siblingEntry && item.siblingEntry.paradigm.tense
@@ -213,7 +215,6 @@ export function buildMixedReviewBatch(input: MixedReviewBatchInput): {
         groupSize: questions.length,
         isLastInGroup: idx === questions.length - 1,
         repetitions: item.card.repetitions,
-        skillPillar: question.skill === "production" ? "grammar_roots" : "vocabulary",
         options: [],
       }));
     })

@@ -49,7 +49,7 @@ describe("question of a mistakes round", () => {
   });
 
   test("asks a missed production question again", () => {
-    expect(questionFor("grammar_roots").skillPillar).toBe("grammar_roots");
+    expect(questionFor("grammar_roots")).toMatchObject({ skillPillar: "grammar_roots" });
   });
 
   test("finds the skill of a word after the tenth mistake of the day", () => {

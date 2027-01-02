@@ -95,9 +95,14 @@ describe("reminder taps", () => {
     [["alphabet", "exam"]],
     [["chapter-story", "[id]"]],
     [["reading", "[id]"]],
+    [["paradigms", "practice", "[id]"]],
     [["reminder-offer"]],
   ])("never leaves an open session: %j", (segments) => {
     expect(readReminderDestination(segments)).toBeNull();
+  });
+
+  test("leaves the paradigm overview, where nothing is running", () => {
+    expect(readReminderDestination(["paradigms", "[group]"])).not.toBeNull();
   });
 
   test("waits until the app is ready and then uses the current route", async () => {

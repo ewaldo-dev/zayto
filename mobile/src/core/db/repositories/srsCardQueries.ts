@@ -1,6 +1,12 @@
 import { and, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import { getLocalMidnight } from "../../utils/localDate";
-import { SkillPillar, srsCards, srsItemPillars } from "../../../db/schema";
+import {
+  SkillPillar,
+  type SrsCardRow,
+  srsCards,
+  type SrsItemType,
+  srsItemPillars,
+} from "../../../db/schema";
 import { getSrsItemPolicy, MASTERY_STABILITY_DAYS } from "../../../engine/srsItemPolicy";
 import { deriveMasteryStatus, MasteryStatus } from "../../../engine/srsMastery";
 import type { SuraytDrizzleDb } from "./BaseRepository";
@@ -86,4 +92,27 @@ export function queryStrongWordMastery(
       deriveMasteryStatus(card, pillarCounts.get(card.itemId) ?? 0, policy, nowMs),
     ])
   );
+}
+
+/** The state of an item before its first answer. */
+export function buildDefaultCard(itemId: string, itemType: SrsItemType): SrsCardRow {
+  return {
+    itemId,
+    itemType,
+    status: "new",
+    easinessFactor: 2.5,
+    stability: 0.0,
+    difficulty: 5.0,
+    intervalDays: 0,
+    repetitions: 0,
+    lapses: 0,
+    correctStreak: 0,
+    totalReviews: 0,
+    totalCorrect: 0,
+    avgResponseMs: 0,
+    lastReviewedAt: null,
+    nextReviewAt: 0,
+    meaningQualified: 0,
+    archivedAt: null,
+  };
 }

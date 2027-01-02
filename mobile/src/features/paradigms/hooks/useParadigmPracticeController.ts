@@ -8,6 +8,7 @@ import type { SpeakingCompletionOutcome } from "../../../engine/speakingEngine";
 import { recordParadigmTurn } from "../../../engine/tracker";
 import { useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
 import { useAppStore } from "../../../store/useAppStore";
+import { collectCategoryForms } from "../model/paradigmDistractors";
 import {
   resolveParadigmGrammarCard,
   type ParadigmGrammarCard,
@@ -45,21 +46,27 @@ function loadParadigmPlan(
   const entry = group?.paradigms.find((p) => p.paradigm.id === paradigmId) ?? group?.paradigms[0];
   if (!entry) return null;
 
-  const allEntries = paradigmRepository.getAllParadigmsWithForms();
-  const categoryDistractorForms = allEntries
-    .filter((other) => other.paradigm.kind === entry.paradigm.kind && other.paradigm.id !== entry.paradigm.id)
-    .flatMap((other) => other.forms)
-    .slice(0, 24);
-
   const candidateSentences = paradigmRepository.getTranslatedAudioSentences();
   return buildParadigmLessonSteps({
     entry,
-    categoryDistractorForms,
+    categoryDistractorForms: collectCategoryForms(
+      entry,
+      paradigmRepository.getAllParadigmsWithForms()
+    ),
     candidateSentences,
     silentMode,
     scriptMode,
-    writingMuted: false,
   });
+}
+
+/** The lesson is stored already, so a failed read only leaves the date out. */
+function readNextReviewNl(paradigmId: string): string | null {
+  try {
+    const nextReviewAt = paradigmProgressRepository.getNextReviewAt(paradigmId);
+    return nextReviewAt === null ? null : formatNextReviewNl(nextReviewAt, Date.now());
+  } catch {
+    return null;
+  }
 }
 
 export function useParadigmPracticeController(paradigmId: string | undefined) {
@@ -86,8 +93,13 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
     createParadigmPracticeState
   );
 
+  const [isSaveFailed, setIsSaveFailed] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+
   const startedAtRef = useRef<number>(Date.now());
+  const elapsedMsRef = useRef<number>(0);
   const hasCommittedRef = useRef<boolean>(false);
+  const saveStatusRef = useRef<"open" | "saving" | "saved">("open");
 
   useEffect(() => {
     return () => {
@@ -168,54 +180,59 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
     else grammarPlayback.next();
   }, [grammarPlayback, handleNext]);
 
-  // Idempotent commit once when reaching the completed phase
-  useEffect(() => {
-    if (state.phase !== "completed" || !plan || hasCommittedRef.current || state.completionCommitted) {
+  /** Stores the lesson once. Only a stored lesson gets its sound, celebration, and result. */
+  const saveLesson = useCallback(async () => {
+    if (!plan || saveStatusRef.current !== "open") return;
+    saveStatusRef.current = "saving";
+    const storedParadigmId = plan.entry.paradigm.id;
+    let result: ParadigmResult;
+    try {
+      result = buildParadigmResult(
+        plan.entry,
+        state.formFirstTryByPerson,
+        paradigmProgressRepository.getFormProgress(storedParadigmId)
+      );
+      await recordParadigmTurn({
+        paradigmId: storedParadigmId,
+        rating: lessonOutcome.rating,
+        isCardCorrect: lessonOutcome.rating >= 2,
+        passedPillars: lessonOutcome.passedPillars,
+        formOutcomes: Object.entries(state.formFirstTryByPerson).map(([person, isCorrect]) => ({
+          person,
+          isCorrect,
+        })),
+        responseTimeMs: elapsedMsRef.current,
+        xpEarned: sessionXp,
+        isLessonCompletion: true,
+        immediateLevelUpModal: false,
+      });
+    } catch (err) {
+      console.warn("Failed to store a paradigm lesson:", err);
+      saveStatusRef.current = "open";
+      setIsSaveFailed(true);
       return;
     }
+    saveStatusRef.current = "saved";
+    setIsSaveFailed(false);
+    endSession(lessonOutcome.isEarned, "practice");
+    // Only now the store knows the XP of this lesson, which decides how the olive celebrates.
+    setSavedResult({ result, nextReviewNl: readNextReviewNl(storedParadigmId) });
+  }, [lessonOutcome, plan, sessionXp, state.formFirstTryByPerson]);
+
+  const retrySave = useCallback(async () => {
+    if (saveStatusRef.current !== "open") return;
+    setIsSaving(true);
+    await saveLesson();
+    setIsSaving(false);
+  }, [saveLesson]);
+
+  // Idempotent commit once when reaching the completed phase
+  useEffect(() => {
+    if (state.phase !== "completed" || !plan || hasCommittedRef.current) return;
     hasCommittedRef.current = true;
-    dispatch({ type: "MARK_COMMITTED" });
-
-    const elapsedMs = Math.max(1000, Date.now() - startedAtRef.current);
-    const formOutcomes = Object.entries(state.formFirstTryByPerson).map(([person, isCorrect]) => ({
-      person,
-      isCorrect,
-    }));
-
-    const paradigmId = plan.entry.paradigm.id;
-    const result = buildParadigmResult(
-      plan.entry,
-      state.formFirstTryByPerson,
-      paradigmProgressRepository.getFormProgress(paradigmId)
-    );
-
-    void recordParadigmTurn({
-      paradigmId,
-      rating: lessonOutcome.rating,
-      isCardCorrect: lessonOutcome.rating >= 2,
-      passedPillars: lessonOutcome.passedPillars,
-      formOutcomes,
-      responseTimeMs: elapsedMs,
-      xpEarned: sessionXp,
-      isLessonCompletion: true,
-      immediateLevelUpModal: false,
-    }).finally(() => {
-      endSession(lessonOutcome.isEarned, "practice");
-      // Only now the store knows the XP of this lesson, which decides how the olive celebrates.
-      const nextReviewAt = paradigmProgressRepository.getNextReviewAt(paradigmId);
-      setSavedResult({
-        result,
-        nextReviewNl: nextReviewAt === null ? null : formatNextReviewNl(nextReviewAt, Date.now()),
-      });
-    });
-  }, [
-    lessonOutcome,
-    plan,
-    sessionXp,
-    state.completionCommitted,
-    state.formFirstTryByPerson,
-    state.phase,
-  ]);
+    elapsedMsRef.current = Math.max(1000, Date.now() - startedAtRef.current);
+    void saveLesson();
+  }, [plan, saveLesson, state.phase]);
 
   const hasProgress = firstTryTotal > 0 || state.spokenConfidentCount > 0;
   const sessionSoFar: SessionSoFar | null =
@@ -239,6 +256,9 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
     grammarPlayback,
     isSentenceHeard,
     savedResult,
+    isSaving,
+    isSaveFailed,
+    retrySave,
     cheatSheetVisible,
     state,
     currentStep,

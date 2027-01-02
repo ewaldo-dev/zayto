@@ -24,8 +24,6 @@ export interface ParadigmSrsTurnOutcome {
   isCardCorrect: boolean;
   rating: Extract<ReviewRating, 1 | 2 | 3>;
   passedPillars: SkillPillar[];
-  /** Pillars where all questions of that skill failed in this turn. */
-  failedPillars: SkillPillar[];
 }
 
 const LESSON_HARD_MIN_ACCURACY = 0.7;
@@ -92,18 +90,10 @@ export function evaluateParadigmSrsTurn(
   const total = outcomes.length;
   const correct = outcomes.filter((o) => o.firstTryCorrect).length;
 
-  const recognitionOutcomes = outcomes.filter((o) => o.skill === "recognition");
-  const productionOutcomes = outcomes.filter((o) => o.skill === "production");
-  const recognitionPassed = recognitionOutcomes.some((o) => o.firstTryCorrect);
-  const productionPassed = productionOutcomes.some((o) => o.firstTryCorrect);
-
-  const failedPillars: SkillPillar[] = [];
-  if (recognitionOutcomes.length > 0 && !recognitionPassed) {
-    failedPillars.push("vocabulary");
-  }
-  if (productionOutcomes.length > 0 && !productionPassed) {
-    failedPillars.push("grammar_roots");
-  }
+  const hasPassed = (skill: ParadigmQuestionSkill) =>
+    outcomes.some((o) => o.skill === skill && o.firstTryCorrect);
+  const recognitionPassed = hasPassed("recognition");
+  const productionPassed = hasPassed("production");
 
   // 2-form paradigms (e.g. 20 complete animal paradigms): 2 questions (1 recognition + 1 production).
   if (paradigmFormCount <= 2 || total <= 2) {
@@ -111,21 +101,19 @@ export function evaluateParadigmSrsTurn(
       const passedPillars: SkillPillar[] = [];
       if (recognitionPassed) passedPillars.push("vocabulary");
       if (productionPassed) passedPillars.push("grammar_roots");
-      return { isCardCorrect: true, rating: 3, passedPillars, failedPillars: [] };
+      return { isCardCorrect: true, rating: 3, passedPillars };
     }
     if (correct === 1 && productionPassed) {
       return {
         isCardCorrect: true,
         rating: 2,
         passedPillars: ["grammar_roots"],
-        failedPillars,
       };
     }
     return {
       isCardCorrect: false,
       rating: 1,
       passedPillars: [],
-      failedPillars,
     };
   }
 
@@ -134,7 +122,7 @@ export function evaluateParadigmSrsTurn(
     const passedPillars: SkillPillar[] = [];
     if (recognitionPassed) passedPillars.push("vocabulary");
     if (productionPassed) passedPillars.push("grammar_roots");
-    return { isCardCorrect: true, rating: 3, passedPillars, failedPillars: [] };
+    return { isCardCorrect: true, rating: 3, passedPillars };
   }
 
   if (correct >= 2) {
@@ -145,7 +133,6 @@ export function evaluateParadigmSrsTurn(
       isCardCorrect: true,
       rating: 2,
       passedPillars,
-      failedPillars,
     };
   }
 
@@ -153,6 +140,5 @@ export function evaluateParadigmSrsTurn(
     isCardCorrect: false,
     rating: 1,
     passedPillars: [],
-    failedPillars,
   };
 }

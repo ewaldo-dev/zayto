@@ -52,7 +52,6 @@ interface ParadigmModalProps {
   backLabel?: string | null;
   onNavigateBack?: () => void;
   onOpenWriteForm?: (form: ParadigmFormEntry) => void;
-  onStartPractice?: (paradigmId: string) => void;
   onClose: () => void;
 }
 
@@ -67,7 +66,6 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
   backLabel,
   onNavigateBack,
   onOpenWriteForm,
-  onStartPractice,
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
@@ -217,12 +215,8 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
     suraytAudio.stop();
     const targetId = activeEntry.paradigm.id;
     onClose();
-    if (onStartPractice) {
-      onStartPractice(targetId);
-      return;
-    }
     router.push({ pathname: "/paradigms/practice/[id]", params: { id: targetId } });
-  }, [activeEntry, onClose, onStartPractice, router]);
+  }, [activeEntry, onClose, router]);
 
   const hasAudio = Boolean(selectedForm && (selectedForm.audioUrl || selectedForm.audioAltUrl));
   const audioItemId = selectedForm

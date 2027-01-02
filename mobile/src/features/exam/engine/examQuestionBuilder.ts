@@ -138,13 +138,14 @@ export function buildDialogueExamOptions(
   );
 }
 
+/** Extra tiles in the joined shape of their own word, so they look like the real ones. */
 export function pickExtraSertoDistractorTiles(
   target: WordRow,
   pool: WordRow[],
   count = 2
 ): string[] {
   const targetChunks = buildSertoTileChunks(target.suraytSerto);
-  const targetRawSet = new Set(targetChunks.map((c) => c.raw));
+  const seenRaw = new Set(targetChunks.map((c) => c.raw));
   const wantSingle = splitSertoGraphemes(target.suraytSerto).length <= 4;
 
   const extras: string[] = [];
@@ -155,8 +156,9 @@ export function pickExtraSertoDistractorTiles(
       const chunkLen = splitSertoGraphemes(chunk.raw).length;
       if (wantSingle && chunkLen > 1) continue;
       if (!wantSingle && chunkLen < 2 && candChunks.length > 2) continue;
-      if (targetRawSet.has(chunk.raw) || extras.includes(chunk.raw)) continue;
-      extras.push(chunk.raw);
+      if (seenRaw.has(chunk.raw)) continue;
+      seenRaw.add(chunk.raw);
+      extras.push(chunk.display);
       if (extras.length >= count) return extras;
     }
   }
@@ -164,8 +166,9 @@ export function pickExtraSertoDistractorTiles(
   for (const cand of shuffle(pool)) {
     if (cand.id === target.id) continue;
     for (const chunk of buildSertoTileChunks(cand.suraytSerto)) {
-      if (!targetRawSet.has(chunk.raw) && !extras.includes(chunk.raw)) {
-        extras.push(chunk.raw);
+      if (!seenRaw.has(chunk.raw)) {
+        seenRaw.add(chunk.raw);
+        extras.push(chunk.display);
         if (extras.length >= count) return extras;
       }
     }
