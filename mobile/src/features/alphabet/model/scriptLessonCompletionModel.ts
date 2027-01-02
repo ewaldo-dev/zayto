@@ -32,9 +32,9 @@ export interface ScriptLessonSummaryMeta {
   scriptProgress?: {
     completedLessons: number;
     totalLessons: number;
-    /** Null after the last lesson. Fasetoets 1 comes next, unless Part 2 is already open. */
+    /** Null after the last lesson. Fasetoets 1 comes next, unless it is already passed. */
     nextLesson: ScriptLessonDefinition | null;
-    isPartTwoOpen: boolean;
+    isScriptExamPassed: boolean;
   };
   spokenCoverage?: {
     spoken: number;
@@ -169,7 +169,7 @@ export async function completeScriptLessonSession({
       nextLesson: phaseSummary.isPhaseFullyPassed
         ? getNextScriptLesson(deck.lesson.id)
         : phaseSummary.activeLesson,
-      isPartTwoOpen: phaseSummary.isPhaseFullyPassed,
+      isScriptExamPassed: phaseSummary.isPhaseFullyPassed,
     };
   } catch (err) {
     console.warn("Failed to read the script progress:", err);

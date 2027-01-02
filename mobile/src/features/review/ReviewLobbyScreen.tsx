@@ -17,7 +17,7 @@ import {
 } from "../../core/db/repositories";
 import { NavRowCard, Pill, TabScreenHeader } from "@suryoye-ui";
 import { SpeakingQueueBanner } from "../../components/exercises/SpeakingQueueBanner";
-import { getLearningPath } from "../../engine/learningPathMeta";
+import { getLearningPath, isReadWriteOnly } from "../../engine/learningPathMeta";
 import { readScriptPhaseSummary } from "../../engine/learningProgressReader";
 import { syncUserStatsFromDb } from "../../engine/tracker";
 import { useOpenOnce } from "../../hooks/useOpenOnce";
@@ -64,6 +64,7 @@ function readReviewLobbyState(): ReviewLobbyState {
 export default function ReviewLobbyScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
+  const learningGoal = useAppStore((s) => s.learningGoal);
   const openOnce = useOpenOnce();
   const { height: windowHeight } = useWindowDimensions();
   const isCompactHeight = windowHeight < COMPACT_HEIGHT_BREAKPOINT;
@@ -229,17 +230,19 @@ export default function ReviewLobbyScreen() {
           </NavRowCard>
         )}
 
-        <SpeakingQueueBanner
-          summary={state.wordSpeakingSummary}
-          unitLabelNl="woorden"
-          showWhenOnlyUnspoken={false}
-          onStartCatchUp={() =>
-            router.push({
-              pathname: "/lesson/[id]",
-              params: { id: "catchup", mode: "speaking" },
-            })
-          }
-        />
+        {!isReadWriteOnly(learningGoal) && (
+          <SpeakingQueueBanner
+            summary={state.wordSpeakingSummary}
+            unitLabelNl="woorden"
+            showWhenOnlyUnspoken={false}
+            onStartCatchUp={() =>
+              router.push({
+                pathname: "/lesson/[id]",
+                params: { id: "catchup", mode: "speaking" },
+              })
+            }
+          />
+        )}
       </ScrollView>
     </SafeAreaView>
   );

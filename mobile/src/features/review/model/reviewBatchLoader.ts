@@ -8,6 +8,7 @@ import {
   wordRepository,
 } from "../../../core/db/repositories";
 import type { SkillPillar, WordRow } from "../../../db/schema";
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import { readSertoAccess } from "../../../engine/learningProgressReader";
 import type { SertoAccess } from "../../../engine/scriptReadiness";
 import { splitSertoGraphemes } from "../../../engine/suraytLinguistics";
@@ -35,7 +36,7 @@ function canAskPillar(
   silentMode: boolean,
   access: SertoAccess
 ): boolean {
-  if (pillar === "listening") return !silentMode && Boolean(word.audioUrl);
+  if (pillar === "listening") return !silentMode && hasPlayableAudio(word);
   if (pillar === "serto_reading") {
     const isLatinOnly = useAppStore.getState().scriptMode === "latin_only";
     return (

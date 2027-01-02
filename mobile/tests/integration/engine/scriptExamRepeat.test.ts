@@ -149,7 +149,7 @@ describe("the next script lesson after a failed early exam", () => {
     expect(await finishLesson(5)).toMatchObject({
       completedLessons: 6,
       nextLesson: null,
-      isPartTwoOpen: false,
+      isScriptExamPassed: false,
     });
   });
 
@@ -158,7 +158,7 @@ describe("the next script lesson after a failed early exam", () => {
     studyContentRepository.setScriptPhaseSkipped(true);
     expect(await finishLesson(2)).toMatchObject({
       nextLesson: { id: SCRIPT_LESSONS[3].id },
-      isPartTwoOpen: true,
+      isScriptExamPassed: true,
     });
   });
 });

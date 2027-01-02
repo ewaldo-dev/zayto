@@ -2,7 +2,10 @@ import type {
   ParadigmEntry,
   ParadigmFormEntry,
 } from "../../../core/db/repositories/ParadigmRepository";
-import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
+import type {
+  LearningGoal,
+  ScriptDisplayMode,
+} from "../../../core/preferences/userPreferencesModel";
 import type { ParadigmFormProgressRow } from "../../../db/schema";
 import type { ParadigmQuestionSkill } from "./paradigmGradingModel";
 import { buildParadigmRecognitionOptions, pickExtraDistractorTiles } from "./paradigmDistractors";
@@ -23,6 +26,8 @@ export interface BuildParadigmSrsQuestionsInput {
   siblingEntry: ParadigmEntry | null;
   silentMode: boolean;
   scriptMode: ScriptDisplayMode;
+  /** To read and write only: every readable form is built in Serto. */
+  goal?: LearningGoal;
   rng?: () => number;
 }
 
@@ -113,7 +118,11 @@ export function buildParadigmSrsQuestions(
       };
     }
 
-    const questionType = pickProductionQuestionType(form, scriptMode, tileToggle);
+    const questionType = pickProductionQuestionType(
+      form,
+      scriptMode,
+      input.goal === "read_write" || tileToggle
+    );
     tileToggle = !tileToggle;
     return {
       kind: "question",

@@ -1,4 +1,5 @@
 import type { WordRow } from "../db/schema";
+import { hasPlayableAudio } from "./audioSequenceModel";
 import {
   buildOptionsForWord,
   isSentenceLessonStep,
@@ -39,11 +40,16 @@ function toListeningStep(step: WordLessonStep, pool: WordRow[]): WordLessonStep 
   };
 }
 
-function toSertoStep(step: WordLessonStep, pool: WordRow[]): WordLessonStep {
+/**
+ * Typing becomes building. A word of another length cannot be built: it turns between reading and
+ * listening, so its reviews do not ask the same thing forever.
+ */
+function toSertoStep(step: WordLessonStep, pool: WordRow[], canListen: boolean): WordLessonStep {
   const { length } = splitSertoGraphemes(step.word.suraytSerto);
   if (length >= 2 && length <= 9) {
     return { ...step, stepKey: `${step.stepKey}_built`, type: "serto_tile_build" };
   }
+  if (canListen && (step.repetitions ?? 0) % 2 === 1) return toListeningStep(step, pool);
   return {
     ...step,
     stepKey: `${step.stepKey}_read`,
@@ -56,13 +62,15 @@ function toSertoStep(step: WordLessonStep, pool: WordRow[]): WordLessonStep {
 function adaptWordStep(step: WordLessonStep, context: ScriptAdapterContext): WordLessonStep {
   const { access, silentMode } = context;
   const pool = step.optionPool ?? [...context.distractorPool];
-  const hasAudio = Boolean(step.word.audioUrl);
+  const hasAudio = hasPlayableAudio(step.word);
 
   if (access.isOpen(step.word.suraytSerto)) {
     // A review can plan a listening question for a word that has no audio.
     const asked = step.type === "audio_only" && !hasAudio ? toTypingStep(step) : step;
     const isTyping = asked.type === "nl_to_surayt_type";
-    return isTyping && access.goal === "read_write" ? toSertoStep(asked, pool) : asked;
+    return isTyping && access.goal === "read_write"
+      ? toSertoStep(asked, pool, hasAudio && !silentMode)
+      : asked;
   }
 
   switch (step.type) {

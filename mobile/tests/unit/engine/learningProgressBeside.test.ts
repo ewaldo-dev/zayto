@@ -79,6 +79,34 @@ describe("learning progress beside the script", () => {
     expect(resolve([], 2, "read_write", true).primaryAction?.kind).toBe("lesson");
   });
 
+  test("chapters of known words never push in front of the chapter that is going on", () => {
+    const busy = { learnedWords: 4, isPractised: true };
+    expect(resolve([busy, done, done]).primaryAction).toMatchObject({
+      kind: "lesson",
+      lesson: { id: "lesson_01" },
+    });
+    expect(resolve([practised, done]).primaryAction).toMatchObject({
+      kind: "chapter_exam",
+      lesson: { id: "lesson_01" },
+    });
+  });
+
+  test("the exam of a known chapter still comes up when nothing else is left", () => {
+    expect(resolve([passed, done, done]).primaryAction).toMatchObject({
+      kind: "chapter_exam",
+      lesson: { id: "lesson_02" },
+    });
+  });
+
+  test("the script follows the furthest chapter, also with an unfinished one behind it", () => {
+    const busy = { learnedWords: 4, isPractised: true };
+    const ahead = [busy, passed, passed, passed, passed];
+    expect(sideOf(resolve(ahead, 3))).toBe("script_04_joining_forms");
+    expect(sideOf(resolve(ahead, 6))).toBe("script_phase_exam");
+    // Known words alone start a chapter on paper, but the learner has not been there.
+    expect(sideOf(resolve([busy, {}, {}, {}, { learnedWords: 4 }], 1))).toBeNull();
+  });
+
   test("two finished chapters lock the next one only after practice or a try", () => {
     expect(resolve([done, done]).chapterLocks["lesson_03"].isLocked).toBe(false);
     expect(resolve([done, practised]).chapterLocks["lesson_03"].isLocked).toBe(false);

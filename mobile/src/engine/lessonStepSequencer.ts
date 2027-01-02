@@ -14,6 +14,7 @@ import {
   WordLessonStep,
   WordLessonStepType,
 } from "./lessonRoundBuilder";
+import { hasPlayableAudio } from "./audioSequenceModel";
 import { getSrsItemPolicy } from "./srsItemPolicy";
 import { splitSertoGraphemes } from "./suraytLinguistics";
 
@@ -298,7 +299,7 @@ export function buildReviewStepForCard(
     type = "surayt_to_nl";
   } else if (card.correctStreak === 0 && !passed.has("vocabulary")) {
     type = "surayt_to_nl";
-  } else if (!silentMode && !passed.has("listening") && card.word.audioUrl) {
+  } else if (!silentMode && !passed.has("listening") && hasPlayableAudio(card.word)) {
     type = "audio_only";
   } else if (canReadSerto && !passed.has("serto_reading")) {
     type = "serto_only_to_nl";

@@ -74,3 +74,18 @@ test("stays quiet in silent mode and for a question that is not about listening"
   await render(stage(makeStep("q2", "surayt_to_nl")));
   expect(mockPlay).not.toHaveBeenCalled();
 });
+
+test("sound that comes on after the answer does not start the question again", async () => {
+  const step = makeStep("q1", "audio_recognize");
+  const view = await render(stage(step, true));
+  await view.rerender(stage(step, true, true));
+  await view.rerender(stage(step, false, true));
+  expect(mockPlay).not.toHaveBeenCalled();
+});
+
+test("an answer given while the sound plays does not cut it off", async () => {
+  const step = makeStep("q1", "audio_recognize");
+  const view = await render(stage(step));
+  await view.rerender(stage(step, false, true));
+  expect(mockStopOwned).not.toHaveBeenCalled();
+});

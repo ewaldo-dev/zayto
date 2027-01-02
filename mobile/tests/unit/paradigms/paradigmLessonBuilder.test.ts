@@ -2,6 +2,7 @@ import type {
   ParadigmEntry,
   ParadigmFormEntry,
 } from "../../../src/core/db/repositories/ParadigmRepository";
+import type { LearningGoal } from "../../../src/core/preferences/userPreferencesModel";
 import type { ParadigmKind, SentenceRow } from "../../../src/db/schema";
 import {
   buildParadigmLessonSteps,
@@ -319,9 +320,30 @@ test("leaves speaking out for a learner who only wants to read and write", () =>
     silentMode: false,
     scriptMode: "dual" as const,
   };
-  const kinds = (skipSpeaking: boolean) =>
-    buildParadigmLessonSteps({ ...input, skipSpeaking })?.steps.map((s) => s.kind);
-  expect(kinds(false)).toContain("speak");
-  expect(kinds(true)).not.toContain("speak");
-  expect(kinds(true)).toContain("question");
+  const kinds = (goal: LearningGoal) =>
+    buildParadigmLessonSteps({ ...input, goal })?.steps.map((s) => s.kind);
+  expect(kinds("speak")).toContain("speak");
+  expect(kinds("read_write")).not.toContain("speak");
+  expect(kinds("read_write")).toContain("question");
+});
+
+test("that learner builds every form in Serto, and types only while the paradigm is closed", () => {
+  const producedWith = (goal: LearningGoal, scriptMode: "dual" | "latin_only") => {
+    const plan = buildParadigmLessonSteps({
+      entry: makeEntry("par_will", "verb", "willen", "present", VERB_8_FORMS),
+      categoryDistractorForms: [],
+      candidateSentences: [],
+      silentMode: false,
+      scriptMode,
+      goal,
+    })!;
+    return new Set(
+      plan.steps.flatMap((s) =>
+        s.kind === "question" && s.skill === "production" ? [s.questionType] : []
+      )
+    );
+  };
+  expect(producedWith("read_write", "dual")).toEqual(new Set(["serto_tile_build"]));
+  expect(producedWith("read_write", "latin_only")).toEqual(new Set(["latin_type"]));
+  expect(producedWith("speak", "dual")).toEqual(new Set(["serto_tile_build", "latin_type"]));
 });

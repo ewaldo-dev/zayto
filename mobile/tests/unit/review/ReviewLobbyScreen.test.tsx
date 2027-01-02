@@ -3,9 +3,11 @@ import { Dimensions, StyleSheet } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import ReviewLobbyScreen from "../../../src/features/review/ReviewLobbyScreen";
 import { useAppStore } from "../../../src/store/useAppStore";
+import { useBesidePath } from "../../helpers/besidePath";
 import { buildSuryoyeTheme } from "../../../src/theme/colors";
 import { preventOrphanWrap } from "../../../src/theme/typography";
 
+const mockCreateElement = React.createElement;
 const mockPush = jest.fn();
 let mockStruggleWords: { id: string }[] = [];
 
@@ -38,7 +40,7 @@ jest.mock("expo-router", () => ({
 }));
 
 jest.mock("../../../src/components/exercises/SpeakingQueueBanner", () => ({
-  SpeakingQueueBanner: () => null,
+  SpeakingQueueBanner: () => mockCreateElement("speaking-queue"),
 }));
 
 jest.mock("../../../src/engine/tracker", () => ({
@@ -93,6 +95,23 @@ describe("ReviewLobbyScreen responsive layout", () => {
     mockSaveUserPreferences.mockReset();
     mockSaveUserPreferences.mockImplementation((preferences: unknown) => preferences);
     useAppStore.setState({ reviewSilentMode: false });
+  });
+
+  test("offers the speaking round, except to a learner who only reads and writes", async () => {
+    const draw = async () => {
+      const view = await render(<ReviewLobbyScreen />);
+      const text = JSON.stringify(view.toJSON());
+      await view.unmount();
+      return text;
+    };
+    useBesidePath();
+    expect(await draw()).toContain("speaking-queue");
+    useAppStore.setState({ learningGoal: "read_write" });
+    expect(await draw()).not.toContain("speaking-queue");
+    jest.restoreAllMocks();
+    // The current path knows no goal.
+    expect(await draw()).toContain("speaking-queue");
+    useAppStore.setState({ learningGoal: "speak" });
   });
 
   test("applies compact spacing and flexShrink on button text at 320x533 viewport", async () => {

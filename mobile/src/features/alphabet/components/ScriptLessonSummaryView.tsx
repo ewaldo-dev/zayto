@@ -66,8 +66,8 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
   const completedLessons = scriptProgress?.completedLessons ?? 0;
   const totalLessons = scriptProgress?.totalLessons ?? 0;
   const progressPct = computeVisibleProgressPct(completedLessons, totalLessons);
-  const isPartTwoOpen = scriptProgress?.isPartTwoOpen ?? false;
-  const scriptHint = isPartTwoOpen
+  const isScriptExamPassed = scriptProgress?.isScriptExamPassed ?? false;
+  const scriptHint = isScriptExamPassed
     ? undefined
     : formatMilestoneProximityNl(
         completedLessons,
@@ -77,7 +77,7 @@ export const ScriptLessonSummaryView: React.FC<ScriptLessonSummaryViewProps> = (
         wording.examInSentenceNl
       );
   const isPracticeFinished =
-    showScriptProgress && isPartTwoOpen && passedThisRun && !nextScriptLesson;
+    showScriptProgress && isScriptExamPassed && passedThisRun && !nextScriptLesson;
   const allScriptLessonsDone = totalLessons > 0 && completedLessons >= totalLessons;
 
   useStoreReviewPrompt({

@@ -169,6 +169,22 @@ describe("the goal to read and write", () => {
     expect(read.options).toHaveLength(4);
   });
 
+  it("turns between reading and listening for such a word, so each review brings a new skill", () => {
+    const typing = step("nl_to_surayt_type", "grammar_roots", LONG);
+    const ask = (word: WordRow, silentMode = false) =>
+      [0, 1, 2, 3].map(
+        (repetitions) => adapt([{ ...typing, word, repetitions }], WRITER, silentMode)[0]
+      );
+    const skills = ["serto_reading", "listening", "serto_reading", "listening"];
+    expect(ask(LONG).map((s) => s.skillPillar)).toEqual(skills);
+    expect(ask(LONG).map((s) => s.type)).toEqual(
+      skills.map((skill) => (skill === "listening" ? "audio_only" : "serto_only_to_nl"))
+    );
+    expect(ask(LONG, true).every((s) => s.type === "serto_only_to_nl")).toBe(true);
+    const noAudio = { ...LONG, audioUrl: null };
+    expect(ask(noAudio).every((s) => s.type === "serto_only_to_nl")).toBe(true);
+  });
+
   it("still types a word that is not readable yet", () => {
     const closed = { ...CLOSED, goal: "read_write" as const };
     const [typed] = adapt([step("serto_tile_build", "grammar_roots")], closed);
@@ -186,6 +202,21 @@ describe("the goal to read and write", () => {
     }
     expect(adapt(buildWordSpeakingCatchUpSteps([WORD], WORDS), WRITER)).toHaveLength(1);
   });
+});
+
+test("a word with only the fallback recording counts as a word with audio", () => {
+  const fallback: WordRow = { ...WORD, id: "w_alt", audioUrl: null, audioAltUrl: "alt.mp3" };
+  expect(adapt([step("serto_only_to_nl", "serto_reading", fallback)], CLOSED)[0].type).toBe(
+    "audio_only"
+  );
+  const card = {
+    word: fallback,
+    status: "review",
+    repetitions: 2,
+    correctStreak: 2,
+    passedPillars: ["vocabulary"],
+  } as unknown as DueReviewCard;
+  expect(buildReviewStepForCard(card, WORDS, 1).type).toBe("audio_only");
 });
 
 describe("the path that teaches the script first", () => {

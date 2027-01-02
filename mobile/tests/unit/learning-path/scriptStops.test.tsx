@@ -1,4 +1,5 @@
 import { fireEvent, render } from "@testing-library/react-native";
+import type { ActiveExamSessionSummary } from "../../../src/core/db/repositories";
 import type { LearningGoal } from "../../../src/core/preferences/userPreferencesModel";
 import { resolveLearningProgress } from "../../../src/engine/learningProgress";
 import {
@@ -36,7 +37,13 @@ const handlers = {
 };
 
 /** Draws the first part of the test path the way the screen does. */
-async function renderPart(lessonsDone: number, passedChapters = 0, passedPhases: number[] = []) {
+async function renderPart(
+  lessonsDone: number,
+  passedChapters = 0,
+  passedPhases: number[] = [],
+  sessions: ActiveExamSessionSummary[] = [],
+  onMeasureActiveInPart = jest.fn()
+) {
   const summary = makeSummary(lessonsDone);
   const chapters = Array.from({ length: 6 }, (_, idx) =>
     makeLesson(
@@ -47,7 +54,7 @@ async function renderPart(lessonsDone: number, passedChapters = 0, passedPhases:
   const results = Object.fromEntries(
     passedPhases.map((id) => [`phase_${id}`, makeExamResult(`phase_${id}`)])
   );
-  const progress = resolveLearningProgress(chapters, results, [], 0, summary, "speak");
+  const progress = resolveLearningProgress(chapters, results, sessions, 0, summary, "speak");
   const stops = buildScriptStops(summary, "speak")!;
   return render(
     <LearnPathPartSection
@@ -59,13 +66,16 @@ async function renderPart(lessonsDone: number, passedChapters = 0, passedPhases:
       onTapChapter={jest.fn()}
       onTapChapterStory={jest.fn()}
       onTapPhaseExam={jest.fn()}
-      renderScriptStops={(orderIndex, isChapterPassed) => (
+      onMeasureActiveInPart={onMeasureActiveInPart}
+      renderScriptStops={(orderIndex, isChapterPassed, onMeasureActive) => (
         <ScriptStopsAfterChapter
           orderIndex={orderIndex}
           isChapterPassed={isChapterPassed}
           stops={stops}
           summary={summary}
           handlers={handlers}
+          isExamActive={progress.activePhaseExamKey === "phase_script"}
+          onMeasureActive={onMeasureActive}
         />
       )}
       openScriptOrder={stops.openOrder}
@@ -131,4 +141,28 @@ test("a passed phase stays open as long as the next script step is in it", async
   const closed = await renderPart(3, 3, [101]);
   expect(closed.queryByText(/Schriftles 2/)).toBeNull();
   expect(closed.getByText(/Schriftles 4/)).toBeTruthy();
+});
+
+test("a script exam that is half done is the active card, and the list can scroll to it", async () => {
+  useBesidePath();
+  const session: ActiveExamSessionSummary = {
+    examKey: "phase_script",
+    examType: "phase",
+    currentIndex: 2,
+    totalQuestions: 20,
+    leaveWarnings: 0,
+    startedAt: 0,
+    timeLimitSec: 600,
+    status: "in_progress",
+  };
+  const onMeasure = jest.fn();
+  const view = await renderPart(6, 5, [101], [session], onMeasure);
+  const layoutOf = (y: number) => ({
+    nativeEvent: { layout: { x: 0, y, width: 320, height: 90 } },
+  });
+  await fireEvent(view.getByText(/Familie/), "layout", layoutOf(100));
+  await fireEvent(view.getByText("20 vragen, 4 pijlers"), "layout", layoutOf(40));
+  expect(onMeasure).toHaveBeenLastCalledWith(1, 140, 90);
+  await view.unmount();
+  expect((await renderPart(6, 5, [101])).queryByText("20 vragen, 4 pijlers")).toBeNull();
 });

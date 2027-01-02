@@ -15,9 +15,10 @@ interface NextActionInput {
   playableLessons: LessonWithProgress[];
   /** Without the chapters that a passed phase exam left behind. */
   pathLessons: LessonWithProgress[];
+  /** These count against the limit. */
   pendingChapterExams: LessonWithProgress[];
-  /** How many of them count against the limit. */
-  countedPendingExams: number;
+  /** Finished by known words alone: open, but never in front of a lesson. */
+  knownChapterExams: LessonWithProgress[];
   chapterLocks: Record<string, ChapterLockInfo>;
   phases: PhaseProgressSummary[];
   activeSessions: ActiveExamSessionSummary[];
@@ -32,7 +33,7 @@ export function resolveNextAction({
   playableLessons,
   pathLessons,
   pendingChapterExams,
-  countedPendingExams,
+  knownChapterExams,
   chapterLocks,
   phases,
   activeSessions,
@@ -50,7 +51,7 @@ export function resolveNextAction({
     null;
 
   const chapterExamLockNoteNl =
-    !secondaryLesson && countedPendingExams >= MAX_PENDING_CHAPTER_EXAMS_FOR_ADVANCE
+    !secondaryLesson && pendingChapterExams.length >= MAX_PENDING_CHAPTER_EXAMS_FOR_ADVANCE
       ? "Haal eerst een toets om het volgende hoofdstuk vrij te spelen."
       : null;
 
@@ -110,30 +111,19 @@ export function resolveNextAction({
   }
 
   // Priority 5: Earliest unlocked chapter ready for exam or remediation
-  const unlockedPendingChapterExams = pendingChapterExams.filter(
-    (l) => !(chapterLocks[l.id]?.isLocked ?? false)
-  );
-  if (unlockedPendingChapterExams.length > 0) {
-    const targetLesson = unlockedPendingChapterExams[0];
-    const examKey = `chapter_${targetLesson.id}`;
-    if (targetLesson.chapterState === "needs_remediation") {
-      return {
-        kind: "remediate_exam",
-        lesson: targetLesson,
-        examKey,
-        secondaryLesson,
-        lockNoteNl: chapterExamLockNoteNl,
-      };
-    } else {
-      return {
-        kind: "chapter_exam",
-        lesson: targetLesson,
-        examKey,
-        secondaryLesson,
-        lockNoteNl: chapterExamLockNoteNl,
-      };
-    }
-  }
+  const resolveChapterExam = (chapters: LessonWithProgress[]): LearningNextAction | null => {
+    const lesson = chapters.find((l) => !(chapterLocks[l.id]?.isLocked ?? false));
+    if (!lesson) return null;
+    return {
+      kind: lesson.chapterState === "needs_remediation" ? "remediate_exam" : "chapter_exam",
+      lesson,
+      examKey: `chapter_${lesson.id}`,
+      secondaryLesson,
+      lockNoteNl: chapterExamLockNoteNl,
+    };
+  };
+  const chapterExam = resolveChapterExam(pendingChapterExams);
+  if (chapterExam) return chapterExam;
 
   // Priority 6: Earliest unlocked in-progress lesson, then earliest unlocked upcoming lesson
   if (playableLessons.length > 0) {
@@ -155,7 +145,11 @@ export function resolveNextAction({
     }
   }
 
-  // Priority 7: Course completed (all phase exams passed, chapters may be skipped)
+  // Priority 7: the exam of a chapter that known words finished, now that no lesson is left
+  const knownChapterExam = resolveChapterExam(knownChapterExams);
+  if (knownChapterExam) return knownChapterExam;
+
+  // Priority 8: Course completed (all phase exams passed, chapters may be skipped)
   if (playableLessons.length > 0) {
     return {
       kind: "completed",

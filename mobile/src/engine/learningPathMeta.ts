@@ -1,3 +1,4 @@
+import type { LearningGoal } from "../core/preferences/userPreferencesModel";
 import {
   LEARNING_PATH,
   type LearningPathDefinition,
@@ -11,6 +12,11 @@ export const PARKED_LESSON_MIN_ORDER_INDEX = 98;
 /** The path the learner follows. Read it when you need it, never once while a module loads. */
 export function getLearningPath(): LearningPathDefinition {
   return LEARNING_PATH;
+}
+
+/** This learner gets no speaking exercises. The path that teaches the script first knows no goal. */
+export function isReadWriteOnly(goal: LearningGoal): boolean {
+  return getLearningPath().scriptTrack === "beside" && goal === "read_write";
 }
 
 export function findLearningPhase(phaseId: number): LearningPhase | null {

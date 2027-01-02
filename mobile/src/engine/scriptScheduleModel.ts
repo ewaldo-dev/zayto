@@ -1,7 +1,11 @@
 import type { LessonWithProgress } from "../core/db/repositories";
 import type { ScriptPhaseSummary } from "../features/alphabet/engine/scriptCurriculum";
 import type { ScriptSchedule } from "./learningPathDefinition";
-import type { ChapterLockInfo, ScriptNextAction } from "./learningProgressModel";
+import {
+  type ChapterLockInfo,
+  hasVisitedChapter,
+  type ScriptNextAction,
+} from "./learningProgressModel";
 
 /** The next step of the script itself: its next lesson, or its exam after the last lesson. */
 export function buildScriptAction(scriptPhase: ScriptPhaseSummary): ScriptNextAction | null {
@@ -46,13 +50,22 @@ export function resolveScheduledScriptAction({
   const current = pathLessons.find(
     (l) => isOpen(l) && (l.chapterState === "upcoming" || l.chapterState === "in_progress")
   );
-  const lastOpenOrder = Math.max(0, ...playableLessons.filter(isOpen).map((l) => l.orderIndex));
+  const maxOrder = (lessons: readonly LessonWithProgress[]) =>
+    Math.max(0, ...lessons.map((l) => l.orderIndex));
+  const lastOpenOrder = maxOrder(playableLessons.filter(isOpen));
+  // An unfinished chapter can lie behind chapters that are done.
+  const visited = playableLessons.filter(hasVisitedChapter);
+  const isFinished = (l: LessonWithProgress) =>
+    l.chapterState !== "upcoming" && l.chapterState !== "in_progress";
 
   if (action.kind === "script_phase_exam") {
-    const finishedOrder = current ? current.orderIndex - 1 : lastOpenOrder;
+    const finishedOrder = Math.max(
+      current ? current.orderIndex - 1 : lastOpenOrder,
+      maxOrder(visited.filter(isFinished))
+    );
     return finishedOrder >= schedule.examAfterOrder ? action : null;
   }
   const entry = schedule.lessons.find(({ lessonId }) => lessonId === action.lesson.id);
-  const reachedOrder = current?.orderIndex ?? lastOpenOrder;
+  const reachedOrder = Math.max(current?.orderIndex ?? lastOpenOrder, maxOrder(visited));
   return entry && entry.fromOrder <= reachedOrder ? action : null;
 }

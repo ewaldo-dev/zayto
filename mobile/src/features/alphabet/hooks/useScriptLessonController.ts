@@ -4,6 +4,7 @@ import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { updateUserPreferences } from "../../../core/preferences/userPreferencesActions";
 import { suraytAudio } from "../../../engine/audio";
 import { endSession } from "../../../engine/sessionFeedback";
+import { isReadWriteOnly } from "../../../engine/learningPathMeta";
 import { recordSpeakingPractice } from "../../../engine/tracker";
 import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
 import { useAppStore } from "../../../store/useAppStore";
@@ -50,7 +51,9 @@ export function useScriptLessonController({
   const silentMode = useAppStore((s) => s.reviewSilentMode);
   const [writingMutedForSession, setWritingMutedForSession] = useState(false);
   const autoPlayAudio = useAppStore((s) => s.scriptAutoPlayAudio);
-  const speakingMode = useAppStore((s) => s.scriptSpeakingMode);
+  const preferredSpeakingMode = useAppStore((s) => s.scriptSpeakingMode);
+  const skipsSpeaking = isReadWriteOnly(useAppStore((s) => s.learningGoal));
+  const speakingMode = skipsSpeaking ? "silent" : preferredSpeakingMode;
 
   const { letters, vowels, anchorWords, allScriptItemIds } = useMemo(
     () => loadScriptLessonContent(),
@@ -460,7 +463,7 @@ export function useScriptLessonController({
     autoPlayAudio,
     speakingMode,
     sessionSpeakingMuted,
-    hasSpeakingSupport: Boolean(deck && deck.lesson.mode !== "joining_forms"),
+    hasSpeakingSupport: Boolean(deck && deck.lesson.mode !== "joining_forms" && !skipsSpeaking),
     handleStartFromBriefing,
     handleSelectJoiningIndex,
     handleStepBack,

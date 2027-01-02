@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BookOpen } from "lucide-react-native";
 import { Pill, PILL_ROW_HIT_SLOP, SurfaceCard } from "@suryoye-ui";
@@ -102,9 +102,17 @@ export const ParadigmQuestionStage: React.FC<ParadigmQuestionStageProps> = ({
   const audioId =
     step.targetForm.wordId ?? `${step.targetForm.paradigmId}_${step.targetForm.person}`;
 
+  // Read through a ref: an answer must not stop the sound or start it again.
+  const isAnsweredRef = useRef(isAnswered);
+  useEffect(() => {
+    isAnsweredRef.current = isAnswered;
+  }, [isAnswered]);
+
   // A listening question plays by itself, as in lessons and word reviews, unless the app is silent.
   useEffect(() => {
-    if (silentMode || step.questionType !== "audio_recognize") return undefined;
+    if (silentMode || isAnsweredRef.current || step.questionType !== "audio_recognize") {
+      return undefined;
+    }
     const { audioUrl, audioAltUrl } = step.targetForm;
     const ownerToken = Symbol("paradigm-question");
     void suraytAudio.playPronunciation(audioId, audioUrl, 1.0, audioAltUrl, {

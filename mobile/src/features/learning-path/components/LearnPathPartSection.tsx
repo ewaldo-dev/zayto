@@ -14,6 +14,7 @@ import {
 } from "../engine/learnPathLayoutModel";
 import { CompletedPartAnchorCard } from "./CompletedPartAnchorCard";
 import { LearnPathPhaseSection } from "./LearnPathPhaseSection";
+import type { RenderScriptStops } from "./LearnPathScriptRows";
 
 interface LearnPathPartSectionProps {
   part: CurriculumPartSummary;
@@ -34,7 +35,7 @@ interface LearnPathPartSectionProps {
     needsRemediation: boolean,
     lastPhaseLessonId: string
   ) => void;
-  renderScriptStops?: (orderIndex: number, isChapterPassed: boolean) => React.ReactNode;
+  renderScriptStops?: RenderScriptStops;
   openScriptOrder?: number | null;
   onMeasurePartLayout?: (partNumber: number, y: number) => void;
   onMeasureActiveInPart?: (partNumber: number, yRelativeToPart: number, height: number) => void;

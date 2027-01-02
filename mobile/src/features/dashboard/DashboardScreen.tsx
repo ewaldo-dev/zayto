@@ -33,6 +33,7 @@ import { useDashboardSnapshot } from "./hooks/useDashboardSnapshot";
 import { resolvePracticeSuggestion } from "./model/practiceSuggestionModel";
 import { SCRIPT_PHASE_EXAM_KEY } from "../../engine/learningPathMeta";
 import { countLearnedWords } from "../../engine/srsMastery";
+import { getSertoAccess } from "../../engine/learningProgressReader";
 import { getScriptWording } from "../../engine/scriptWording";
 
 export default function DashboardScreen() {
@@ -71,6 +72,8 @@ export default function DashboardScreen() {
   const showWordOfTheDay =
     Boolean(wordOfTheDay) &&
     (totalLearned > 0 || scriptPhase.completedCount > 0 || scriptPhase.isSkipped);
+  const learningGoal = useAppStore((s) => s.learningGoal);
+  const sertoAccess = getSertoAccess(learningGoal, scriptPhase);
   const isBrandNewScriptLearner =
     scriptPhase.completedCount === 0 && !scriptPhase.isSkipped && totalLearned === 0;
   // Unlocked after the first lesson to avoid day-1 choice overload.
@@ -244,7 +247,7 @@ export default function DashboardScreen() {
           totalXp={totalXp}
           currentStreak={currentStreak}
           practicedToday={practicedToday}
-          latinOnlyGreeting={isBrandNewScriptLearner}
+          isSertoReadable={(serto) => !isBrandNewScriptLearner && sertoAccess.isOpen(serto)}
           onOpenSettings={openSettings}
         />
 

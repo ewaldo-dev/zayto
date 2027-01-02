@@ -78,7 +78,7 @@ const SUMMARIES: [string, React.ReactElement][] = [
           completedLessons: 1,
           totalLessons: 6,
           nextLesson: null,
-          isPartTwoOpen: false,
+          isScriptExamPassed: false,
         },
       }}
       isRemediationMode={false}

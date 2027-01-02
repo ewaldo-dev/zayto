@@ -19,6 +19,8 @@ test("offers the script lesson that is due", async () => {
       onPress={onPress}
     />
   );
+  expect(view.getByText(SCRIPT_LESSONS[1].roundMetaNl)).toBeTruthy();
+  expect(view.queryByText(/ min/)).toBeNull();
   await fireEvent.press(view.getByText(`Schriftles 2: ${SCRIPT_LESSONS[1].dashboardTitleNl}`));
   expect(onPress).toHaveBeenCalledTimes(1);
 });

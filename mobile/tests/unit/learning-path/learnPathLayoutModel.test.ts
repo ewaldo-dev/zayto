@@ -15,6 +15,8 @@ import {
   shouldCollapsePhaseByDefault,
 } from "../../../src/features/learning-path/engine/learnPathLayoutModel";
 
+import { useBesidePath } from "../../helpers/besidePath";
+
 const FORBIDDEN_UI_CHARS = /[\u00B7\u2014]/;
 
 function makeLesson(
@@ -378,6 +380,52 @@ describe("learnPathLayoutModel", () => {
       scriptPassed
     );
     expect(getActiveJumpTarget(snapDone, scriptPassed)).toBeNull();
+  });
+
+  describe("beside the conversations", () => {
+    beforeEach(() => useBesidePath());
+    afterEach(() => jest.restoreAllMocks());
+    const scriptWith = (count: number) =>
+      resolveScriptPhaseSummary(
+        Object.fromEntries(
+          SCRIPT_LESSONS.slice(0, count).map(({ id }) => [
+            id,
+            { status: "completed", bestScore: 90, updatedAt: 1 },
+          ])
+        ),
+        false
+      );
+    const chapters = Array.from({ length: 6 }, (_, idx) => makeLesson(idx + 1));
+
+    it("counts script lessons in the header while the script is the main step", () => {
+      const script = scriptWith(2);
+      const subtitleFor = (goal: "speak" | "read_write") =>
+        buildLearnPathHeaderSubtitle(
+          resolveLearningProgress(chapters, {}, [], 0, script, goal),
+          script
+        );
+      expect(subtitleFor("read_write")).toBe("2/6 schriftlessen voor de schrifttoets");
+      expect(subtitleFor("speak")).toBe("0 van 6 hoofdstukken behaald");
+    });
+
+    it("jumps to a script exam that is half done", () => {
+      const script = scriptWith(6);
+      const session = {
+        examKey: SCRIPT_PHASE_EXAM_KEY,
+        examType: "phase" as const,
+        currentIndex: 2,
+        totalQuestions: 20,
+        leaveWarnings: 0,
+        startedAt: 0,
+        timeLimitSec: 600,
+        status: "in_progress" as const,
+      };
+      const progress = resolveLearningProgress(chapters, {}, [session], 0, script, "speak");
+      expect(getActiveJumpTarget(progress, script)).toEqual({
+        targetKey: SCRIPT_PHASE_EXAM_KEY,
+        labelNl: "Naar de schrifttoets",
+      });
+    });
   });
 
   describe("open exams keep an active target on the path", () => {

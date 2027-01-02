@@ -91,3 +91,11 @@ test("the current path keeps its texts", () => {
   });
   expect(toMidSentenceScriptNl("Deel 2 blijft open")).toBe("Deel 2 blijft open");
 });
+
+test("the lock of a chapter names the script exam, and is gone where the script locks nothing", () => {
+  expect(getScriptWording().chapterLockNl).toBe(
+    "Haal eerst Fasetoets 1 (Het schrift) om Deel 2 vrij te spelen."
+  );
+  useBesidePath();
+  expect(getScriptWording().chapterLockNl).toBeNull();
+});

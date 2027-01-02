@@ -20,6 +20,7 @@ import {
 import { ActivePathCard } from "./ActivePathCard";
 import { buildPhaseExamActiveCardModel } from "./activePathCardModel";
 import { LearnPathChapterNode } from "./LearnPathChapterNode";
+import type { RenderScriptStops } from "./LearnPathScriptRows";
 import { PathBlockHeader } from "./PathBlockHeader";
 import { PathRailNodeProps, PathStopRow } from "./PathRailNode";
 import { PathExamLockedMeta, PathRow, PathRowTag } from "./PathRow";
@@ -44,7 +45,7 @@ interface LearnPathPhaseSectionProps {
     lastPhaseLessonId: string
   ) => void;
   /** Draws the script steps after a chapter, when they stand between the chapters. */
-  renderScriptStops?: (orderIndex: number, isChapterPassed: boolean) => React.ReactNode;
+  renderScriptStops?: RenderScriptStops;
   openScriptOrder?: number | null;
   onMeasurePhaseLayout?: (phaseId: number, y: number) => void;
   onMeasureActiveRow?: (phaseId: number, y: number, height: number) => void;
@@ -265,7 +266,13 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
                   onTapChapterStory={onTapChapterStory}
                   onMeasureActiveRow={onMeasureActiveRow}
                 />
-                {renderScriptStops?.(node.lesson.orderIndex, node.isPassed)}
+                {renderScriptStops?.(node.lesson.orderIndex, node.isPassed, (e) =>
+                  onMeasureActiveRow?.(
+                    phase.id,
+                    e.nativeEvent.layout.y,
+                    e.nativeEvent.layout.height
+                  )
+                )}
               </React.Fragment>
             ))}
           </React.Fragment>

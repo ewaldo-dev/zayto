@@ -170,7 +170,13 @@ export const ScriptExamPathRow: React.FC<ScriptExamPathRowProps> = ({
   const handlePress = needsRemediation ? handlers.onOpenRemediation : handlers.onOpenPhaseExam;
 
   return (
-    <PathStopRow rail={rail} onLayout={isActive ? onLayout : undefined}>
+    // The key builds the row again when it becomes active: on web, a layout handler that is added
+    // later is never called, and the jump pill would keep pointing at the previous step.
+    <PathStopRow
+      key={isActive ? "active" : "idle"}
+      rail={rail}
+      onLayout={isActive ? onLayout : undefined}
+    >
       {isActive ? (
         <ActivePathCard
           model={buildPhaseExamActiveCardModel({
@@ -214,6 +220,13 @@ export const ScriptEarlyExamNote: React.FC<{ onPress: () => void }> = ({ onPress
   );
 };
 
+/** The last argument measures the active card, so that the list can scroll to it. */
+export type RenderScriptStops = (
+  orderIndex: number,
+  isChapterPassed: boolean,
+  onMeasureActive: (event: LayoutChangeEvent) => void
+) => React.ReactNode;
+
 interface ScriptStopsAfterChapterProps {
   orderIndex: number;
   /** The line runs on past a script stop, which never holds the next chapter back. */
@@ -221,6 +234,9 @@ interface ScriptStopsAfterChapterProps {
   stops: ScriptStops;
   summary: ScriptPhaseSummary;
   handlers: ScriptPathHandlers;
+  /** A half done script exam is the active card. A script lesson never is: it stands beside. */
+  isExamActive: boolean;
+  onMeasureActive?: (event: LayoutChangeEvent) => void;
 }
 
 /** The script steps that belong after one chapter, on the same line as the chapters. */
@@ -230,6 +246,8 @@ export const ScriptStopsAfterChapter: React.FC<ScriptStopsAfterChapterProps> = (
   stops,
   summary,
   handlers,
+  isExamActive,
+  onMeasureActive,
 }) => {
   const line: PathConnectorState = isChapterPassed ? "completed" : "default";
   const connectors = { topConnector: line, bottomConnector: line };
@@ -248,9 +266,10 @@ export const ScriptStopsAfterChapter: React.FC<ScriptStopsAfterChapterProps> = (
       {stops.hasExamAfter(orderIndex) && (
         <ScriptExamPathRow
           summary={summary}
-          isActive={false}
+          isActive={isExamActive}
           connectors={connectors}
           handlers={handlers}
+          onLayout={onMeasureActive}
         />
       )}
     </>

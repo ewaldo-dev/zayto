@@ -208,6 +208,7 @@ export function buildMixedReviewBatch(input: MixedReviewBatchInput): {
         siblingEntry: item.siblingEntry,
         silentMode: input.silentMode,
         scriptMode,
+        goal: access.goal,
         rng: input.rng,
       });
       const siblingContext: ParadigmSiblingContext | undefined =

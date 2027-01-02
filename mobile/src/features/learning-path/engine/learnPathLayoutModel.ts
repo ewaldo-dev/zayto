@@ -153,8 +153,10 @@ export function buildLearnPathHeaderSubtitle(
   progress: LearningProgressSnapshot,
   scriptSummary: ScriptPhaseSummary
 ): string {
-  if (progress.isScriptGateActive) {
-    return `Deel 1: ${scriptSummary.completedCount}/${scriptSummary.totalCount} lessen voor ${getScriptWording().examInSentenceNl}`;
+  if (isScriptMainStep(progress)) {
+    return getScriptWording().describeLessonsDoneNl(
+      `${scriptSummary.completedCount}/${scriptSummary.totalCount}`
+    );
   }
 
   return `${progress.passedChaptersCount} van ${progress.totalChaptersCount} hoofdstukken behaald`;
@@ -211,7 +213,11 @@ export function getActiveJumpTarget(
   progress: LearningProgressSnapshot,
   scriptSummary: ScriptPhaseSummary
 ): ActiveJumpTarget | null {
-  if (isScriptMainStep(progress)) {
+  // Between the chapters, a half done script exam is the active card without being the main step.
+  const isScriptExamBetweenChapters =
+    Boolean(getLearningPath().scriptSchedule) &&
+    progress.activePhaseExamKey === scriptSummary.phaseExamKey;
+  if (isScriptMainStep(progress) || isScriptExamBetweenChapters) {
     if (scriptSummary.isPhaseExamReady) {
       return {
         targetKey: scriptSummary.phaseExamKey,

@@ -1,4 +1,4 @@
-import { buildScriptLockMessageNl } from "../../../engine/chapterLockModel";
+import { getScriptWording } from "../../../engine/scriptWording";
 import React, { useCallback, useMemo, useState } from "react";
 import { Alert, ScrollView } from "react-native";
 import { useRouter } from "expo-router";
@@ -15,7 +15,7 @@ import {
   wordRepository,
 } from "../../../core/db/repositories";
 import { PhaseChapter } from "../../../engine/learningProgress";
-import { readLearningProgress, readSertoAccess } from "../../../engine/learningProgressReader";
+import { readLearningProgress, getSertoAccess } from "../../../engine/learningProgressReader";
 import { isWordWritable } from "../../../engine/lessonSession";
 import { useRefreshOnReturn } from "../../../hooks/useRefreshOnReturn";
 import { ScriptLessonId, ScriptLessonStatusItem } from "../../alphabet/engine/scriptCurriculum";
@@ -79,10 +79,10 @@ export function useLearnPathController(
   }, [selectedChapter]);
 
   const selectedChapterWritableCount = useMemo(() => {
-    const { isOpen } = readSertoAccess();
+    const { isOpen } = getSertoAccess(learningGoal, scriptSummary);
     const writable = selectedChapterWords.filter((w) => isWordWritable(w) && isOpen(w.suraytSerto));
     return Math.min(5, writable.length);
-  }, [selectedChapterWords]);
+  }, [selectedChapterWords, learningGoal, scriptSummary]);
 
   const selectedChapterStory = useMemo(
     () => getChapterStoryAfterLesson(selectedChapter?.id),
@@ -225,13 +225,17 @@ export function useLearnPathController(
                   handleOpenScriptLesson(scriptSummary.activeLesson?.id ?? "script_01_letters_a"),
               };
 
-        Alert.alert("Rond eerst Deel 1 af", lockInfo.messageNl ?? buildScriptLockMessageNl(), [
-          { text: "Annuleren", style: "cancel" },
-          ...(scriptSummary.isPhaseExamEarly && !scriptSummary.phaseExamNeedsRemediation
-            ? [{ text: "Naar Fasetoets 1", onPress: handleOpenScriptPhaseExam }]
-            : []),
-          primaryAction,
-        ]);
+        Alert.alert(
+          "Rond eerst Deel 1 af",
+          lockInfo.messageNl ?? getScriptWording().chapterLockNl ?? "",
+          [
+            { text: "Annuleren", style: "cancel" },
+            ...(scriptSummary.isPhaseExamEarly && !scriptSummary.phaseExamNeedsRemediation
+              ? [{ text: "Naar Fasetoets 1", onPress: handleOpenScriptPhaseExam }]
+              : []),
+            primaryAction,
+          ]
+        );
         return;
       }
       showPositionLockAlert(

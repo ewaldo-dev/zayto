@@ -5,6 +5,7 @@ import {
   type LessonWithProgress,
   studyContentRepository,
 } from "../core/db/repositories";
+import type { LearningGoal } from "../core/preferences/userPreferencesModel";
 import {
   resolveScriptPhaseSummary,
   type ScriptPhaseSummary,
@@ -28,7 +29,17 @@ export function readScriptPhaseSummary(
 /** What the learner can read now. Read it once per session, so a round never changes halfway. */
 export function readSertoAccess(): SertoAccess {
   if (getLearningPath().scriptTrack === "first") return FULL_SERTO_ACCESS;
-  return resolveSertoAccess(useAppStore.getState().learningGoal, readScriptPhaseSummary());
+  return getSertoAccess(useAppStore.getState().learningGoal, readScriptPhaseSummary());
+}
+
+/** The same for a screen that already holds the script progress, without reading it again. */
+export function getSertoAccess(
+  goal: LearningGoal,
+  scriptPhase: Pick<ScriptPhaseSummary, "lessons" | "isPhaseFullyPassed">
+): SertoAccess {
+  return getLearningPath().scriptTrack === "first"
+    ? FULL_SERTO_ACCESS
+    : resolveSertoAccess(goal, scriptPhase);
 }
 
 /** Live progress always knows Part 1, unlike a snapshot that is resolved from loose input. */

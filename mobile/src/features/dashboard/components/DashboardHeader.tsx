@@ -70,7 +70,8 @@ interface DashboardHeaderProps {
   totalXp: number;
   currentStreak: number;
   practicedToday: boolean;
-  latinOnlyGreeting: boolean;
+  /** False while the learner does not know these letters yet: the greeting is then Latin only. */
+  isSertoReadable: (serto: string) => boolean;
   onOpenSettings: () => void;
 }
 
@@ -79,7 +80,7 @@ export function DashboardHeader({
   totalXp,
   currentStreak,
   practicedToday,
-  latinOnlyGreeting,
+  isSertoReadable,
   onOpenSettings,
 }: DashboardHeaderProps) {
   const theme = useSuryoyeTheme();
@@ -178,7 +179,7 @@ export function DashboardHeader({
           latin={greeting.latin}
           serto={greeting.serto}
           caption={greeting.nl}
-          forceMode={latinOnlyGreeting ? "latin_only" : undefined}
+          forceMode={isSertoReadable(greeting.serto) ? undefined : "latin_only"}
         />
       </View>
     </View>

@@ -124,6 +124,33 @@ describe("Fase 4: atomic paradigm groups & consistent review counts", () => {
 });
 
 describe("the script of a paradigm in a review beside the script", () => {
+  test.each([
+    ["speak", ["serto_tile_build", "latin_type"]],
+    ["read_write", ["serto_tile_build", "serto_tile_build"]],
+  ] as const)("with the goal %s an open paradigm is produced as %s", (goal, expected) => {
+    const { steps } = buildMixedReviewBatch({
+      mode: "due",
+      silentMode: false,
+      writingMuted: false,
+      scriptMode: "dual",
+      sertoAccess: { track: "beside", goal, isScriptExamPassed: true, isOpen: () => true },
+      wordDue: 0,
+      scriptDue: 0,
+      paradigmDue: 1,
+      wordCards: [],
+      scriptCards: [],
+      paradigmItems: [makeHydratedVerb("open", "willen")],
+      wordPool: [],
+      allLetters: [],
+      allVowels: [],
+    });
+    const produced = steps
+      .filter(isParadigmReviewStep)
+      .filter((s) => s.question.skill === "production")
+      .map((s) => s.question.questionType);
+    expect(produced).toEqual(expected);
+  });
+
   test("is decided per paradigm, and one closed form keeps it in Latin", () => {
     const [open, closed] = [makeHydratedVerb("open", "willen"), makeHydratedVerb("dicht", "gaan")];
     closed.entry.forms[3].suraytSerto = "\u072c\u0742";

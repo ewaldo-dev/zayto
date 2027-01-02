@@ -3,10 +3,12 @@ import { StyleSheet, Text } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import DashboardScreen from "../../../src/features/dashboard/DashboardScreen";
 import { useAppStore } from "../../../src/store/useAppStore";
+import { useBesidePath } from "../../helpers/besidePath";
 
 const mockCreateElement = React.createElement;
 const mockText = Text;
 
+let mockIsScriptPassed = false;
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 let mockLearnerProfile = "beginner";
@@ -68,6 +70,8 @@ jest.mock("../../../src/features/dashboard/hooks/useDashboardSnapshot", () => ({
     scriptPhase: {
       completedCount: 1,
       totalCount: 6,
+      lessons: [{ state: "locked", lesson: { targetOrderSyriac: [...Array(60).keys()] } }],
+      isPhaseFullyPassed: mockIsScriptPassed,
       isSkipped: false,
       isPassed: false,
       isPhaseExamEarly: true,
@@ -139,6 +143,24 @@ describe("DashboardScreen visual hierarchy & header geometry", () => {
     expect(serialized.indexOf("Alfabetoverzicht (22 letters)")).toBeGreaterThan(
       serialized.indexOf("dashboard-hero-marker")
     );
+  });
+
+  test("beside the conversations the greeting waits for its letters", async () => {
+    const greetings = /\u0712\u072a|\u072b\u0720/;
+    const draw = async () => {
+      const view = await render(<DashboardScreen />);
+      const text = JSON.stringify(view.toJSON());
+      await view.unmount();
+      return text;
+    };
+    mockPrimaryKind = "lesson";
+    expect(await draw()).toMatch(greetings);
+    useBesidePath();
+    expect(await draw()).not.toMatch(greetings);
+    mockIsScriptPassed = true;
+    expect(await draw()).toMatch(greetings);
+    mockIsScriptPassed = false;
+    jest.restoreAllMocks();
   });
 
   test("one practice row starts the mistakes round, without a dictionary tile", async () => {

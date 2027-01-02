@@ -1,5 +1,5 @@
 import type { LessonWithProgress } from "../core/db/repositories";
-import { getFirstCurriculumPartLabelNl, getShortLessonTitle } from "./learningPathMeta";
+import { getShortLessonTitle } from "./learningPathMeta";
 import {
   type ChapterLockInfo,
   MAX_PENDING_CHAPTER_EXAMS_FOR_ADVANCE,
@@ -14,10 +14,6 @@ export interface PhaseLockContext {
   /** Set while Part 1 still gates everything after it. */
   scriptLockMessageNl: string | null;
   pendingChapterExamsCount: number;
-}
-
-export function buildScriptLockMessageNl(): string {
-  return `Haal eerst Fasetoets 1 (Het schrift) om ${getFirstCurriculumPartLabelNl()} vrij te spelen.`;
 }
 
 /** Names the exam that is open now, never one that is itself still locked. */

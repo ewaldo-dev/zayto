@@ -1,11 +1,13 @@
 import { Alert, type AlertButton } from "react-native";
-import { renderHook } from "@testing-library/react-native";
+import { act, renderHook } from "@testing-library/react-native";
 import { seedCourseLessons } from "../../setup/courseSeed";
 import { setupTrackerDb as setupDb } from "../../setup/trackerHarness";
 import { examRepository, studyContentRepository } from "../../../src/core/db/repositories";
+import { useBesidePath } from "../../helpers/besidePath";
 import { useLearnPathController } from "../../../src/features/learning-path/hooks/useLearnPathController";
 
 const mockPush = jest.fn();
+const mockFocusEffect = jest.fn();
 
 jest.mock("../../../src/db/client", () => ({
   getDb: jest.fn(),
@@ -13,7 +15,7 @@ jest.mock("../../../src/db/client", () => ({
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush }),
-  useFocusEffect: jest.fn(),
+  useFocusEffect: (effect: () => void) => mockFocusEffect(effect),
 }));
 
 async function setupController() {
@@ -157,4 +159,23 @@ describe("useLearnPathController lock messages", () => {
     ctrl.handleTapChapter(findLesson(ctrl, "lesson_1"));
     expect(getButtons().map((b) => b.text)).toEqual(["Annuleren", "Oefen zwakke punten"]);
   });
+});
+
+test("beside the conversations, the words to write follow a script exam that was just passed", async () => {
+  await setupController();
+  studyContentRepository.setScriptPhaseSkipped(false);
+  useBesidePath();
+  const { result } = await renderHook(() => useLearnPathController({ current: null }));
+  const passedChapter = { ...findLesson(result.current, "lesson_1"), displayStatus: "passed" };
+  await act(async () => result.current.handleTapChapter(passedChapter as never));
+  expect(result.current.selectedChapterWritableCount).toBe(0);
+
+  studyContentRepository.setScriptPhaseSkipped(true);
+  const focus = mockFocusEffect.mock.lastCall![0];
+  await act(async () => {
+    focus();
+    focus();
+  });
+  expect(result.current.selectedChapterWritableCount).toBe(1);
+  jest.restoreAllMocks();
 });

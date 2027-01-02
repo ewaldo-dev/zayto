@@ -61,7 +61,7 @@ function loadParadigmPlan(
     candidateSentences,
     silentMode,
     scriptMode,
-    skipSpeaking: access.goal === "read_write",
+    goal: access.goal,
   });
   return lesson && { lesson, scriptMode };
 }

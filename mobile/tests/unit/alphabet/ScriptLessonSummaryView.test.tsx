@@ -38,7 +38,7 @@ describe("ScriptLessonSummaryView", () => {
             completedLessons: 1,
             totalLessons: 6,
             nextLesson: null,
-            isPartTwoOpen: false,
+            isScriptExamPassed: false,
           },
         }}
         isRemediationMode={false}
@@ -88,7 +88,7 @@ describe("ScriptLessonSummaryView", () => {
             completedLessons: 6,
             totalLessons: 6,
             nextLesson: null,
-            isPartTwoOpen: false,
+            isScriptExamPassed: false,
           },
         }}
         isRemediationMode={false}
@@ -127,7 +127,7 @@ describe("ScriptLessonSummaryView", () => {
               completedLessons: n,
               totalLessons: 6,
               nextLesson,
-              isPartTwoOpen: true,
+              isScriptExamPassed: true,
             },
           }}
           isRemediationMode={false}
@@ -192,7 +192,7 @@ describe("ScriptLessonSummaryView", () => {
             completedLessons: 0,
             totalLessons: 6,
             nextLesson: null,
-            isPartTwoOpen: false,
+            isScriptExamPassed: false,
           },
         }}
         isRemediationMode={false}

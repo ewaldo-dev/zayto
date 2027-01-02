@@ -18,7 +18,7 @@ export function ScriptSideRow({ action, onPress }: ScriptSideRowProps) {
     ? `Schriftles ${action.lesson.order}: ${action.lesson.dashboardTitleNl}`
     : getScriptWording().examTitleNl;
   const detailNl = isLesson
-    ? `Leer Serto lezen, ongeveer ${action.lesson.estimatedMinutes} min`
+    ? action.lesson.roundMetaNl
     : action.needsRemediation
       ? "Oefen eerst de tekens die je miste"
       : "Laat zien dat je Serto kunt lezen";

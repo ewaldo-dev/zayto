@@ -171,6 +171,13 @@ export function isScriptMainStep(
   return progress.isScriptGateActive || kind === "script_lesson" || kind === "script_phase_exam";
 }
 
+/** The learner did a round or an exam here. Known words alone do not count. */
+export function hasVisitedChapter(
+  lesson: Pick<LessonWithProgress, "isPractised" | "hasAttemptedExam">
+): boolean {
+  return Boolean(lesson.isPractised || lesson.hasAttemptedExam);
+}
+
 export const MAX_PENDING_CHAPTER_EXAMS_FOR_ADVANCE = 2;
 
 export function getEffectiveChapterState(

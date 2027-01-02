@@ -2,7 +2,10 @@ import type {
   ParadigmEntry,
   ParadigmFormEntry,
 } from "../../../core/db/repositories/ParadigmRepository";
-import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
+import type {
+  LearningGoal,
+  ScriptDisplayMode,
+} from "../../../core/preferences/userPreferencesModel";
 import type { SentenceRow } from "../../../db/schema";
 import type { SertoAccess } from "../../../engine/scriptReadiness";
 import { splitSertoGraphemes } from "../../../engine/suraytLinguistics";
@@ -74,8 +77,8 @@ export interface BuildParadigmLessonInput {
   candidateSentences: readonly SentenceRow[];
   silentMode: boolean;
   scriptMode: ScriptDisplayMode;
-  /** For a learner who only wants to read and write Serto. */
-  skipSpeaking?: boolean;
+  /** To read and write only: no speaking, and every readable form is built in Serto. */
+  goal?: LearningGoal;
 }
 
 const SINGULAR_FIRST_SECOND = new Set(["1sg", "1sg_m", "1sg_f", "2sg", "2sg_m", "2sg_f"]);
@@ -178,6 +181,7 @@ export function buildParadigmLessonSteps(
   const usedSentenceIds = new Set<string>();
   const clusters = splitParadigmIntoClusters(entry.forms);
   const steps: ParadigmLessonStep[] = [];
+  const isReadWrite = input.goal === "read_write";
   let tileToggle = true;
 
   const makeQuestion = (
@@ -203,7 +207,7 @@ export function buildParadigmLessonSteps(
       };
     }
 
-    const questionType = pickProductionQuestionType(form, scriptMode, tileToggle);
+    const questionType = pickProductionQuestionType(form, scriptMode, isReadWrite || tileToggle);
     tileToggle = !tileToggle;
     return {
       kind: "question",
@@ -242,7 +246,7 @@ export function buildParadigmLessonSteps(
 
     // A form with native audio goes first, so the learner can compare A/B where possible.
     // Without one, the learner says the form that just sounded in the sentence.
-    if (!silentMode && !input.skipSpeaking && cluster.forms.length > 0) {
+    if (!silentMode && !isReadWrite && cluster.forms.length > 0) {
       const speakTarget =
         cluster.forms.find((f) => f.audioUrl || f.audioAltUrl) ??
         example?.matchedForms[0] ??

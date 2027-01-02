@@ -35,7 +35,7 @@ function header({
       totalXp={totalXp}
       currentStreak={currentStreak}
       practicedToday={practicedToday}
-      latinOnlyGreeting={latinOnlyGreeting}
+      isSertoReadable={() => !latinOnlyGreeting}
       onOpenSettings={jest.fn()}
     />
   );

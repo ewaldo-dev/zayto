@@ -13,6 +13,7 @@ import { LearnPathPartSection } from "./components/LearnPathPartSection";
 import { LearnPathScriptPhase } from "./components/LearnPathScriptPhase";
 import {
   isEarlyScriptExam,
+  type RenderScriptStops,
   ScriptEarlyExamNote,
   ScriptStopsAfterChapter,
 } from "./components/LearnPathScriptRows";
@@ -30,14 +31,17 @@ export default function LearnPathScreen() {
     onOpenPhaseExam: ctrl.handleOpenScriptPhaseExam,
     onOpenRemediation: ctrl.handleOpenScriptRemediation,
   };
-  const renderScriptStops = scriptStops
-    ? (orderIndex: number, isChapterPassed: boolean) => (
+  const isScriptExamActive = ctrl.progress.activePhaseExamKey === SCRIPT_PHASE_EXAM_KEY;
+  const renderScriptStops: RenderScriptStops | undefined = scriptStops
+    ? (orderIndex, isChapterPassed, onMeasureActive) => (
         <ScriptStopsAfterChapter
           orderIndex={orderIndex}
           isChapterPassed={isChapterPassed}
           stops={scriptStops}
           summary={ctrl.scriptSummary}
           handlers={scriptHandlers}
+          isExamActive={isScriptExamActive}
+          onMeasureActive={onMeasureActive}
         />
       )
     : undefined;
@@ -64,7 +68,7 @@ export default function LearnPathScreen() {
           <LearnPathScriptPhase
             summary={ctrl.scriptSummary}
             showActiveHighlight={isScriptMainStep(ctrl.progress)}
-            isPhaseExamActive={ctrl.progress.activePhaseExamKey === SCRIPT_PHASE_EXAM_KEY}
+            isPhaseExamActive={isScriptExamActive}
             scriptLearnedCount={ctrl.scriptMasteryCounts.learned}
             scriptTotalCount={ctrl.scriptMasteryCounts.total}
             {...scriptHandlers}
