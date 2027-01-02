@@ -16,6 +16,7 @@ import {
   SCRIPT_LESSONS,
   ScriptLessonStep,
 } from "../engine/scriptCurriculum";
+import { findScriptRound } from "../engine/scriptRounds";
 import { SCRIPT_PHASE_EXAM_KEY } from "../engine/scriptExamEngine";
 import { ALL_SPEAK_ANCHOR_WORD_IDS } from "../engine/scriptPronunciationMeta";
 import { ALL_ENRICHMENT_WORD_IDS, enrichLettersWithDictionaryWords } from "./alphabetHubModel";
@@ -40,6 +41,8 @@ export function loadScriptLessonContent() {
 
 interface ScriptLessonDeckParams {
   id?: string;
+  /** Number of one round of the lesson; without it the whole lesson is taught. */
+  round?: number;
   mode?: string;
   examKey?: string;
   itemId?: string;
@@ -54,6 +57,7 @@ interface ScriptLessonDeckParams {
 /** Builds the deck for a lesson route, or null when the lesson does not exist. */
 export function loadScriptLessonDeck({
   id,
+  round,
   mode,
   examKey,
   itemId,
@@ -110,6 +114,7 @@ export function loadScriptLessonDeck({
         speakingStates,
         writingMuted,
         anchorWords,
+        round: (round && findScriptRound(id, round)) || undefined,
       })
     : null;
 }

@@ -23,7 +23,11 @@ export function readScriptPhaseSummary(
   return resolveScriptPhaseSummary(
     studyContentRepository.getScriptLessonProgress(),
     studyContentRepository.isScriptPhaseSkipped(),
-    phaseExamResult
+    phaseExamResult,
+    // Only that path teaches the script in separate rounds.
+    getLearningPath().scriptTrack === "beside"
+      ? studyContentRepository.getScriptRoundProgress()
+      : undefined
   );
 }
 

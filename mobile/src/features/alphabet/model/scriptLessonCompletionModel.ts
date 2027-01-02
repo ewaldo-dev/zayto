@@ -8,6 +8,7 @@ import {
 import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { readScriptPhaseSummary } from "../../../engine/learningProgressReader";
 import { recordLessonCompletion } from "../../../engine/tracker";
+import type { TrackerTx } from "../../../core/db/repositories/TrackerRepository";
 import { useAppStore } from "../../../store/useAppStore";
 import {
   getNextScriptLesson,
@@ -15,6 +16,7 @@ import {
   ScriptLessonDefinition,
 } from "../engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../engine/scriptExamEngine";
+import { getScriptRoundsOfLesson } from "../engine/scriptRounds";
 import type { SpeakStepResult } from "../components/ScriptSpeakStage";
 
 export interface ScriptLessonSummaryMeta {
@@ -73,6 +75,52 @@ function markExamLevelOfferWaiting(): void {
   } catch (err) {
     console.warn("Failed to store the waiting exam level offer:", err);
   }
+}
+
+interface ScriptRecord {
+  passed: boolean;
+  isFirstPass: boolean;
+  /** True when this run completed the whole lesson for the first time. */
+  isFirstLessonPass: boolean;
+}
+
+/** The last open round also completes its lesson, in the same transaction. */
+function recordScriptResult(
+  { lesson, round }: ScriptLessonDeck,
+  accuracyPct: number,
+  isPassingRun: boolean,
+  tx: TrackerTx
+): ScriptRecord {
+  if (!round) {
+    const record = studyContentRepository.recordScriptLessonCompletion(
+      lesson.id,
+      accuracyPct,
+      isPassingRun,
+      tx
+    );
+    return { ...record, isFirstLessonPass: record.isFirstPass };
+  }
+  const lessonDone = () =>
+    studyContentRepository.getScriptLessonProgress(tx)[lesson.id]?.status === "completed";
+  const wasLessonDone = lessonDone();
+  const record = studyContentRepository.recordScriptRoundCompletion(
+    round.key,
+    accuracyPct,
+    isPassingRun,
+    tx
+  );
+  const progress = studyContentRepository.getScriptRoundProgress(tx);
+  const rounds = getScriptRoundsOfLesson(lesson.id).map(({ key }) => progress[key]);
+  const completesLesson = !wasLessonDone && rounds.every((r) => r?.status === "completed");
+  if (completesLesson) {
+    const average = rounds.reduce((sum, r) => sum + r.bestScore, 0) / rounds.length;
+    studyContentRepository.recordScriptLessonCompletion(lesson.id, average, true, tx);
+  }
+  return {
+    passed: record.passed || wasLessonDone,
+    isFirstPass: record.isFirstPass && !wasLessonDone,
+    isFirstLessonPass: completesLesson,
+  };
 }
 
 export async function completeScriptLessonSession({
@@ -134,18 +182,13 @@ export async function completeScriptLessonSession({
   };
 
   await awaitPendingSpeak();
-  let record: { passed: boolean; isFirstPass: boolean } | undefined;
+  let record: ScriptRecord | undefined;
   try {
     await recordLessonCompletion(lessonXp, passed, (tx) => {
       if (isRemediationMode) {
         examRepository.clearRemediation(examKey || SCRIPT_PHASE_EXAM_KEY, tx);
       } else if (!isWeakMode) {
-        record = studyContentRepository.recordScriptLessonCompletion(
-          deck.lesson.id,
-          accuracyPct,
-          isPassingRun,
-          tx
-        );
+        record = recordScriptResult(deck, accuracyPct, isPassingRun, tx);
       }
     });
   } catch (err) {
@@ -160,7 +203,9 @@ export async function completeScriptLessonSession({
   try {
     const phaseSummary = readScriptPhaseSummary();
     const isFirstPassedLesson =
-      record.isFirstPass && phaseSummary.completedCount === 1 && !phaseSummary.isPhaseFullyPassed;
+      record.isFirstLessonPass &&
+      phaseSummary.completedCount === 1 &&
+      !phaseSummary.isPhaseFullyPassed;
     if (isFirstPassedLesson) markExamLevelOfferWaiting();
     result.scriptProgress = {
       completedLessons: phaseSummary.completedCount,

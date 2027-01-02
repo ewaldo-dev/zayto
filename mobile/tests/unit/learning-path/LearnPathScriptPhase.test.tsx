@@ -34,12 +34,15 @@ describe("LearnPathScriptPhase", () => {
       roundMetaNl: longMeta,
     };
     const summary: ScriptPhaseSummary = {
-      lessons: [{ lesson, state: "upcoming", bestScore: null, isLocked: false }],
+      lessons: [
+        { lesson, state: "upcoming", bestScore: null, isLocked: false, passedRoundNumbers: [] },
+      ],
       completedCount: 0,
       totalCount: 1,
       isCompleted: false,
       isSkipped: false,
       activeLesson: null,
+      nextRound: null,
       phaseExamKey: "phase_script",
       phaseExamPassed: false,
       phaseExamBestScore: null,
@@ -77,6 +80,7 @@ describe("LearnPathScriptPhase", () => {
       isCompleted: false,
       isSkipped: true,
       activeLesson: null,
+      nextRound: null,
       phaseExamKey: "phase_script",
       phaseExamPassed: true,
       phaseExamBestScore: 92,
@@ -116,6 +120,7 @@ describe("LearnPathScriptPhase", () => {
       isCompleted: true,
       isSkipped: false,
       activeLesson: null,
+      nextRound: null,
       phaseExamKey: "phase_script",
       phaseExamPassed: true,
       phaseExamBestScore: 95,
@@ -150,14 +155,27 @@ describe("LearnPathScriptPhase", () => {
 
     const summary: ScriptPhaseSummary = {
       lessons: [
-        { lesson: SCRIPT_LESSONS[0], state: "completed", bestScore: 100, isLocked: false },
-        { lesson: SCRIPT_LESSONS[1], state: "completed", bestScore: 90, isLocked: false },
+        {
+          lesson: SCRIPT_LESSONS[0],
+          state: "completed",
+          bestScore: 100,
+          isLocked: false,
+          passedRoundNumbers: [],
+        },
+        {
+          lesson: SCRIPT_LESSONS[1],
+          state: "completed",
+          bestScore: 90,
+          isLocked: false,
+          passedRoundNumbers: [],
+        },
       ],
       completedCount: 2,
       totalCount: 2,
       isCompleted: true,
       isSkipped: false,
       activeLesson: null,
+      nextRound: null,
       phaseExamKey: "phase_script",
       phaseExamPassed: false,
       phaseExamBestScore: null,
@@ -203,14 +221,27 @@ describe("LearnPathScriptPhase", () => {
   test("keeps olive topConnector on active script lesson following a completed lesson", async () => {
     const summary: ScriptPhaseSummary = {
       lessons: [
-        { lesson: SCRIPT_LESSONS[0], state: "completed", bestScore: 100, isLocked: false },
-        { lesson: SCRIPT_LESSONS[1], state: "active", bestScore: null, isLocked: false },
+        {
+          lesson: SCRIPT_LESSONS[0],
+          state: "completed",
+          bestScore: 100,
+          isLocked: false,
+          passedRoundNumbers: [],
+        },
+        {
+          lesson: SCRIPT_LESSONS[1],
+          state: "active",
+          bestScore: null,
+          isLocked: false,
+          passedRoundNumbers: [],
+        },
       ],
       completedCount: 1,
       totalCount: 2,
       isCompleted: false,
       isSkipped: false,
       activeLesson: SCRIPT_LESSONS[1],
+      nextRound: null,
       phaseExamKey: "phase_script",
       phaseExamPassed: false,
       phaseExamBestScore: null,

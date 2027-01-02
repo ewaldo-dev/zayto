@@ -98,6 +98,7 @@ function makeScriptPhase(passed: boolean): ScriptPhaseSummary {
     isPhaseFullyPassed: passed,
     isPhaseExamEarly: !passed,
     activeLesson: null,
+    nextRound: null,
   };
 }
 

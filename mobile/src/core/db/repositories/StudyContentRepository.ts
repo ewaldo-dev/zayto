@@ -42,6 +42,15 @@ import type {
 
 export type * from "./studyContentTypes";
 
+const SCRIPT_LESSON_PREFIX = "script_lesson_";
+const SCRIPT_ROUND_PREFIX = "script_round_";
+
+interface ScriptMilestoneResult {
+  passed: boolean;
+  isFirstPass: boolean;
+  bestScore: number;
+}
+
 /**
  * Drizzle ORM repository for Schema v2 study content: grammar sections, culture notes,
  * Qëryono reading texts, structured lesson exercises, and Surcofo verb conjugations.
@@ -301,8 +310,36 @@ export class StudyContentRepository extends BaseRepository {
     scorePct: number,
     isPassingRun: boolean,
     db: SuraytDrizzleDb = this.db
-  ): { passed: boolean; isFirstPass: boolean; bestScore: number } {
-    const key = `script_lesson_${lessonId}`;
+  ): ScriptMilestoneResult {
+    return this.recordScriptMilestone(
+      `${SCRIPT_LESSON_PREFIX}${lessonId}`,
+      scorePct,
+      isPassingRun,
+      db
+    );
+  }
+
+  /** One short letter round; the caller completes the lesson after its last round. */
+  public recordScriptRoundCompletion(
+    roundKey: string,
+    scorePct: number,
+    isPassingRun: boolean,
+    db: SuraytDrizzleDb = this.db
+  ): ScriptMilestoneResult {
+    return this.recordScriptMilestone(
+      `${SCRIPT_ROUND_PREFIX}${roundKey}`,
+      scorePct,
+      isPassingRun,
+      db
+    );
+  }
+
+  private recordScriptMilestone(
+    key: string,
+    scorePct: number,
+    isPassingRun: boolean,
+    db: SuraytDrizzleDb
+  ): ScriptMilestoneResult {
     const clamped = Math.max(0, Math.min(100, Math.round(scorePct)));
     const existing = db.select().from(studyMilestones).where(eq(studyMilestones.key, key)).get();
 
@@ -332,21 +369,35 @@ export class StudyContentRepository extends BaseRepository {
     return { passed, isFirstPass: passed && !alreadyCompleted, bestScore: nextBest };
   }
 
-  public getScriptLessonProgress(): Record<string, ScriptLessonProgressEntry> {
-    const rows = this.db
+  public getScriptLessonProgress(
+    db: SuraytDrizzleDb = this.db
+  ): Record<string, ScriptLessonProgressEntry> {
+    return this.readScriptMilestones(SCRIPT_LESSON_PREFIX, db);
+  }
+
+  public getScriptRoundProgress(
+    db: SuraytDrizzleDb = this.db
+  ): Record<string, ScriptLessonProgressEntry> {
+    return this.readScriptMilestones(SCRIPT_ROUND_PREFIX, db);
+  }
+
+  private readScriptMilestones(
+    prefix: string,
+    db: SuraytDrizzleDb
+  ): Record<string, ScriptLessonProgressEntry> {
+    const rows = db
       .select({
         key: studyMilestones.key,
         status: studyMilestones.status,
         bestScore: studyMilestones.bestScore,
       })
       .from(studyMilestones)
-      .where(like(studyMilestones.key, "script_lesson_%"))
+      .where(like(studyMilestones.key, `${prefix}%`))
       .all();
 
     const result: Record<string, ScriptLessonProgressEntry> = {};
     for (const row of rows) {
-      const lessonId = row.key.replace(/^script_lesson_/, "");
-      result[lessonId] = {
+      result[row.key.slice(prefix.length)] = {
         status: row.status,
         bestScore: row.bestScore ?? 0,
       };

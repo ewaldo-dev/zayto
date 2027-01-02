@@ -1,5 +1,6 @@
 import type { LearningGoal } from "../core/preferences/userPreferencesModel";
 import type { ScriptPhaseSummary } from "../features/alphabet/engine/scriptCurriculum";
+import { SCRIPT_ROUNDS } from "../features/alphabet/engine/scriptRounds";
 import { cleanSertoDisplay } from "../theme/typography";
 import type { ScriptTrack } from "./learningPathDefinition";
 
@@ -78,13 +79,20 @@ export function isSertoOpen(
   return Boolean(orders?.length) && orders!.every((order) => learnedLetters.has(order));
 }
 
+/** Joining forms reuse letters of earlier lessons, so that lesson never counts as learning them. */
+const LETTER_ROUNDS = SCRIPT_ROUNDS.filter((r) => r.lessonId !== "script_04_joining_forms");
+
 export function getLearnedLetters(
   scriptPhase: Pick<ScriptPhaseSummary, "lessons" | "isPhaseFullyPassed">
 ): ReadonlySet<number> {
+  const passed = new Map(
+    scriptPhase.lessons.map(({ lesson, passedRoundNumbers }) => [lesson.id, passedRoundNumbers])
+  );
   return new Set(
-    scriptPhase.lessons
-      .filter(({ state }) => scriptPhase.isPhaseFullyPassed || state === "completed")
-      .flatMap(({ lesson }) => lesson.targetOrderSyriac)
+    LETTER_ROUNDS.filter(
+      ({ lessonId, number }) =>
+        scriptPhase.isPhaseFullyPassed || passed.get(lessonId)?.includes(number)
+    ).flatMap(({ orders }) => orders)
   );
 }
 

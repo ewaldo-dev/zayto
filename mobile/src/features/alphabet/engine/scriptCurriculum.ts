@@ -12,6 +12,7 @@ import {
   VISUAL_SHAPE_CUE_BY_ORDER,
 } from "./scriptLetterMeta";
 import { ScriptSpeakPrompt } from "./scriptPronunciationMeta";
+import { getScriptRoundsOfLesson, SCRIPT_ROUNDS, type ScriptRoundDefinition } from "./scriptRounds";
 
 export {
   CONTRAST_TWIN_BY_ORDER,
@@ -262,6 +263,8 @@ export type ScriptLessonStep =
 
 export interface ScriptLessonDeck {
   lesson: ScriptLessonDefinition;
+  /** Set when the deck teaches one round of the lesson instead of the whole lesson. */
+  round?: ScriptRoundDefinition;
   steps: ScriptLessonStep[];
   introCards: ScriptIntroCard[];
   questions: AlphabetQuizQuestion[];
@@ -277,6 +280,8 @@ export interface ScriptLessonStatusItem {
   state: ScriptLessonVisualState;
   bestScore: number | null;
   isLocked: boolean;
+  /** All of them once the lesson itself is completed. */
+  passedRoundNumbers: readonly number[];
 }
 
 export interface ScriptPhaseSummary {
@@ -286,6 +291,8 @@ export interface ScriptPhaseSummary {
   isCompleted: boolean;
   isSkipped: boolean;
   activeLesson: ScriptLessonDefinition | null;
+  /** The first round that is not passed yet; null once every script lesson is done. */
+  nextRound: ScriptRoundDefinition | null;
   phaseExamKey: string;
   phaseExamPassed: boolean;
   phaseExamBestScore: number | null;
@@ -306,7 +313,8 @@ export function getNextScriptLesson(currentId: string): ScriptLessonDefinition |
 export function resolveScriptPhaseSummary(
   progressMap: Record<string, ScriptLessonProgressEntry>,
   isSkipped: boolean,
-  phaseExamResult: ExamResultRow | null = null
+  phaseExamResult: ExamResultRow | null = null,
+  roundProgress: Record<string, ScriptLessonProgressEntry> = {}
 ): ScriptPhaseSummary {
   let completedCount = 0;
   let activeLesson: ScriptLessonDefinition | null = null;
@@ -314,6 +322,9 @@ export function resolveScriptPhaseSummary(
   const items: ScriptLessonStatusItem[] = SCRIPT_LESSONS.map((lesson) => {
     const entry = progressMap[lesson.id];
     const isPassed = entry?.status === "completed";
+    const passedRoundNumbers = getScriptRoundsOfLesson(lesson.id)
+      .filter((round) => isPassed || roundProgress[round.key]?.status === "completed")
+      .map((round) => round.number);
 
     if (isPassed) {
       completedCount += 1;
@@ -322,6 +333,7 @@ export function resolveScriptPhaseSummary(
         state: "completed",
         bestScore: entry?.bestScore ?? 100,
         isLocked: false,
+        passedRoundNumbers,
       };
     }
 
@@ -332,6 +344,7 @@ export function resolveScriptPhaseSummary(
         state: "active",
         bestScore: entry?.bestScore ?? null,
         isLocked: false,
+        passedRoundNumbers,
       };
     }
 
@@ -341,9 +354,13 @@ export function resolveScriptPhaseSummary(
       state,
       bestScore: entry?.bestScore ?? null,
       isLocked: state === "upcoming" && !isSkipped,
+      passedRoundNumbers,
     };
   });
 
+  const passedNumbers = new Map(items.map((i) => [i.lesson.id, i.passedRoundNumbers]));
+  const nextRound =
+    SCRIPT_ROUNDS.find((r) => !passedNumbers.get(r.lessonId)?.includes(r.number)) ?? null;
   const isCompleted = completedCount === SCRIPT_LESSONS.length;
   const phaseExamPassed = Boolean(phaseExamResult?.passed);
   const phaseExamNeedsRemediation =
@@ -359,6 +376,7 @@ export function resolveScriptPhaseSummary(
     isCompleted,
     isSkipped,
     activeLesson,
+    nextRound,
     phaseExamKey: SCRIPT_PHASE_EXAM_KEY,
     phaseExamPassed,
     phaseExamBestScore: phaseExamResult ? phaseExamResult.bestScore : null,

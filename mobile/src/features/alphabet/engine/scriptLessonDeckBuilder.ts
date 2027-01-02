@@ -31,6 +31,7 @@ import {
   buildSingleVowelSpeakPrompt,
   ScriptSpeakPrompt,
 } from "./scriptPronunciationMeta";
+import { type ScriptRoundDefinition, SCRIPT_ROUNDS } from "./scriptRounds";
 import { selectSpeakTargetIdsForLesson } from "./scriptSpeakingSelector";
 
 export function pickUnique<T>(items: readonly T[], count: number, rng: () => number): T[] {
@@ -41,6 +42,9 @@ export function pickUnique<T>(items: readonly T[], count: number, rng: () => num
   }
   return copy.slice(0, count);
 }
+
+/** So that one mistake never fails a round. */
+const MIN_ROUND_QUESTIONS = 6;
 
 /**
  * Splits target items into working-memory-safe micro-chunks of 2-3 items
@@ -89,6 +93,19 @@ function resolveEffectiveSpeakingMode(
     return speakingMode;
   }
   return speakingEnabled === false ? "silent" : "focus";
+}
+
+/** Follows `keys`, so the order of the database never changes a round. */
+function pickInOrder<T, K>(items: readonly T[], keys: readonly K[], getKey: (item: T) => K): T[] {
+  const byKey = new Map(items.map((item) => [getKey(item), item]));
+  return keys.flatMap((key) => byKey.get(key) ?? []);
+}
+
+/** The letters of the rounds of this lesson that come before `round`. */
+function getEarlierOrders(round: ScriptRoundDefinition): number[] {
+  return SCRIPT_ROUNDS.filter(
+    (r) => r.lessonId === round.lessonId && r.number < round.number
+  ).flatMap((r) => r.orders);
 }
 
 export function buildAnchorWordMap(anchorWords: readonly WordRow[]): Map<string, WordRow> {
@@ -166,6 +183,8 @@ export function buildScriptLessonDeck(
     speakingStates?: Readonly<Record<string, ScriptSpeakingItemRecord>>;
     writingMuted?: boolean;
     anchorWords?: readonly WordRow[];
+    /** Teaches only this round of the lesson. */
+    round?: ScriptRoundDefinition;
     rng?: () => number;
   } = {}
 ): ScriptLessonDeck | null {
@@ -179,8 +198,11 @@ export function buildScriptLessonDeck(
     speakingStates = {},
     writingMuted = false,
     anchorWords = [],
+    round,
     rng = Math.random,
   } = options;
+  const splitIntoChunks = <T>(items: readonly T[]): T[][] =>
+    round ? [[...items]] : splitIntoMicroChunks(items);
   const effectiveSpeakingMode = resolveEffectiveSpeakingMode(
     silentMode,
     speakingMode,
@@ -226,15 +248,16 @@ export function buildScriptLessonDeck(
       suraytVowels.length >= 4
         ? suraytVowels
         : allVowels.filter((v) => Boolean(v.symbolSerto && v.latinValue));
+    const targetVowels = round ? pickInOrder(vowelPool, round.vowelIds, (v) => v.id) : vowelPool;
 
     const selectedSpeakIds = selectSpeakTargetIdsForLesson({
       lessonId: lesson.id,
-      candidateIds: vowelPool.map((v) => v.id),
+      candidateIds: targetVowels.map((v) => v.id),
       speakingMode: effectiveSpeakingMode,
       speakingStates,
     });
 
-    for (const chunk of splitIntoMicroChunks(vowelPool)) {
+    for (const chunk of splitIntoChunks(targetVowels)) {
       for (const v of chunk) {
         pushIntro(buildVowelIntroCard(v));
       }
@@ -248,7 +271,7 @@ export function buildScriptLessonDeck(
       }
     }
 
-    for (const v of pickUnique(vowelPool, Math.min(2, vowelPool.length), rng)) {
+    for (const v of pickUnique(targetVowels, Math.min(2, targetVowels.length), rng)) {
       if (
         !writingMuted &&
         pushWritePrompt(buildVowelWritePrompt(v, "guided", writePrompts.length))
@@ -257,14 +280,15 @@ export function buildScriptLessonDeck(
       }
       pushQuestion(buildVowelToSoundQuestion(v, vowelPool, rng, questions.length));
     }
-    if (vowelPool[0]) {
+    if (targetVowels[0]) {
       for (const syl of pickUnique(VOCALIZED_SYLLABLES, 3, rng)) {
-        pushQuestion(buildSyllableReadingQuestion(syl, rng, questions.length, vowelPool[0].id));
+        pushQuestion(buildSyllableReadingQuestion(syl, rng, questions.length, targetVowels[0].id));
       }
     }
 
     return {
       lesson,
+      ...(round && { round }),
       steps,
       introCards,
       questions,
@@ -274,14 +298,20 @@ export function buildScriptLessonDeck(
     };
   }
 
-  const targetSet = new Set(lesson.targetOrderSyriac);
-  const cumulativeSet = new Set(lesson.cumulativeOrderSyriac);
+  const targetOrders = round?.orders ?? lesson.targetOrderSyriac;
+  const targetSet = new Set(targetOrders);
+  const cumulativeSet = new Set([
+    ...lesson.cumulativeOrderSyriac,
+    ...(round && lesson.mode === "base_letters" ? getEarlierOrders(round) : []),
+  ]);
 
-  const targetLetters = allLetters.filter((l) => targetSet.has(l.orderSyriac));
+  const targetLetters = round
+    ? pickInOrder(allLetters, targetOrders, (l) => l.orderSyriac)
+    : allLetters.filter((l) => targetSet.has(l.orderSyriac));
   const cumulativeLetters = allLetters.filter((l) => cumulativeSet.has(l.orderSyriac));
 
   if (lesson.mode === "base_letters") {
-    const chunks = splitIntoMicroChunks(targetLetters);
+    const chunks = splitIntoChunks(targetLetters);
     const seenLetters: AlphabetLetterItem[] = [...cumulativeLetters];
     const isFirstLesson = lesson.order === 1;
     const selectedSpeakIds = selectSpeakTargetIdsForLesson({
@@ -402,10 +432,10 @@ export function buildScriptLessonDeck(
       }
     }
   } else if (lesson.mode === "joining_forms") {
-    const orderedTargets = lesson.targetOrderSyriac
+    const orderedTargets = targetOrders
       .map((order) => targetLetters.find((l) => l.orderSyriac === order))
       .filter((l): l is AlphabetLetterItem => Boolean(l));
-    const chunks = splitIntoMicroChunks(orderedTargets);
+    const chunks = splitIntoChunks(orderedTargets);
 
     for (const chunk of chunks) {
       for (const baseLetter of chunk) {
@@ -434,7 +464,7 @@ export function buildScriptLessonDeck(
       if (joinQ) pushQuestion(joinQ);
     }
   } else {
-    const chunks = splitIntoMicroChunks(targetLetters);
+    const chunks = splitIntoChunks(targetLetters);
     const selectedSpeakIds = selectSpeakTargetIdsForLesson({
       lessonId: lesson.id,
       candidateIds: targetLetters.map((l) => l.id),
@@ -468,8 +498,21 @@ export function buildScriptLessonDeck(
     }
   }
 
+  if (round) {
+    const pool =
+      lesson.mode === "base_letters" ? [...cumulativeLetters, ...targetLetters] : [...allLetters];
+    const distractorCount = Math.min(3, pool.length - 1);
+    for (let i = 0; questions.length + writePrompts.length < MIN_ROUND_QUESTIONS; i += 1) {
+      const letter = targetLetters[i % targetLetters.length];
+      if (!letter || i >= MIN_ROUND_QUESTIONS * 2) break;
+      const build = i % 2 === 0 ? buildLatinToSertoQuestion : buildSertoToLatinQuestion;
+      pushQuestion(build(letter, pool, rng, questions.length, distractorCount));
+    }
+  }
+
   return {
     lesson,
+    ...(round && { round }),
     steps,
     introCards,
     questions,
