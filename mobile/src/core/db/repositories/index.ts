@@ -75,7 +75,7 @@ export {
 } from "./LessonRepository";
 export { LearningStartRepository } from "./LearningStartRepository";
 export { MissedWordsRepository } from "./MissedWordsRepository";
-export { ParadigmProgressRepository } from "./ParadigmProgressRepository";
+export { type ChapterParadigm, ParadigmProgressRepository } from "./ParadigmProgressRepository";
 export {
   ParadigmRepository,
   ParadigmEntry,

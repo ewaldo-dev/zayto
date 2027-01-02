@@ -136,6 +136,21 @@ export const paradigmForms = sqliteTable(
   })
 );
 
+/** The paradigms that belong to a chapter, as extra practice (ADR-029). */
+export const lessonParadigms = sqliteTable(
+  "lesson_paradigms",
+  {
+    lessonId: text("lesson_id")
+      .notNull()
+      .references(() => lessons.id, { onDelete: "cascade" }),
+    paradigmId: text("paradigm_id")
+      .notNull()
+      .references(() => paradigms.id, { onDelete: "cascade" }),
+    orderIndex: integer("order_index").notNull(),
+  },
+  (table) => ({ pk: primaryKey({ columns: [table.lessonId, table.paradigmId] }) })
+);
+
 export type SentenceKind =
   | "conversation"
   | "narrative"

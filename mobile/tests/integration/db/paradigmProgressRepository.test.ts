@@ -77,7 +77,8 @@ describe("Fase 2: paradigm storage, atomic turn transaction, backup, and schedul
 
     // Run content replacement with foreign_keys strictly ON
     sqlDb.exec("PRAGMA foreign_keys = ON;");
-    const seed = readSeedParadigms(raw, new Set(["paradigms", "paradigm_forms", "app_meta"]))!;
+    const tables = ["paradigms", "paradigm_forms", "lesson_paradigms", "app_meta"];
+    const seed = readSeedParadigms(raw, new Set(tables))!;
     replaceParadigms(raw, seed);
 
     const after = progressRepo.getFormProgress("par_a1bc_i_present");

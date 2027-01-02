@@ -9,7 +9,12 @@ import sqlite3
 import pytest
 
 from processors import paradigm_builder
-from processors.paradigm_builder import paradigm_id, validate_paradigms, write_paradigms
+from processors.paradigm_builder import (
+    paradigm_id,
+    validate_paradigms,
+    write_paradigm_links,
+    write_paradigms,
+)
 
 WORD_ID = "w_u01_foham_000001"
 
@@ -195,6 +200,7 @@ def db_path(tmp_path):
     conn.executescript(
         """
         CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        CREATE TABLE lessons (id TEXT PRIMARY KEY);
         CREATE TABLE words (id TEXT PRIMARY KEY, surayt_lat TEXT NOT NULL);
         CREATE TABLE srs_cards (id TEXT PRIMARY KEY, word_id TEXT, stability REAL);
         INSERT INTO app_meta VALUES ('content_version', '36');
@@ -316,3 +322,20 @@ def test_dry_run_validates_but_writes_nothing(monkeypatch, db_path, source):
     source.write_text("[]", encoding="utf-8")
     with pytest.raises(ValueError, match="no paradigms"):
         run_main(monkeypatch, *args)
+
+
+def test_links_to_chapters_survive_new_paradigms_but_never_a_removed_one(db_path):
+    conn = sqlite3.connect(db_path)
+    conn.executescript(
+        "INSERT INTO lessons VALUES ('l')"
+    )
+    conn.execute("PRAGMA foreign_keys = ON")
+    paradigms = make_paradigms()
+    write_paradigms(conn, paradigms)
+    links = [("l", paradigms[0]["id"], 1)]
+    write_paradigm_links(conn, links)
+    write_paradigms(conn, paradigms)
+    assert conn.execute("SELECT * FROM lesson_paradigms").fetchall() == links
+    with pytest.raises(ValueError, match="unknown paradigms"):
+        write_paradigms(conn, paradigms[1:])
+    conn.close()

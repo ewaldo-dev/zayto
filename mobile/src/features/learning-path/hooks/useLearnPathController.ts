@@ -12,6 +12,7 @@ import {
   chapterStoryRepository,
   ChapterStoryProgress,
   LessonWithProgress,
+  paradigmProgressRepository,
   wordRepository,
 } from "../../../core/db/repositories";
 import { PhaseChapter } from "../../../engine/learningProgress";
@@ -60,6 +61,10 @@ export function useLearnPathController(
     () => chapterStoryRepository.getCompletedStories()
   );
 
+  const [paradigmsByLesson, setParadigmsByLesson] = useState(() =>
+    paradigmProgressRepository.getByLesson()
+  );
+
   const scroll = useLearnPathScroll(scrollViewRef);
 
   const curriculumParts = useMemo(() => buildCurriculumParts(progress), [progress]);
@@ -102,6 +107,7 @@ export function useLearnPathController(
       });
       setProgress(readLearningProgress());
       setCompletedStories(chapterStoryRepository.getCompletedStories());
+      setParadigmsByLesson(paradigmProgressRepository.getByLesson());
     }, [])
   );
 
@@ -162,6 +168,11 @@ export function useLearnPathController(
         examKey: SCRIPT_PHASE_EXAM_KEY,
       },
     });
+  };
+
+  const handleOpenParadigm = (paradigmId: string) => {
+    triggerImpactHaptic("light");
+    router.push({ pathname: "/paradigms/practice/[id]", params: { id: paradigmId } });
   };
 
   const handleOpenAlphabetReference = () => {
@@ -344,6 +355,7 @@ export function useLearnPathController(
     headerSubtitle,
     activeJumpTarget,
     scriptStops,
+    paradigmsByLesson,
     selectedChapterWritableCount,
     selectedChapterStory,
     handleTapChapterStory,
@@ -351,6 +363,7 @@ export function useLearnPathController(
     handleOpenScriptPhaseExam,
     handleOpenScriptRemediation,
     handleOpenAlphabetReference,
+    handleOpenParadigm,
     handleTapChapter,
     handleTapPhaseExam,
     closeModal,

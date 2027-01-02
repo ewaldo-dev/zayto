@@ -8,12 +8,14 @@ import { centeredContentStyle } from "../../theme/layout";
 import { RADII } from "../../theme/tokens";
 import { SCRIPT_PHASE_EXAM_KEY } from "../alphabet/engine/scriptExamEngine";
 import { isScriptMainStep } from "../../engine/learningProgressModel";
+import type { ChapterParadigm } from "../../core/db/repositories";
 import { ChapterActionModal } from "./components/ChapterActionModal";
+import { ChapterParadigmsRow, ChapterParadigmsSheet } from "./components/ChapterParadigms";
 import { LearnPathPartSection } from "./components/LearnPathPartSection";
 import { LearnPathScriptPhase } from "./components/LearnPathScriptPhase";
 import {
   isEarlyScriptExam,
-  type RenderScriptStops,
+  type RenderChapterExtras,
   ScriptEarlyExamNote,
   ScriptStopsAfterChapter,
 } from "./components/LearnPathScriptRows";
@@ -28,6 +30,7 @@ export default function LearnPathScreen() {
   const ctrl = useLearnPathController(scrollViewRef);
   const { scriptStops } = ctrl;
   const [repeatedLetters, setRepeatedLetters] = useState<LetterStop | null>(null);
+  const [shownParadigms, setShownParadigms] = useState<readonly ChapterParadigm[] | null>(null);
   const scriptHandlers = {
     onOpenScriptLesson: ctrl.handleOpenScriptLesson,
     onOpenCompletedLesson: ctrl.setSelectedScriptLesson,
@@ -35,19 +38,30 @@ export default function LearnPathScreen() {
     onOpenRemediation: ctrl.handleOpenScriptRemediation,
   };
   const isScriptExamActive = ctrl.progress.activePhaseExamKey === SCRIPT_PHASE_EXAM_KEY;
-  const renderScriptStops: RenderScriptStops | undefined = scriptStops
-    ? (orderIndex, isChapterPassed, onMeasureActive) => (
-        <ScriptStopsAfterChapter
-          orderIndex={orderIndex}
-          isChapterPassed={isChapterPassed}
-          stops={scriptStops}
-          summary={ctrl.scriptSummary}
-          handlers={{ ...scriptHandlers, onRepeatLetters: setRepeatedLetters }}
-          isExamActive={isScriptExamActive}
-          onMeasureActive={onMeasureActive}
-        />
-      )
-    : undefined;
+  const renderChapterExtras: RenderChapterExtras = (chapter, isChapterPassed, onMeasureActive) => {
+    const paradigms = ctrl.paradigmsByLesson.get(chapter.id);
+    const paradigmsRow = paradigms && (
+      <ChapterParadigmsRow
+        paradigms={paradigms}
+        isChapterPassed={isChapterPassed}
+        onPress={() => setShownParadigms(paradigms)}
+      />
+    );
+    if (!scriptStops) return paradigmsRow;
+    return (
+      <ScriptStopsAfterChapter
+        orderIndex={chapter.orderIndex}
+        isChapterPassed={isChapterPassed}
+        stops={scriptStops}
+        summary={ctrl.scriptSummary}
+        handlers={{ ...scriptHandlers, onRepeatLetters: setRepeatedLetters }}
+        isExamActive={isScriptExamActive}
+        onMeasureActive={onMeasureActive}
+      >
+        {paradigmsRow}
+      </ScriptStopsAfterChapter>
+    );
+  };
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]} edges={["top"]}>
@@ -92,7 +106,7 @@ export default function LearnPathScreen() {
             onTapChapter={ctrl.handleTapChapter}
             onTapChapterStory={ctrl.handleTapChapterStory}
             onTapPhaseExam={ctrl.handleTapPhaseExam}
-            renderScriptStops={renderScriptStops}
+            renderChapterExtras={renderChapterExtras}
             openScriptOrder={scriptStops?.openOrder}
             onMeasurePartLayout={ctrl.handleMeasurePartLayout}
             onMeasureActiveInPart={ctrl.handleMeasureActiveInPart}
@@ -131,6 +145,11 @@ export default function LearnPathScreen() {
         stop={repeatedLetters}
         onClose={() => setRepeatedLetters(null)}
         onRepeat={(round) => ctrl.handleOpenScriptLesson(round.lessonId, round)}
+      />
+      <ChapterParadigmsSheet
+        paradigms={shownParadigms}
+        onClose={() => setShownParadigms(null)}
+        onOpen={ctrl.handleOpenParadigm}
       />
       <ScriptLessonActionModal
         item={ctrl.selectedScriptLesson}

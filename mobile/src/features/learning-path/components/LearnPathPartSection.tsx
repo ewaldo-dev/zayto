@@ -15,7 +15,7 @@ import {
 } from "../engine/learnPathLayoutModel";
 import { CompletedPartAnchorCard } from "./CompletedPartAnchorCard";
 import { LearnPathPhaseSection } from "./LearnPathPhaseSection";
-import type { RenderScriptStops } from "./LearnPathScriptRows";
+import type { RenderChapterExtras } from "./LearnPathScriptRows";
 
 interface LearnPathPartSectionProps {
   part: CurriculumPartSummary;
@@ -36,7 +36,7 @@ interface LearnPathPartSectionProps {
     needsRemediation: boolean,
     lastPhaseLessonId: string
   ) => void;
-  renderScriptStops?: RenderScriptStops;
+  renderChapterExtras?: RenderChapterExtras;
   openScriptOrder?: number | null;
   onMeasurePartLayout?: (partNumber: number, y: number) => void;
   onMeasureActiveInPart?: (partNumber: number, yRelativeToPart: number, height: number) => void;
@@ -56,7 +56,7 @@ export const LearnPathPartSection: React.FC<LearnPathPartSectionProps> = ({
   onTapChapter,
   onTapChapterStory,
   onTapPhaseExam,
-  renderScriptStops,
+  renderChapterExtras,
   openScriptOrder = null,
   onMeasurePartLayout,
   onMeasureActiveInPart,
@@ -144,7 +144,7 @@ export const LearnPathPartSection: React.FC<LearnPathPartSectionProps> = ({
           onTapChapter={onTapChapter}
           onTapChapterStory={onTapChapterStory}
           onTapPhaseExam={onTapPhaseExam}
-          renderScriptStops={renderScriptStops}
+          renderChapterExtras={renderChapterExtras}
           openScriptOrder={openScriptOrder}
           onMeasurePhaseLayout={handleMeasurePhase}
           onMeasureActiveRow={handleMeasureActiveRow}

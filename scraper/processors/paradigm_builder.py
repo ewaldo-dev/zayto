@@ -59,6 +59,14 @@ PARADIGM_DDL = (
     """
     CREATE INDEX IF NOT EXISTS idx_paradigm_forms_word_id ON paradigm_forms(word_id)
     """,
+    """
+    CREATE TABLE IF NOT EXISTS lesson_paradigms (
+        lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+        paradigm_id TEXT NOT NULL REFERENCES paradigms(id) ON DELETE CASCADE,
+        order_index INTEGER NOT NULL,
+        PRIMARY KEY (lesson_id, paradigm_id)
+    )
+    """,
 )
 PARADIGM_COLUMNS = (
     "id",
@@ -283,6 +291,9 @@ def write_paradigms(
         conn.execute("BEGIN")
     for statement in PARADIGM_DDL:
         conn.execute(statement)
+    links = conn.execute("SELECT lesson_id, paradigm_id, order_index FROM lesson_paradigms")
+    links = links.fetchall()
+    conn.execute("DELETE FROM lesson_paradigms")
     conn.execute("DELETE FROM paradigm_forms")
     conn.execute("DELETE FROM paradigms")
     conn.executemany(
@@ -306,7 +317,21 @@ def write_paradigms(
             for form in p["forms"]
         ],
     )
+    write_paradigm_links(conn, links)
     return stats
+
+
+def write_paradigm_links(conn: sqlite3.Connection, links: list[tuple[str, str, int]]) -> None:
+    """Replace the paradigms of the chapters: (lesson_id, paradigm_id, order_index)."""
+    known = {row[0] for row in conn.execute("SELECT id FROM paradigms")}
+    unknown = sorted({paradigm for _, paradigm, _ in links} - known)
+    if unknown:
+        raise ValueError(f"chapters use unknown paradigms: {', '.join(unknown)}")
+    conn.execute("DELETE FROM lesson_paradigms")
+    conn.executemany(
+        "INSERT INTO lesson_paradigms (lesson_id, paradigm_id, order_index) VALUES (?, ?, ?)",
+        links,
+    )
 
 
 def main() -> int:

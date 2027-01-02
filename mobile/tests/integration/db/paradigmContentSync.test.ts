@@ -19,6 +19,7 @@ const OBJECTS_SQL =
   "SELECT name FROM sqlite_master WHERE name LIKE '%paradigm%' AND name NOT LIKE 'sqlite_%' ORDER BY name";
 const OBJECTS = [
   "idx_paradigm_forms_word_id",
+  "lesson_paradigms",
   "paradigm_form_progress",
   "paradigm_forms",
   "paradigms",
@@ -55,7 +56,7 @@ describe("paradigm tables", () => {
   test("ensureSchemaV2 creates them before a content update", async () => {
     const { sqlDb } = await createTestDrizzleDb();
     try {
-      sqlDb.exec(`DROP TABLE IF EXISTS paradigm_form_progress;
+      sqlDb.exec(`DROP TABLE IF EXISTS lesson_paradigms; DROP TABLE IF EXISTS paradigm_form_progress;
         DROP TABLE IF EXISTS paradigm_forms; DROP TABLE IF EXISTS paradigms;`);
       const raw = createRawSqliteAdapter(sqlDb);
       ensureSchemaV2(raw);
@@ -236,6 +237,7 @@ describe("updating the paradigms of a learner", () => {
   const FULL = {
     paradigms: [paradigm("a", 1), paradigm("b", 2)],
     forms: [form("a", "1sg", 1, "w_foham"), form("a", "2sg", 2, null), form("b", "1sg", 1, null)],
+    lessonParadigms: [],
   };
   const makeSeed = (overrides: Partial<SeedContentTables> = {}) =>
     ({
@@ -258,6 +260,7 @@ describe("updating the paradigms of a learner", () => {
   const rows = (raw: RawSqliteDb) => ({
     paradigms: raw.getAllSync("SELECT * FROM paradigms ORDER BY order_index"),
     forms: raw.getAllSync("SELECT * FROM paradigm_forms ORDER BY paradigm_id, order_index"),
+    lessonParadigms: raw.getAllSync("SELECT * FROM lesson_paradigms"),
   });
   const version = (raw: RawSqliteDb) =>
     raw.getFirstSync<{ value: string }>("SELECT value FROM app_meta WHERE key = 'content_version'")
@@ -283,7 +286,11 @@ describe("updating the paradigms of a learner", () => {
 
     test("removes a paradigm and a form that left the course", () => {
       upsertBundledContent(raw, makeSeed(), 37);
-      const smaller = { paradigms: [paradigm("a", 1)], forms: [form("a", "2sg", 1, null)] };
+      const smaller = {
+        ...FULL,
+        paradigms: [paradigm("a", 1)],
+        forms: [form("a", "2sg", 1, null)],
+      };
       upsertBundledContent(raw, makeSeed({ paradigmContent: smaller }), 38);
       expect(rows(raw)).toEqual(smaller);
     });
@@ -302,6 +309,7 @@ describe("updating the paradigms of a learner", () => {
       upsertBundledContent(raw, makeSeed(), 37);
       const broken = {
         paradigms: [paradigm("c", 1)],
+        lessonParadigms: [],
         forms: [form("c", "1sg", 1, null), { ...form("c", "2sg", 2, null), surayt_serto: "" }],
       };
       expect(() => upsertBundledContent(raw, makeSeed({ paradigmContent: broken }), 38)).toThrow(
@@ -326,7 +334,7 @@ describe("updating the paradigms of a learner", () => {
       const manyForms = manyParadigms.map((p) => form(p.id, "1sg", 1, null));
       upsertBundledContent(
         raw,
-        makeSeed({ paradigmContent: { paradigms: manyParadigms, forms: manyForms } }),
+        makeSeed({ paradigmContent: { ...FULL, paradigms: manyParadigms, forms: manyForms } }),
         38
       );
       expect(rows(raw).paradigms).toHaveLength(130);

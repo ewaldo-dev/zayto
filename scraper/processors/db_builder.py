@@ -20,6 +20,7 @@ from processors.learning_path_builder import (  # noqa: E402
     LEARNING_PATH_PATH,
     apply_learning_path,
     load_learning_path,
+    write_chapter_paradigms,
 )
 from processors.paradigm_builder import (  # noqa: E402
     PARADIGMS_PATH,
@@ -509,6 +510,8 @@ class SuraytDatabaseBuilder:
                 apply_learning_path(conn, learning_path)
             if paradigms is not None:
                 write_paradigms(conn, paradigms)
+                if learning_path is not None:
+                    write_chapter_paradigms(conn, learning_path)
 
             conn.execute("PRAGMA user_version = 2;")
             conn.commit()

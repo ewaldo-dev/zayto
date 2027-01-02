@@ -1,7 +1,21 @@
 import { and, asc, eq, gte, inArray, isNull } from "drizzle-orm";
-import { paradigmFormProgress, type ParadigmFormProgressRow, srsCards } from "../../../db/schema";
+import {
+  lessonParadigms,
+  paradigmFormProgress,
+  type ParadigmFormProgressRow,
+  paradigms,
+  srsCards,
+} from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
 import { ACTIVE_PARADIGM_CARD_WHERE } from "./srsCardQueries";
+
+/** A paradigm as extra practice with a chapter of the path. */
+export interface ChapterParadigm {
+  id: string;
+  nameNl: string;
+  tense: "present" | "past" | null;
+  isDone: boolean;
+}
 
 /**
  * Drizzle ORM repository for per-form paradigm practice progress (`paradigm_form_progress`).
@@ -33,6 +47,38 @@ export class ParadigmProgressRepository extends BaseRepository {
       byParadigm.set(row.paradigmId, list);
     }
     return byParadigm;
+  }
+
+  /** The paradigms of all chapters in one query. Done follows `hasLearnedSrsCard`. */
+  getByLesson(): Map<string, ChapterParadigm[]> {
+    const rows = this.db
+      .select({
+        lessonId: lessonParadigms.lessonId,
+        id: paradigms.id,
+        nameNl: paradigms.nameNl,
+        tense: paradigms.tense,
+        learnedId: srsCards.itemId,
+      })
+      .from(lessonParadigms)
+      .innerJoin(paradigms, eq(paradigms.id, lessonParadigms.paradigmId))
+      .leftJoin(
+        srsCards,
+        and(
+          eq(srsCards.itemId, paradigms.id),
+          ACTIVE_PARADIGM_CARD_WHERE,
+          gte(srsCards.repetitions, 1)
+        )
+      )
+      .orderBy(asc(lessonParadigms.lessonId), asc(lessonParadigms.orderIndex))
+      .all();
+
+    const byLesson = new Map<string, ChapterParadigm[]>();
+    for (const { lessonId, learnedId, ...paradigm } of rows) {
+      const list = byLesson.get(lessonId) ?? [];
+      list.push({ ...paradigm, isDone: learnedId !== null });
+      byLesson.set(lessonId, list);
+    }
+    return byLesson;
   }
 
   getNextReviewAt(paradigmId: string): number | null {

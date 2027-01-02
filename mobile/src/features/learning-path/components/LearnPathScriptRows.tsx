@@ -218,9 +218,12 @@ export const ScriptEarlyExamNote: React.FC<{ onPress: () => void }> = ({ onPress
   );
 };
 
-/** The last argument measures the active card, so that the list can scroll to it. */
-export type RenderScriptStops = (
-  orderIndex: number,
+/**
+ * Draws what stands after a chapter: its letters and extra paradigms, and the script exam.
+ * The last argument measures the active card, so that the list can scroll to it.
+ */
+export type RenderChapterExtras = (
+  chapter: { id: string; orderIndex: number },
   isChapterPassed: boolean,
   onMeasureActive: (event: LayoutChangeEvent) => void
 ) => React.ReactNode;
@@ -235,6 +238,8 @@ interface ScriptStopsAfterChapterProps {
   /** A half done script exam is the active card. The letters never are: they stand beside. */
   isExamActive: boolean;
   onMeasureActive?: (event: LayoutChangeEvent) => void;
+  /** Other extras of the chapter, between its letters and the script exam. */
+  children?: React.ReactNode;
 }
 
 /** The script steps that belong after one chapter, on the same line as the chapters. */
@@ -246,6 +251,7 @@ export const ScriptStopsAfterChapter: React.FC<ScriptStopsAfterChapterProps> = (
   handlers,
   isExamActive,
   onMeasureActive,
+  children,
 }) => {
   const line: PathConnectorState = isChapterPassed ? "completed" : "default";
   const connectors = { topConnector: line, bottomConnector: line };
@@ -253,6 +259,7 @@ export const ScriptStopsAfterChapter: React.FC<ScriptStopsAfterChapterProps> = (
   return (
     <>
       {letters && <LetterStopRow stop={letters} connectors={connectors} handlers={handlers} />}
+      {children}
       {stops.hasExamAfter(orderIndex) && (
         <ScriptExamPathRow
           summary={summary}

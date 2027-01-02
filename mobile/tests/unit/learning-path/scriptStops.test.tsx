@@ -81,7 +81,7 @@ async function renderPart(
       onTapChapterStory={jest.fn()}
       onTapPhaseExam={jest.fn()}
       onMeasureActiveInPart={onMeasureActiveInPart}
-      renderScriptStops={(orderIndex, isChapterPassed, onMeasureActive) => (
+      renderChapterExtras={({ orderIndex }, isChapterPassed, onMeasureActive) => (
         <ScriptStopsAfterChapter
           orderIndex={orderIndex}
           isChapterPassed={isChapterPassed}

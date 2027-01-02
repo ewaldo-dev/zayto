@@ -34,7 +34,8 @@
         "w_u03_fblomo_b25c64",
         "w_p03_zoxublomo_2d0aef",
         "w_u12_baynoaitu_e889fa"
-      ]
+      ],
+      "paradigm_ids": []
     },
     {
       "id": "lesson_p02_wie-ben-jij",
@@ -84,7 +85,8 @@
         "w_u11_gawre_e61f35",
         "w_u11_nie_dcdf3c",
         "w_u02_alyo_78824b"
-      ]
+      ],
+      "paradigm_ids": []
     },
     {
       "id": "lesson_p03_hoe-heet-je",
@@ -138,7 +140,8 @@
         "w_u02_arantin_c11284",
         "w_path_ethyat_70f3a5",
         "w_path_othitu_d38875"
-      ]
+      ],
+      "paradigm_ids": []
     },
     {
       "id": "lesson_p04_dit-is-mijn-familie",
@@ -178,7 +181,8 @@
         "w_u04_bnoe_77d817",
         "w_u04_ooe_c9cd63",
         "w_u04_iiqarae_a1f89f"
-      ]
+      ],
+      "paradigm_ids": []
     },
     {
       "id": "lesson_p05_ik-heb-een-broer",
@@ -226,6 +230,9 @@
         "w_u08_gawiro_0586b7",
         "w_u04_gawire_f4d095",
         "w_u04_qre_c8174d"
+      ],
+      "paradigm_ids": [
+        "par_adjective_gehuwd"
       ]
     },
     {
@@ -272,7 +279,8 @@
         "w_u07_tartekore_d352ba",
         "w_u07_falqe_7a87c9",
         "w_u08_raqme_c35c1f"
-      ]
+      ],
+      "paradigm_ids": []
     },
     {
       "id": "lesson_p07_mijn-jouw-zijn",
@@ -324,7 +332,8 @@
         "w_u10_dian_a7c252",
         "w_u12_dxu_c64cd1",
         "w_path_deththe_52d4f3"
-      ]
+      ],
+      "paradigm_ids": []
     },
     {
       "id": "lesson_p08_wat-wil-je",
@@ -379,7 +388,8 @@
         "w_path_elan_47c652",
         "w_path_elayxu_dde2ea",
         "w_path_elayye_6cf3fb"
-      ]
+      ],
+      "paradigm_ids": []
     },
     {
       "id": "lesson_p09_eten-en-drinken",
@@ -430,6 +440,9 @@
         "w_u10_basimo_8a1aa2",
         "w_path_basime_8a7ddd",
         "w_path_basemto_849a9a"
+      ],
+      "paradigm_ids": [
+        "par_s1ty_i_present"
       ]
     },
     {
@@ -478,6 +491,10 @@
         "w_u07_komjolina_06626b",
         "w_u04_komjoli_0f997a",
         "w_u05_kofhmina_a75972"
+      ],
+      "paradigm_ids": [
+        "par_mjg1l_ip_present",
+        "par_fhm_i_present"
       ]
     },
     {
@@ -531,6 +548,10 @@
         "w_u13_ajjirane_9b3020",
         "w_u18_jam_5275cb",
         "w_u11_bloyoe_54b0e1"
+      ],
+      "paradigm_ids": [
+        "par_cys1_i_present",
+        "par_ytw_i_present"
       ]
     },
     {
@@ -583,6 +604,9 @@
         "w_u19_aunovanto_bdb2a7",
         "w_path_shahino_d49d43",
         "w_path_shahine_3f08c2"
+      ],
+      "paradigm_ids": [
+        "par_adjective_koud"
       ]
     },
     {
@@ -635,6 +659,10 @@
         "w_u06_kulmede_aa48be",
         "w_u10_sm_c83aee",
         "w_u10_me_ab9e46"
+      ],
+      "paradigm_ids": [
+        "par_t1cm_i_present",
+        "par_adjective_bereid_klaar"
       ]
     },
     {
@@ -692,6 +720,11 @@
         "w_u04_tmonewtlei_3355a9",
         "w_u19_zuze_204c49",
         "w_u10_uaye_07df7f"
+      ],
+      "paradigm_ids": [
+        "par_zwn_i_present",
+        "par_myd_i_present",
+        "par_s1ql_i_present"
       ]
     },
     {
@@ -738,6 +771,10 @@
         "w_u24_hullema_307d12",
         "w_u24_mema_cc949c",
         "w_u08_adfalgedyawm_933b7d"
+      ],
+      "paradigm_ids": [
+        "par_s1ry_ii_present",
+        "par_bdy_i_present"
       ]
     },
     {
@@ -795,7 +832,8 @@
         "w_u20_iatodyo_2e96f3",
         "w_u21_ayawmo_86abe3",
         "w_u19_latyoloyawmo_5099d7"
-      ]
+      ],
+      "paradigm_ids": []
     },
     {
       "id": "lesson_p17_mijn-dag",
@@ -851,6 +889,13 @@
         "w_path_batile_aa6b47",
         "w_path_batilo_7c0678",
         "w_path_batelto_b704c0"
+      ],
+      "paradigm_ids": [
+        "par_cwd_i_present",
+        "par_nfq_i_present",
+        "par_dmx_i_present",
+        "par_qym_i_present",
+        "par_cry_iii_present"
       ]
     },
     {
@@ -901,6 +946,14 @@
         "w_path_heworo_4eba3a",
         "w_u04_dukanodajjul_629ea2",
         "w_u11_kamudo_d7b994"
+      ],
+      "paradigm_ids": [
+        "par_lws1_i_present",
+        "par_color_bruin",
+        "par_color_roze",
+        "par_color_groen",
+        "par_s1lh1_i_present",
+        "par_color_wit"
       ]
     },
     {
@@ -957,6 +1010,12 @@
         "w_u20_casqo_16f1a8",
         "w_path_casqe_f88b5f",
         "w_u05_awto_cd864f"
+      ],
+      "paradigm_ids": [
+        "par_kt2w_i_present",
+        "par_qry_i_present",
+        "par_ylf_i_present",
+        "par_adjective_moeilijk"
       ]
     },
     {
@@ -1013,6 +1072,10 @@
         "w_path_rahuqo_226e65",
         "w_path_raheqto_3ea40c",
         "w_path_rahuqe_ca8954"
+      ],
+      "paradigm_ids": [
+        "par_krx_i_present",
+        "par_mt1y_i_present"
       ]
     },
     {
@@ -1069,6 +1132,11 @@
         "w_u08_xalyomev_b82281",
         "w_path_xlitho_01a2a1",
         "w_u24_meman_ae5843"
+      ],
+      "paradigm_ids": [
+        "par_nt1r_i_present",
+        "par_adjective_vrij_niet_bezet",
+        "par_tlfn_present"
       ]
     },
     {
@@ -1122,6 +1190,13 @@
         "w_path_cawode_268238",
         "w_u06_cawodene_11e88c",
         "w_u06_rke_72e811"
+      ],
+      "paradigm_ids": [
+        "par_ylf_iii_present",
+        "par_cwn_ii_present",
+        "par_person_kok",
+        "par_nd1f_ii_present",
+        "par_person_medewerker"
       ]
     },
     {
@@ -1179,7 +1254,8 @@
         "w_path_latwayna_1f2d8c",
         "w_path_latwaytu_c95773",
         "w_path_latwayne_d40594"
-      ]
+      ],
+      "paradigm_ids": []
     },
     {
       "id": "lesson_p24_gezegd-en-gedaan",
@@ -1236,6 +1312,11 @@
         "w_path_shtalle_d94535",
         "w_u04_hawxa_d50325",
         "w_u05_cald_f80cee"
+      ],
+      "paradigm_ids": [
+        "par_s1yl_ii_present",
+        "par_s1yl_ii_past",
+        "par_s1ty_i_past"
       ]
     },
     {
@@ -1293,6 +1374,10 @@
         "w_u10_faymede_3c55d0",
         "w_u24_faycasqoyofa_b5880e",
         "w_u13_fayio_4ce4fd"
+      ],
+      "paradigm_ids": [
+        "par_fys1_i_past",
+        "par_fys1_i_present"
       ]
     },
     {
@@ -1343,6 +1428,12 @@
         "w_u07_gdozina_2a940c",
         "w_u07_komcina_463814",
         "w_u22_ddhowalxuwol_f90087"
+      ],
+      "paradigm_ids": [
+        "par_h1ky_iii_present",
+        "par_s1mc_i_present",
+        "par_h1ky_iii_past",
+        "par_s1mc_i_past"
       ]
     },
     {
@@ -1395,6 +1486,12 @@
         "w_u08_marono_517525",
         "w_u20_bdela_39b4dc",
         "w_u20_bdeladmaroru_2dae2d"
+      ],
+      "paradigm_ids": [
+        "par_h1d1r_ii_past",
+        "par_s1ry_ii_past",
+        "par_h1d1r_ii_present",
+        "par_bdy_i_past"
       ]
     },
     {
@@ -1451,6 +1548,12 @@
         "w_u16_yariwo_30cf79",
         "w_u17_yariwi_4a86a1",
         "w_u08_dare_8f003e"
+      ],
+      "paradigm_ids": [
+        "par_hwy_i_present",
+        "par_yrw_i_present",
+        "par_yrw_i_past",
+        "par_hwy_i_past"
       ]
     },
     {
@@ -1508,6 +1611,15 @@
         "w_u13_dukanedilono_07e633",
         "w_u23_camsabro_4495fc",
         "w_u24_ktlisabro_063157"
+      ],
+      "paradigm_ids": [
+        "par_t1lb_i_present",
+        "par_adjective_blij",
+        "par_hny_ii_past",
+        "par_t1lb_i_past",
+        "par_zmr_i_present",
+        "par_zmr_i_past",
+        "par_hny_ii_present"
       ]
     },
     {
@@ -1564,6 +1676,12 @@
         "w_path_qaten_0a3624",
         "w_path_tawro_0f679c",
         "w_path_tawre_b2b11b"
+      ],
+      "paradigm_ids": [
+        "par_zyr_i_present",
+        "par_h1lw_i_present",
+        "par_zyr_i_past",
+        "par_h1lw_i_past"
       ]
     },
     {
@@ -1614,6 +1732,16 @@
         "w_u07_redunoo_0e262d",
         "w_u07_falqerioye_51eee8",
         "w_u07_nqoo_7b2a4d"
+      ],
+      "paradigm_ids": [
+        "par_lcs_i_present",
+        "par_nqh1_i_present",
+        "par_s2yt2_iii_present",
+        "par_h1yr_i_present",
+        "par_h1yr_i_past",
+        "par_lcs_i_past",
+        "par_nqh1_i_past",
+        "par_s2yt2_iii_past"
       ]
     },
     {
@@ -1668,6 +1796,16 @@
         "w_u15_mna_e73748",
         "w_u08_garmo_213646",
         "w_u07_garme_4346dd"
+      ],
+      "paradigm_ids": [
+        "par_tcb_i_present",
+        "par_h1ss_iii_present",
+        "par_rg1s1_iii_present",
+        "par_tcb_i_past",
+        "par_nyh1_i_present",
+        "par_nyh1_i_past",
+        "par_h1ss_iii_past",
+        "par_rg1s1_iii_past"
       ]
     },
     {
@@ -1725,6 +1863,14 @@
         "w_u14_mcayaniip_51db0e",
         "w_u14_mawaliip_18ffde",
         "w_u14_midofmdto_8a4ead"
+      ],
+      "paradigm_ids": [
+        "par_lzm_i_present",
+        "par_ws2y_iii_present",
+        "par_mt1y_iii_present",
+        "par_person_verpleegkundige",
+        "par_mt1y_iii_past",
+        "par_ws2y_iii_past"
       ]
     },
     {
@@ -1778,6 +1924,17 @@
         "w_u07_hadomegawoye_3c93d7",
         "w_u07_aylo_ee68a1",
         "w_u07_ulmono_67f719"
+      ],
+      "paradigm_ids": [
+        "par_rht1_i_present",
+        "par_swc_i_present",
+        "par_sh1y_i_present",
+        "par_s1tcy_present",
+        "par_nfl_i_present",
+        "par_swc_i_past",
+        "par_s1tcy_past",
+        "par_nfl_i_past",
+        "par_rht1_i_past"
       ]
     },
     {
@@ -1833,6 +1990,18 @@
         "w_path_celoyo_5270a1",
         "w_path_celayto_d4a991",
         "w_path_celoye_4f50c5"
+      ],
+      "paradigm_ids": [
+        "par_nqy_ii_past",
+        "par_nqy_ii_present",
+        "par_qfy_ii_past",
+        "par_nql_i_past",
+        "par_cbr_i_present",
+        "par_cbr_i_past",
+        "par_kry_iii_past",
+        "par_nql_i_present",
+        "par_qfy_ii_present",
+        "par_kry_iii_present"
       ]
     },
     {
@@ -1888,6 +2057,16 @@
         "w_u09_komaliqi_f48eb1",
         "w_u01_dahwo_a7d90c",
         "w_u11_moda_b19270"
+      ],
+      "paradigm_ids": [
+        "par_rkw_i_past",
+        "par_rkw_i_present",
+        "par_lws1_i_past",
+        "par_s1h1lf_past",
+        "par_s1lh1_i_past",
+        "par_jrb_ii_present",
+        "par_jrb_ii_past",
+        "par_s1h1lf_present"
       ]
     },
     {
@@ -1942,6 +2121,17 @@
         "w_u15_awruo_80570b",
         "w_u23_baynowblomo_329f8a",
         "w_u07_wolio_c63fd6"
+      ],
+      "paradigm_ids": [
+        "par_h1wy_iii_past",
+        "par_mjg1l_ip_past",
+        "par_h1wy_iii_present",
+        "par_tlfn_past",
+        "par_nt1r_i_past",
+        "par_cwn_ii_past",
+        "par_nd1f_ii_past",
+        "par_czm_ii_present",
+        "par_czm_ii_past"
       ]
     },
     {
@@ -1989,6 +2179,14 @@
         "w_u14_atoiatodauni_f6bab8",
         "w_u16_alyuo_a4302c",
         "w_u16_warqo_3b8699"
+      ],
+      "paradigm_ids": [
+        "par_gwr_i_present",
+        "par_rh1m_i_past",
+        "par_h1d1n_i_past",
+        "par_h1d1n_i_present",
+        "par_rh1m_i_present",
+        "par_gwr_i_past"
       ]
     },
     {
@@ -2036,6 +2234,16 @@
         "w_u22_disa_047581",
         "w_u21_aoyo_ee917d",
         "w_u21_annaqla_a03d14"
+      ],
+      "paradigm_ids": [
+        "par_ylf_i_past",
+        "par_s1rh1_i_past",
+        "par_qry_i_past",
+        "par_stcml_present",
+        "par_ylf_iii_past",
+        "par_stcml_past",
+        "par_s1rh1_i_present",
+        "par_fhm_i_past"
       ]
     },
     {
@@ -2088,6 +2296,16 @@
         "w_u20_hamwham_02a742",
         "w_u20_mahwowqoloha_bb1a59",
         "w_u20_qayladuko_fab540"
+      ],
+      "paradigm_ids": [
+        "par_kml_ii_past",
+        "par_kml_ii_present",
+        "par_tyqn_present",
+        "par_qdm_ii_past",
+        "par_s1wr_ii_past",
+        "par_qdm_ii_present",
+        "par_s1wr_ii_present",
+        "par_tyqn_past"
       ]
     },
     {
@@ -2144,6 +2362,20 @@
         "w_u19_raomovraamto_fff79f",
         "w_u19_ayocovayacto_f9ccdd",
         "w_u19_nagorovnagar_03dca4"
+      ],
+      "paradigm_ids": [
+        "par_fny_ii_present",
+        "par_wd1c_iii_present",
+        "par_krx_i_past",
+        "par_dcr_iii_past",
+        "par_rs1m_i_present",
+        "par_rs1m_i_past",
+        "par_dcr_iii_present",
+        "par_kt2w_iii_past",
+        "par_kt2w_i_past",
+        "par_kt2w_iii_present",
+        "par_wd1c_iii_past",
+        "par_fny_ii_past"
       ]
     },
     {
@@ -2201,6 +2433,16 @@
         "w_u17_metamo_6ef342",
         "w_u22_maafcina_a30789",
         "w_p04_komaafcoaaye_ab88df"
+      ],
+      "paradigm_ids": [
+        "par_dcr_i_present",
+        "par_s1fc_iii_present",
+        "par_dcr_i_past",
+        "par_mt1y_i_past",
+        "par_dmx_i_past",
+        "par_s1fc_iii_past",
+        "par_t1yr_i_present",
+        "par_t1yr_i_past"
       ]
     },
     {
@@ -2253,6 +2495,14 @@
         "w_u12_makinat_337568",
         "w_u12_traktor_0143e0",
         "w_u12_zarocuo_3a243e"
+      ],
+      "paradigm_ids": [
+        "par_s1ms_ii_present",
+        "par_nh1t_iii_present",
+        "par_s2hy_i_present",
+        "par_ytw_i_past",
+        "par_s1ms_ii_past",
+        "par_nh1t_iii_past"
       ]
     },
     {
@@ -2309,6 +2559,12 @@
         "w_u21_trafik_94ce10",
         "w_u22_majburd_81005f",
         "w_u22_lokomajro_60d6a0"
+      ],
+      "paradigm_ids": [
+        "par_t1ry_i_present",
+        "par_qdr_i_past",
+        "par_t1ry_i_past",
+        "par_qdr_i_present"
       ]
     },
     {
@@ -2358,6 +2614,17 @@
         "w_u24_zay_fb8581",
         "w_u21_klay_15215c",
         "w_u21_dcar_47a085"
+      ],
+      "paradigm_ids": [
+        "par_s1fc_i_past",
+        "par_dbr_ii_present",
+        "par_s1fc_i_present",
+        "par_bt1l_ii_past",
+        "par_sym_iii_past",
+        "par_qym_i_past",
+        "par_sym_iii_present",
+        "par_dbr_ii_past",
+        "par_bt1l_ii_present"
       ]
     },
     {
@@ -2410,6 +2677,18 @@
         "w_u07_mmloyo_485799",
         "w_u06_ran_c811d7",
         "w_u12_laqnb_c6ec1e"
+      ],
+      "paradigm_ids": [
+        "par_t1cy_i_present",
+        "par_xls2_iii_present",
+        "par_t1cy_i_past",
+        "par_xs2r_i_past",
+        "par_xls2_iii_past",
+        "par_twr_i_present",
+        "par_twr_i_past",
+        "par_xs2r_i_present",
+        "par_xls2_i_present",
+        "par_xls2_i_past"
       ]
     },
     {
@@ -2461,6 +2740,12 @@
         "w_u16_libo_fac9d5",
         "w_u16_qao_7663bb",
         "w_u16_luo_17bd49"
+      ],
+      "paradigm_ids": [
+        "par_frs1_i_past",
+        "par_frs1_i_present",
+        "par_slq_i_present",
+        "par_slq_i_past"
       ]
     },
     {
@@ -2509,6 +2794,19 @@
         "w_u19_dayne_3870c8",
         "w_u19_mdayanne_66657b",
         "w_u19_al_202d8e"
+      ],
+      "paradigm_ids": [
+        "par_rkw_iii_past",
+        "par_myd_i_past",
+        "par_cmr_iii_present",
+        "par_cbr_iii_present",
+        "par_zwn_i_past",
+        "par_s1ql_i_past",
+        "par_fth1_i_past",
+        "par_fth1_i_present",
+        "par_cmr_iii_past",
+        "par_cbr_iii_past",
+        "par_rkw_iii_present"
       ]
     },
     {
@@ -2548,6 +2846,10 @@
         "w_u06_urcyonae_a502cc",
         "w_u06_rcyono_126a07",
         "w_u16_mnkomftakrat_959c15"
+      ],
+      "paradigm_ids": [
+        "par_ltm_iii_present",
+        "par_ltm_iii_past"
       ]
     },
     {
@@ -2585,6 +2887,9 @@
         "w_u21_mtnabemtnabe_ccc224",
         "w_u18_celoyobihawa_07a8d1",
         "w_u18_bololatlimed_680905"
+      ],
+      "paradigm_ids": [
+        "par_h1d1r_i_present"
       ]
     },
     {
@@ -2628,6 +2933,12 @@
         "w_u19_wardewbaybun_bb344d",
         "w_u12_karme_f21120",
         "w_u12_ftile_5f3c18"
+      ],
+      "paradigm_ids": [
+        "par_flg1_ii_past",
+        "par_h1lq_ii_present",
+        "par_h1lq_ii_past",
+        "par_flg1_ii_present"
       ]
     },
     {
@@ -2668,6 +2979,10 @@
         "w_u15_komiaksi_d4b2dc",
         "w_u24_camqto_abbc7f",
         "w_u24_mnkitmnlayt_94588f"
+      ],
+      "paradigm_ids": [
+        "par_sxr_i_past",
+        "par_sxr_i_present"
       ]
     },
     {
@@ -2719,6 +3034,10 @@
         "w_u12_uytowayan_70cc90",
         "w_u21_egaro_9c3ff2",
         "w_u12_umayaxu_51bf3c"
+      ],
+      "paradigm_ids": [
+        "par_s1d1r_ii_present",
+        "par_s1d1r_ii_past"
       ]
     },
     {
@@ -2768,6 +3087,12 @@
         "w_u02_muqro_31a04f",
         "w_u12_tayu_6ca2dc",
         "w_u10_kosodamro_bd5a33"
+      ],
+      "paradigm_ids": [
+        "par_cly_iii_past",
+        "par_t1cm_i_past",
+        "par_cly_iii_present",
+        "par_cry_iii_past"
       ]
     },
     {
@@ -2822,6 +3147,16 @@
         "w_u22_komatnneaayr_c2f294",
         "w_u22_awlo_979291",
         "w_u22_mayne_684834"
+      ],
+      "paradigm_ids": [
+        "par_animal_konijn",
+        "par_animal_egel",
+        "par_nfq_i_past",
+        "par_grs1_i_past",
+        "par_animal_leeuw",
+        "par_animal_hert",
+        "par_animal_wilde_ezel",
+        "par_grs1_i_present"
       ]
     },
     {
@@ -2872,6 +3207,11 @@
         "w_u15_imuo_6fd35f",
         "w_u22_zabnoxalyo_984a67",
         "w_u15_kowemoro_85cbea"
+      ],
+      "paradigm_ids": [
+        "par_clq_ii_present",
+        "par_clq_ii_past",
+        "par_person_zanger"
       ]
     },
     {
@@ -2893,7 +3233,8 @@
         "w_u02_jrjo_35766b",
         "w_u22_caynayxugdoz_bbf560",
         "w_u24_baayeyawmoye_fa9007"
-      ]
+      ],
+      "paradigm_ids": []
     }
   ],
   "words": [

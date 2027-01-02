@@ -32,6 +32,12 @@ export const PARADIGM_DDL = `
     UNIQUE (paradigm_id, order_index)
   );
   CREATE INDEX IF NOT EXISTS idx_paradigm_forms_word_id ON paradigm_forms(word_id);
+  CREATE TABLE IF NOT EXISTS lesson_paradigms (
+    lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+    paradigm_id TEXT NOT NULL REFERENCES paradigms(id) ON DELETE CASCADE,
+    order_index INTEGER NOT NULL,
+    PRIMARY KEY (lesson_id, paradigm_id)
+  );
   CREATE TABLE IF NOT EXISTS paradigm_form_progress (
     paradigm_id TEXT NOT NULL,
     person TEXT NOT NULL,
@@ -45,6 +51,8 @@ export const PARADIGM_DDL = `
 
 /** The first bundled content version that ships the paradigms. */
 const FIRST_PARADIGM_VERSION = 37;
+/** The first one that links paradigms to chapters. */
+const FIRST_CHAPTER_LINK_VERSION = 38;
 
 interface SeedParadigm {
   id: string;
@@ -68,9 +76,17 @@ interface SeedParadigmForm {
   order_index: number;
 }
 
+interface SeedLessonParadigm {
+  lesson_id: string;
+  paradigm_id: string;
+  order_index: number;
+}
+
 export interface ParadigmContent {
   paradigms: SeedParadigm[];
   forms: SeedParadigmForm[];
+  /** Empty for a bundled database from before version 38. */
+  lessonParadigms: SeedLessonParadigm[];
 }
 
 function readSeedVersion(seedDb: RawSqliteDb, tables: ReadonlySet<string>): number {
@@ -79,6 +95,19 @@ function readSeedVersion(seedDb: RawSqliteDb, tables: ReadonlySet<string>): numb
     "SELECT value FROM app_meta WHERE key = 'content_version'"
   );
   return parseInt(row?.value ?? "0", 10);
+}
+
+function readSeedLessonParadigms(
+  seedDb: RawSqliteDb,
+  tables: ReadonlySet<string>
+): SeedLessonParadigm[] {
+  const rows = tables.has("lesson_paradigms")
+    ? seedDb.getAllSync<SeedLessonParadigm>("SELECT * FROM lesson_paradigms")
+    : [];
+  if (rows.length === 0 && readSeedVersion(seedDb, tables) >= FIRST_CHAPTER_LINK_VERSION) {
+    throw new Error("The bundled database has no paradigms for its chapters.");
+  }
+  return rows;
 }
 
 /**
@@ -99,6 +128,7 @@ export function readSeedParadigms(
   const content: ParadigmContent = {
     paradigms: seedDb.getAllSync<SeedParadigm>("SELECT * FROM paradigms"),
     forms: seedDb.getAllSync<SeedParadigmForm>("SELECT * FROM paradigm_forms"),
+    lessonParadigms: readSeedLessonParadigms(seedDb, tables),
   };
   if (content.paradigms.length === 0 || content.forms.length === 0) {
     throw new Error("The bundled database has no paradigms or paradigm forms.");
@@ -113,7 +143,7 @@ const MAX_SQLITE_BATCH_PARAMS = 900;
  */
 export function insertBatched(
   db: Pick<RawSqliteDb, "runSync">,
-  table: "paradigms" | "paradigm_forms",
+  table: "paradigms" | "paradigm_forms" | "lesson_paradigms",
   columns: readonly string[],
   rows: readonly (readonly SqliteParam[])[]
 ): void {
@@ -133,10 +163,12 @@ export function insertBatched(
 }
 
 /**
- * Replaces all paradigms. Call it inside the update transaction and after the words, because
- * forms link to words. Foreign keys may be off, so the forms are deleted explicitly.
+ * Replaces all paradigms and their places in the chapters. Call it inside the update transaction,
+ * after the lessons and words that they link to. Foreign keys may be off, so every table is
+ * emptied explicitly.
  */
 export function replaceParadigms(db: RawSqliteDb, content: ParadigmContent): void {
+  db.runSync("DELETE FROM lesson_paradigms");
   db.runSync("DELETE FROM paradigm_forms");
   db.runSync("DELETE FROM paradigms");
   insertBatched(
@@ -177,5 +209,11 @@ export function replaceParadigms(db: RawSqliteDb, content: ParadigmContent): voi
       f.word_id,
       f.order_index,
     ])
+  );
+  insertBatched(
+    db,
+    "lesson_paradigms",
+    ["lesson_id", "paradigm_id", "order_index"],
+    content.lessonParadigms.map((link) => [link.lesson_id, link.paradigm_id, link.order_index])
   );
 }

@@ -120,3 +120,23 @@ def test_sentences_stand_where_every_core_word_is_known(bundled):
     ).fetchall()
     assert dict(placed) == expected
     assert len(placed) >= 158
+
+
+@pytest.mark.integration
+def test_every_chapter_has_its_paradigms_in_order(bundled):
+    expected = [
+        (chapter["id"], paradigm_id, place)
+        for chapter in load_learning_path()["chapters"]
+        for place, paradigm_id in enumerate(chapter["paradigm_ids"], start=1)
+    ]
+    stored = bundled.execute(
+        """
+        SELECT lp.lesson_id, p.id, lp.order_index
+        FROM lesson_paradigms lp
+        JOIN lessons l ON l.id = lp.lesson_id
+        JOIN paradigms p ON p.id = lp.paradigm_id
+        ORDER BY l.order_index, lp.order_index
+        """
+    ).fetchall()
+    assert stored == expected
+    assert len(stored) == 237
