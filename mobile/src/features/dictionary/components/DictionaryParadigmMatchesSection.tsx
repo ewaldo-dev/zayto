@@ -27,9 +27,12 @@ interface DictionaryParadigmMatchesSectionProps {
  * Search-results footer showing paradigm form matches in the Woorden tab
  * using shared NavRowCard and SuryoyeButton primitives (ADR-020), capped at 15 rows by default.
  */
-export const DictionaryParadigmMatchesSection: React.FC<
-  DictionaryParadigmMatchesSectionProps
-> = ({ query, matches, theme, onSelectMatch }) => {
+export const DictionaryParadigmMatchesSection: React.FC<DictionaryParadigmMatchesSectionProps> = ({
+  query,
+  matches,
+  theme,
+  onSelectMatch,
+}) => {
   const [prevQuery, setPrevQuery] = useState(query);
   const [expanded, setExpanded] = useState(false);
 
@@ -80,9 +83,7 @@ export const DictionaryParadigmMatchesSection: React.FC<
 
                 {cleanedSerto.length > 0 && (
                   <View style={styles.rightCol}>
-                    <Text
-                      style={[SERTO_ROW_STYLE, styles.sertoText, { color: theme.textPrimary }]}
-                    >
+                    <Text style={[SERTO_ROW_STYLE, styles.sertoText, { color: theme.textPrimary }]}>
                       {padSertoText(cleanedSerto)}
                     </Text>
                   </View>

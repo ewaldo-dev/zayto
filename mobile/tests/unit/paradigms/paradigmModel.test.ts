@@ -143,7 +143,14 @@ describe("paradigmModel", () => {
   test("resolveMissingPersons detects incomplete paradigms without false positives on 8- or 9-form verbs", () => {
     // 1-form color (oranje)
     const orange = makeEntry(
-      { id: "par_color_oranje", kind: "color", nameNl: "oranje", root: null, stem: null, tense: null },
+      {
+        id: "par_color_oranje",
+        kind: "color",
+        nameNl: "oranje",
+        root: null,
+        stem: null,
+        tense: null,
+      },
       [makeForm({ person: "m", translationNl: "oranje (m.)" })]
     );
     expect(resolveMissingPersons(orange).map((m) => m.person)).toEqual(["f", "pl"]);
@@ -157,7 +164,14 @@ describe("paradigmModel", () => {
 
     // 6-form incomplete verb (lopen)
     const lopen = makeEntry(
-      { id: "par_mlx_i_present", kind: "verb", nameNl: "lopen", root: "mlx", stem: "I", tense: "present" },
+      {
+        id: "par_mlx_i_present",
+        kind: "verb",
+        nameNl: "lopen",
+        root: "mlx",
+        stem: "I",
+        tense: "present",
+      },
       ["1sg_f", "2sg", "3sg_f", "1pl", "2pl", "3pl"].map((person, i) =>
         makeForm({ person, orderIndex: i + 1 })
       )
@@ -221,8 +235,22 @@ describe("paradigmModel", () => {
       audioAltUrl: null,
     } as unknown as WordRow;
     const rows = [
-      { id: 1, wordId: "w_ozal", tense: "present", person: "1sg", suraytLat: "kozanno", suraytSerto: "ܟܳܐܙܰܢܢܐ" },
-      { id: 2, wordId: "w_ozal", tense: "past", person: "1sg", suraytLat: "azino", suraytSerto: "ܐܰܙܝܢܐ" },
+      {
+        id: 1,
+        wordId: "w_ozal",
+        tense: "present",
+        person: "1sg",
+        suraytLat: "kozanno",
+        suraytSerto: "ܟܳܐܙܰܢܢܐ",
+      },
+      {
+        id: 2,
+        wordId: "w_ozal",
+        tense: "past",
+        person: "1sg",
+        suraytLat: "azino",
+        suraytSerto: "ܐܰܙܝܢܐ",
+      },
     ] as VerbConjugationRow[];
 
     const legacy = buildLegacyParadigmGroup(word, rows);

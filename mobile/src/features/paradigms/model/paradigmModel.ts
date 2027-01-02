@@ -129,9 +129,7 @@ export function groupParadigmsForCatalog(entries: ParadigmEntry[]): ParadigmCata
 
     if (category === "verbs") {
       const key =
-        paradigm.root && paradigm.stem
-          ? `verb_${paradigm.root}_${paradigm.stem}`
-          : paradigm.id;
+        paradigm.root && paradigm.stem ? `verb_${paradigm.root}_${paradigm.stem}` : paradigm.id;
       const existing = verbMap.get(key);
       if (existing) {
         existing.push(entry);
@@ -288,7 +286,9 @@ export function resolveInitialSelectedPerson(
   if (preferredPerson && entry.forms.some((f) => f.person === preferredPerson)) {
     return preferredPerson;
   }
-  const withSentence = entry.forms.find((f) => (sentenceIdsByPerson.get(f.person)?.length ?? 0) > 0);
+  const withSentence = entry.forms.find(
+    (f) => (sentenceIdsByPerson.get(f.person)?.length ?? 0) > 0
+  );
   if (withSentence) return withSentence.person;
   const withAudio = selectAnchorForm(entry);
   if (withAudio) return withAudio.person;

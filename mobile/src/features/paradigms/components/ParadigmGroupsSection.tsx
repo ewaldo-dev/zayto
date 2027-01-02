@@ -6,10 +6,7 @@ import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
-import type {
-  ParadigmCategory,
-  ParadigmCategorySummary,
-} from "../model/paradigmModel";
+import type { ParadigmCategory, ParadigmCategorySummary } from "../model/paradigmModel";
 import type { ParadigmSearchMatch } from "../model/paradigmSearch";
 
 const SEARCH_RESULTS_LIMIT = 15;
@@ -105,9 +102,7 @@ export const ParadigmGroupsSection: React.FC<ParadigmGroupsSectionProps> = ({
                     {form.suraytLat}: {form.translationNl}
                   </Text>
                   {cleanedSerto.length > 0 && (
-                    <Text
-                      style={[SERTO_ROW_STYLE, styles.sertoText, { color: theme.textPrimary }]}
-                    >
+                    <Text style={[SERTO_ROW_STYLE, styles.sertoText, { color: theme.textPrimary }]}>
                       {padSertoText(cleanedSerto)}
                     </Text>
                   )}

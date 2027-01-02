@@ -4,10 +4,7 @@ import type { ParadigmFormEntry } from "../../../core/db/repositories/ParadigmRe
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
-import {
-  formatParadigmPersonShortNl,
-  type MissingParadigmSlot,
-} from "../model/paradigmModel";
+import { formatParadigmPersonShortNl, type MissingParadigmSlot } from "../model/paradigmModel";
 
 const SINGLE_COLUMN_WIDTH_BREAKPOINT = 340;
 const SINGLE_COLUMN_FONT_SCALE = 1.25;
@@ -32,7 +29,8 @@ export const ParadigmFormGrid: React.FC<ParadigmFormGridProps> = ({
   onSelectPerson,
 }) => {
   const { width, fontScale } = useWindowDimensions();
-  const singleColumn = width < SINGLE_COLUMN_WIDTH_BREAKPOINT || fontScale > SINGLE_COLUMN_FONT_SCALE;
+  const singleColumn =
+    width < SINGLE_COLUMN_WIDTH_BREAKPOINT || fontScale > SINGLE_COLUMN_FONT_SCALE;
 
   return (
     <View style={styles.grid}>
