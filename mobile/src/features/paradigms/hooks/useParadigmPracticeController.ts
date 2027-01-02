@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
-import { paradigmRepository } from "../../../core/db/repositories";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { paradigmProgressRepository, paradigmRepository } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { resolveRoundBonusXp } from "../../../engine/levels";
 import { endSession, type SessionSoFar } from "../../../engine/sessionFeedback";
@@ -7,6 +7,10 @@ import type { SpeakingCompletionOutcome } from "../../../engine/speakingEngine";
 import { recordParadigmTurn } from "../../../engine/tracker";
 import { useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
 import { useAppStore } from "../../../store/useAppStore";
+import {
+  resolveParadigmGrammarCard,
+  type ParadigmGrammarCard,
+} from "../model/paradigmGrammarCards";
 import { evaluateParadigmLessonOutcome } from "../model/paradigmGradingModel";
 import {
   buildParadigmLessonSteps,
@@ -54,6 +58,22 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
     () => loadParadigmPlan(paradigmId, silentMode, scriptMode),
     [paradigmId, silentMode, scriptMode]
   );
+
+  const grammarCard = useMemo<ParadigmGrammarCard | null>(
+    () => (plan ? resolveParadigmGrammarCard(plan.entry) : null),
+    [plan]
+  );
+
+  const showIntroGrammarCard = useMemo(() => {
+    if (!grammarCard) return false;
+    try {
+      return !paradigmProgressRepository.isPatternRecentlySeen(grammarCard.patternKey);
+    } catch {
+      return true;
+    }
+  }, [grammarCard]);
+
+  const [cheatSheetVisible, setCheatSheetVisible] = useState(false);
 
   const [state, dispatch] = useReducer(
     reduceParadigmPracticeState,
@@ -119,11 +139,17 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
   );
 
   const handleOpenCheatSheet = useCallback(() => {
+    setCheatSheetVisible(true);
     dispatch({ type: "OPEN_CHEAT_SHEET" });
+  }, []);
+
+  const handleCloseCheatSheet = useCallback(() => {
+    setCheatSheetVisible(false);
   }, []);
 
   const handleNext = useCallback(() => {
     suraytAudio.stop();
+    setCheatSheetVisible(false);
     dispatch({ type: "NEXT" });
   }, []);
 
@@ -141,6 +167,15 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
       isCorrect,
     }));
 
+    // Mark pattern seen ONLY on completion (never on opening Overview 1).
+    if (grammarCard) {
+      try {
+        paradigmProgressRepository.markPatternSeen(grammarCard.patternKey, Date.now());
+      } catch {
+        // Non-blocking: the SRS turn itself still records below.
+      }
+    }
+
     void recordParadigmTurn({
       paradigmId: plan.entry.paradigm.id,
       rating: lessonOutcome.rating,
@@ -155,6 +190,7 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
       endSession(lessonOutcome.isEarned, "practice");
     });
   }, [
+    grammarCard,
     lessonOutcome,
     plan,
     sessionXp,
@@ -181,6 +217,9 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
 
   return {
     plan,
+    grammarCard,
+    showIntroGrammarCard,
+    cheatSheetVisible,
     state,
     currentStep,
     silentMode,
@@ -197,6 +236,7 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
     handleSpeakCheckAnswered,
     handleSpeakComplete,
     handleOpenCheatSheet,
+    handleCloseCheatSheet,
     handleNext,
   };
 }

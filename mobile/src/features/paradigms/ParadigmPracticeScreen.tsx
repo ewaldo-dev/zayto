@@ -25,10 +25,13 @@ import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../theme/typography";
+import { ParadigmGrammarCardBanner } from "./components/ParadigmGrammarCardBanner";
+import { ParadigmGrammarSheet } from "./components/ParadigmGrammarSheet";
 import { ParadigmOverviewStage } from "./components/ParadigmOverviewStage";
 import { ParadigmQuestionStage } from "./components/ParadigmQuestionStage";
 import { ParadigmSpeakStage } from "./components/ParadigmSpeakStage";
 import { useParadigmPracticeController } from "./hooks/useParadigmPracticeController";
+import { buildErrorContrastRuleNl } from "./model/paradigmGrammarCards";
 import { formatParadigmTenseNl } from "./model/paradigmModel";
 
 const CONTEXT_SERTO_STYLE = getSertoTextStyle("md", false);
@@ -205,6 +208,11 @@ export default function ParadigmPracticeScreen() {
                 step={step}
                 scriptMode={ctrl.scriptMode}
                 theme={theme}
+                introBanner={
+                  step.clusterIndex === 0 && ctrl.showIntroGrammarCard && ctrl.grammarCard ? (
+                    <ParadigmGrammarCardBanner card={ctrl.grammarCard} theme={theme} />
+                  ) : undefined
+                }
               />
             )}
 
@@ -225,6 +233,17 @@ export default function ParadigmPracticeScreen() {
                 scriptMode={ctrl.scriptMode}
                 isKeyboardVisible={isKeyboardVisible}
                 theme={theme}
+                onOpenCheatSheet={ctrl.grammarCard ? ctrl.handleOpenCheatSheet : undefined}
+                extraFeedbackRuleNl={
+                  ctrl.state.feedback && !ctrl.state.feedback.isCorrect
+                    ? buildErrorContrastRuleNl(
+                        ctrl.state.feedback.matchedOtherForm,
+                        step.targetForm,
+                        entry,
+                        ctrl.state.feedback.matchedOtherTense
+                      )
+                    : null
+                }
                 onSubmitAnswer={(payload) =>
                   ctrl.handleSubmitAnswer({ type: "SUBMIT_ANSWER", ...payload })
                 }
@@ -243,6 +262,15 @@ export default function ParadigmPracticeScreen() {
             </BottomDock>
           )}
         </Animated.View>
+
+        {ctrl.grammarCard && (
+          <ParadigmGrammarSheet
+            visible={ctrl.cheatSheetVisible}
+            card={ctrl.grammarCard}
+            theme={theme}
+            onClose={ctrl.handleCloseCheatSheet}
+          />
+        )}
       </View>
     </SafeAreaView>
   );

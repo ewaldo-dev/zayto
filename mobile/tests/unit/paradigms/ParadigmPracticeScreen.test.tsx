@@ -24,6 +24,7 @@ jest.mock("expo-router", () => ({
 }));
 
 jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
   SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
   SafeAreaInsetsContext: { Consumer: ({ children }: any) => children({ top: 0, bottom: 0, left: 0, right: 0 }) },
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -168,6 +169,10 @@ jest.mock("../../../src/core/db/repositories", () => ({
     getAllParadigmsWithForms: (...args: unknown[]) => mockGetAllParadigmsWithForms(...args),
     getTranslatedAudioSentences: (...args: unknown[]) => mockGetTranslatedAudioSentences(...args),
   },
+  paradigmProgressRepository: {
+    isPatternRecentlySeen: jest.fn(() => false),
+    markPatternSeen: jest.fn(),
+  },
 }));
 
 jest.mock("../../../src/features/paradigms/components/ParadigmSpeakStage", () => ({
@@ -195,6 +200,7 @@ describe("ParadigmPracticeScreen", () => {
     );
 
     expect(getAllByText("goed").length).toBeGreaterThanOrEqual(4);
+    expect(getByTestId("paradigm-grammar-intro-banner")).toBeTruthy();
     expect(getByText("Eerst horen (klankanker)")).toBeTruthy();
     expect(getByText("mannelijk")).toBeTruthy();
     expect(getByText("vrouwelijk")).toBeTruthy();
@@ -208,10 +214,11 @@ describe("ParadigmPracticeScreen", () => {
     await fireEvent.press(getByTestId("paradigm-practice-next-btn"));
     expect(getByText("Spreek uit en luister terug")).toBeTruthy();
 
-    // Completing the speak step advances to the recognition question
+    // Completing the speak step advances to the recognition question with Bekijk patroon
     await fireEvent.press(getByTestId("mock-speak-done"));
     expect(getByText("Wie of wat staat hier?")).toBeTruthy();
-    expect(getByTestId("quiz-option-0")).toBeTruthy();
-    expect(getByTestId("quiz-option-3")).toBeTruthy();
+    expect(getByText("Bekijk patroon")).toBeTruthy();
+    await fireEvent.press(getByText("Bekijk patroon"));
+    expect(getByTestId("paradigm-grammar-sheet")).toBeTruthy();
   });
 });

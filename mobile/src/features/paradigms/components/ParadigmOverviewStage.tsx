@@ -9,6 +9,10 @@ import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLing
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import {
+  resolveParadigmPatternKey,
+  splitStemAndEnding,
+} from "../model/paradigmGrammarCards";
+import {
   cleanParadigmTranslationNl,
   formatParadigmPersonFullNl,
   formatParadigmTenseNl,
@@ -43,6 +47,7 @@ export const ParadigmOverviewStage: React.FC<ParadigmOverviewStageProps> = ({
   const tenseNl = formatParadigmTenseNl(entry.paradigm.tense);
   const subtitleNl = formatParadigmClusterSubtitleNl(step);
   const showSerto = scriptMode !== "latin_only";
+  const patternKey = resolveParadigmPatternKey(entry);
 
   const anchorAudioId = step.audioAnchor
     ? (step.audioAnchor.wordId ?? `${step.audioAnchor.paradigmId}_${step.audioAnchor.person}`)
@@ -134,6 +139,7 @@ export const ParadigmOverviewStage: React.FC<ParadigmOverviewStageProps> = ({
           const formAudioId = form.wordId ?? `${form.paradigmId}_${form.person}`;
           const sertoDisplay = padSertoText(cleanSertoDisplay(form.suraytSerto));
           const cleanNl = cleanParadigmTranslationNl(form.translationNl);
+          const split = splitStemAndEnding(form, patternKey);
           return (
             <View
               key={form.person}
@@ -147,7 +153,10 @@ export const ParadigmOverviewStage: React.FC<ParadigmOverviewStageProps> = ({
                   {formatParadigmPersonFullNl(form.person)}
                 </Text>
                 <Text style={[styles.latinText, { color: theme.textPrimary }]}>
-                  {cleanLatinDisplay(form.suraytLat)}
+                  {cleanLatinDisplay(split.stem)}
+                  {split.ending.length > 0 && (
+                    <Text style={{ color: theme.primaryText }}>{split.ending}</Text>
+                  )}
                 </Text>
                 <Text style={[styles.nlText, { color: theme.textSecondary }]}>{cleanNl}</Text>
               </View>
