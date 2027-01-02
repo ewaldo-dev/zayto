@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { ArrowLeft } from "lucide-react-native";
+import { ArrowLeft, Play } from "lucide-react-native";
+import { useRouter } from "expo-router";
 import {
   BottomSheet,
   Pill,
@@ -8,6 +9,7 @@ import {
   SegmentedControl,
   type SegmentedControlOption,
   SheetHeader,
+  SuryoyeButton,
 } from "@suryoye-ui";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import type {
@@ -50,6 +52,7 @@ interface ParadigmModalProps {
   backLabel?: string | null;
   onNavigateBack?: () => void;
   onOpenWriteForm?: (form: ParadigmFormEntry) => void;
+  onStartPractice?: (paradigmId: string) => void;
   onClose: () => void;
 }
 
@@ -64,9 +67,11 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
   backLabel,
   onNavigateBack,
   onOpenWriteForm,
+  onStartPractice,
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
+  const router = useRouter();
 
   const [prevGroupKey, setPrevGroupKey] = useState<string | null>(null);
   const [activeParadigmId, setActiveParadigmId] = useState<string | null>(null);
@@ -207,6 +212,18 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
     [onOpenWriteForm, selectedForm]
   );
 
+  const handleStartPractice = useCallback(() => {
+    if (!activeEntry) return;
+    suraytAudio.stop();
+    const targetId = activeEntry.paradigm.id;
+    onClose();
+    if (onStartPractice) {
+      onStartPractice(targetId);
+      return;
+    }
+    router.push({ pathname: "/paradigms/practice/[id]", params: { id: targetId } });
+  }, [activeEntry, onClose, onStartPractice, router]);
+
   const hasAudio = Boolean(selectedForm && (selectedForm.audioUrl || selectedForm.audioAltUrl));
   const audioItemId = selectedForm
     ? (selectedForm.wordId ?? `${selectedForm.paradigmId}_${selectedForm.person}`)
@@ -327,14 +344,24 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
             />
           )}
 
-          <ParadigmFormGrid
-            forms={activeEntry.forms}
-            missingSlots={missingSlots}
-            selectedPerson={selectedForm.person}
-            theme={theme}
-            onSelectPerson={handleSelectPerson}
+        <ParadigmFormGrid
+          forms={activeEntry.forms}
+          missingSlots={missingSlots}
+          selectedPerson={selectedForm.person}
+          theme={theme}
+          onSelectPerson={handleSelectPerson}
+        />
+
+        {missingSlots.length === 0 && (
+          <SuryoyeButton
+            testID="paradigm-start-practice-btn"
+            label="Oefen dit rijtje"
+            variant="primary"
+            icon={Play}
+            onPress={handleStartPractice}
           />
-        </View>
+        )}
+      </View>
 
         {Boolean(activeEntry.paradigm.noteNl) && (
           <Text style={[styles.noteText, { color: theme.textSecondary }]}>

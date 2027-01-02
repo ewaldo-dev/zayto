@@ -19,7 +19,7 @@ interface TileItem {
 interface SertoTileBuilderProps {
   word: WordRow;
   disabled: boolean;
-  onSubmit: (isCorrect: boolean) => void;
+  onSubmit: (isCorrect: boolean, assembledSerto?: string) => void;
   extraDistractorTiles?: string[];
   examMode?: boolean;
 }
@@ -77,7 +77,7 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
   const handleCheck = () => {
     if (disabled || !canCheck) return;
     const expected = targetChunks.map((c) => c.raw).join("");
-    onSubmit(assembledSerto === expected);
+    onSubmit(assembledSerto === expected, assembledSerto);
   };
 
   return (

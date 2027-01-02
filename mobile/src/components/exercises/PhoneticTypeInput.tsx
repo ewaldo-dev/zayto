@@ -19,6 +19,8 @@ interface PhoneticTypeInputProps {
   /** Passed by the screen, which already tracks the keyboard for its own layout. */
   isKeyboardVisible: boolean;
   onSubmit: (result: PhoneticTypingResult) => void;
+  /** Optional strict evaluator (e.g. paradigm typing check against sibling forms). */
+  evaluateInput?: (userInput: string) => PhoneticTypingResult;
   examMode?: boolean;
   keepKeyboardOpen?: boolean;
 }
@@ -28,6 +30,7 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
   disabled,
   isKeyboardVisible,
   onSubmit,
+  evaluateInput,
   examMode = false,
   keepKeyboardOpen = false,
 }) => {
@@ -50,7 +53,7 @@ export const PhoneticTypeInput: React.FC<PhoneticTypeInputProps> = ({
     if (!keepKeyboardOpen) {
       Keyboard.dismiss();
     }
-    const res = evaluatePhoneticTyping(value, word);
+    const res = evaluateInput ? evaluateInput(value) : evaluatePhoneticTyping(value, word);
     setVerdict(res.verdict);
     onSubmit(res);
   };

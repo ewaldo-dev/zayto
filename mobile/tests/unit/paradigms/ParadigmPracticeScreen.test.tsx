@@ -1,0 +1,195 @@
+import React from "react";
+import { fireEvent, render } from "@testing-library/react-native";
+import type {
+  ParadigmEntry,
+  ParadigmFormEntry,
+  ParadigmGroup,
+} from "../../../src/core/db/repositories/ParadigmRepository";
+import ParadigmPracticeScreen from "../../../src/features/paradigms/ParadigmPracticeScreen";
+
+const mockPush = jest.fn();
+const mockBack = jest.fn();
+const mockReplace = jest.fn();
+const mockRecordParadigmTurn = jest.fn(() => Promise.resolve({ xpEarned: 25, rating: 3 }));
+const mockEndSession = jest.fn();
+const mockGetParadigmGroupById = jest.fn();
+const mockGetAllParadigmsWithForms = jest.fn();
+const mockGetTranslatedAudioSentences = jest.fn();
+
+jest.mock("expo-router", () => ({
+  useLocalSearchParams: () => ({ id: "par_adj_goed" }),
+  useRouter: () => ({ push: mockPush, back: mockBack, replace: mockReplace }),
+  useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn() }),
+  useFocusEffect: jest.fn(),
+}));
+
+jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaView: ({ children }: { children: React.ReactNode }) => children,
+  SafeAreaInsetsContext: { Consumer: ({ children }: any) => children({ top: 0, bottom: 0, left: 0, right: 0 }) },
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+
+jest.mock("../../../src/engine/audio", () => ({
+  suraytAudio: {
+    togglePronunciation: jest.fn(),
+    playPronunciation: jest.fn(),
+    stop: jest.fn(),
+  },
+}));
+
+jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
+  useAudioPlaybackState: () => ({ status: "idle", activeItemId: null, errorItemId: null }),
+  useAudioItemPlaybackStatus: () => "idle",
+}));
+
+jest.mock("../../../src/engine/tracker", () => ({
+  recordParadigmTurn: (...args: unknown[]) => mockRecordParadigmTurn(...args),
+}));
+
+jest.mock("../../../src/engine/sessionFeedback", () => ({
+  endSession: (...args: unknown[]) => mockEndSession(...args),
+  leaveSession: jest.fn(),
+}));
+
+jest.mock("../../../src/core/utils/hapticsUtils", () => ({
+  triggerSelectionHaptic: jest.fn(),
+  triggerImpactHaptic: jest.fn(),
+  triggerNotificationHaptic: jest.fn(),
+}));
+
+jest.mock("../../../src/hooks/useKeyboardHeight", () => ({
+  useKeyboardHeight: () => ({
+    keyboardLiftStyle: {},
+    isKeyboardVisible: false,
+    onContainerLayout: jest.fn(),
+    containerRef: { current: null },
+  }),
+}));
+
+jest.mock("../../../src/hooks/useAnswerFeedback", () => ({
+  useAnswerFeedback: () => ({
+    answered: jest.fn(),
+    checked: jest.fn(),
+    completed: jest.fn(),
+    reset: jest.fn(),
+    hasRightAnswer: true,
+  }),
+}));
+
+const ADJ_FORMS: ParadigmFormEntry[] = [
+  {
+    paradigmId: "par_adj_goed",
+    person: "m",
+    suraytLat: "ṭawwo",
+    suraytSerto: "ܛܰܘܘܐ",
+    translationNl: "goed (m.)",
+    origin: "source",
+    wordId: null,
+    orderIndex: 1,
+    audioUrl: null,
+    audioAltUrl: null,
+  },
+  {
+    paradigmId: "par_adj_goed",
+    person: "f",
+    suraytLat: "ṭawto",
+    suraytSerto: "ܛܰܘܬܐ",
+    translationNl: "goed (v.)",
+    origin: "source",
+    wordId: null,
+    orderIndex: 2,
+    audioUrl: null,
+    audioAltUrl: null,
+  },
+  {
+    paradigmId: "par_adj_goed",
+    person: "pl",
+    suraytLat: "ṭawwe",
+    suraytSerto: "ܛܰܘܘܶܐ",
+    translationNl: "goed (mv.)",
+    origin: "source",
+    wordId: "w_tawwe",
+    orderIndex: 3,
+    audioUrl: "audio/tawwe.mp3",
+    audioAltUrl: null,
+  },
+];
+
+const ADJ_ENTRY: ParadigmEntry = {
+  paradigm: {
+    id: "par_adj_goed",
+    kind: "adjective",
+    nameNl: "goed",
+    root: null,
+    stem: null,
+    tense: null,
+    noteNl: null,
+    orderIndex: 1,
+  },
+  forms: ADJ_FORMS,
+};
+
+const OTHER_ADJ_ENTRY: ParadigmEntry = {
+  paradigm: {
+    id: "par_adj_groot",
+    kind: "adjective",
+    nameNl: "groot",
+    root: null,
+    stem: null,
+    tense: null,
+    noteNl: null,
+    orderIndex: 2,
+  },
+  forms: [
+    {
+      paradigmId: "par_adj_groot",
+      person: "m",
+      suraytLat: "rabo",
+      suraytSerto: "ܪܰܒܐ",
+      translationNl: "groot (m.)",
+      origin: "source",
+      wordId: null,
+      orderIndex: 1,
+      audioUrl: null,
+      audioAltUrl: null,
+    },
+  ],
+};
+
+const GROUP: ParadigmGroup = {
+  id: "par_adj_goed",
+  initialParadigmId: "par_adj_goed",
+  paradigms: [ADJ_ENTRY],
+};
+
+jest.mock("../../../src/core/db/repositories", () => ({
+  paradigmRepository: {
+    getParadigmGroupById: (...args: unknown[]) => mockGetParadigmGroupById(...args),
+    getAllParadigmsWithForms: (...args: unknown[]) => mockGetAllParadigmsWithForms(...args),
+    getTranslatedAudioSentences: (...args: unknown[]) => mockGetTranslatedAudioSentences(...args),
+  },
+}));
+
+describe("ParadigmPracticeScreen", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetParadigmGroupById.mockReturnValue(GROUP);
+    mockGetAllParadigmsWithForms.mockReturnValue([ADJ_ENTRY, OTHER_ADJ_ENTRY]);
+    mockGetTranslatedAudioSentences.mockReturnValue([]);
+  });
+
+  test("renders canonical overview with audio anchor banner and advances into recognition question", async () => {
+    const { getByText, getByTestId } = await render(<ParadigmPracticeScreen />);
+
+    expect(getByText("goed")).toBeTruthy();
+    expect(getByText("Eerst horen (klankanker)")).toBeTruthy();
+    expect(getByText("ṭawwo")).toBeTruthy();
+    expect(getByText("ṭawto")).toBeTruthy();
+    expect(getByText("ṭawwe")).toBeTruthy();
+
+    await fireEvent.press(getByTestId("paradigm-practice-next-btn"));
+    expect(getByText("Wie of wat staat hier?")).toBeTruthy();
+    expect(getByTestId("quiz-option-0")).toBeTruthy();
+    expect(getByTestId("quiz-option-3")).toBeTruthy();
+  });
+});
