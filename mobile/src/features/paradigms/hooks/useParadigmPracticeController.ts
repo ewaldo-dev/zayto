@@ -93,7 +93,7 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
   const [isSaveFailed, setIsSaveFailed] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const startedAtRef = useRef<number>(Date.now());
+  const [startedAt] = useState(() => Date.now());
   const elapsedMsRef = useRef<number>(0);
   const hasCommittedRef = useRef<boolean>(false);
   const saveStatusRef = useRef<"open" | "saving" | "saved">("open");
@@ -226,9 +226,9 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
   useEffect(() => {
     if (state.phase !== "completed" || !plan || hasCommittedRef.current) return;
     hasCommittedRef.current = true;
-    elapsedMsRef.current = Math.max(1000, Date.now() - startedAtRef.current);
+    elapsedMsRef.current = Math.max(1000, Date.now() - startedAt);
     void saveLesson();
-  }, [plan, saveLesson, state.phase]);
+  }, [plan, saveLesson, startedAt, state.phase]);
 
   const hasProgress = firstTryTotal > 0 || state.spokenConfidentCount > 0;
   const sessionSoFar: SessionSoFar | null =

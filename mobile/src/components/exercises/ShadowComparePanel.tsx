@@ -106,7 +106,7 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
         easing: Easing.out(Easing.quad),
       });
     }
-  }, [isPlaying, isUserActive, reduceMotion, segmentWidth, thumbOpacity, thumbX]);
+  }, [hasNativeAudio, isPlaying, isUserActive, reduceMotion, segmentWidth, thumbOpacity, thumbX]);
 
   useEffect(() => {
     if (wasDisabledRef.current && !isCompleteDisabled && !reduceMotion) {
