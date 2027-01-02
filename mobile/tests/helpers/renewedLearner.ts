@@ -2,7 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { drizzle } from "drizzle-orm/sql-js";
 import type { Database } from "sql.js";
-import { openBundledDbCopy } from "../../scripts/device/presetSeedSql";
 import {
   inspectProgressBackup,
   type ProgressBackupPayload,
@@ -10,6 +9,7 @@ import {
 import { ProgressBackupRepository } from "../../src/core/db/repositories/ProgressBackupRepository";
 import { getDb } from "../../src/db/client";
 import * as schema from "../../src/db/schema";
+import { openPreviousContentDb } from "./previousContentDb";
 import { addRenewedChapters } from "./renewedPath";
 
 const FIXTURE_DIR = path.resolve(__dirname, "../fixtures/backups/content34");
@@ -27,7 +27,7 @@ export function readOldBackup(learner: string): ProgressBackupPayload {
  * `jest.mock` of `src/db/client` with a mocked `getDb` in the test file.
  */
 export async function openRenewedLearner(learner: string | null) {
-  const sqlDb: Database = await openBundledDbCopy();
+  const sqlDb: Database = await openPreviousContentDb();
   const db = drizzle(sqlDb, { schema });
   jest.mocked(getDb).mockReturnValue(db as never);
   const backup = new ProgressBackupRepository(db as never);

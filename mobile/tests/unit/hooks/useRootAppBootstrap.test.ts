@@ -104,6 +104,7 @@ jest.mock("../../../src/core/utils/localTimeZone", () => ({
 }));
 
 jest.mock("../../../src/engine/learningPathTransition", () => ({
+  chooseLearningPath: () => order.push("path_choice"),
   runLearningPathTransition: () => order.push("path_transition"),
 }));
 
@@ -188,6 +189,7 @@ describe("useRootAppBootstrap", () => {
       "time_zone",
       "purge",
       "db",
+      "path_choice",
       "path_transition",
       "preferences",
       "stats",

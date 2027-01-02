@@ -108,6 +108,16 @@ export interface LessonQueryOptions {
 }
 
 export class LessonRepository extends BaseRepository {
+  /** Whether the database holds this chapter on its learning path, so not parked. */
+  public hasActiveLesson(lessonId: string): boolean {
+    const row = this.db
+      .select({ id: lessons.id })
+      .from(lessons)
+      .where(and(eq(lessons.id, lessonId), activePathLessonCondition()))
+      .get();
+    return row !== undefined;
+  }
+
   getById(lessonId: string): LessonRow | null {
     return this.db.select().from(lessons).where(eq(lessons.id, lessonId)).get() ?? null;
   }

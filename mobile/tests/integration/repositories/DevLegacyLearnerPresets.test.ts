@@ -1,6 +1,5 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/sql-js";
-import { openBundledDbCopy } from "../../../scripts/device/presetSeedSql";
 import * as schema from "../../../src/db/schema";
 import {
   computeProfileFingerprint,
@@ -9,6 +8,7 @@ import {
 import { DevSeedRepository } from "../../../src/dev/DevSeedRepository";
 import { evaluateExam } from "../../../src/features/exam/engine/examEvaluator";
 import { tryRestoreExamSession } from "../../../src/features/exam/model/examSessionRestore";
+import { openPreviousContentDb } from "../../helpers/previousContentDb";
 
 jest.mock("../../../src/db/client", () => ({ getDb: jest.fn() }));
 
@@ -16,7 +16,7 @@ const NOW = new Date("2026-12-29T12:00:00.000Z");
 
 /** Learners of the old path that a later path change must not break. */
 async function seed(preset: string) {
-  const db = drizzle(await openBundledDbCopy(), { schema });
+  const db = drizzle(await openPreviousContentDb(), { schema });
   const profile = resolveDevExperienceConfig({ enabled: true, preset: preset as never }, {});
   new DevSeedRepository(db as never).applyProfile(profile, computeProfileFingerprint(profile), NOW);
   const passedKeys = db

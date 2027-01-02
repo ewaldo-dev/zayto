@@ -1,3 +1,4 @@
+import type { PreviousPath } from "../engine/learningPathDefinition";
 import { getLearningPath } from "../engine/learningPathMeta";
 import { totalXpForLevel } from "../engine/levels";
 import {
@@ -56,19 +57,37 @@ function streakPreset(overrides: DevPresetConfig): DevPresetConfig {
   });
 }
 
+/** A learner of the path before this one (ADR-029). Without such a path: the same progress on it. */
+function previousPathPreset(previousPath: PreviousPath | null): DevPresetConfig {
+  const passedChapters = 19;
+  const offset = previousPath?.lessonOrderOffset ?? 0;
+  return chapterPreset(0, {
+    level: 10,
+    todayXp: 70,
+    streakDays: 12,
+    chapters: Object.fromEntries(
+      Array.from({ length: passedChapters }, (_, idx) => [offset + idx + 1, "passed"] as const)
+    ),
+    passedPhaseExams: [1, 2, 3, 4],
+  });
+}
+
 /**
  * Single source of truth for developer startup presets.
  * Add a new key here and `DevPresetName`, env parsing, and unit invariants update automatically.
  * `passedPhaseExams` is derived automatically from completed chapters unless overridden.
  */
 function buildDevPresets() {
-  const { phases } = getLearningPath();
-  const maxActiveChapterOrder = Math.max(...phases.map((phase) => phase.maxOrder));
-  const phaseEndOrder = (phaseId: number) =>
-    phases.find((phase) => phase.id === phaseId)?.maxOrder ?? maxActiveChapterOrder;
+  const { phases, previousPath } = getLearningPath();
+  const maxActiveChapterOrder = phases[phases.length - 1].maxOrder;
+  // By place, because every path has its own phase ids.
+  const firstPhaseId = phases[0].id;
+  const phaseEndOrder = (place: number) => phases[place - 1].maxOrder;
   const phase1End = phaseEndOrder(1);
   const phase2End = phaseEndOrder(2);
-  const partTwoCoreEnd = phaseEndOrder(7);
+  // A phase ends at chapter 34 on both paths: far into the course.
+  const farCourseEnd = phases.find(({ maxOrder }) => maxOrder >= 34)?.maxOrder ?? maxActiveChapterOrder;
+  const parkedOffset = previousPath?.lessonOrderOffset ?? 0;
 
   return {
     // Part 1: Script / alphabet progression
@@ -99,9 +118,9 @@ function buildDevPresets() {
       todayXp: 55,
       scriptPhase: "skip",
     }),
-    p1_bayto_leak_test: chapterPreset(3, { level: 4, chapters: { 98: "passed" } }),
+    p1_bayto_leak_test: chapterPreset(3, { level: 4, chapters: { [parkedOffset + 98]: "passed" } }),
     sentence_rtl_test: atChapter(5, "in_progress", { todayXp: 65, streakDays: 7 }),
-    story_stress_test: chapterPreset(partTwoCoreEnd, { level: 11, todayXp: 0, streakDays: 0 }),
+    story_stress_test: chapterPreset(farCourseEnd, { level: 11, todayXp: 0, streakDays: 0 }),
 
     // Welcome back (simulated OS backup restore)
     welcome_back_script: scriptPreset(
@@ -114,7 +133,7 @@ function buildDevPresets() {
       streakDays: 5,
       welcomeBackPending: true,
     }),
-    welcome_back_complete: chapterPreset(partTwoCoreEnd, {
+    welcome_back_complete: chapterPreset(farCourseEnd, {
       level: 12,
       todayXp: 0,
       streakDays: 0,
@@ -139,7 +158,7 @@ function buildDevPresets() {
     // Large mixed backlog (ADR-024). The first round takes 8 words of the first group (tier first,
     // then fastest forgetting) and the 2 words of the last group (lowest recall chance).
     srs_backlog: chapterPreset(4, {
-      chapters: { 98: "passed" },
+      chapters: { [parkedOffset + 98]: "passed" },
       srsWordGroups: [
         { count: 12, priorityTier: 1, stability: 3, answeredDaysAgo: 4, pillars: ["vocabulary"] },
         { count: 6, priorityTier: 1, stability: 20, answeredDaysAgo: 25, pillars: ["vocabulary"] },
@@ -203,21 +222,21 @@ function buildDevPresets() {
     // Skipping ahead (ADR-025): the first Part 2 phase is halfway, so its exam is open early.
     phase_exam_early: atChapter(2, "in_progress", { level: 3, todayXp: 55 }),
     // The same learner after passing that exam: chapters 2 to 4 are skipped, chapter 5 is next.
-    phase_skipped: atChapter(2, "in_progress", { level: 3, todayXp: 55, passedPhaseExams: [1] }),
+    phase_skipped: atChapter(2, "in_progress", { level: 3, todayXp: 55, passedPhaseExams: [firstPhaseId] }),
     // Checks of skipped words in ordinary lessons. Chapters 2 to 4 are skipped, and chapter 5 asks
     // first the second proof of a word from yesterday, then a new word of the same chapter. One
     // mistake on that new word recommends the chapter.
     skipped_word_check: chapterPreset(1, {
       level: 3,
       todayXp: 55,
-      passedPhaseExams: [1],
+      passedPhaseExams: [firstPhaseId],
       skippedCheck: { waitingCount: 1, wrongCount: 2 },
     }),
     phase_1_done: chapterPreset(phase1End, { todayXp: 65, streakDays: 7 }),
     phase_2_done: chapterPreset(phase2End, { level: 7, todayXp: 70, streakDays: 10 }),
     phase_4_done: chapterPreset(phaseEndOrder(4), { level: 10, todayXp: 70, streakDays: 12 }),
-    // The same learner, moved to a test version of the renewed path (ADR-029). Browser only.
-    renewed_path: chapterPreset(phaseEndOrder(4), { level: 10, todayXp: 70, streakDays: 12 }),
+    // Passed 19 chapters and 4 phases of the previous path, right before the real transition.
+    renewed_path: previousPathPreset(previousPath),
     two_exams_open: atChapter(5, "ready_for_exam", {
       level: 5,
       chapters: { 6: "ready_for_exam" },
@@ -229,10 +248,10 @@ function buildDevPresets() {
     phase_exam_half_done: chapterPreset(phase1End, {
       level: 5,
       passedPhaseExams: [],
-      unfinishedExam: { phase: 1, answeredCount: 8 },
+      unfinishedExam: { phase: firstPhaseId, answeredCount: 8 },
     }),
     mid_course: atChapter(15, "ready_for_exam", { level: 9, todayXp: 80, streakDays: 14 }),
-    part_2_done: chapterPreset(partTwoCoreEnd, { level: 12, todayXp: 85, streakDays: 18 }),
+    part_2_done: chapterPreset(farCourseEnd, { level: 12, todayXp: 85, streakDays: 18 }),
     almost_done: atChapter(maxActiveChapterOrder, "ready_for_exam", {
       level: 15,
       todayXp: 90,

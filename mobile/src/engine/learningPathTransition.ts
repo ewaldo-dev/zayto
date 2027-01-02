@@ -1,5 +1,15 @@
-import { learningStartRepository } from "../core/db/repositories";
-import { getLearningPath } from "./learningPathMeta";
+import { learningStartRepository, lessonRepository } from "../core/db/repositories";
+import { getLearningPath, setRenewedChaptersAvailable } from "./learningPathMeta";
+import { FIRST_RENEWED_CHAPTER_ID } from "./renewedLearningPath";
+
+/**
+ * Follows the chapters in the database, not the app version: when a content update fails, the
+ * learner keeps the previous path. Call it right after the database opened, before anything reads
+ * or writes progress.
+ */
+export function chooseLearningPath(): void {
+  setRenewedChaptersAvailable(lessonRepository.hasActiveLesson(FIRST_RENEWED_CHAPTER_ID));
+}
 
 /**
  * Moves the learner to the current learning path (ADR-029). Runs at every start, and after a

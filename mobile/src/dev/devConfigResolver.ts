@@ -248,7 +248,8 @@ export function resolveDevExperienceConfig(
 
   // Phase exams
   const envPassedPhases = parseEnvPhaseList(env.EXPO_PUBLIC_DEV_PASSED_PHASES);
-  const validPhaseIds = new Set(getLearningPath().phases.map((p) => p.id));
+  const { phases, previousPath } = getLearningPath();
+  const validPhaseIds = new Set([...phases, ...(previousPath?.phases ?? [])].map((p) => p.id));
   const hasChapterOverride =
     envCompletedThrough !== undefined ||
     Object.keys(envChapterOverrides).length > 0 ||

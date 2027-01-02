@@ -17,6 +17,8 @@ import {
 } from "../../src/dev/DevSeedRepository";
 import { ensureAdditiveCoreColumns, ensureRuntimeTables } from "../../src/db/clientSchemaBootstrap";
 import * as schema from "../../src/db/schema";
+import { setRenewedChaptersAvailable } from "../../src/engine/learningPathMeta";
+import { FIRST_RENEWED_CHAPTER_ID } from "../../src/engine/renewedLearningPath";
 import { ensureSrsSchema } from "../../src/db/srsSchemaBootstrap";
 
 const BUNDLED_DB_PATH = path.resolve(__dirname, "../../assets/database/surayt.db");
@@ -39,7 +41,10 @@ const USER_META_WHERE = [
   ...USER_META_PREFIXES_TO_CLEAR.map((prefix) => `key LIKE ${toSqlLiteral(`${prefix}%`)}`),
 ].join(" OR ");
 
-/** Opens an in-memory copy of the bundled database; the file itself is only read. */
+/**
+ * Opens an in-memory copy of the bundled database; the file itself is only read. Like the app, it
+ * then follows the learning path of that database.
+ */
 export async function openBundledDbCopy(
   bytes: Uint8Array = fs.readFileSync(BUNDLED_DB_PATH)
 ): Promise<Database> {
@@ -60,6 +65,9 @@ export async function openBundledDbCopy(
   ensureRuntimeTables(db, { enableWal: false });
   ensureAdditiveCoreColumns(db);
   ensureSrsSchema(db);
+  setRenewedChaptersAvailable(
+    sqlDb.exec("SELECT 1 FROM lessons WHERE id = ?", [FIRST_RENEWED_CHAPTER_ID]).length > 0
+  );
   return sqlDb;
 }
 
@@ -80,8 +88,9 @@ export async function buildPresetSeed(preset: string, now: Date = new Date()): P
   if (!isDevPresetName(preset)) {
     throw new Error(`Unknown preset "${preset}". Choose from: ${DEV_PRESET_NAMES.join(", ")}`);
   }
-  const profile = resolveDevExperienceConfig({ enabled: true, preset }, {});
+  // Opened first, because a preset depends on the learning path of this database.
   const sqlDb = await openBundledDbCopy();
+  const profile = resolveDevExperienceConfig({ enabled: true, preset }, {});
   try {
     const db = drizzle(sqlDb, { schema });
     const repository = new DevSeedRepository(db as never);

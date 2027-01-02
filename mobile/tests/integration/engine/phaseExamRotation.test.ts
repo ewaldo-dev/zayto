@@ -1,37 +1,22 @@
-import fs from "fs";
-import path from "path";
-import initSqlJs from "sql.js";
 import { drizzle } from "drizzle-orm/sql-js";
 import { lessonRepository, wordRepository } from "../../../src/core/db/repositories";
 import { getDb } from "../../../src/db/client";
 import * as schema from "../../../src/db/schema";
-import { ensureSrsSchema } from "../../../src/db/srsSchemaBootstrap";
 import {
   generateChapterExam,
   generatePhaseExam,
   isDialogueExamQuestion,
   isWordExamQuestion,
 } from "../../../src/engine/examEngine";
-import { getLearningPath } from "../../../src/engine/learningPathMeta";
-import { createRawSqliteAdapter } from "../../setup/rawSqliteAdapter";
-
-const LEARNING_PHASES = getLearningPath().phases;
+import { LEARNING_PHASES } from "../../../src/engine/learningPathDefinition";
+import { openPreviousContentDb } from "../../helpers/previousContentDb";
 
 jest.mock("../../../src/db/client", () => ({
   getDb: jest.fn(),
 }));
 
-// An in-memory copy of the bundled course: the asset itself is only read.
 beforeAll(async () => {
-  const root = path.resolve(__dirname, "../../..");
-  const wasm = fs.readFileSync(path.join(root, "node_modules/sql.js/dist/sql-wasm.wasm"));
-  const SQL = await initSqlJs({
-    wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength),
-  });
-  const sqlDb = new SQL.Database(fs.readFileSync(path.join(root, "assets/database/surayt.db")));
-  // The app adds this column on first start; the bundled asset does not have it yet.
-  sqlDb.exec("ALTER TABLE srs_cards ADD COLUMN meaning_qualified INTEGER NOT NULL DEFAULT 0");
-  ensureSrsSchema(createRawSqliteAdapter(sqlDb));
+  const sqlDb = await openPreviousContentDb();
   jest.mocked(getDb).mockReturnValue(drizzle(sqlDb, { schema }) as never);
 });
 
@@ -51,7 +36,7 @@ function countByPillar(questions: readonly { pillar: string }[]) {
   return counts;
 }
 
-describe("phase exam rotation on the bundled course", () => {
+describe("phase exam rotation on the previous course", () => {
   test.each(LEARNING_PHASES.map((phase) => [phase.id, phase] as const))(
     "phase %i spreads its questions evenly and repeats no word in four attempts",
     (phaseId, phase) => {

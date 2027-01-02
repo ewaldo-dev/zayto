@@ -24,8 +24,8 @@ describe("chapter titles in surayt.db", () => {
   });
 
   it("gives every chapter on the path its own title", () => {
-    expect(chapters).toHaveLength(45);
-    expect(new Set(chapters.map((chapter) => chapter.shortTitle)).size).toBe(45);
+    expect(chapters).toHaveLength(57);
+    expect(new Set(chapters.map((chapter) => chapter.shortTitle)).size).toBe(57);
   });
 
   it("enforces Dutch sentence case", () => {

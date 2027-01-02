@@ -4,14 +4,22 @@ import {
   type LearningPathDefinition,
   type LearningPhase,
 } from "./learningPathDefinition";
+import { RENEWED_LEARNING_PATH } from "./renewedLearningPath";
 
 export type { LearningPhase } from "./learningPathDefinition";
 
 export const PARKED_LESSON_MIN_ORDER_INDEX = 98;
 
+let hasRenewedChapters = false;
+
+/** Set once per start, from what the database holds: see `chooseLearningPath()`. */
+export function setRenewedChaptersAvailable(isAvailable: boolean): void {
+  hasRenewedChapters = isAvailable;
+}
+
 /** The path the learner follows. Read it when you need it, never once while a module loads. */
 export function getLearningPath(): LearningPathDefinition {
-  return LEARNING_PATH;
+  return hasRenewedChapters ? RENEWED_LEARNING_PATH : LEARNING_PATH;
 }
 
 /** This learner gets no speaking exercises. The path that teaches the script first knows no goal. */

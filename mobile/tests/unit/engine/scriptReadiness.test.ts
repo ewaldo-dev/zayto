@@ -1,6 +1,6 @@
 import { openBundledDbCopy } from "../../../scripts/device/presetSeedSql";
 import { LEARNING_PATH } from "../../../src/engine/learningPathDefinition";
-import { getLearningPath } from "../../../src/engine/learningPathMeta";
+import { getLearningPath, setRenewedChaptersAvailable } from "../../../src/engine/learningPathMeta";
 import { getScheduledRounds } from "../../../src/engine/scriptScheduleModel";
 import { readSertoAccess } from "../../../src/engine/learningProgressReader";
 import {
@@ -27,6 +27,8 @@ function phaseAfter(lessonCount: number, isSkipped = false) {
 const AFTER_3 = getLearnedLetters(phaseAfter(3));
 const AFTER_5 = getLearnedLetters(phaseAfter(5));
 
+// Opening the bundled database switches to its path; these tests choose their own.
+beforeEach(() => setRenewedChaptersAvailable(false));
 afterEach(() => jest.restoreAllMocks());
 
 describe("isSertoOpen", () => {
