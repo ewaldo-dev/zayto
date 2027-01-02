@@ -101,6 +101,8 @@ export interface SertoAccess {
   track: ScriptTrack;
   goal: LearningGoal;
   isScriptExamPassed: boolean;
+  /** `order_syriac` of the known letters; absent where every letter counts as known. */
+  learnedLetters?: ReadonlySet<number>;
   isOpen: (serto: string | null | undefined) => boolean;
 }
 
@@ -122,6 +124,7 @@ export function resolveSertoAccess(
     track: "beside",
     goal,
     isScriptExamPassed: scriptPhase.isPhaseFullyPassed,
+    learnedLetters,
     isOpen: (serto) => isSertoOpen(serto, learnedLetters),
   };
 }

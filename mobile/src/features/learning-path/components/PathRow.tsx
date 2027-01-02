@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Lock } from "lucide-react-native";
+import { getPhaseExamSize } from "../../../engine/examSize";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
@@ -129,7 +130,9 @@ export const PathExamLockedMeta: React.FC = () => {
   return (
     <View style={styles.lockedMeta}>
       <Lock size={11} color={theme.textMuted} />
-      <Text style={[styles.lockedMetaText, { color: theme.textMuted }]}>20 vragen</Text>
+      <Text style={[styles.lockedMetaText, { color: theme.textMuted }]}>
+        {`${getPhaseExamSize().questionCount} vragen`}
+      </Text>
     </View>
   );
 };

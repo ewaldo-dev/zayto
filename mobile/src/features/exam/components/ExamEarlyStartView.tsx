@@ -5,13 +5,17 @@ import { useFocusEffect } from "expo-router";
 import { ArrowRight, ClipboardCheck, Clock, LockOpen, ShieldCheck } from "lucide-react-native";
 import { BottomDock, ResultHero, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import { useSuryoyeTheme } from "../../../theme/colors";
+import type { ExamPartNl } from "../model/examEntryModel";
 import { SURAYT_FONTS } from "../../../theme/typography";
 
 interface ExamEarlyStartViewProps {
   title: string;
   intro: string;
-  /** The effort, what passing changes, and what failing does not. */
-  outcomes: [string, string, string];
+  /** The effort, then, where it matters, what passing changes and what failing does not. */
+  outcomes: readonly string[];
+  /** How many questions each part has. */
+  parts?: readonly ExamPartNl[];
+  partsNoteNl?: string;
   startLabel?: string;
   onStart: () => void;
   onBack: () => void;
@@ -23,6 +27,8 @@ export const ExamEarlyStartView: React.FC<ExamEarlyStartViewProps> = ({
   title,
   intro,
   outcomes,
+  parts = [],
+  partsNoteNl,
   startLabel = "Start fasetoets",
   onStart,
   onBack,
@@ -66,6 +72,28 @@ export const ExamEarlyStartView: React.FC<ExamEarlyStartViewProps> = ({
             );
           })}
         </SurfaceCard>
+        {parts.length > 0 && (
+          <SurfaceCard tone="elevated" padding="md" style={styles.card}>
+            {parts.map((part) => (
+              <View key={part.labelNl} style={styles.outcomeRow} accessible>
+                <View style={styles.partText}>
+                  <Text style={[styles.partLabel, { color: theme.textPrimary }]}>
+                    {part.labelNl}
+                  </Text>
+                  {part.noteNl && (
+                    <Text style={[styles.partNote, { color: theme.textSecondary }]}>
+                      {part.noteNl}
+                    </Text>
+                  )}
+                </View>
+                <Text style={[styles.partLabel, { color: theme.textPrimary }]}>{part.count}</Text>
+              </View>
+            ))}
+            {partsNoteNl && (
+              <Text style={[styles.partNote, { color: theme.textSecondary }]}>{partsNoteNl}</Text>
+            )}
+          </SurfaceCard>
+        )}
       </ScrollView>
       <BottomDock>
         <SuryoyeButton
@@ -106,5 +134,8 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
   },
+  partText: { flex: 1, minWidth: 0 },
+  partLabel: { fontFamily: SURAYT_FONTS.latinBold, fontSize: 15, lineHeight: 22 },
+  partNote: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 14, lineHeight: 20 },
   fullWidthBtn: { width: "100%" },
 });

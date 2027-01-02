@@ -8,7 +8,7 @@ import {
   ExamEvaluation,
   ExamPillar,
   ExamQuestion,
-  isDialogueExamQuestion,
+  isWordExamQuestion,
   PillarScore,
 } from "../../../engine/examEngine";
 
@@ -53,7 +53,7 @@ export function evaluateExam(
       pillarTotals[q.pillar].correct += 1;
     } else {
       missedQuestions.push(q);
-      if (!isDialogueExamQuestion(q)) {
+      if (isWordExamQuestion(q)) {
         missedWordSet.add(q.word.id);
       }
     }
@@ -62,16 +62,19 @@ export function evaluateExam(
   const totalQuestions = questions.length;
   const totalPct = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
 
+  const examScriptMode = questions[0]?.examScriptMode;
   const pillarScores: PillarScore[] = pillars.map((p) => {
     const { correct, total } = pillarTotals[p];
     const pct = total > 0 ? Math.round((correct / total) * 100) : 100;
+    const isWithoutMinimum = examScriptMode === "mixed_few" && p === "serto_reading";
     return {
       pillar: p,
-      label: PILLAR_LABELS[p],
+      label: examScriptMode && p === "production" ? "Zelf maken" : PILLAR_LABELS[p],
       correct,
       total,
       pct,
-      passed: correct >= getRequiredPillarCorrect(total),
+      passed: isWithoutMinimum || correct >= getRequiredPillarCorrect(total),
+      ...(isWithoutMinimum && { hasMinimum: false }),
     };
   });
 
@@ -88,6 +91,6 @@ export function evaluateExam(
     pillarScores,
     missedWordIds: Array.from(missedWordSet),
     missedQuestions,
-    ...(questions[0]?.examScriptMode && { examScriptMode: questions[0].examScriptMode }),
+    ...(examScriptMode && { examScriptMode }),
   };
 }

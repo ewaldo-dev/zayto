@@ -11,6 +11,8 @@ export interface ExamPillarScoreInput {
   correct: number;
   total: number;
   pct: number;
+  /** False when this part only counts in the total. */
+  hasMinimum?: boolean;
 }
 
 /** What the evaluations of both exam engines have in common. */
@@ -42,9 +44,9 @@ export function formatScoreNl(correct: number, total: number): string {
   return `${correct} van de ${total}`;
 }
 
-/** A pillar without questions is never too low. */
-function isPillarTooLow({ correct, total }: ExamPillarScoreInput): boolean {
-  return total > 0 && correct < getRequiredPillarCorrect(total);
+/** A pillar without questions or without a minimum is never too low. */
+function isPillarTooLow({ correct, total, hasMinimum }: ExamPillarScoreInput): boolean {
+  return hasMinimum !== false && total > 0 && correct < getRequiredPillarCorrect(total);
 }
 
 function toMidSentenceNl(label: string): string {
@@ -103,6 +105,10 @@ export function buildExamScoreRows(pillarScores: readonly ExamPillarScoreInput[]
       return { ...score, state: "neutral", accessibilityLabelNl: `${label}: Niet getoetst` };
     }
     const scoreNl = `${label}: ${formatScoreNl(correct, total)} goed`;
+    if (score.hasMinimum === false) {
+      const noteNl = "Telt alleen mee in je totaal";
+      return { ...score, state: "neutral", noteNl, accessibilityLabelNl: `${scoreNl}. ${noteNl}` };
+    }
     if (!isPillarTooLow(score)) {
       return { ...score, state: "passed", accessibilityLabelNl: `${scoreNl}, gehaald` };
     }

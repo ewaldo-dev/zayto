@@ -6,9 +6,8 @@ import { lessons, lessonWords, words } from "../db/schema";
 import {
   CHAPTER_EXAM_QUESTION_COUNT,
   CHAPTER_EXAM_TIME_LIMIT_SEC,
-  PHASE_EXAM_QUESTION_COUNT,
-  PHASE_EXAM_TIME_LIMIT_SEC,
-} from "../engine/examEngine";
+  getPhaseExamSize,
+} from "../engine/examSize";
 import { findLearningPhase, phaseExamKey } from "../engine/learningPathMeta";
 import {
   buildQuestionForWord,
@@ -28,9 +27,9 @@ function examShape({ chapter, phase }: DevUnfinishedExamConfig) {
       examType: "phase" as const,
       minOrder: meta.minOrder,
       maxOrder: meta.maxOrder,
-      questionCount: PHASE_EXAM_QUESTION_COUNT,
+      questionCount: getPhaseExamSize().questionCount,
       modalities: PHASE_EXAM_MODALITIES,
-      timeLimitSec: PHASE_EXAM_TIME_LIMIT_SEC,
+      timeLimitSec: getPhaseExamSize().timeLimitSec,
     };
   }
   return {

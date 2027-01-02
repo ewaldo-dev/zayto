@@ -1,3 +1,4 @@
+import { getPhaseExamSize } from "../../../engine/examSize";
 import { LessonRoundMeta } from "../../../engine/learningPathMeta";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { getScriptWording } from "../../../engine/scriptWording";
@@ -130,7 +131,9 @@ export function buildPhaseExamActiveCardModel(
     tone: "saffron",
     kickerNl: examLabelNl.toUpperCase(),
     titleNl: phaseTitle,
-    subtitleNl: isScriptPhase ? wording.examCardSubtitleNl : "20 vragen → Rond deze fase af",
+    subtitleNl: isScriptPhase
+      ? wording.examCardSubtitleNl
+      : `${getPhaseExamSize().questionCount} vragen → Rond deze fase af`,
     accessibilityActionNl: isScriptPhase ? wording.examStartCtaNl : "Start fasetoets",
   };
 }

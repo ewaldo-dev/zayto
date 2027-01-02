@@ -1,5 +1,6 @@
 import { lessonRepository, wordRepository } from "../core/db/repositories";
 import { shuffle } from "../core/utils/arrayUtils";
+import { hasPlayableAudio } from "./audioSequenceModel";
 import { evaluateSentenceCoreKnowledge, isSentenceShortEnough } from "./dialogueSelector";
 import { filterEligibleDialogueSentences } from "./sentenceEligibility";
 import { ExamType, SentenceRow, WordRow } from "../db/schema";
@@ -7,8 +8,16 @@ import {
   findLearningPhase,
   findLearningPhaseForOrder,
   getDisplayPhaseNumber,
+  getLearningPath,
   phaseExamKey,
 } from "./learningPathMeta";
+import {
+  CHAPTER_EXAM_QUESTION_COUNT,
+  CHAPTER_EXAM_TIME_LIMIT_SEC,
+  getPhaseExamSize,
+  MIXED_CHAPTER_COUNTS,
+  MIXED_PHASE_COUNTS,
+} from "./examSize";
 import { readSertoAccess } from "./learningProgressReader";
 import {
   buildDialogueExamOptions,
@@ -16,11 +25,12 @@ import {
   CHAPTER_EXAM_MODALITIES,
   PHASE_EXAM_MODALITIES,
 } from "../features/exam/engine/examQuestionBuilder";
+import type { AlphabetQuizQuestion } from "../features/alphabet/engine/alphabetQuiz";
+import type { ExamScriptMode } from "../features/exam/engine/examScriptMode";
 import {
-  type ExamScriptMode,
-  planLatinQuestionTypes,
-  resolveExamScriptMode,
-} from "../features/exam/engine/examScriptMode";
+  buildMixedQuestions,
+  replaceLetterQuestion,
+} from "../features/exam/engine/mixedExamBuilder";
 import {
   pickRotatingItems,
   selectRotatingByChapter,
@@ -29,7 +39,12 @@ import {
 export type ExamPillar = "serto_reading" | "listening" | "production";
 
 export type ExamQuestionType =
-  "serto_only_to_nl" | "audio_only" | "dialogue_listen" | "nl_to_surayt_type" | "serto_tile_build";
+  | "serto_only_to_nl"
+  | "audio_only"
+  | "dialogue_listen"
+  | "nl_to_surayt_type"
+  | "serto_tile_build"
+  | "letter_to_sound";
 
 export interface ExamOption {
   id: string;
@@ -38,7 +53,7 @@ export interface ExamOption {
   isCorrect: boolean;
 }
 
-export type WordExamQuestionType = Exclude<ExamQuestionType, "dialogue_listen">;
+export type WordExamQuestionType = Exclude<ExamQuestionType, "dialogue_listen" | "letter_to_sound">;
 
 interface BaseExamQuestion {
   id: string;
@@ -60,10 +75,25 @@ export interface DialogueExamQuestion extends BaseExamQuestion {
   sentence: SentenceRow;
 }
 
-export type ExamQuestion = WordExamQuestion | DialogueExamQuestion;
+/** One loose letter. It has no word, so it never books a card or a mistake to practise. */
+export interface LetterExamQuestion extends BaseExamQuestion {
+  type: "letter_to_sound";
+  letter: { id: string; serto: string; soundNl: string };
+  quiz: AlphabetQuizQuestion;
+}
+
+export type ExamQuestion = WordExamQuestion | DialogueExamQuestion | LetterExamQuestion;
 
 export function isDialogueExamQuestion(question: ExamQuestion): question is DialogueExamQuestion {
   return question.type === "dialogue_listen";
+}
+
+export function isLetterExamQuestion(question: ExamQuestion): question is LetterExamQuestion {
+  return question.type === "letter_to_sound";
+}
+
+export function isWordExamQuestion(question: ExamQuestion): question is WordExamQuestion {
+  return !isDialogueExamQuestion(question) && !isLetterExamQuestion(question);
 }
 
 export interface ExamAnswer {
@@ -82,6 +112,8 @@ export interface PillarScore {
   total: number;
   pct: number;
   passed: boolean;
+  /** False when this part only counts in the total. */
+  hasMinimum?: boolean;
 }
 
 export interface ExamEvaluation {
@@ -105,10 +137,14 @@ export interface GeneratedExam {
   questions: ExamQuestion[];
 }
 
-export const CHAPTER_EXAM_QUESTION_COUNT = 12;
-export const CHAPTER_EXAM_TIME_LIMIT_SEC = 240;
-export const PHASE_EXAM_QUESTION_COUNT = 20;
-export const PHASE_EXAM_TIME_LIMIT_SEC = 420;
+export {
+  CHAPTER_EXAM_QUESTION_COUNT,
+  CHAPTER_EXAM_TIME_LIMIT_SEC,
+  PHASE_EXAM_QUESTION_COUNT,
+  PHASE_EXAM_TIME_LIMIT_SEC,
+} from "./examSize";
+
+const isMixedPath = () => getLearningPath().scriptTrack === "beside";
 
 export function generateChapterExam(lessonId: string, attemptNumber = 0): GeneratedExam | null {
   const lesson = lessonRepository.getById(lessonId);
@@ -156,20 +192,23 @@ export function generateChapterExam(lessonId: string, attemptNumber = 0): Genera
     ...CHAPTER_EXAM_MODALITIES.slice(0, shift),
   ];
 
-  const scriptMode = resolveExamScriptMode(readSertoAccess());
-  const askedWords = shuffle(selected.slice(0, CHAPTER_EXAM_QUESTION_COUNT));
-  const types = scriptMode === "latin" ? planLatinQuestionTypes(askedWords) : rotatedModalities;
   const usedOptionWordIds = new Set<string>();
-  const questions = askedWords.map((word, idx) =>
-    buildQuestionForWord(
-      word,
-      types[idx % types.length],
-      distractorPool,
-      usedOptionWordIds,
-      idx + 1,
-      scriptMode
-    )
-  );
+  const questions = isMixedPath()
+    ? buildMixedQuestions({
+        selected: selected.slice(0, CHAPTER_EXAM_QUESTION_COUNT),
+        pool: [...chapterWords.slice(0, weakCount), ...shuffle(chapterWords.slice(weakCount))],
+        distractorPool,
+        counts: MIXED_CHAPTER_COUNTS,
+      }).questions
+    : shuffle(selected.slice(0, CHAPTER_EXAM_QUESTION_COUNT)).map((word, idx) =>
+        buildQuestionForWord(
+          word,
+          rotatedModalities[idx % rotatedModalities.length],
+          distractorPool,
+          usedOptionWordIds,
+          idx + 1
+        )
+      );
 
   return {
     examKey: `chapter_${lessonId}`,
@@ -219,7 +258,6 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
     return evaluateSentenceCoreKnowledge(links, phaseWordIdSet).allCoreKnown;
   });
 
-  const scriptMode = resolveExamScriptMode(readSertoAccess());
   const dialogueQuestions: DialogueExamQuestion[] = [];
   if (phaseSentences.length >= 4) {
     const pickedSents = pickRotatingItems(phaseSentences, 2, attemptNumber * 2);
@@ -232,14 +270,14 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
           pillar: "listening",
           sentence: sent,
           options,
-          ...(scriptMode && { examScriptMode: scriptMode }),
         });
       }
     });
   }
 
-  // Always fill to 20 questions by replacing any skipped dialogue slot with a word question
-  const wordCount = PHASE_EXAM_QUESTION_COUNT - dialogueQuestions.length;
+  // Always fill the exam by replacing any skipped dialogue slot with a word question
+  const { questionCount, timeLimitSec } = getPhaseExamSize();
+  const wordCount = questionCount - dialogueQuestions.length;
   const shift = (attemptNumber * 5) % wordCount;
   const rotatedModalities = [
     ...PHASE_EXAM_MODALITIES.slice(shift, wordCount),
@@ -247,22 +285,28 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
   ];
 
   const selected = selectRotatingByChapter(wordsByChapter, wordCount, attemptNumber);
-  const askedWords = shuffle(selected);
-  const types =
-    scriptMode === "latin"
-      ? planLatinQuestionTypes(askedWords, dialogueQuestions.length)
-      : rotatedModalities;
+  const mixed = isMixedPath()
+    ? buildMixedQuestions({
+        selected,
+        pool: shuffle(phaseWords),
+        distractorPool: phaseWords,
+        counts: MIXED_PHASE_COUNTS,
+        dialogueCount: dialogueQuestions.length,
+        asksLetters: true,
+      })
+    : null;
   const usedOptionWordIds = new Set<string>();
-  const questions: ExamQuestion[] = askedWords.map((word, idx) =>
-    buildQuestionForWord(
-      word,
-      types[idx % types.length],
-      phaseWords,
-      usedOptionWordIds,
-      idx + 1,
-      scriptMode
-    )
-  );
+  const questions: ExamQuestion[] =
+    mixed?.questions ??
+    shuffle(selected).map((word, idx) =>
+      buildQuestionForWord(
+        word,
+        rotatedModalities[idx % rotatedModalities.length],
+        phaseWords,
+        usedOptionWordIds,
+        idx + 1
+      )
+    );
 
   dialogueQuestions.forEach((dq, idx) => {
     const seq = questions.length + 1;
@@ -273,6 +317,7 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
         ...opt,
         id: `exdopt_${seq}_${optIdx}_${opt.wordId}`,
       })),
+      ...(mixed && { examScriptMode: mixed.mode }),
     });
   });
 
@@ -281,7 +326,7 @@ export function generatePhaseExam(phaseId: number, attemptNumber = 0): Generated
     examType: "phase",
     title: `Fasetoets ${getDisplayPhaseNumber(phase.id)}: ${phase.title}`,
     subtitle: `Hoofdstuk ${phase.minOrder} t/m ${phase.maxOrder}`,
-    timeLimitSec: PHASE_EXAM_TIME_LIMIT_SEC,
+    timeLimitSec,
     targetLessonId: phaseLessons[phaseLessons.length - 1].id,
     questions,
   };
@@ -292,10 +337,12 @@ export function buildReplacementQuestion(
   existingQuestions: ExamQuestion[],
   examType: ExamType,
   targetId: string
-): WordExamQuestion {
+): WordExamQuestion | LetterExamQuestion {
+  if (isLetterExamQuestion(current)) return replaceLetterQuestion(current, existingQuestions);
+
   const usedWordIds = new Set<string>();
   for (const q of existingQuestions) {
-    if (!isDialogueExamQuestion(q)) {
+    if (isWordExamQuestion(q)) {
       usedWordIds.add(q.word.id);
     }
   }
@@ -316,18 +363,25 @@ export function buildReplacementQuestion(
     pool = wordRepository.getDistractorPool(16);
   }
   const currentWordId = isDialogueExamQuestion(current) ? null : current.word.id;
+  const replacementType: WordExamQuestionType = isDialogueExamQuestion(current)
+    ? "audio_only"
+    : current.type;
+  // The new word must fit the same part of the exam, so the minimum of each part stays the same.
+  const { isOpen } = readSertoAccess();
+  const fitsPart = (word: WordRow) =>
+    !current.examScriptMode ||
+    (replacementType === "audio_only"
+      ? hasPlayableAudio(word)
+      : replacementType === "nl_to_surayt_type" || isOpen(word.suraytSerto));
+  const candidates = pool.filter(fitsPart);
   const freshWord =
-    shuffle(pool).find((w) => !usedWordIds.has(w.id)) ??
-    shuffle(pool).find((w) => w.id !== currentWordId) ??
+    shuffle(candidates).find((w) => !usedWordIds.has(w.id)) ??
+    shuffle(candidates).find((w) => w.id !== currentWordId) ??
     (isDialogueExamQuestion(current) ? pool[0] : current.word);
 
   if (!freshWord) {
     throw new Error(`No replacement word available for exam '${examType}:${targetId}'.`);
   }
-
-  const replacementType: WordExamQuestionType = isDialogueExamQuestion(current)
-    ? "audio_only"
-    : current.type;
 
   const optionPool = pool.length > 3 ? pool : [...pool, ...wordRepository.getDistractorPool(16)];
   return buildQuestionForWord(

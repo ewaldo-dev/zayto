@@ -11,7 +11,12 @@ import {
   WordListRow,
 } from "@suryoye-ui";
 import type { ExamLevel } from "../../../core/config/examLevelOptions";
-import { ExamEvaluation, isDialogueExamQuestion } from "../../../engine/examEngine";
+import {
+  type WordExamQuestion,
+  ExamEvaluation,
+  isDialogueExamQuestion,
+  isLetterExamQuestion,
+} from "../../../engine/examEngine";
 import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { useExamCelebration } from "../../post-session/hooks/useSessionCelebration";
@@ -40,6 +45,20 @@ interface ExamReportViewProps {
   nextActionLabel?: string;
   onNextAction?: () => void;
   onBack: () => void;
+}
+
+/** Beside the script, only a question that asked Serto proves that the learner can read it. */
+function isSertoShown(
+  { type }: WordExamQuestion,
+  examScriptMode: ExamEvaluation["examScriptMode"]
+): boolean {
+  if (examScriptMode === "latin") return false;
+  return (
+    !examScriptMode ||
+    examScriptMode === "serto_build" ||
+    type === "serto_only_to_nl" ||
+    type === "serto_tile_build"
+  );
 }
 
 export const ExamReportView: React.FC<ExamReportViewProps> = ({
@@ -152,7 +171,16 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
             style={styles.sectionLabel}
           />
           {evaluation.missedQuestions.map((q, idx) =>
-            isDialogueExamQuestion(q) ? (
+            isLetterExamQuestion(q) ? (
+              <WordListRow
+                key={q.id}
+                primaryText={`Klank: ${q.letter.soundNl}`}
+                serto={q.letter.serto}
+                sertoPosition="trailing"
+                sertoVariant="sm"
+                showDivider={idx < evaluation.missedQuestions.length - 1}
+              />
+            ) : isDialogueExamQuestion(q) ? (
               <WordListRow
                 key={q.id}
                 primaryText={q.sentence.translationNl}
@@ -164,7 +192,7 @@ export const ExamReportView: React.FC<ExamReportViewProps> = ({
                 key={q.id}
                 primaryText={q.word.translationNl}
                 secondaryText={cleanLatinDisplay(q.word.suraytLat)}
-                serto={evaluation.examScriptMode === "latin" ? undefined : q.word.suraytSerto}
+                serto={isSertoShown(q, evaluation.examScriptMode) ? q.word.suraytSerto : undefined}
                 sertoPosition="trailing"
                 sertoVariant="sm"
                 showDivider={idx < evaluation.missedQuestions.length - 1}

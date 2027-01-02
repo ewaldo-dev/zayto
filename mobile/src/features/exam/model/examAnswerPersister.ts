@@ -4,6 +4,7 @@ import {
   ExamPillar,
   ExamQuestion,
   isDialogueExamQuestion,
+  isWordExamQuestion,
 } from "../../../engine/examEngine";
 import {
   recordDialogueAttempt,
@@ -44,8 +45,7 @@ export async function persistExamAnswers(
     try {
       await recordPhaseExamActivity({
         correctCount: pairs.filter((p) => p.isCorrect).length,
-        correctWordCount: pairs.filter((p) => p.isCorrect && !isDialogueExamQuestion(p.question))
-          .length,
+        correctWordCount: pairs.filter((p) => p.isCorrect && isWordExamQuestion(p.question)).length,
         responseTimeMs: pairs.reduce((sum, p) => sum + p.responseTimeMs, 0),
       });
     } catch {}
@@ -64,6 +64,7 @@ export async function persistExamAnswers(
       } catch {}
       continue;
     }
+    if (!isWordExamQuestion(question)) continue;
     wordAttempts.push({
       itemId: question.word.id,
       skillPillar: SKILL_BY_EXAM_PILLAR[question.pillar],

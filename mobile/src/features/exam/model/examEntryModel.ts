@@ -6,9 +6,9 @@ import {
 import {
   CHAPTER_EXAM_QUESTION_COUNT,
   CHAPTER_EXAM_TIME_LIMIT_SEC,
-  PHASE_EXAM_QUESTION_COUNT,
-  PHASE_EXAM_TIME_LIMIT_SEC,
+  type ExamQuestion,
 } from "../../../engine/examEngine";
+import { getPhaseExamSize } from "../../../engine/examSize";
 import type { ExamType } from "../../../db/schema";
 import { findNextLearningPhase } from "../../../engine/learningPathMeta";
 import type { PhaseProgressSummary } from "../../../engine/learningProgress";
@@ -20,6 +20,43 @@ export const EARLY_START_INTRO_NL =
 
 export const REPEAT_START_INTRO_NL =
   "Je hebt deze toets al gehaald. Je kunt hem opnieuw doen om te oefenen.";
+
+export const NEW_START_INTRO_NL = "De tijd gaat pas lopen als je start.";
+
+/** One line on the start screen for each part of the exam. */
+export interface ExamPartNl {
+  labelNl: string;
+  count: number;
+  noteNl?: string;
+}
+
+/** Counted in the exam that is waiting, so the start screen never promises something else. */
+export function describeExamParts(questions: readonly ExamQuestion[]): {
+  parts: ExamPartNl[];
+  noteNl?: string;
+} {
+  const countOf = (pillar: ExamQuestion["pillar"]) =>
+    questions.filter((question) => question.pillar === pillar).length;
+  const reading = countOf("serto_reading");
+  const letters = questions.filter((question) => question.type === "letter_to_sound").length;
+  const readingNotes = [
+    letters > 0 && `waarvan ${letters} losse ${letters === 1 ? "letter" : "letters"}`,
+    questions[0]?.examScriptMode === "mixed_few" && "telt alleen mee in je totaal",
+  ].filter(Boolean);
+  const parts: ExamPartNl[] = [
+    {
+      labelNl: "Serto lezen",
+      count: reading,
+      ...(readingNotes.length > 0 && { noteNl: readingNotes.join(", ") }),
+    },
+    { labelNl: "Luisteren", count: countOf("listening") },
+    { labelNl: "Zelf maken", count: countOf("production") },
+  ];
+  return {
+    parts: parts.filter((part) => part.count > 0),
+    ...(reading === 0 && { noteNl: "Nog zonder Serto: je leert de letters nog." }),
+  };
+}
 
 export interface ExamEntryInput {
   /** The phase of the requested exam, or null for a chapter exam or an unknown key. */
@@ -41,7 +78,8 @@ export function resolveExamEntryState(input: ExamEntryInput): ExamEntryState {
 export function buildEarlyStartOutcomesNl(
   phase: PhaseProgressSummary,
   isLastPhase: boolean,
-  level: ExamLevel
+  level: ExamLevel,
+  size = getPhaseExamSize()
 ): [string, string, string] {
   const skipCount = phase.totalChapters - phase.passedChapters;
   const skipNl =
@@ -50,7 +88,7 @@ export function buildEarlyStartOutcomesNl(
       : `${skipCount} hoofdstukken worden overgeslagen`;
   const nextPhase = findNextLearningPhase(phase.phase.id);
   return [
-    formatExamEffortNl(level, PHASE_EXAM_QUESTION_COUNT, PHASE_EXAM_TIME_LIMIT_SEC),
+    formatExamEffortNl(level, size.questionCount, size.timeLimitSec),
     phase.isBeforeStart
       ? "Gehaald: deze fase telt als behaald, je startpunt blijft gelijk"
       : isLastPhase || !nextPhase
@@ -66,8 +104,9 @@ export function buildRepeatStartOutcomesNl(
   result: { bestScore: number; passedLevel: ExamLevel | null }
 ): [string, string, string] {
   const isChapter = examType === "chapter";
-  const questionCount = isChapter ? CHAPTER_EXAM_QUESTION_COUNT : PHASE_EXAM_QUESTION_COUNT;
-  const timeLimitSec = isChapter ? CHAPTER_EXAM_TIME_LIMIT_SEC : PHASE_EXAM_TIME_LIMIT_SEC;
+  const { questionCount, timeLimitSec } = isChapter
+    ? { questionCount: CHAPTER_EXAM_QUESTION_COUNT, timeLimitSec: CHAPTER_EXAM_TIME_LIMIT_SEC }
+    : getPhaseExamSize();
   return [
     formatExamEffortNl(level, questionCount, timeLimitSec),
     formatBestScoreNl(result.bestScore, result.passedLevel),

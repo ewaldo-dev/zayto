@@ -10,6 +10,7 @@ import {
   generateChapterExam,
   generatePhaseExam,
   isDialogueExamQuestion,
+  isWordExamQuestion,
 } from "../../../src/engine/examEngine";
 import { getLearningPath } from "../../../src/engine/learningPathMeta";
 import { createRawSqliteAdapter } from "../../setup/rawSqliteAdapter";
@@ -39,7 +40,7 @@ function readExam(phaseId: number, attempt: number) {
   const questions = exam?.questions ?? [];
   return {
     total: questions.length,
-    wordIds: questions.flatMap((q) => (isDialogueExamQuestion(q) ? [] : [q.word.id])),
+    wordIds: questions.flatMap((q) => (isWordExamQuestion(q) ? [q.word.id] : [])),
     sentenceIds: questions.flatMap((q) => (isDialogueExamQuestion(q) ? [q.sentence.id] : [])),
   };
 }
@@ -104,7 +105,7 @@ describe("phase exam rotation on the bundled course", () => {
     expect(questions).toHaveLength(12);
     expect(countByPillar(questions)).toEqual({ serto_reading: 3, listening: 3, production: 6 });
     for (const q of questions) {
-      expect(!isDialogueExamQuestion(q) && ownIds.has(q.word.id)).toBe(true);
+      expect(isWordExamQuestion(q) && ownIds.has(q.word.id)).toBe(true);
     }
   });
 });

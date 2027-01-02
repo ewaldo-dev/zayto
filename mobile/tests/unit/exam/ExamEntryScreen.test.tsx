@@ -2,6 +2,7 @@ import React from "react";
 import { BackHandler } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import { seedCourseLessons } from "../../setup/courseSeed";
+import { useBesidePath } from "../../helpers/besidePath";
 import { setupTrackerDb as setupDb } from "../../setup/trackerHarness";
 import {
   examRepository,
@@ -13,6 +14,7 @@ import ExamEntryScreen from "../../../src/features/exam/ExamEntryScreen";
 
 const mockParams = jest.fn((): { key: string } => ({ key: "phase_1" }));
 const mockBack = jest.fn();
+const mockExamScreen = jest.fn();
 
 jest.mock("../../../src/db/client", () => ({
   getDb: jest.fn(),
@@ -26,7 +28,13 @@ jest.mock("expo-router", () => ({
 
 jest.mock("../../../src/features/exam/ExamScreen", () => {
   const { Text } = jest.requireActual("react-native");
-  return { __esModule: true, default: () => <Text>EXAM SCREEN</Text> };
+  return {
+    __esModule: true,
+    default: (props: unknown) => {
+      mockExamScreen(props);
+      return <Text>EXAM SCREEN</Text>;
+    },
+  };
 });
 
 jest.mock("lucide-react-native", () => ({
@@ -194,5 +202,43 @@ describe("ExamEntryScreen", () => {
     studyContentRepository.setScriptPhaseSkipped(false);
     const view = await render(<ExamEntryScreen />);
     expect(view.queryByText(START)).toBeNull();
+  });
+});
+
+describe("the start screen on the path with mixed exams", () => {
+  const CHAPTER = { key: "chapter_lesson_1" };
+
+  async function setupBeside(key: string) {
+    const db = await setupDb();
+    seedCourseLessons(db, [1], 14);
+    useBesidePath();
+    mockParams.mockReturnValue({ key });
+    return db;
+  }
+
+  beforeEach(() => mockExamScreen.mockClear());
+  afterEach(() => jest.restoreAllMocks());
+
+  test("a new chapter exam shows its real parts, and leaving stores nothing", async () => {
+    const db = await setupBeside(CHAPTER.key);
+    const view = await render(<ExamEntryScreen />);
+    expect(
+      view.getByText(/^12 vragen in 4 minuten\. Je hebt 9 goede antwoorden nodig/)
+    ).toBeTruthy();
+    expect(view.getByText("Zelf maken")).toBeTruthy();
+    expect(view.getByText("Nog zonder Serto: je leert de letters nog.")).toBeTruthy();
+    expect(view.queryByText("Serto lezen")).toBeNull();
+    await fireEvent.press(view.getByText("Terug naar leerpad"));
+    expect(mockExamScreen).not.toHaveBeenCalled();
+    expect(db.select().from(examSessions).all()).toEqual([]);
+  });
+
+  test("the exam screen gets exactly the exam that was described", async () => {
+    await setupBeside(CHAPTER.key);
+    const view = await render(<ExamEntryScreen />);
+    await fireEvent.press(view.getByText("Start hoofdstuktoets"));
+    const { prepared } = mockExamScreen.mock.calls[0][0];
+    expect(prepared).toMatchObject({ examKey: CHAPTER.key, timeLimitSec: 240 });
+    expect(prepared.questions).toHaveLength(12);
   });
 });

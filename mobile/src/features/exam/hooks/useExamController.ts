@@ -15,9 +15,12 @@ import {
   ExamAnswer,
   ExamEvaluation,
   ExamQuestion,
+  type GeneratedExam,
   generateChapterExam,
   generatePhaseExam,
   isDialogueExamQuestion,
+  isLetterExamQuestion,
+  isWordExamQuestion,
 } from "../../../engine/examEngine";
 import { findLearningPhase, getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import type { LearningProgressSnapshot } from "../../../engine/learningProgress";
@@ -47,7 +50,8 @@ interface InitialPart2ExamState extends InitialExamSessionState<
 function initPart2ExamState(
   examKey: string,
   parsed: ReturnType<typeof parseStrictExamKey>,
-  entryProgress: LearningProgressSnapshot | undefined
+  entryProgress: LearningProgressSnapshot | undefined,
+  prepared: GeneratedExam | undefined
 ): InitialPart2ExamState {
   const now = Date.now();
   const empty: InitialPart2ExamState = {
@@ -122,10 +126,11 @@ function initPart2ExamState(
     };
   }
 
-  const generated =
+  const generate = () =>
     parsed.examType === "chapter"
       ? generateChapterExam(parsed.targetId, existingResult?.attempts ?? 0)
       : generatePhaseExam(Number(parsed.targetId), existingResult?.attempts ?? 0);
+  const generated = prepared?.examKey === examKey ? prepared : generate();
 
   if (!generated || generated.questions.length === 0) {
     return { ...empty, targetLessonId, shouldClearCorruptSession: hadCorruptSession };
@@ -145,15 +150,28 @@ function initPart2ExamState(
   };
 }
 
+function getExamItemId(question: ExamQuestion): string {
+  if (isLetterExamQuestion(question)) return question.letter.id;
+  return isDialogueExamQuestion(question) ? question.sentence.id : question.word.id;
+}
+
 function playExamQuestionAudio(question: ExamQuestion, options?: PlayPronunciationOptions): void {
+  if (isLetterExamQuestion(question)) return;
   const { id, audioUrl, audioAltUrl } = isDialogueExamQuestion(question)
     ? question.sentence
     : question.word;
   suraytAudio.playPronunciation(id, audioUrl, 1.0, audioAltUrl, options);
 }
 
-/** `entryProgress` is what the entry screen just read, so the access check need not read it again. */
-export function useExamController(examKey: string, entryProgress?: LearningProgressSnapshot) {
+/**
+ * `entryProgress` is what the entry screen just read, so the access check need not read it again.
+ * `prepared` is the exam that its start screen described; the clock starts here.
+ */
+export function useExamController(
+  examKey: string,
+  entryProgress?: LearningProgressSnapshot,
+  prepared?: GeneratedExam
+) {
   const parsed = useMemo(() => parseStrictExamKey(examKey), [examKey]);
   // The result before this attempt: `recordOutcome` never takes a passed exam away.
   const isRepeat = useMemo(() => Boolean(examRepository.getResult(examKey)?.passed), [examKey]);
@@ -179,7 +197,7 @@ export function useExamController(examKey: string, entryProgress?: LearningProgr
           finalEval.missedWordIds.length > 0
             ? finalEval.missedWordIds
             : finalQuestions
-                .filter((q) => !isDialogueExamQuestion(q))
+                .filter(isWordExamQuestion)
                 .slice(0, 5)
                 .map((q) => q.word.id),
       });
@@ -210,11 +228,11 @@ export function useExamController(examKey: string, entryProgress?: LearningProgr
     examKey,
     examType: parsed?.examType ?? null,
     isPersisted: Boolean(parsed),
-    initSession: () => initPart2ExamState(examKey, parsed, entryProgress),
+    initSession: () => initPart2ExamState(examKey, parsed, entryProgress, prepared),
     evaluate: evaluateExam,
     buildAnswer: (curQ, isCorrect, responseTimeMs, timedOut) => ({
       questionId: curQ.id,
-      wordId: isDialogueExamQuestion(curQ) ? curQ.sentence.id : curQ.word.id,
+      wordId: getExamItemId(curQ),
       pillar: curQ.pillar,
       isCorrect: !timedOut && isCorrect,
       responseTimeMs,

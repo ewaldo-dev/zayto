@@ -12,6 +12,7 @@ import {
   isExamLevel,
   isStricterExamLevel,
 } from "../../config/examLevelOptions";
+import { CHAPTER_EXAM_QUESTION_COUNT, getPhaseExamSize } from "../../../engine/examSize";
 import { BaseRepository, type SuraytDrizzleDb } from "./BaseRepository";
 
 export interface ExamResultRow {
@@ -212,7 +213,8 @@ export class ExamRepository extends BaseRepository {
       .all();
 
     return rows.map((row) => {
-      let totalQuestions = row.examType === "phase" ? 20 : 12;
+      let totalQuestions =
+        row.examType === "phase" ? getPhaseExamSize().questionCount : CHAPTER_EXAM_QUESTION_COUNT;
       try {
         const parsed = JSON.parse(row.questionsJson);
         if (Array.isArray(parsed) && parsed.length > 0) {

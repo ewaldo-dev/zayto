@@ -2,17 +2,30 @@ import React, { useCallback, useMemo, useRef, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { examRepository, lessonRepository } from "../../core/db/repositories";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
-import { evaluateExam } from "../../engine/examEngine";
-import { findLearningPhase, getShortLessonTitle } from "../../engine/learningPathMeta";
+import {
+  evaluateExam,
+  generateChapterExam,
+  type GeneratedExam,
+  generatePhaseExam,
+} from "../../engine/examEngine";
+import { formatExamEffortNl } from "../../core/config/examLevelOptions";
+import {
+  findLearningPhase,
+  getLearningPath,
+  getShortLessonTitle,
+} from "../../engine/learningPathMeta";
 import type { LearningProgressSnapshot } from "../../engine/learningProgress";
 import { readLearningProgress } from "../../engine/learningProgressReader";
 import { useAppStore } from "../../store/useAppStore";
 import { ExamEarlyStartView } from "./components/ExamEarlyStartView";
-import { parseStrictExamKey, type ParsedExamKey } from "./examAccessGuard";
+import { checkExamAccess, parseStrictExamKey, type ParsedExamKey } from "./examAccessGuard";
 import ExamScreen from "./ExamScreen";
 import {
   buildEarlyStartOutcomesNl,
   buildRepeatStartOutcomesNl,
+  describeExamParts,
+  type ExamPartNl,
+  NEW_START_INTRO_NL,
   EARLY_START_INTRO_NL,
   REPEAT_START_INTRO_NL,
   resolveExamEntryState,
@@ -22,8 +35,10 @@ import { tryRestoreExamSession } from "./model/examSessionRestore";
 interface StartScreen {
   title: string;
   intro: string;
-  outcomes: [string, string, string];
+  outcomes: readonly string[];
   startLabel: string;
+  parts?: readonly ExamPartNl[];
+  partsNoteNl?: string;
 }
 
 interface ExamEntry {
@@ -31,6 +46,8 @@ interface ExamEntry {
   start: StartScreen | null;
   /** Only read when it can decide something; the exam screen then reuses it. */
   progress?: LearningProgressSnapshot;
+  /** The exam that the start screen describes. Nothing of it is stored before the start. */
+  prepared?: GeneratedExam;
 }
 
 function buildExamTitleNl({ examType, targetId }: ParsedExamKey): string {
@@ -40,6 +57,61 @@ function buildExamTitleNl({ examType, targetId }: ParsedExamKey): string {
   }
   const lesson = lessonRepository.getById(targetId);
   return lesson ? `Hoofdstuktoets: ${getShortLessonTitle(lesson.titleNl)}` : "Hoofdstuktoets";
+}
+
+/** On the path with mixed exams every new exam is made first, so its start screen is exact. */
+function readMixedEntry(
+  examKey: string,
+  parsed: ParsedExamKey,
+  result: ReturnType<typeof examRepository.getResult>
+): ExamEntry {
+  const progress = readLearningProgress();
+  if (!checkExamAccess(parsed, progress).allowed) return { start: null, progress };
+  const isChapter = parsed.examType === "chapter";
+  const attempts = result?.attempts ?? 0;
+  const prepared = isChapter
+    ? generateChapterExam(parsed.targetId, attempts)
+    : generatePhaseExam(Number(parsed.targetId), attempts);
+  if (!prepared?.questions.length) return { start: null, progress };
+
+  const { examLevel } = useAppStore.getState();
+  const { phases } = progress;
+  const phase = phases.find((p) => p.phaseExamKey === examKey) ?? null;
+  const size = {
+    questionCount: prepared.questions.length,
+    timeLimitSec: prepared.timeLimitSec,
+  };
+  const { parts, noteNl } = describeExamParts(prepared.questions);
+  const text = result?.passed
+    ? {
+        intro: REPEAT_START_INTRO_NL,
+        outcomes: buildRepeatStartOutcomesNl(parsed.examType, examLevel, result),
+      }
+    : phase?.isPhaseExamEarly
+      ? {
+          intro: EARLY_START_INTRO_NL,
+          outcomes: buildEarlyStartOutcomesNl(
+            phase,
+            phase === phases[phases.length - 1],
+            examLevel,
+            size
+          ),
+        }
+      : {
+          intro: NEW_START_INTRO_NL,
+          outcomes: [formatExamEffortNl(examLevel, size.questionCount, size.timeLimitSec)],
+        };
+  return {
+    start: {
+      title: buildExamTitleNl(parsed),
+      ...text,
+      startLabel: isChapter ? "Start hoofdstuktoets" : "Start fasetoets",
+      parts,
+      partsNoteNl: noteNl,
+    },
+    progress,
+    prepared,
+  };
 }
 
 function readEntry(examKey: string): ExamEntry {
@@ -53,6 +125,11 @@ function readEntry(examKey: string): ExamEntry {
     needsRemediation: Boolean(result?.needsRemediation),
     isPassed: Boolean(result?.passed),
   };
+  if (getLearningPath().scriptTrack === "beside") {
+    return status.hasRestorableSession || status.needsRemediation
+      ? { start: null }
+      : readMixedEntry(examKey, parsed, result);
+  }
   if (result && resolveExamEntryState({ ...status, phase: null }) === "repeat_start") {
     return {
       start: {
@@ -93,7 +170,7 @@ export default function ExamEntryScreen() {
   const { key } = useLocalSearchParams<{ key: string }>();
   const examKey = typeof key === "string" ? key : "";
 
-  const { start, progress } = useMemo(() => readEntry(examKey), [examKey]);
+  const { start, progress, prepared } = useMemo(() => readEntry(examKey), [examKey]);
   // The router can reuse this screen for another exam, so a confirmation belongs to one key.
   const [confirmedExamKey, setConfirmedExamKey] = useState<string | null>(null);
   const decidedExamKeyRef = useRef<string | null>(null);
@@ -107,7 +184,9 @@ export default function ExamEntryScreen() {
     [examKey]
   );
 
-  if (!start || confirmedExamKey === examKey) return <ExamScreen entryProgress={progress} />;
+  if (!start || confirmedExamKey === examKey) {
+    return <ExamScreen entryProgress={progress} prepared={prepared} />;
+  }
 
   return (
     <ExamEarlyStartView

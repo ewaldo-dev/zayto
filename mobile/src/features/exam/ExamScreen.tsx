@@ -15,6 +15,7 @@ import { useRootBackFallback } from "../../hooks/useRootBackFallback";
 import { learningStartRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
+import type { GeneratedExam } from "../../engine/examEngine";
 import {
   getDisplayPhaseNumber,
   getLearningPath,
@@ -24,6 +25,7 @@ import {
 import type { LearningProgressSnapshot } from "../../engine/learningProgress";
 import { readLearningProgress } from "../../engine/learningProgressReader";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
+import { ScriptQuizStage } from "../quiz/components/ScriptQuizStage";
 import { QuizOptionList } from "../quiz/components/QuizOptionList";
 import { WordQuizStimulus } from "../quiz/components/WordQuizStimulus";
 import { getWordQuizPromptLabel } from "../quiz/model/quizPromptLabels";
@@ -39,16 +41,18 @@ import { buildPhaseExamResultNoteNl } from "./model/examEntryModel";
 
 interface ExamScreenProps {
   entryProgress?: LearningProgressSnapshot;
+  /** The exam that the start screen described. */
+  prepared?: GeneratedExam;
 }
 
-export default function ExamScreen({ entryProgress }: ExamScreenProps) {
+export default function ExamScreen({ entryProgress, prepared }: ExamScreenProps) {
   const checksSkippedWords = useAppStore((s) => s.skippedWordCheck);
   const theme = useSuryoyeTheme();
   const router = useRouter();
   const { key } = useLocalSearchParams<{ key: string }>();
   const examKey = typeof key === "string" ? key : "";
 
-  const ctrl = useExamController(examKey, entryProgress);
+  const ctrl = useExamController(examKey, entryProgress, prepared);
 
   const handleShieldActivated = useCallback(() => {
     Keyboard.dismiss();
@@ -201,7 +205,8 @@ export default function ExamScreen({ entryProgress }: ExamScreenProps) {
     );
   }
 
-  const promptLabel = getWordQuizPromptLabel({ type: q.type, examMode: true });
+  const promptLabel =
+    q.type === "letter_to_sound" ? null : getWordQuizPromptLabel({ type: q.type, examMode: true });
 
   return (
     <SafeAreaView
@@ -234,9 +239,21 @@ export default function ExamScreen({ entryProgress }: ExamScreenProps) {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <Text selectable={false} style={[styles.promptLabel, { color: theme.textSecondary }]}>
-            {promptLabel}
-          </Text>
+          {promptLabel && (
+            <Text selectable={false} style={[styles.promptLabel, { color: theme.textSecondary }]}>
+              {promptLabel}
+            </Text>
+          )}
+
+          {q.type === "letter_to_sound" && (
+            <ScriptQuizStage
+              question={q.quiz}
+              selectedId={null}
+              examMode
+              onSelectOption={(id) => ctrl.submitAnswer(id === q.quiz.correctOptionId)}
+              onPlayAudio={() => undefined}
+            />
+          )}
 
           {q.type === "serto_only_to_nl" && (
             <WordQuizStimulus

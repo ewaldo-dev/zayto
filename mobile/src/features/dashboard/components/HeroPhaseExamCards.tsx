@@ -4,7 +4,7 @@ import { Pressable, Text, View } from "react-native";
 import { Award, Lock } from "lucide-react-native";
 import { GlassRim, LavaBackground, Pill } from "@suryoye-ui";
 import { formatExamRequirementNl } from "../../../core/config/examLevelOptions";
-import { PHASE_EXAM_QUESTION_COUNT } from "../../../engine/examEngine";
+import { getPhaseExamSize } from "../../../engine/examSize";
 import { useAppStore } from "../../../store/useAppStore";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { LearningNextAction } from "../../../engine/learningProgress";
@@ -144,7 +144,7 @@ export const PhaseExamHeroCard: React.FC<PhaseExamHeroCardProps> = ({
           <Text style={[styles.heroHint, { color: theme.onSaffronMuted }]}>
             {action.needsRemediation
               ? "5 gerichte vragen"
-              : formatExamRequirementNl(examLevel, PHASE_EXAM_QUESTION_COUNT)}
+              : formatExamRequirementNl(examLevel, getPhaseExamSize().questionCount)}
           </Text>
           <HeroCta
             label={action.needsRemediation ? "Oefen fouten" : "Start fasetoets"}
