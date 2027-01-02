@@ -958,7 +958,7 @@
     "person": "2sg_m",
     "surayt_lat": "kalux",
     "surayt_serto": "ܟܰܠܘܟ݂",
-    "translation_nl": "kijk, daar bent jij (m.)",
+    "translation_nl": "kijk, daar ben jij (m.)",
     "origin": "source",
     "word_id": null,
     "order_index": 2
@@ -967,7 +967,7 @@
     "person": "2sg_f",
     "surayt_lat": "kalax",
     "surayt_serto": "ܟܰܠܰܟ݂",
-    "translation_nl": "kijk, daar bent jij (v.)",
+    "translation_nl": "kijk, daar ben jij (v.)",
     "origin": "source",
     "word_id": null,
     "order_index": 3
@@ -1087,7 +1087,7 @@
     "person": "3pl",
     "surayt_lat": "hënne",
     "surayt_serto": "ܗܷܢܢܶܐ",
-    "translation_nl": "zij",
+    "translation_nl": "zij (mv.)",
     "origin": "source",
     "word_id": "w_u06_hnne_e0d476",
     "order_index": 7
@@ -2056,7 +2056,7 @@
     "person": "m",
     "surayt_lat": "përtaqani",
     "surayt_serto": "ܦܷ݁ܪܬܰܩܰܢܝ",
-    "translation_nl": "oranje (m.)",
+    "translation_nl": "oranje",
     "origin": "source",
     "word_id": "w_u11_prtaqani_2b396d",
     "order_index": 1
@@ -6022,7 +6022,7 @@
     "person": "1sg_m",
     "surayt_lat": "oḏacno",
     "surayt_serto": "ܐܳܕ݂ܰܥܢܐ",
-    "translation_nl": "ik (m.) weet",
+    "translation_nl": "ik (m.) weet, ken",
     "origin": "source",
     "word_id": null,
     "order_index": 1
@@ -6031,7 +6031,7 @@
     "person": "1sg_f",
     "surayt_lat": "ëḏcono",
     "surayt_serto": "ܐܷܕ݂ܥܳܢܐ",
-    "translation_nl": "ik (v.) weet",
+    "translation_nl": "ik (v.) weet, ken",
     "origin": "source",
     "word_id": null,
     "order_index": 2
@@ -6040,7 +6040,7 @@
     "person": "2sg",
     "surayt_lat": "ëḏcat",
     "surayt_serto": "ܐܷܕ݂ܥܰܬ",
-    "translation_nl": "jij weet",
+    "translation_nl": "jij weet, kent",
     "origin": "source",
     "word_id": "w_u10_cat_518552",
     "order_index": 3
@@ -6049,7 +6049,7 @@
     "person": "3sg_m",
     "surayt_lat": "oḏac",
     "surayt_serto": "ܐܳܕ݂ܰܥ",
-    "translation_nl": "hij weet",
+    "translation_nl": "hij weet, kent",
     "origin": "source",
     "word_id": null,
     "order_index": 4
@@ -6058,7 +6058,7 @@
     "person": "3sg_f",
     "surayt_lat": "ëḏco",
     "surayt_serto": "ܐܷܕ݂ܥܐ",
-    "translation_nl": "zij weet",
+    "translation_nl": "zij weet, kent",
     "origin": "source",
     "word_id": null,
     "order_index": 5
@@ -6067,7 +6067,7 @@
     "person": "1pl",
     "surayt_lat": "ëḏcina",
     "surayt_serto": "ܐܷܕ݂ܥܝܢܰܐ",
-    "translation_nl": "wij weten",
+    "translation_nl": "wij weten, kennen",
     "origin": "source",
     "word_id": null,
     "order_index": 6
@@ -6076,7 +6076,7 @@
     "person": "2pl",
     "surayt_lat": "ëḏcitu",
     "surayt_serto": "ܐܷܕ݂ܥܝܬܘ",
-    "translation_nl": "jullie weten",
+    "translation_nl": "jullie weten, kennen",
     "origin": "source",
     "word_id": null,
     "order_index": 7
@@ -6085,7 +6085,7 @@
     "person": "3pl",
     "surayt_lat": "ëḏci",
     "surayt_serto": "ܐܷܕ݂ܥܝ",
-    "translation_nl": "zij weten",
+    "translation_nl": "zij weten, kennen",
     "origin": "source",
     "word_id": null,
     "order_index": 8
@@ -6106,7 +6106,7 @@
     "person": "1sg_m",
     "surayt_lat": "aḏëcno",
     "surayt_serto": "ܐܰܕ݂ܷܥܢܐ",
-    "translation_nl": "ik (m.) wist",
+    "translation_nl": "ik (m.) wist, kende",
     "origin": "source",
     "word_id": "w_u03_acno_b1dc51",
     "order_index": 1
@@ -6115,7 +6115,7 @@
     "person": "1sg_f",
     "surayt_lat": "aḏicono",
     "surayt_serto": "ܐܰܕ݂ܝܥܳܢܐ",
-    "translation_nl": "ik (v.) wist",
+    "translation_nl": "ik (v.) wist, kende",
     "origin": "source",
     "word_id": null,
     "order_index": 2
@@ -6124,7 +6124,7 @@
     "person": "2sg",
     "surayt_lat": "aḏicat",
     "surayt_serto": "ܐܰܕ݂ܝܥܰܬ",
-    "translation_nl": "jij wist",
+    "translation_nl": "jij wist, kende",
     "origin": "source",
     "word_id": null,
     "order_index": 3
@@ -6133,7 +6133,7 @@
     "person": "3sg_m",
     "surayt_lat": "aḏëc",
     "surayt_serto": "ܐܰܕ݂ܷܥ",
-    "translation_nl": "hij wist",
+    "translation_nl": "hij wist, kende",
     "origin": "source",
     "word_id": null,
     "order_index": 4
@@ -6142,7 +6142,7 @@
     "person": "3sg_f",
     "surayt_lat": "aḏico",
     "surayt_serto": "ܐܰܕ݂ܝܥܐ",
-    "translation_nl": "zij wist",
+    "translation_nl": "zij wist, kende",
     "origin": "source",
     "word_id": null,
     "order_index": 5
@@ -6151,7 +6151,7 @@
     "person": "1pl",
     "surayt_lat": "aḏicina",
     "surayt_serto": "ܐܰܕ݂ܝܥܝܢܰܐ",
-    "translation_nl": "wij wisten",
+    "translation_nl": "wij wisten, kenden",
     "origin": "source",
     "word_id": null,
     "order_index": 6
@@ -6160,7 +6160,7 @@
     "person": "2pl",
     "surayt_lat": "aḏicitu",
     "surayt_serto": "ܐܰܕ݂ܝܥܝܬܘ",
-    "translation_nl": "jullie wisten",
+    "translation_nl": "jullie wisten, kenden",
     "origin": "source",
     "word_id": null,
     "order_index": 7
@@ -6169,7 +6169,7 @@
     "person": "3pl",
     "surayt_lat": "aḏici",
     "surayt_serto": "ܐܰܕ݂ܝܥܝ",
-    "translation_nl": "zij wisten",
+    "translation_nl": "zij wisten, kenden",
     "origin": "source",
     "word_id": null,
     "order_index": 8
@@ -6683,7 +6683,7 @@
  {
   "id": "par_swc_i_present",
   "kind": "verb",
-  "name_nl": "vol worden",
+  "name_nl": "vol raken",
   "root": "swc",
   "stem": "I",
   "tense": "present",
@@ -6694,7 +6694,7 @@
     "person": "1sg_m",
     "surayt_lat": "sowacno",
     "surayt_serto": "ܣܳܘܰܥܢܐ",
-    "translation_nl": "ik (m.) word vol",
+    "translation_nl": "ik (m.) raak vol",
     "origin": "source",
     "word_id": null,
     "order_index": 1
@@ -6703,7 +6703,7 @@
     "person": "1sg_f",
     "surayt_lat": "sawcono",
     "surayt_serto": "ܣܰܘܥܳܢܐ",
-    "translation_nl": "ik (v.) word vol",
+    "translation_nl": "ik (v.) raak vol",
     "origin": "source",
     "word_id": null,
     "order_index": 2
@@ -6712,7 +6712,7 @@
     "person": "2sg",
     "surayt_lat": "sawcat",
     "surayt_serto": "ܣܰܘܥܰܬ",
-    "translation_nl": "jij wordt vol",
+    "translation_nl": "jij raakt vol",
     "origin": "source",
     "word_id": null,
     "order_index": 3
@@ -6721,7 +6721,7 @@
     "person": "3sg_m",
     "surayt_lat": "sowac",
     "surayt_serto": "ܣܳܘܰܥ",
-    "translation_nl": "hij wordt vol",
+    "translation_nl": "hij raakt vol",
     "origin": "source",
     "word_id": null,
     "order_index": 4
@@ -6730,7 +6730,7 @@
     "person": "3sg_f",
     "surayt_lat": "sawco",
     "surayt_serto": "ܣܰܘܥܐ",
-    "translation_nl": "zij wordt vol",
+    "translation_nl": "zij raakt vol",
     "origin": "source",
     "word_id": null,
     "order_index": 5
@@ -6739,7 +6739,7 @@
     "person": "1pl",
     "surayt_lat": "sawcina",
     "surayt_serto": "ܣܰܘܥܝܢܰܐ",
-    "translation_nl": "wij worden vol",
+    "translation_nl": "wij raken vol",
     "origin": "source",
     "word_id": null,
     "order_index": 6
@@ -6748,7 +6748,7 @@
     "person": "2pl",
     "surayt_lat": "sawcitu",
     "surayt_serto": "ܣܰܘܥܝܬܘ",
-    "translation_nl": "jullie worden vol",
+    "translation_nl": "jullie raken vol",
     "origin": "source",
     "word_id": null,
     "order_index": 7
@@ -6757,7 +6757,7 @@
     "person": "3pl",
     "surayt_lat": "sawci",
     "surayt_serto": "ܣܰܘܥܝ",
-    "translation_nl": "zij worden vol",
+    "translation_nl": "zij raken vol",
     "origin": "source",
     "word_id": null,
     "order_index": 8
@@ -6767,7 +6767,7 @@
  {
   "id": "par_swc_i_past",
   "kind": "verb",
-  "name_nl": "vol worden",
+  "name_nl": "vol raken",
   "root": "swc",
   "stem": "I",
   "tense": "past",
@@ -6778,7 +6778,7 @@
     "person": "1sg_m",
     "surayt_lat": "sawëcno",
     "surayt_serto": "ܣܰܘܷܥܢܐ",
-    "translation_nl": "ik (m.) werd vol",
+    "translation_nl": "ik (m.) raakte vol",
     "origin": "source",
     "word_id": null,
     "order_index": 1
@@ -6787,7 +6787,7 @@
     "person": "1sg_f",
     "surayt_lat": "sawicono",
     "surayt_serto": "ܣܰܘܝܥܳܢܐ",
-    "translation_nl": "ik (v.) werd vol",
+    "translation_nl": "ik (v.) raakte vol",
     "origin": "source",
     "word_id": null,
     "order_index": 2
@@ -6796,7 +6796,7 @@
     "person": "2sg",
     "surayt_lat": "sawicat",
     "surayt_serto": "ܣܰܘܝܥܰܬ",
-    "translation_nl": "jij werd vol",
+    "translation_nl": "jij raakte vol",
     "origin": "source",
     "word_id": null,
     "order_index": 3
@@ -6805,7 +6805,7 @@
     "person": "3sg_m",
     "surayt_lat": "sawëc",
     "surayt_serto": "ܣܰܘܷܥ",
-    "translation_nl": "hij werd vol",
+    "translation_nl": "hij raakte vol",
     "origin": "source",
     "word_id": null,
     "order_index": 4
@@ -6814,7 +6814,7 @@
     "person": "3sg_f",
     "surayt_lat": "sawico",
     "surayt_serto": "ܣܰܘܝܥܐ",
-    "translation_nl": "zij werd vol",
+    "translation_nl": "zij raakte vol",
     "origin": "source",
     "word_id": null,
     "order_index": 5
@@ -6823,7 +6823,7 @@
     "person": "1pl",
     "surayt_lat": "sawicina",
     "surayt_serto": "ܣܰܘܝܥܝܢܰܐ",
-    "translation_nl": "wij werden vol",
+    "translation_nl": "wij raakten vol",
     "origin": "source",
     "word_id": null,
     "order_index": 6
@@ -6832,7 +6832,7 @@
     "person": "2pl",
     "surayt_lat": "sawicitu",
     "surayt_serto": "ܣܰܘܝܥܝܬܘ",
-    "translation_nl": "jullie werden vol",
+    "translation_nl": "jullie raakten vol",
     "origin": "source",
     "word_id": null,
     "order_index": 7
@@ -6841,7 +6841,7 @@
     "person": "3pl",
     "surayt_lat": "sawici",
     "surayt_serto": "ܣܰܘܝܥܝ",
-    "translation_nl": "zij werden vol",
+    "translation_nl": "zij raakten vol",
     "origin": "source",
     "word_id": null,
     "order_index": 8
@@ -8571,7 +8571,7 @@
   "root": "hwy",
   "stem": "I",
   "tense": "present",
-  "note_nl": null,
+  "note_nl": "Howe betekent ook: het gebeurt.",
   "order_index": 141,
   "forms": [
    {
@@ -8664,7 +8664,7 @@
   "root": "hwy",
   "stem": "I",
   "tense": "past",
-  "note_nl": null,
+  "note_nl": "Hawi betekent ook: het gebeurde.",
   "order_index": 142,
   "forms": [
    {
@@ -12998,7 +12998,7 @@
  {
   "id": "par_lws1_i_present",
   "kind": "verb",
-  "name_nl": "aankleden",
+  "name_nl": "dragen, zich aankleden",
   "root": "lwš",
   "stem": "I",
   "tense": "present",
@@ -13009,7 +13009,7 @@
     "person": "1sg_m",
     "surayt_lat": "lowašno",
     "surayt_serto": "ܠܳܘܰܫܢܐ",
-    "translation_nl": "ik (m.) kleed me aan",
+    "translation_nl": "ik (m.) draag, kleed me aan",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -13018,7 +13018,7 @@
     "person": "1sg_f",
     "surayt_lat": "lawšono",
     "surayt_serto": "ܠܰܘܫܳܢܐ",
-    "translation_nl": "ik (v.) kleed me aan",
+    "translation_nl": "ik (v.) draag, kleed me aan",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -13027,7 +13027,7 @@
     "person": "2sg",
     "surayt_lat": "lawšat",
     "surayt_serto": "ܠܰܘܫܰܬ",
-    "translation_nl": "jij kleedt je aan",
+    "translation_nl": "jij draagt, kleedt je aan",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -13036,7 +13036,7 @@
     "person": "3sg_m",
     "surayt_lat": "lowaš",
     "surayt_serto": "ܠܳܘܰܫ",
-    "translation_nl": "hij kleedt zich aan",
+    "translation_nl": "hij draagt, kleedt zich aan",
     "origin": "source",
     "word_id": null,
     "order_index": 4
@@ -13045,7 +13045,7 @@
     "person": "3sg_f",
     "surayt_lat": "lawšo",
     "surayt_serto": "ܠܰܘܫܐ",
-    "translation_nl": "zij kleedt zich aan",
+    "translation_nl": "zij draagt, kleedt zich aan",
     "origin": "source",
     "word_id": null,
     "order_index": 5
@@ -13054,7 +13054,7 @@
     "person": "1pl",
     "surayt_lat": "lawšina",
     "surayt_serto": "ܠܰܘܫܝܢܰܐ",
-    "translation_nl": "wij kleden ons aan",
+    "translation_nl": "wij dragen, kleden ons aan",
     "origin": "learner",
     "word_id": null,
     "order_index": 6
@@ -13063,7 +13063,7 @@
     "person": "2pl",
     "surayt_lat": "lawšitu",
     "surayt_serto": "ܠܰܘܫܝܬܘ",
-    "translation_nl": "jullie kleden je aan",
+    "translation_nl": "jullie dragen, kleden je aan",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -13072,7 +13072,7 @@
     "person": "3pl",
     "surayt_lat": "lawši",
     "surayt_serto": "ܠܰܘܫܝ",
-    "translation_nl": "zij kleden zich aan",
+    "translation_nl": "zij dragen, kleden zich aan",
     "origin": "learner",
     "word_id": null,
     "order_index": 8
@@ -13082,7 +13082,7 @@
  {
   "id": "par_lws1_i_past",
   "kind": "verb",
-  "name_nl": "aankleden",
+  "name_nl": "dragen, zich aankleden",
   "root": "lwš",
   "stem": "I",
   "tense": "past",
@@ -13093,7 +13093,7 @@
     "person": "1sg",
     "surayt_lat": "lwëšli",
     "surayt_serto": "ܠܘܷܫܠܝ",
-    "translation_nl": "ik kleedde me aan",
+    "translation_nl": "ik droeg, kleedde me aan",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -13102,7 +13102,7 @@
     "person": "2sg_m",
     "surayt_lat": "lwëšlux",
     "surayt_serto": "ܠܘܷܫܠܘܟ݂",
-    "translation_nl": "jij (m.) kleedde je aan",
+    "translation_nl": "jij (m.) droeg, kleedde je aan",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -13111,7 +13111,7 @@
     "person": "2sg_f",
     "surayt_lat": "lwëšlax",
     "surayt_serto": "ܠܘܷܫܠܰܟ݂",
-    "translation_nl": "jij (v.) kleedde je aan",
+    "translation_nl": "jij (v.) droeg, kleedde je aan",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -13120,7 +13120,7 @@
     "person": "3sg_m",
     "surayt_lat": "lwëšle",
     "surayt_serto": "ܠܘܷܫܠܶܗ",
-    "translation_nl": "hij kleedde zich aan",
+    "translation_nl": "hij droeg, kleedde zich aan",
     "origin": "source",
     "word_id": "w_u13_lwle_352020",
     "order_index": 4
@@ -13129,7 +13129,7 @@
     "person": "3sg_f",
     "surayt_lat": "lwëšla",
     "surayt_serto": "ܠܘܷܫܠܰܗ",
-    "translation_nl": "zij kleedde zich aan",
+    "translation_nl": "zij droeg, kleedde zich aan",
     "origin": "learner",
     "word_id": null,
     "order_index": 5
@@ -13138,7 +13138,7 @@
     "person": "1pl",
     "surayt_lat": "lwëšlan",
     "surayt_serto": "ܠܘܷܫܠܰܢ",
-    "translation_nl": "wij kleedden ons aan",
+    "translation_nl": "wij droegen, kleedden ons aan",
     "origin": "learner",
     "word_id": null,
     "order_index": 6
@@ -13147,7 +13147,7 @@
     "person": "2pl",
     "surayt_lat": "lwëšxu",
     "surayt_serto": "ܠܘܷܫܟ݂ܘ",
-    "translation_nl": "jullie kleedden je aan",
+    "translation_nl": "jullie droegen, kleedden je aan",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -13156,7 +13156,7 @@
     "person": "3pl",
     "surayt_lat": "lwëšše",
     "surayt_serto": "ܠܘܷܫܫܶܗ",
-    "translation_nl": "zij kleedden zich aan",
+    "translation_nl": "zij droegen, kleedden zich aan",
     "origin": "learner",
     "word_id": null,
     "order_index": 8
@@ -13624,7 +13624,7 @@
     "person": "1sg_m",
     "surayt_lat": "fohamno",
     "surayt_serto": "ܦܳܗܰܡܢܐ",
-    "translation_nl": "ik (m.) versta",
+    "translation_nl": "ik (m.) versta, begrijp",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -13633,7 +13633,7 @@
     "person": "1sg_f",
     "surayt_lat": "fëhmono",
     "surayt_serto": "ܦܷܗܡܳܢܐ",
-    "translation_nl": "ik (v.) versta",
+    "translation_nl": "ik (v.) versta, begrijp",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -13642,7 +13642,7 @@
     "person": "2sg",
     "surayt_lat": "fëhmat",
     "surayt_serto": "ܦܷܗܡܰܬ",
-    "translation_nl": "jij verstaat",
+    "translation_nl": "jij verstaat, begrijpt",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -13651,7 +13651,7 @@
     "person": "3sg_m",
     "surayt_lat": "foham",
     "surayt_serto": "ܦܳܗܰܡ",
-    "translation_nl": "hij verstaat",
+    "translation_nl": "hij verstaat, begrijpt",
     "origin": "learner",
     "word_id": null,
     "order_index": 4
@@ -13660,7 +13660,7 @@
     "person": "3sg_f",
     "surayt_lat": "fëhmo",
     "surayt_serto": "ܦܷܗܡܐ",
-    "translation_nl": "zij verstaat",
+    "translation_nl": "zij verstaat, begrijpt",
     "origin": "learner",
     "word_id": null,
     "order_index": 5
@@ -13669,7 +13669,7 @@
     "person": "1pl",
     "surayt_lat": "fëhmina",
     "surayt_serto": "ܦܷܗܡܝܢܰܐ",
-    "translation_nl": "wij verstaan",
+    "translation_nl": "wij verstaan, begrijpen",
     "origin": "source",
     "word_id": null,
     "order_index": 6
@@ -13678,7 +13678,7 @@
     "person": "2pl",
     "surayt_lat": "fëhmitu",
     "surayt_serto": "ܦܷܗܡܝܬܘ",
-    "translation_nl": "jullie verstaan",
+    "translation_nl": "jullie verstaan, begrijpen",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -13687,7 +13687,7 @@
     "person": "3pl",
     "surayt_lat": "fëhmi",
     "surayt_serto": "ܦܷܗܡܝ",
-    "translation_nl": "zij verstaan",
+    "translation_nl": "zij verstaan, begrijpen",
     "origin": "learner",
     "word_id": null,
     "order_index": 8
@@ -13708,7 +13708,7 @@
     "person": "1sg_m",
     "surayt_lat": "fahëmno",
     "surayt_serto": "ܦܰܗܷܡܢܐ",
-    "translation_nl": "ik (m.) verstond",
+    "translation_nl": "ik (m.) verstond, begreep",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -13717,7 +13717,7 @@
     "person": "1sg_f",
     "surayt_lat": "fahimono",
     "surayt_serto": "ܦܰܗܝܡܳܢܐ",
-    "translation_nl": "ik (v.) verstond",
+    "translation_nl": "ik (v.) verstond, begreep",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -13726,7 +13726,7 @@
     "person": "2sg",
     "surayt_lat": "fahimat",
     "surayt_serto": "ܦܰܗܝܡܰܬ",
-    "translation_nl": "jij verstond",
+    "translation_nl": "jij verstond, begreep",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -13735,7 +13735,7 @@
     "person": "3sg_m",
     "surayt_lat": "fahëm",
     "surayt_serto": "ܦܰܗܷܡ",
-    "translation_nl": "hij verstond",
+    "translation_nl": "hij verstond, begreep",
     "origin": "learner",
     "word_id": null,
     "order_index": 4
@@ -13744,7 +13744,7 @@
     "person": "3sg_f",
     "surayt_lat": "fahimo",
     "surayt_serto": "ܦܰܗܝܡܐ",
-    "translation_nl": "zij verstond",
+    "translation_nl": "zij verstond, begreep",
     "origin": "learner",
     "word_id": null,
     "order_index": 5
@@ -13753,7 +13753,7 @@
     "person": "1pl",
     "surayt_lat": "fahimina",
     "surayt_serto": "ܦܰܗܝܡܝܢܰܐ",
-    "translation_nl": "wij verstonden",
+    "translation_nl": "wij verstonden, begrepen",
     "origin": "learner",
     "word_id": null,
     "order_index": 6
@@ -13762,7 +13762,7 @@
     "person": "2pl",
     "surayt_lat": "fahimitu",
     "surayt_serto": "ܦܰܗܝܡܝܬܘ",
-    "translation_nl": "jullie verstonden",
+    "translation_nl": "jullie verstonden, begrepen",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -13771,7 +13771,7 @@
     "person": "3pl",
     "surayt_lat": "fahimi",
     "surayt_serto": "ܦܰܗܝܡܝ",
-    "translation_nl": "zij verstonden",
+    "translation_nl": "zij verstonden, begrepen",
     "origin": "learner",
     "word_id": null,
     "order_index": 8
@@ -16478,7 +16478,7 @@
  {
   "id": "par_dbr_ii_present",
   "kind": "verb",
-  "name_nl": "sturen, controleren",
+  "name_nl": "besturen, leiden",
   "root": "dbr",
   "stem": "II",
   "tense": "present",
@@ -16489,7 +16489,7 @@
     "person": "1sg_m",
     "surayt_lat": "mdabarno",
     "surayt_serto": "ܡܕܰܒܰܪܢܐ",
-    "translation_nl": "ik (m.) stuur, controleer",
+    "translation_nl": "ik (m.) bestuur, leid",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -16498,7 +16498,7 @@
     "person": "1sg_f",
     "surayt_lat": "mdabrono",
     "surayt_serto": "ܡܕܰܒܪܳܢܐ",
-    "translation_nl": "ik (v.) stuur, controleer",
+    "translation_nl": "ik (v.) bestuur, leid",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -16507,7 +16507,7 @@
     "person": "2sg",
     "surayt_lat": "mdabrat",
     "surayt_serto": "ܡܕܰܒܪܰܬ",
-    "translation_nl": "jij stuurt, controleert",
+    "translation_nl": "jij bestuurt, leidt",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -16516,7 +16516,7 @@
     "person": "3sg_m",
     "surayt_lat": "mdabar",
     "surayt_serto": "ܡܕܰܒܰܪ",
-    "translation_nl": "hij stuurt, controleert",
+    "translation_nl": "hij bestuurt, leidt",
     "origin": "source",
     "word_id": null,
     "order_index": 4
@@ -16525,7 +16525,7 @@
     "person": "3sg_f",
     "surayt_lat": "mdabro",
     "surayt_serto": "ܡܕܰܒܪܐ",
-    "translation_nl": "zij stuurt, controleert",
+    "translation_nl": "zij bestuurt, leidt",
     "origin": "learner",
     "word_id": null,
     "order_index": 5
@@ -16534,7 +16534,7 @@
     "person": "1pl",
     "surayt_lat": "mdabrina",
     "surayt_serto": "ܡܕܰܒܪܝܢܰܐ",
-    "translation_nl": "wij sturen, controleren",
+    "translation_nl": "wij besturen, leiden",
     "origin": "learner",
     "word_id": null,
     "order_index": 6
@@ -16543,7 +16543,7 @@
     "person": "2pl",
     "surayt_lat": "mdabritu",
     "surayt_serto": "ܡܕܰܒܪܝܬܘ",
-    "translation_nl": "jullie sturen, controleren",
+    "translation_nl": "jullie besturen, leiden",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -16552,7 +16552,7 @@
     "person": "3pl",
     "surayt_lat": "mdabri",
     "surayt_serto": "ܡܕܰܒܪܝ",
-    "translation_nl": "zij sturen, controleren",
+    "translation_nl": "zij besturen, leiden",
     "origin": "learner",
     "word_id": null,
     "order_index": 8
@@ -16562,7 +16562,7 @@
  {
   "id": "par_dbr_ii_past",
   "kind": "verb",
-  "name_nl": "sturen, controleren",
+  "name_nl": "besturen, leiden",
   "root": "dbr",
   "stem": "II",
   "tense": "past",
@@ -16573,7 +16573,7 @@
     "person": "1sg",
     "surayt_lat": "mdabarli",
     "surayt_serto": "ܡܕܰܒܰܪܠܝ",
-    "translation_nl": "ik stuurde, controleerde",
+    "translation_nl": "ik bestuurde, leidde",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -16582,7 +16582,7 @@
     "person": "2sg_m",
     "surayt_lat": "mdabarlux",
     "surayt_serto": "ܡܕܰܒܰܪܠܘܟ݂",
-    "translation_nl": "jij (m.) stuurde, controleerde",
+    "translation_nl": "jij (m.) bestuurde, leidde",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -16591,7 +16591,7 @@
     "person": "2sg_f",
     "surayt_lat": "mdabarlax",
     "surayt_serto": "ܡܕܰܒܰܪܠܰܟ݂",
-    "translation_nl": "jij (v.) stuurde, controleerde",
+    "translation_nl": "jij (v.) bestuurde, leidde",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -16600,7 +16600,7 @@
     "person": "3sg_m",
     "surayt_lat": "mdabarle",
     "surayt_serto": "ܡܕܰܒܰܪܠܶܗ",
-    "translation_nl": "hij stuurde, controleerde",
+    "translation_nl": "hij bestuurde, leidde",
     "origin": "learner",
     "word_id": null,
     "order_index": 4
@@ -16609,7 +16609,7 @@
     "person": "3sg_f",
     "surayt_lat": "mdabarla",
     "surayt_serto": "ܡܕܰܒܰܪܠܰܗ",
-    "translation_nl": "zij stuurde, controleerde",
+    "translation_nl": "zij bestuurde, leidde",
     "origin": "learner",
     "word_id": null,
     "order_index": 5
@@ -16618,7 +16618,7 @@
     "person": "1pl",
     "surayt_lat": "mdabarlan",
     "surayt_serto": "ܡܕܰܒܰܪܠܰܢ",
-    "translation_nl": "wij stuurden, controleerden",
+    "translation_nl": "wij bestuurden, leidden",
     "origin": "learner",
     "word_id": null,
     "order_index": 6
@@ -16627,7 +16627,7 @@
     "person": "2pl",
     "surayt_lat": "mdabarxu",
     "surayt_serto": "ܡܕܰܒܰܪܟ݂ܘ",
-    "translation_nl": "jullie stuurden, controleerden",
+    "translation_nl": "jullie bestuurden, leidden",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -16636,7 +16636,7 @@
     "person": "3pl",
     "surayt_lat": "mdabarre",
     "surayt_serto": "ܡܕܰܒܰܪܪܶܗ",
-    "translation_nl": "zij stuurden, controleerden",
+    "translation_nl": "zij bestuurden, leidden",
     "origin": "learner",
     "word_id": null,
     "order_index": 8
@@ -16900,7 +16900,7 @@
     "person": "1sg_m",
     "surayt_lat": "maḥweno",
     "surayt_serto": "ܡܰܚܘܶܢܐ",
-    "translation_nl": "ik (m.) laat zien",
+    "translation_nl": "ik (m.) laat zien, zie eruit",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -16909,7 +16909,7 @@
     "person": "1sg_f",
     "surayt_lat": "maḥwyono",
     "surayt_serto": "ܡܰܚܘܝܳܢܐ",
-    "translation_nl": "ik (v.) laat zien",
+    "translation_nl": "ik (v.) laat zien, zie eruit",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -16918,7 +16918,7 @@
     "person": "2sg_m",
     "surayt_lat": "maḥwat",
     "surayt_serto": "ܡܰܚܘܰܬ",
-    "translation_nl": "jij (m.) laat zien",
+    "translation_nl": "jij (m.) laat zien, ziet eruit",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -16927,7 +16927,7 @@
     "person": "2sg_f",
     "surayt_lat": "maḥwyat",
     "surayt_serto": "ܡܰܚܘܝܰܬ",
-    "translation_nl": "jij (v.) laat zien",
+    "translation_nl": "jij (v.) laat zien, ziet eruit",
     "origin": "learner",
     "word_id": null,
     "order_index": 4
@@ -16936,7 +16936,7 @@
     "person": "3sg_m",
     "surayt_lat": "maḥwe",
     "surayt_serto": "ܡܰܚܘܶܐ",
-    "translation_nl": "hij laat zien",
+    "translation_nl": "hij laat zien, ziet eruit",
     "origin": "source",
     "word_id": null,
     "order_index": 5
@@ -16945,7 +16945,7 @@
     "person": "3sg_f",
     "surayt_lat": "maḥwyo",
     "surayt_serto": "ܡܰܚܘܝܐ",
-    "translation_nl": "zij laat zien",
+    "translation_nl": "zij laat zien, ziet eruit",
     "origin": "learner",
     "word_id": null,
     "order_index": 6
@@ -16954,7 +16954,7 @@
     "person": "1pl",
     "surayt_lat": "maḥwina",
     "surayt_serto": "ܡܰܚܘܝܢܰܐ",
-    "translation_nl": "wij laten zien",
+    "translation_nl": "wij laten zien, zien eruit",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -16963,7 +16963,7 @@
     "person": "2pl",
     "surayt_lat": "maḥwitu",
     "surayt_serto": "ܡܰܚܘܝܬܘ",
-    "translation_nl": "jullie laten zien",
+    "translation_nl": "jullie laten zien, zien eruit",
     "origin": "learner",
     "word_id": null,
     "order_index": 8
@@ -16972,7 +16972,7 @@
     "person": "3pl",
     "surayt_lat": "maḥwën",
     "surayt_serto": "ܡܰܚܘܷܢ",
-    "translation_nl": "zij laten zien",
+    "translation_nl": "zij laten zien, zien eruit",
     "origin": "source",
     "word_id": null,
     "order_index": 9
@@ -16993,7 +16993,7 @@
     "person": "1sg",
     "surayt_lat": "maḥweli",
     "surayt_serto": "ܡܰܚܘܶܠܝ",
-    "translation_nl": "ik liet zien",
+    "translation_nl": "ik liet zien, zag eruit",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -17002,7 +17002,7 @@
     "person": "2sg_m",
     "surayt_lat": "maḥwelux",
     "surayt_serto": "ܡܰܚܘܶܠܘܟ݂",
-    "translation_nl": "jij (m.) liet zien",
+    "translation_nl": "jij (m.) liet zien, zag eruit",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -17011,7 +17011,7 @@
     "person": "2sg_f",
     "surayt_lat": "maḥwelax",
     "surayt_serto": "ܡܰܚܘܶܠܰܟ݂",
-    "translation_nl": "jij (v.) liet zien",
+    "translation_nl": "jij (v.) liet zien, zag eruit",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -17020,7 +17020,7 @@
     "person": "3sg_m",
     "surayt_lat": "maḥwele",
     "surayt_serto": "ܡܰܚܘܶܠܶܗ",
-    "translation_nl": "hij liet zien",
+    "translation_nl": "hij liet zien, zag eruit",
     "origin": "source",
     "word_id": "w_u17_mawele_d5f20c",
     "order_index": 4
@@ -17029,7 +17029,7 @@
     "person": "3sg_f",
     "surayt_lat": "maḥwela",
     "surayt_serto": "ܡܰܚܘܶܠܰܗ",
-    "translation_nl": "zij liet zien",
+    "translation_nl": "zij liet zien, zag eruit",
     "origin": "learner",
     "word_id": null,
     "order_index": 5
@@ -17038,7 +17038,7 @@
     "person": "1pl",
     "surayt_lat": "maḥwelan",
     "surayt_serto": "ܡܰܚܘܶܠܰܢ",
-    "translation_nl": "wij lieten zien",
+    "translation_nl": "wij lieten zien, zagen eruit",
     "origin": "learner",
     "word_id": null,
     "order_index": 6
@@ -17047,7 +17047,7 @@
     "person": "2pl",
     "surayt_lat": "maḥwalxu",
     "surayt_serto": "ܡܰܚܘܰܠܟ݂ܘ",
-    "translation_nl": "jullie lieten zien",
+    "translation_nl": "jullie lieten zien, zagen eruit",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -17056,7 +17056,7 @@
     "person": "3pl",
     "surayt_lat": "maḥwalle",
     "surayt_serto": "ܡܰܚܘܰܠܠܶܗ",
-    "translation_nl": "zij lieten zien",
+    "translation_nl": "zij lieten zien, zagen eruit",
     "origin": "learner",
     "word_id": null,
     "order_index": 8
@@ -17077,7 +17077,7 @@
     "person": "1sg_m",
     "surayt_lat": "makṯawno",
     "surayt_serto": "ܡܰܟܬ݂ܰܘܢܐ",
-    "translation_nl": "ik (m.) schrijf me in",
+    "translation_nl": "ik (m.) schrijf in",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -17086,7 +17086,7 @@
     "person": "1sg_f",
     "surayt_lat": "makaṯwono",
     "surayt_serto": "ܡܰܟܰܬ݂ܘܳܢܐ",
-    "translation_nl": "ik (v.) schrijf me in",
+    "translation_nl": "ik (v.) schrijf in",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -17095,7 +17095,7 @@
     "person": "2sg",
     "surayt_lat": "makaṯwat",
     "surayt_serto": "ܡܰܟܰܬ݂ܘܰܬ",
-    "translation_nl": "jij schrijft je in",
+    "translation_nl": "jij schrijft in",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -17104,7 +17104,7 @@
     "person": "3sg_m",
     "surayt_lat": "makṯaw",
     "surayt_serto": "ܡܰܟܬ݂ܰܘ",
-    "translation_nl": "hij schrijft zich in",
+    "translation_nl": "hij schrijft in",
     "origin": "learner",
     "word_id": null,
     "order_index": 4
@@ -17113,7 +17113,7 @@
     "person": "3sg_f",
     "surayt_lat": "makaṯwo",
     "surayt_serto": "ܡܰܟܰܬ݂ܘܐ",
-    "translation_nl": "zij schrijft zich in",
+    "translation_nl": "zij schrijft in",
     "origin": "learner",
     "word_id": null,
     "order_index": 5
@@ -17122,7 +17122,7 @@
     "person": "1pl",
     "surayt_lat": "makaṯwina",
     "surayt_serto": "ܡܰܟܰܬ݂ܘܝܢܰܐ",
-    "translation_nl": "wij schrijven ons in",
+    "translation_nl": "wij schrijven in",
     "origin": "learner",
     "word_id": null,
     "order_index": 6
@@ -17131,7 +17131,7 @@
     "person": "2pl",
     "surayt_lat": "makaṯwitu",
     "surayt_serto": "ܡܰܟܰܬ݂ܘܝܬܘ",
-    "translation_nl": "jullie schrijven je in",
+    "translation_nl": "jullie schrijven in",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -17140,7 +17140,7 @@
     "person": "3pl",
     "surayt_lat": "makaṯwi",
     "surayt_serto": "ܡܰܟܰܬ݂ܘܝ",
-    "translation_nl": "zij schrijven zich in",
+    "translation_nl": "zij schrijven in",
     "origin": "learner",
     "word_id": null,
     "order_index": 8
@@ -17161,7 +17161,7 @@
     "person": "1sg",
     "surayt_lat": "makṯawli",
     "surayt_serto": "ܡܰܟܬ݂ܰܘܠܝ",
-    "translation_nl": "ik schreef me in",
+    "translation_nl": "ik schreef in",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -17170,7 +17170,7 @@
     "person": "2sg_m",
     "surayt_lat": "makṯawlux",
     "surayt_serto": "ܡܰܟܬ݂ܰܘܠܘܟ݂",
-    "translation_nl": "jij (m.) schreef je in",
+    "translation_nl": "jij (m.) schreef in",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -17179,7 +17179,7 @@
     "person": "2sg_f",
     "surayt_lat": "makṯawlax",
     "surayt_serto": "ܡܰܟܬ݂ܰܘܠܰܟ݂",
-    "translation_nl": "jij (v.) schreef je in",
+    "translation_nl": "jij (v.) schreef in",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -17188,7 +17188,7 @@
     "person": "3sg_m",
     "surayt_lat": "makṯawle",
     "surayt_serto": "ܡܰܟܬ݂ܰܘܠܶܗ",
-    "translation_nl": "hij schreef zich in",
+    "translation_nl": "hij schreef in",
     "origin": "source",
     "word_id": "w_u17_makawle_39b9ed",
     "order_index": 4
@@ -17197,7 +17197,7 @@
     "person": "3sg_f",
     "surayt_lat": "makṯawla",
     "surayt_serto": "ܡܰܟܬ݂ܰܘܠܰܗ",
-    "translation_nl": "zij schreef zich in",
+    "translation_nl": "zij schreef in",
     "origin": "learner",
     "word_id": null,
     "order_index": 5
@@ -17206,7 +17206,7 @@
     "person": "1pl",
     "surayt_lat": "makṯawlan",
     "surayt_serto": "ܡܰܟܬ݂ܰܘܠܰܢ",
-    "translation_nl": "wij schreven ons in",
+    "translation_nl": "wij schreven in",
     "origin": "learner",
     "word_id": null,
     "order_index": 6
@@ -17215,7 +17215,7 @@
     "person": "2pl",
     "surayt_lat": "makṯawxu",
     "surayt_serto": "ܡܰܟܬ݂ܰܘܟ݂ܘ",
-    "translation_nl": "jullie schreven je in",
+    "translation_nl": "jullie schreven in",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -17224,7 +17224,7 @@
     "person": "3pl",
     "surayt_lat": "makṯawwe",
     "surayt_serto": "ܡܰܟܬ݂ܰܘܘܶܗ",
-    "translation_nl": "zij schreven zich in",
+    "translation_nl": "zij schreven in",
     "origin": "learner",
     "word_id": null,
     "order_index": 8
@@ -22244,7 +22244,7 @@
  {
   "id": "par_nyh1_i_present",
   "kind": "verb",
-  "name_nl": "gezond worden",
+  "name_nl": "beter worden",
   "root": "nyḥ",
   "stem": "I",
   "tense": "present",
@@ -22255,7 +22255,7 @@
     "person": "1sg_m",
     "surayt_lat": "noyaḥno",
     "surayt_serto": "ܢܳܝܰܚܢܐ",
-    "translation_nl": "ik (m.) word gezond",
+    "translation_nl": "ik (m.) word beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -22264,7 +22264,7 @@
     "person": "1sg_f",
     "surayt_lat": "nayḥono",
     "surayt_serto": "ܢܰܝܚܳܢܐ",
-    "translation_nl": "ik (v.) word gezond",
+    "translation_nl": "ik (v.) word beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -22273,7 +22273,7 @@
     "person": "2sg",
     "surayt_lat": "nayḥat",
     "surayt_serto": "ܢܰܝܚܰܬ",
-    "translation_nl": "jij wordt gezond",
+    "translation_nl": "jij wordt beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -22282,7 +22282,7 @@
     "person": "3sg_m",
     "surayt_lat": "noyaḥ",
     "surayt_serto": "ܢܳܝܰܚ",
-    "translation_nl": "hij wordt gezond",
+    "translation_nl": "hij wordt beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 4
@@ -22291,7 +22291,7 @@
     "person": "3sg_f",
     "surayt_lat": "nayḥo",
     "surayt_serto": "ܢܰܝܚܐ",
-    "translation_nl": "zij wordt gezond",
+    "translation_nl": "zij wordt beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 5
@@ -22300,7 +22300,7 @@
     "person": "1pl",
     "surayt_lat": "nayḥina",
     "surayt_serto": "ܢܰܝܚܝܢܰܐ",
-    "translation_nl": "wij worden gezond",
+    "translation_nl": "wij worden beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 6
@@ -22309,7 +22309,7 @@
     "person": "2pl",
     "surayt_lat": "nayḥitu",
     "surayt_serto": "ܢܰܝܚܝܬܘ",
-    "translation_nl": "jullie worden gezond",
+    "translation_nl": "jullie worden beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -22318,7 +22318,7 @@
     "person": "3pl",
     "surayt_lat": "nayḥi",
     "surayt_serto": "ܢܰܝܚܝ",
-    "translation_nl": "zij worden gezond",
+    "translation_nl": "zij worden beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 8
@@ -22328,7 +22328,7 @@
  {
   "id": "par_nyh1_i_past",
   "kind": "verb",
-  "name_nl": "gezond worden",
+  "name_nl": "beter worden",
   "root": "nyḥ",
   "stem": "I",
   "tense": "past",
@@ -22339,7 +22339,7 @@
     "person": "1sg_m",
     "surayt_lat": "nayëḥno",
     "surayt_serto": "ܢܰܝܷܚܢܐ",
-    "translation_nl": "ik (m.) werd gezond",
+    "translation_nl": "ik (m.) werd beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -22348,7 +22348,7 @@
     "person": "1sg_f",
     "surayt_lat": "nayiḥono",
     "surayt_serto": "ܢܰܝܝܚܳܢܐ",
-    "translation_nl": "ik (v.) werd gezond",
+    "translation_nl": "ik (v.) werd beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -22357,7 +22357,7 @@
     "person": "2sg",
     "surayt_lat": "nayiḥat",
     "surayt_serto": "ܢܰܝܝܚܰܬ",
-    "translation_nl": "jij werd gezond",
+    "translation_nl": "jij werd beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -22366,7 +22366,7 @@
     "person": "3sg_m",
     "surayt_lat": "nayëḥ",
     "surayt_serto": "ܢܰܝܷܚ",
-    "translation_nl": "hij werd gezond",
+    "translation_nl": "hij werd beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 4
@@ -22375,7 +22375,7 @@
     "person": "3sg_f",
     "surayt_lat": "nayiḥo",
     "surayt_serto": "ܢܰܝܝܚܐ",
-    "translation_nl": "zij werd gezond",
+    "translation_nl": "zij werd beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 5
@@ -22384,7 +22384,7 @@
     "person": "1pl",
     "surayt_lat": "nayiḥina",
     "surayt_serto": "ܢܰܝܝܚܝܢܰܐ",
-    "translation_nl": "wij werden gezond",
+    "translation_nl": "wij werden beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 6
@@ -22393,7 +22393,7 @@
     "person": "2pl",
     "surayt_lat": "nayiḥitu",
     "surayt_serto": "ܢܰܝܝܚܝܬܘ",
-    "translation_nl": "jullie werden gezond",
+    "translation_nl": "jullie werden beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -22402,7 +22402,7 @@
     "person": "3pl",
     "surayt_lat": "nayiḥi",
     "surayt_serto": "ܢܰܝܝܚܝ",
-    "translation_nl": "zij werden gezond",
+    "translation_nl": "zij werden beter",
     "origin": "learner",
     "word_id": null,
     "order_index": 8
@@ -22412,7 +22412,7 @@
  {
   "id": "par_qdm_ii_present",
   "kind": "verb",
-  "name_nl": "naar voren komen, indienen",
+  "name_nl": "dichterbij komen, indienen",
   "root": "qdm",
   "stem": "II",
   "tense": "present",
@@ -22423,7 +22423,7 @@
     "person": "1sg_m",
     "surayt_lat": "mqadamno",
     "surayt_serto": "ܡܩܰܕܰܡܢܐ",
-    "translation_nl": "ik (m.) kom naar voren, dien in",
+    "translation_nl": "ik (m.) kom dichterbij, dien in",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -22432,7 +22432,7 @@
     "person": "1sg_f",
     "surayt_lat": "mqadmono",
     "surayt_serto": "ܡܩܰܕܡܳܢܐ",
-    "translation_nl": "ik (v.) kom naar voren, dien in",
+    "translation_nl": "ik (v.) kom dichterbij, dien in",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -22441,7 +22441,7 @@
     "person": "2sg",
     "surayt_lat": "mqadmat",
     "surayt_serto": "ܡܩܰܕܡܰܬ",
-    "translation_nl": "jij komt naar voren, dient in",
+    "translation_nl": "jij komt dichterbij, dient in",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -22450,7 +22450,7 @@
     "person": "3sg_m",
     "surayt_lat": "mqadam",
     "surayt_serto": "ܡܩܰܕܰܡ",
-    "translation_nl": "hij komt naar voren, dient in",
+    "translation_nl": "hij komt dichterbij, dient in",
     "origin": "learner",
     "word_id": null,
     "order_index": 4
@@ -22459,7 +22459,7 @@
     "person": "3sg_f",
     "surayt_lat": "mqadmo",
     "surayt_serto": "ܡܩܰܕܡܐ",
-    "translation_nl": "zij komt naar voren, dient in",
+    "translation_nl": "zij komt dichterbij, dient in",
     "origin": "learner",
     "word_id": null,
     "order_index": 5
@@ -22468,7 +22468,7 @@
     "person": "1pl",
     "surayt_lat": "mqadmina",
     "surayt_serto": "ܡܩܰܕܡܝܢܰܐ",
-    "translation_nl": "wij komen naar voren, dienen in",
+    "translation_nl": "wij komen dichterbij, dienen in",
     "origin": "learner",
     "word_id": null,
     "order_index": 6
@@ -22477,7 +22477,7 @@
     "person": "2pl",
     "surayt_lat": "mqadmitu",
     "surayt_serto": "ܡܩܰܕܡܝܬܘ",
-    "translation_nl": "jullie komen naar voren, dienen in",
+    "translation_nl": "jullie komen dichterbij, dienen in",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -22486,7 +22486,7 @@
     "person": "3pl",
     "surayt_lat": "mqadmi",
     "surayt_serto": "ܡܩܰܕܡܝ",
-    "translation_nl": "zij komen naar voren, dienen in",
+    "translation_nl": "zij komen dichterbij, dienen in",
     "origin": "learner",
     "word_id": null,
     "order_index": 8
@@ -22496,7 +22496,7 @@
  {
   "id": "par_qdm_ii_past",
   "kind": "verb",
-  "name_nl": "naar voren komen, indienen",
+  "name_nl": "dichterbij komen, indienen",
   "root": "qdm",
   "stem": "II",
   "tense": "past",
@@ -22507,7 +22507,7 @@
     "person": "1sg",
     "surayt_lat": "mqadamli",
     "surayt_serto": "ܡܩܰܕܰܡܠܝ",
-    "translation_nl": "ik kwam naar voren, diende in",
+    "translation_nl": "ik kwam dichterbij, diende in",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -22516,7 +22516,7 @@
     "person": "2sg_m",
     "surayt_lat": "mqadamlux",
     "surayt_serto": "ܡܩܰܕܰܡܠܘܟ݂",
-    "translation_nl": "jij (m.) kwam naar voren, diende in",
+    "translation_nl": "jij (m.) kwam dichterbij, diende in",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -22525,7 +22525,7 @@
     "person": "2sg_f",
     "surayt_lat": "mqadamlax",
     "surayt_serto": "ܡܩܰܕܰܡܠܰܟ݂",
-    "translation_nl": "jij (v.) kwam naar voren, diende in",
+    "translation_nl": "jij (v.) kwam dichterbij, diende in",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -22534,7 +22534,7 @@
     "person": "3sg_m",
     "surayt_lat": "mqadamle",
     "surayt_serto": "ܡܩܰܕܰܡܠܶܗ",
-    "translation_nl": "hij kwam naar voren, diende in",
+    "translation_nl": "hij kwam dichterbij, diende in",
     "origin": "source",
     "word_id": "w_u17_mqadamle_449fd3",
     "order_index": 4
@@ -22543,7 +22543,7 @@
     "person": "3sg_f",
     "surayt_lat": "mqadamla",
     "surayt_serto": "ܡܩܰܕܰܡܠܰܗ",
-    "translation_nl": "zij kwam naar voren, diende in",
+    "translation_nl": "zij kwam dichterbij, diende in",
     "origin": "source",
     "word_id": null,
     "order_index": 5
@@ -22552,7 +22552,7 @@
     "person": "1pl",
     "surayt_lat": "mqadamlan",
     "surayt_serto": "ܡܩܰܕܰܡܠܰܢ",
-    "translation_nl": "wij kwamen naar voren, dienden in",
+    "translation_nl": "wij kwamen dichterbij, dienden in",
     "origin": "learner",
     "word_id": null,
     "order_index": 6
@@ -22561,7 +22561,7 @@
     "person": "2pl",
     "surayt_lat": "mqadamxu",
     "surayt_serto": "ܡܩܰܕܰܡܟ݂ܘ",
-    "translation_nl": "jullie kwamen naar voren, dienden in",
+    "translation_nl": "jullie kwamen dichterbij, dienden in",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -22570,7 +22570,7 @@
     "person": "3pl",
     "surayt_lat": "mqadamme",
     "surayt_serto": "ܡܩܰܕܰܡܡܶܗ",
-    "translation_nl": "zij kwamen naar voren, dienden in",
+    "translation_nl": "zij kwamen dichterbij, dienden in",
     "origin": "learner",
     "word_id": null,
     "order_index": 8
@@ -23774,7 +23774,7 @@
  {
   "id": "par_cly_iii_present",
   "kind": "verb",
-  "name_nl": "omhoog doen",
+  "name_nl": "optillen, verhogen",
   "root": "cly",
   "stem": "III",
   "tense": "present",
@@ -23785,7 +23785,7 @@
     "person": "1sg_m",
     "surayt_lat": "macleno",
     "surayt_serto": "ܡܰܥܠܶܢܐ",
-    "translation_nl": "ik (m.) doe omhoog",
+    "translation_nl": "ik (m.) til op, verhoog",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -23794,7 +23794,7 @@
     "person": "1sg_f",
     "surayt_lat": "maclyono",
     "surayt_serto": "ܡܰܥܠܝܳܢܐ",
-    "translation_nl": "ik (v.) doe omhoog",
+    "translation_nl": "ik (v.) til op, verhoog",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -23803,7 +23803,7 @@
     "person": "2sg_m",
     "surayt_lat": "maclat",
     "surayt_serto": "ܡܰܥܠܰܬ",
-    "translation_nl": "jij (m.) doet omhoog",
+    "translation_nl": "jij (m.) tilt op, verhoogt",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -23812,7 +23812,7 @@
     "person": "2sg_f",
     "surayt_lat": "maclyat",
     "surayt_serto": "ܡܰܥܠܝܰܬ",
-    "translation_nl": "jij (v.) doet omhoog",
+    "translation_nl": "jij (v.) tilt op, verhoogt",
     "origin": "learner",
     "word_id": null,
     "order_index": 4
@@ -23821,7 +23821,7 @@
     "person": "3sg_m",
     "surayt_lat": "macle",
     "surayt_serto": "ܡܰܥܠܶܐ",
-    "translation_nl": "hij doet omhoog",
+    "translation_nl": "hij tilt op, verhoogt",
     "origin": "learner",
     "word_id": null,
     "order_index": 5
@@ -23830,7 +23830,7 @@
     "person": "3sg_f",
     "surayt_lat": "maclyo",
     "surayt_serto": "ܡܰܥܠܝܐ",
-    "translation_nl": "zij doet omhoog",
+    "translation_nl": "zij tilt op, verhoogt",
     "origin": "learner",
     "word_id": null,
     "order_index": 6
@@ -23839,7 +23839,7 @@
     "person": "1pl",
     "surayt_lat": "maclina",
     "surayt_serto": "ܡܰܥܠܝܢܰܐ",
-    "translation_nl": "wij doen omhoog",
+    "translation_nl": "wij tillen op, verhogen",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -23848,7 +23848,7 @@
     "person": "2pl",
     "surayt_lat": "maclitu",
     "surayt_serto": "ܡܰܥܠܝܬܘ",
-    "translation_nl": "jullie doen omhoog",
+    "translation_nl": "jullie tillen op, verhogen",
     "origin": "learner",
     "word_id": null,
     "order_index": 8
@@ -23857,7 +23857,7 @@
     "person": "3pl",
     "surayt_lat": "maclën",
     "surayt_serto": "ܡܰܥܠܷܢ",
-    "translation_nl": "zij doen omhoog",
+    "translation_nl": "zij tillen op, verhogen",
     "origin": "learner",
     "word_id": null,
     "order_index": 9
@@ -23867,7 +23867,7 @@
  {
   "id": "par_cly_iii_past",
   "kind": "verb",
-  "name_nl": "omhoog doen",
+  "name_nl": "optillen, verhogen",
   "root": "cly",
   "stem": "III",
   "tense": "past",
@@ -23878,7 +23878,7 @@
     "person": "1sg",
     "surayt_lat": "macleli",
     "surayt_serto": "ܡܰܥܠܶܠܝ",
-    "translation_nl": "ik deed omhoog",
+    "translation_nl": "ik tilde op, verhoogde",
     "origin": "learner",
     "word_id": null,
     "order_index": 1
@@ -23887,7 +23887,7 @@
     "person": "2sg_m",
     "surayt_lat": "maclelux",
     "surayt_serto": "ܡܰܥܠܶܠܘܟ݂",
-    "translation_nl": "jij (m.) deed omhoog",
+    "translation_nl": "jij (m.) tilde op, verhoogde",
     "origin": "learner",
     "word_id": null,
     "order_index": 2
@@ -23896,7 +23896,7 @@
     "person": "2sg_f",
     "surayt_lat": "maclelax",
     "surayt_serto": "ܡܰܥܠܶܠܰܟ݂",
-    "translation_nl": "jij (v.) deed omhoog",
+    "translation_nl": "jij (v.) tilde op, verhoogde",
     "origin": "learner",
     "word_id": null,
     "order_index": 3
@@ -23905,7 +23905,7 @@
     "person": "3sg_m",
     "surayt_lat": "maclele",
     "surayt_serto": "ܡܰܥܠܶܠܶܗ",
-    "translation_nl": "hij deed omhoog",
+    "translation_nl": "hij tilde op, verhoogde",
     "origin": "learner",
     "word_id": null,
     "order_index": 4
@@ -23914,7 +23914,7 @@
     "person": "3sg_f",
     "surayt_lat": "maclela",
     "surayt_serto": "ܡܰܥܠܶܠܰܗ",
-    "translation_nl": "zij deed omhoog",
+    "translation_nl": "zij tilde op, verhoogde",
     "origin": "learner",
     "word_id": null,
     "order_index": 5
@@ -23923,7 +23923,7 @@
     "person": "1pl",
     "surayt_lat": "maclelan",
     "surayt_serto": "ܡܰܥܠܶܠܰܢ",
-    "translation_nl": "wij deden omhoog",
+    "translation_nl": "wij tilden op, verhoogden",
     "origin": "learner",
     "word_id": null,
     "order_index": 6
@@ -23932,7 +23932,7 @@
     "person": "2pl",
     "surayt_lat": "maclalxu",
     "surayt_serto": "ܡܰܥܠܰܠܟ݂ܘ",
-    "translation_nl": "jullie deden omhoog",
+    "translation_nl": "jullie tilden op, verhoogden",
     "origin": "learner",
     "word_id": null,
     "order_index": 7
@@ -23941,7 +23941,7 @@
     "person": "3pl",
     "surayt_lat": "maclalle",
     "surayt_serto": "ܡܰܥܠܰܠܠܶܗ",
-    "translation_nl": "zij deden omhoog",
+    "translation_nl": "zij tilden op, verhoogden",
     "origin": "source",
     "word_id": "w_u23_maclalle_3b05fb",
     "order_index": 8

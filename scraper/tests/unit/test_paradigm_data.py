@@ -107,22 +107,25 @@ def test_names_and_note_from_the_review(paradigms):
     assert paradigms["par_lzm_i_present"]["note_nl"] == (
         "Lozamno betekent: ik ben nodig. Ik heb nodig is kolozamli."
     )
+    assert paradigms["par_hwy_i_present"]["note_nl"] == "Howe betekent ook: het gebeurt."
+    assert paradigms["par_hwy_i_past"]["note_nl"] == "Hawi betekent ook: het gebeurde."
 
 
 @pytest.mark.parametrize(
     ("paradigm_id", "expected"),
     [
         # plain
-        ("par_fhm_i_present", {"1sg_m": "ik (m.) versta", "3sg_f": "zij verstaat"}),
-        ("par_fhm_i_past", {"3sg_f": "zij verstond", "3pl": "zij verstonden"}),
+        ("par_fhm_i_present", {"1sg_m": "ik (m.) versta, begrijp"}),
+        ("par_fhm_i_past", {"3pl": "zij verstonden, begrepen"}),
         # separable
         ("par_qym_i_present", {"1sg_m": "ik (m.) sta op", "2sg": "jij staat op"}),
         ("par_qym_i_past", {"3sg_m": "hij stond op", "1pl": "wij stonden op"}),
         ("par_mt1y_i_present", {"2pl": "jullie komen aan"}),
         # reflexive
-        ("par_lws1_i_present", {"1sg_m": "ik (m.) kleed me aan", "2sg": "jij kleedt je aan"}),
-        ("par_lws1_i_past", {"3sg_m": "hij kleedde zich aan", "1pl": "wij kleedden ons aan"}),
-        ("par_lws1_i_present", {"2pl": "jullie kleden je aan", "3pl": "zij kleden zich aan"}),
+        ("par_lws1_i_present", {"1sg_m": "ik (m.) draag, kleed me aan"}),
+        ("par_lws1_i_present", {"2sg": "jij draagt, kleedt je aan"}),
+        ("par_lws1_i_past", {"3sg_m": "hij droeg, kleedde zich aan"}),
+        ("par_lws1_i_past", {"1pl": "wij droegen, kleedden ons aan"}),
         # to be + adjective
         ("par_h1d1r_i_present", {"1sg_m": "ik (m.) ben gereed", "2sg": "jij bent gereed"}),
         ("par_h1d1r_i_present", {"3sg_m": "hij is gereed", "3pl": "zij zijn gereed"}),
@@ -130,7 +133,20 @@ def test_names_and_note_from_the_review(paradigms):
         # irregular
         ("par_qdr_i_present", {"2sg": "jij kunt", "3sg_m": "hij kan"}),
         ("par_a1bc_i_present", {"2sg": "jij wilt", "3sg_m": "hij wil"}),
+        # meaning as in the source, in natural Dutch
+        ("par_dbr_ii_present", {"3sg_m": "hij bestuurt, leidt"}),
+        ("par_cly_iii_past", {"3pl": "zij tilden op, verhoogden"}),
+        ("par_nyh1_i_past", {"3sg_m": "hij werd beter"}),
+        ("par_swc_i_present", {"3sg_m": "hij raakt vol"}),
+        ("par_qdm_ii_past", {"3sg_m": "hij kwam dichterbij, diende in"}),
+        ("par_kt2w_iii_present", {"1sg_m": "ik (m.) schrijf in"}),
+        ("par_a1d1c_i_past", {"1pl": "wij wisten, kenden"}),
+        ("par_h1wy_iii_present", {"2sg_m": "jij (m.) laat zien, ziet eruit"}),
         # other kinds
+        ("par_fixed_kijk_daar", {"2sg_m": "kijk, daar ben jij (m.)"}),
+        ("par_fixed_kijk_daar", {"2sg_f": "kijk, daar ben jij (v.)", "3sg_m": "kijk, daar is hij"}),
+        ("par_fixed_ik_jij_hij", {"3sg_f": "zij", "3pl": "zij (mv.)"}),
+        ("par_color_oranje", {"m": "oranje"}),
         ("par_fixed_hebben", {"1sg": "ik heb", "2sg_f": "jij (v.) hebt", "3sg_f": "zij heeft"}),
         ("par_fixed_met", {"1pl": "met ons", "3pl": "met hen"}),
         ("par_color_wit", {"m": "wit (m.)", "f": "wit (v.)", "pl": "wit (mv.)"}),
@@ -141,6 +157,17 @@ def test_names_and_note_from_the_review(paradigms):
 def test_dutch_is_conjugated_normally(paradigms, paradigm_id, expected):
     actual = dutch(paradigms[paradigm_id])
     assert {person: actual.get(person) for person in expected} == expected
+
+
+def test_name_and_forms_have_the_same_meanings(paradigms):
+    one_translation = {"par_hwy_i_present", "par_hwy_i_past"}  # the note gives "to happen"
+    one_translation |= {"par_qdr_i_present", "par_qdr_i_past"}  # two names for one meaning
+    for paradigm in paradigms.values():
+        if paradigm["kind"] != "verb" or paradigm["id"] in one_translation:
+            continue
+        name, text = paradigm["name_nl"], paradigm["forms"][-1]["translation_nl"]
+        assert name.count(",") == text.count(","), paradigm["id"]
+        assert ("zich" in name) == ("zich" in text), paradigm["id"]
 
 
 def test_dutch_has_no_unfinished_infinitives(paradigms):
