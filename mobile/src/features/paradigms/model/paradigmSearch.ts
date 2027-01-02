@@ -99,12 +99,17 @@ function scoreLatinForm(form: IndexedParadigmForm, q: string, qAlt: string): num
 }
 
 function matchesTypoCandidate(query: string, candidate: string): boolean {
-  return Math.abs(candidate.length - query.length) <= 1 && levenshteinDistance(query, candidate) <= 1;
+  return (
+    Math.abs(candidate.length - query.length) <= 1 && levenshteinDistance(query, candidate) <= 1
+  );
 }
 
 function scoreLatinTypoFallback(form: IndexedParadigmForm, q: string, qAlt: string): number {
   if (q.length < 4) return 0;
-  if (matchesTypoCandidate(qAlt, form.nlNorm) || (qAlt !== q && matchesTypoCandidate(q, form.nlNorm))) {
+  if (
+    matchesTypoCandidate(qAlt, form.nlNorm) ||
+    (qAlt !== q && matchesTypoCandidate(q, form.nlNorm))
+  ) {
     return 20;
   }
   if (matchesTypoCandidate(q, form.latNorm)) {

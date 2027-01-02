@@ -6,10 +6,7 @@ import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
-import {
-  formatParadigmKindNl,
-  formatParadigmTenseNl,
-} from "../../paradigms/model/paradigmModel";
+import { formatParadigmKindNl, formatParadigmTenseNl } from "../../paradigms/model/paradigmModel";
 import type { ParadigmSearchMatch } from "../../paradigms/model/paradigmSearch";
 import { DICT_ROW_MARGIN_BOTTOM } from "../dictionaryRowLayout";
 
@@ -60,8 +57,8 @@ export const DictionaryParadigmMatchesSection: React.FC<DictionaryParadigmMatche
           const form = match.matchedForm;
           const subtitle = form
             ? `${form.suraytLat}: ${form.translationNl}`
-            : tenseNl ??
-              (primaryParadigm ? formatParadigmKindNl(primaryParadigm.paradigm.kind) : "");
+            : (tenseNl ??
+              (primaryParadigm ? formatParadigmKindNl(primaryParadigm.paradigm.kind) : ""));
           const cleanedSerto = form?.suraytSerto ? cleanSertoDisplay(form.suraytSerto) : "";
 
           return (
