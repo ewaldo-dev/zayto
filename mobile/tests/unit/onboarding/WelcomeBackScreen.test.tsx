@@ -3,6 +3,7 @@ import { fireEvent, render } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import WelcomeBackScreen from "../../../src/features/onboarding/WelcomeBackScreen";
 import { useRenewedPath } from "../../helpers/renewedPath";
+import { SCRIPT_LESSONS } from "../../../src/features/alphabet/engine/scriptCurriculum";
 import { useAppStore } from "../../../src/store/useAppStore";
 
 jest.mock("react-native-safe-area-context", () => ({
@@ -256,6 +257,34 @@ describe("WelcomeBackScreen", () => {
     expect(mockSetWelcomeBackPending).toHaveBeenCalledWith(false);
     expect(mockMarkProgressBackupDirty).not.toHaveBeenCalled();
     expect(mockReplace).toHaveBeenCalledWith("/(tabs)/learn");
+  });
+
+  test("never shows zero chapters to a learner whose old chapters no longer count", async () => {
+    mockGetAllWithProgress.mockReturnValue([
+      { id: "path_01", orderIndex: 1, titleNl: "Begroeten", chapterState: "unlocked" },
+    ]);
+    mockGetScriptLessonProgress.mockReturnValueOnce(
+      Object.fromEntries(
+        SCRIPT_LESSONS.map(({ id }) => [id, { status: "completed", bestScore: 90, updatedAt: 1 }])
+      )
+    );
+    mockGetVocabularyBreakdown.mockReturnValueOnce({
+      learningCount: 5,
+      reviewCount: 4,
+      almostMasteredCount: 0,
+      masteredCount: 3,
+      dueNowCount: 2,
+      newCount: 100,
+    });
+    useRenewedPath();
+    try {
+      const { getByText, queryByText } = await render(<WelcomeBackScreen />);
+      expect(getByText("Schriftlessen")).toBeTruthy();
+      expect(getByText("6")).toBeTruthy();
+      expect(queryByText("Hoofdstukken")).toBeNull();
+    } finally {
+      jest.restoreAllMocks();
+    }
   });
 
   test("goes to the notice about the renewed path first, but only after consent", async () => {

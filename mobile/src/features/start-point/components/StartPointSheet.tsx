@@ -14,7 +14,7 @@ export function StartPointSheet({ visible, startPoint, onSelect, onClose }: Star
     <OptionSheet
       visible={visible}
       title="Waar wil je beginnen?"
-      hint="Alles voor je startpunt blijft open. Je voortgang verandert niet."
+      hint="Alles vóór je startpunt blijft open. Je voortgang verandert niet."
       onClose={onClose}
     >
       <OptionSheetSection>

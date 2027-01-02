@@ -13,7 +13,11 @@ import {
   progressBackupRepository,
 } from "../../../core/db/repositories";
 import { triggerImpactHaptic, triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
-import { getDisplayPhaseNumber, getShortLessonTitle } from "../../../engine/learningPathMeta";
+import {
+  getDisplayPhaseNumber,
+  getLearningPath,
+  getShortLessonTitle,
+} from "../../../engine/learningPathMeta";
 import { isPathNoticePending } from "../../../engine/learningPathTransition";
 import { readLearningProgress } from "../../../engine/learningProgressReader";
 import { getLevelProgress, LevelProgress } from "../../../engine/levels";
@@ -73,7 +77,11 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
         : "Letters";
 
     const passedChapters = lessons.filter((l) => l.chapterState === "passed").length;
-    const useChapterMetric = passedChapters > 0 || scriptPhase.isSkipped || wordLearned > 0;
+    // Chapters of the old path no longer count, so a zero here would read as lost progress.
+    const hidesZeroChapters =
+      getLearningPath().previousPath !== null && scriptPhase.completedCount > 0;
+    const useChapterMetric =
+      passedChapters > 0 || (!hidesZeroChapters && (scriptPhase.isSkipped || wordLearned > 0));
     const completedLessonsCount = useChapterMetric ? passedChapters : scriptPhase.completedCount;
     const completedLessonsLabel = useChapterMetric
       ? completedLessonsCount === 1
