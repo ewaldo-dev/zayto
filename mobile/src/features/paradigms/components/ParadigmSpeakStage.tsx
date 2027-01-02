@@ -61,6 +61,7 @@ export const ParadigmSpeakStage: React.FC<ParadigmSpeakStageProps> = ({
       options: step.silentOptions.map((opt) => ({
         id: opt.id,
         label: opt.labelPrimary,
+        detail: opt.labelSecondary,
         isCorrect: opt.isCorrect,
       })),
     };

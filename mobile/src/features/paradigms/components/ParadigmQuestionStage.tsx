@@ -17,6 +17,7 @@ import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/ty
 import { AudioPromptCard } from "../../quiz/components/AudioPromptCard";
 import { QuizOptionList, type QuizOptionItem } from "../../quiz/components/QuizOptionList";
 import type { ParadigmQuestionStep } from "../model/paradigmLessonBuilder";
+import { cleanParadigmTranslationNl, formatParadigmFormDetailNl } from "../model/paradigmModel";
 import type { ParadigmStepFeedback } from "../model/paradigmPracticeMachine";
 import {
   evaluateParadigmSertoTiles,
@@ -63,7 +64,7 @@ function formToVirtualWord(form: ParadigmFormEntry): WordRow {
     gender: null,
     pluralLat: null,
     pluralSerto: null,
-    translationNl: form.translationNl,
+    translationNl: cleanParadigmTranslationNl(form.translationNl),
     translationEn: "",
     translationDe: "",
     audioUrl: form.audioUrl,
@@ -259,6 +260,7 @@ export const ParadigmQuestionStage: React.FC<ParadigmQuestionStageProps> = ({
         <SertoTileBuilder
           key={step.stepKey}
           word={virtualWord}
+          promptDetailNl={formatParadigmFormDetailNl(step.targetForm.person)}
           disabled={isAnswered}
           extraDistractorTiles={step.extraDistractorTiles}
           onSubmit={handleTileSubmit}
@@ -269,6 +271,7 @@ export const ParadigmQuestionStage: React.FC<ParadigmQuestionStageProps> = ({
         <PhoneticTypeInput
           key={step.stepKey}
           word={virtualWord}
+          promptDetailNl={formatParadigmFormDetailNl(step.targetForm.person)}
           disabled={isAnswered}
           isKeyboardVisible={isKeyboardVisible}
           evaluateInput={handleTypingEvaluate}

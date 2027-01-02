@@ -116,6 +116,14 @@ export function formatParadigmPersonFullNl(person: string): string {
   return FULL_PERSON_LABELS_NL[person] ?? MISSING_PERSON_LABELS_NL[person] ?? person;
 }
 
+/** Number and gender written out, for the small line under a form in a question. */
+export function formatParadigmFormDetailNl(person: string): string | undefined {
+  if (person === "pl" || person.endsWith("pl")) return "meervoud";
+  if (person === "m" || person.endsWith("sg_m")) return "mannelijk, enkelvoud";
+  if (person === "f" || person.endsWith("sg_f")) return "vrouwelijk, enkelvoud";
+  return person.endsWith("sg") ? "enkelvoud" : undefined;
+}
+
 /** Strips redundant parenthetical gender/number markers like `(m.)`, `(v.)`, `(ev.)`, `(mv.)`. */
 export function cleanParadigmTranslationNl(translationNl: string): string {
   return translationNl

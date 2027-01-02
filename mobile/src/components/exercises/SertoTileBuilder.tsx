@@ -18,6 +18,8 @@ interface TileItem {
 
 interface SertoTileBuilderProps {
   word: WordRow;
+  /** Small line under the prompt, such as the number and gender of a form. */
+  promptDetailNl?: string;
   disabled: boolean;
   onSubmit: (isCorrect: boolean, assembledSerto?: string) => void;
   extraDistractorTiles?: string[];
@@ -26,6 +28,7 @@ interface SertoTileBuilderProps {
 
 export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
   word,
+  promptDetailNl,
   disabled,
   onSubmit,
   extraDistractorTiles,
@@ -85,9 +88,16 @@ export const SertoTileBuilder: React.FC<SertoTileBuilderProps> = ({
       {/* Unified card: target word + counter + audio + auto-scaling RTL assembly bar */}
       <SurfaceCard tone="elevated" padding="md" style={styles.unifiedCard}>
         <View style={styles.targetRow}>
-          <Text selectable={false} style={[styles.targetNl, { color: theme.textPrimary }]}>
-            {word.translationNl}
-          </Text>
+          <View style={styles.targetLabels}>
+            <Text selectable={false} style={[styles.targetNl, { color: theme.textPrimary }]}>
+              {word.translationNl}
+            </Text>
+            {promptDetailNl && (
+              <Text selectable={false} style={[styles.targetDetail, { color: theme.textSecondary }]}>
+                {promptDetailNl}
+              </Text>
+            )}
+          </View>
           {!examMode && (
             <View style={styles.targetRight}>
               <Text style={[styles.slotCounter, { color: theme.textMuted }]}>
@@ -195,13 +205,21 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 16,
   },
+  targetLabels: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: 10,
+  },
   targetNl: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 22,
     lineHeight: 31,
     includeFontPadding: true,
-    flex: 1,
-    paddingRight: 10,
+  },
+  targetDetail: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 14,
+    lineHeight: 20,
   },
   targetRight: {
     flexDirection: "row",

@@ -7,7 +7,9 @@ import type { SentenceRow } from "../../../db/schema";
 import { buildSertoTileChunks, splitSertoGraphemes } from "../../../engine/suraytLinguistics";
 import type { QuizOptionItem } from "../../quiz/components/QuizOptionList";
 import {
-  formatParadigmPersonShortNl,
+  cleanParadigmTranslationNl,
+  formatParadigmFormDetailNl,
+  formatParadigmPersonFullNl,
   resolveMissingPersons,
 } from "./paradigmModel";
 import {
@@ -162,7 +164,8 @@ export function buildParadigmRecognitionOptions(
     {
       id: `${target.paradigmId}_${target.person}`,
       wordId: target.wordId ?? undefined,
-      labelPrimary: target.translationNl,
+      labelPrimary: cleanParadigmTranslationNl(target.translationNl),
+      labelSecondary: formatParadigmFormDetailNl(target.person),
       isCorrect: true,
     },
   ];
@@ -176,7 +179,8 @@ export function buildParadigmRecognitionOptions(
     options.push({
       id: `${form.paradigmId}_${form.person}`,
       wordId: form.wordId ?? undefined,
-      labelPrimary: form.translationNl,
+      labelPrimary: cleanParadigmTranslationNl(form.translationNl),
+      labelSecondary: formatParadigmFormDetailNl(form.person),
       isCorrect: false,
     });
   };
@@ -368,13 +372,17 @@ export function formatParadigmWrongFeedbackNl(
   matchedOtherTense: "present" | "past" | null,
   targetTense: "present" | "past" | null
 ): string {
-  const targetLabel = formatParadigmPersonShortNl(target.person);
+  const targetLabel = formatParadigmPersonFullNl(target.person);
   if (verdict === "wrong_person" && matchedOther) {
-    const otherLabel = formatParadigmPersonShortNl(matchedOther.person);
+    const otherLabel = formatParadigmPersonFullNl(matchedOther.person);
     if (matchedOtherTense && targetTense && matchedOtherTense !== targetTense) {
       const otherTenseNl = matchedOtherTense === "past" ? "verleden tijd" : "tegenwoordige tijd";
       const targetTenseNl = targetTense === "past" ? "verleden tijd" : "tegenwoordige tijd";
-      return `Dat is ${matchedOther.translationNl} (${otherTenseNl}). Gevraagd: ${target.translationNl} (${targetTenseNl}).`;
+      const describe = (form: ParadigmFormEntry, tenseNl: string) => {
+        const details = [formatParadigmFormDetailNl(form.person), tenseNl].filter(Boolean);
+        return `${cleanParadigmTranslationNl(form.translationNl)} (${details.join(", ")})`;
+      };
+      return `Dat is ${describe(matchedOther, otherTenseNl)}. Gevraagd: ${describe(target, targetTenseNl)}.`;
     }
     return `Dat is ${otherLabel} (${matchedOther.suraytLat}). Gevraagd: ${targetLabel} (${target.suraytLat}).`;
   }
