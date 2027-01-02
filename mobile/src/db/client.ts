@@ -33,7 +33,7 @@ let contentSyncFailure: ContentSyncFailure | null = null;
 
 export type WalCheckpointMode = "PASSIVE" | "TRUNCATE";
 
-export const BUNDLED_CONTENT_VERSION = 36;
+export const BUNDLED_CONTENT_VERSION = 37;
 
 /**
  * Initializes the local SQLite database and syncs updated lessons/words
