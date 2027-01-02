@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { BookOpen, CheckCircle2, Mic, XCircle } from "lucide-react-native";
+import { BookOpen } from "lucide-react-native";
 import { Pill, PILL_ROW_HIT_SLOP, SurfaceCard } from "@suryoye-ui";
 import { PhoneticTypeInput } from "../../../components/exercises/PhoneticTypeInput";
 import { SertoTileBuilder } from "../../../components/exercises/SertoTileBuilder";
@@ -16,7 +16,7 @@ import type { SuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { AudioPromptCard } from "../../quiz/components/AudioPromptCard";
 import { QuizOptionList, type QuizOptionItem } from "../../quiz/components/QuizOptionList";
-import { formatParadigmWrongFeedbackNl, type ParadigmQuestionStep } from "../model/paradigmLessonBuilder";
+import type { ParadigmQuestionStep } from "../model/paradigmLessonBuilder";
 import type { ParadigmStepFeedback } from "../model/paradigmPracticeMachine";
 import {
   evaluateParadigmSertoTiles,
@@ -40,8 +40,6 @@ interface ParadigmQuestionStageProps {
   contextPillLabel?: string | null;
   /** Optional Phase 5 cheat-sheet opener (rendered only when allowCheatSheet is true). */
   onOpenCheatSheet?: () => void;
-  /** Optional Phase 5 verified rule sentence shown in wrong feedback. */
-  extraFeedbackRuleNl?: string | null;
   onSubmitAnswer: (payload: {
     isCorrect: boolean;
     verdict: ParadigmEvaluationResult["verdict"];
@@ -92,7 +90,6 @@ export const ParadigmQuestionStage: React.FC<ParadigmQuestionStageProps> = ({
   siblingContext,
   contextPillLabel,
   onOpenCheatSheet,
-  extraFeedbackRuleNl,
   onSubmitAnswer,
 }) => {
   const isAnswered = feedback !== null;
@@ -100,7 +97,6 @@ export const ParadigmQuestionStage: React.FC<ParadigmQuestionStageProps> = ({
   const showSerto = scriptMode !== "latin_only";
   const sertoDisplay = padSertoText(cleanSertoDisplay(step.targetForm.suraytSerto));
   const audioId = step.targetForm.wordId ?? `${step.targetForm.paradigmId}_${step.targetForm.person}`;
-  const hasOwnAudio = Boolean(step.targetForm.audioUrl || step.targetForm.audioAltUrl);
 
   const handleSelectOption = (opt: QuizOptionItem) => {
     if (isAnswered) return;
@@ -186,17 +182,6 @@ export const ParadigmQuestionStage: React.FC<ParadigmQuestionStageProps> = ({
         : step.questionType === "serto_tile_build"
           ? "Bouw de juiste vorm in Serto"
           : "Typ de juiste vorm in het Surayt";
-
-  const wrongDetailText =
-    feedback && !feedback.isCorrect
-      ? formatParadigmWrongFeedbackNl(
-          feedback.verdict === "wrong_person" ? "wrong_person" : "wrong_spelling",
-          step.targetForm,
-          feedback.matchedOtherForm,
-          feedback.matchedOtherTense,
-          entry.paradigm.tense
-        )
-      : null;
 
   return (
     <View style={styles.container}>
@@ -290,63 +275,6 @@ export const ParadigmQuestionStage: React.FC<ParadigmQuestionStageProps> = ({
           onSubmit={handleTypingSubmit}
         />
       )}
-
-      {feedback && (
-        <SurfaceCard
-          tone="elevated"
-          padding="md"
-          style={[
-            styles.feedbackCard,
-            {
-              backgroundColor: feedback.isCorrect ? theme.oliveSoft : theme.primarySoft,
-              borderColor: feedback.isCorrect ? theme.olive : theme.error,
-            },
-          ]}
-        >
-          <View style={styles.feedbackHeader}>
-            {feedback.isCorrect ? (
-              <CheckCircle2 size={18} color={theme.oliveText} />
-            ) : (
-              <XCircle size={18} color={theme.errorText} />
-            )}
-            <Text
-              style={[
-                styles.feedbackTitle,
-                { color: feedback.isCorrect ? theme.oliveText : theme.errorText },
-              ]}
-            >
-              {feedback.isCorrect
-                ? feedback.verdict === "almost"
-                  ? "Bijna exact!"
-                  : "Goed!"
-                : feedback.verdict === "wrong_person"
-                  ? "Andere vorm uit dit rijtje"
-                  : "Nog niet helemaal"}
-            </Text>
-          </View>
-
-          {wrongDetailText && (
-            <Text style={[styles.feedbackBody, { color: theme.textPrimary }]}>
-              {wrongDetailText}
-            </Text>
-          )}
-
-          {!feedback.isCorrect && extraFeedbackRuleNl && (
-            <Text style={[styles.feedbackRule, { color: theme.textSecondary }]}>
-              {extraFeedbackRuleNl}
-            </Text>
-          )}
-
-          {!hasOwnAudio && (
-            <View style={styles.hardopRow}>
-              <Mic size={13} color={theme.textSecondary} />
-              <Text style={[styles.hardopText, { color: theme.textSecondary }]}>
-                Zeg hardop na: {cleanLatinDisplay(step.targetForm.suraytLat)} ({step.targetForm.translationNl})
-              </Text>
-            </View>
-          )}
-        </SurfaceCard>
-      )}
     </View>
   );
 };
@@ -384,41 +312,5 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 20,
     textAlign: "center",
-  },
-  feedbackCard: {
-    borderWidth: 1.2,
-    gap: 6,
-  },
-  feedbackHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  feedbackTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 14,
-    flexShrink: 1,
-  },
-  feedbackBody: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  feedbackRule: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  hardopRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 6,
-    marginTop: 2,
-  },
-  hardopText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    flex: 1,
-    flexShrink: 1,
   },
 });

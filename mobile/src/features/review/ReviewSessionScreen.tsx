@@ -14,7 +14,7 @@ import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientMo
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { useAppStore } from "../../store/useAppStore";
-import { BottomDock, EmptyStateView, Pill, SessionTopBar, SuryoyeButton } from "@suryoye-ui";
+import { BottomDock, EmptyStateView, Pill, SessionTopBar } from "@suryoye-ui";
 import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
@@ -303,13 +303,27 @@ export default function ReviewSessionScreen() {
           )}
         </ScrollView>
 
-        {isParadigmStep && ctrl.paradigmFeedback && (
+        {isParadigmStep && paradigmStep && ctrl.paradigmFeedback && (
           <BottomDock>
-            <SuryoyeButton
-              testID="review-paradigm-next-btn"
-              label={ctrl.currentIdx + 1 >= ctrl.steps.length ? "Bekijk resultaat" : "Volgende"}
-              variant="primary"
-              onPress={ctrl.handleNext}
+            <QuizFeedbackDock
+              isCorrect={ctrl.paradigmFeedback.isCorrect}
+              isRetry={Boolean(paradigmStep.isRetry)}
+              earnedXp={ctrl.paradigmFeedback.isCorrect ? 5 : 0}
+              feedbackNote={
+                ctrl.paradigmFeedback.isCorrect && ctrl.paradigmFeedback.verdict === "almost"
+                  ? { verdictNl: "Bijna exact!" }
+                  : null
+              }
+              solution={
+                ctrl.paradigmFeedback.isCorrect
+                  ? null
+                  : {
+                      serto: paradigmStep.question.targetForm.suraytSerto,
+                      latin: cleanLatinDisplay(paradigmStep.question.targetForm.suraytLat),
+                      mode: scriptMode === "latin_only" ? "latin_only" : "dual",
+                    }
+              }
+              onNext={ctrl.handleNext}
             />
           </BottomDock>
         )}

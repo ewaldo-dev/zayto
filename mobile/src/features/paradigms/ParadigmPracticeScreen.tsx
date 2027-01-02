@@ -26,6 +26,8 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { useSessionCelebration } from "../post-session/hooks/useSessionCelebration";
+import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
+import type { AnswerDetail, AnswerNote } from "../quiz/model/quizFeedbackSolution";
 import { ParadigmGrammarCardBanner } from "./components/ParadigmGrammarCardBanner";
 import { ParadigmGrammarSheet } from "./components/ParadigmGrammarSheet";
 import { ParadigmOverviewStage } from "./components/ParadigmOverviewStage";
@@ -33,6 +35,7 @@ import { ParadigmQuestionStage } from "./components/ParadigmQuestionStage";
 import { ParadigmSpeakStage } from "./components/ParadigmSpeakStage";
 import { useParadigmPracticeController } from "./hooks/useParadigmPracticeController";
 import { buildErrorContrastRuleNl } from "./model/paradigmGrammarCards";
+import { formatParadigmWrongFeedbackNl } from "./model/paradigmLessonBuilder";
 import { formatParadigmTenseNl } from "./model/paradigmModel";
 
 const CONTEXT_SERTO_STYLE = getSertoTextStyle("md", false);
@@ -173,13 +176,41 @@ export default function ParadigmPracticeScreen() {
   }
 
   const step = ctrl.currentStep;
-  const showContinueDock = ctrl.state.phase === "overview" || ctrl.state.phase === "feedback";
-  const ctaLabel =
-    ctrl.state.phase === "overview"
-      ? "Oefen deze vormen"
-      : ctrl.state.currentIndex + 1 >= ctrl.state.steps.length
-        ? "Bekijk resultaat"
-        : "Volgende";
+  const feedback = ctrl.state.feedback;
+  const questionFeedbackSolution: AnswerDetail | null =
+    step?.kind === "question" && feedback && !feedback.isCorrect
+      ? {
+          serto: step.targetForm.suraytSerto,
+          latin: cleanLatinDisplay(step.targetForm.suraytLat),
+          mode: ctrl.scriptMode === "latin_only" ? "latin_only" : "dual",
+        }
+      : null;
+  const questionFeedbackNote: AnswerNote | null =
+    feedback?.isCorrect && feedback.verdict === "almost"
+      ? { verdictNl: "Bijna exact!" }
+      : null;
+  const wrongHintLine =
+    step?.kind === "question" && feedback && !feedback.isCorrect
+      ? [
+          feedback.verdict === "wrong_person"
+            ? formatParadigmWrongFeedbackNl(
+                "wrong_person",
+                step.targetForm,
+                feedback.matchedOtherForm,
+                feedback.matchedOtherTense,
+                entry.paradigm.tense
+              )
+            : null,
+          buildErrorContrastRuleNl(
+            feedback.matchedOtherForm,
+            step.targetForm,
+            entry,
+            feedback.matchedOtherTense
+          ),
+        ]
+          .filter(Boolean)
+          .join(" ")
+      : null;
 
   return (
     <SafeAreaView
@@ -233,16 +264,6 @@ export default function ParadigmPracticeScreen() {
                 isKeyboardVisible={isKeyboardVisible}
                 theme={theme}
                 onOpenCheatSheet={ctrl.grammarCard ? ctrl.handleOpenCheatSheet : undefined}
-                extraFeedbackRuleNl={
-                  ctrl.state.feedback && !ctrl.state.feedback.isCorrect
-                    ? buildErrorContrastRuleNl(
-                        ctrl.state.feedback.matchedOtherForm,
-                        step.targetForm,
-                        entry,
-                        ctrl.state.feedback.matchedOtherTense
-                      )
-                    : null
-                }
                 onSubmitAnswer={(payload) =>
                   ctrl.handleSubmitAnswer({ type: "SUBMIT_ANSWER", ...payload })
                 }
@@ -250,13 +271,31 @@ export default function ParadigmPracticeScreen() {
             )}
           </ScrollView>
 
-          {showContinueDock && (
+          {ctrl.state.phase === "overview" && (
             <BottomDock>
               <SuryoyeButton
                 testID="paradigm-practice-next-btn"
-                label={ctaLabel}
+                label="Oefen deze vormen"
                 variant="primary"
                 onPress={ctrl.handleNext}
+              />
+            </BottomDock>
+          )}
+
+          {ctrl.state.phase === "feedback" && feedback && (
+            <BottomDock>
+              {wrongHintLine && (
+                <Text style={[styles.dockHint, { color: theme.textSecondary }]}>
+                  {wrongHintLine}
+                </Text>
+              )}
+              <QuizFeedbackDock
+                isCorrect={feedback.isCorrect}
+                isRetry={step?.kind === "question" && Boolean(step.isRetry)}
+                earnedXp={feedback.isCorrect ? 5 : 0}
+                feedbackNote={questionFeedbackNote}
+                solution={questionFeedbackSolution}
+                onNext={ctrl.handleNext}
               />
             </BottomDock>
           )}
@@ -342,5 +381,11 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 13,
     lineHeight: 18,
+  },
+  dockHint: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 12,
+    lineHeight: 17,
+    marginBottom: 6,
   },
 });
