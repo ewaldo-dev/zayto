@@ -1,0 +1,213 @@
+import type {
+  ParadigmEntry,
+  ParadigmFormEntry,
+} from "../../../core/db/repositories/ParadigmRepository";
+import type { SentenceRow } from "../../../db/schema";
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
+import type { HighlightSegment } from "../../dictionary/exampleSentenceMatcher";
+import { hasValidDutchTranslation } from "../../dictionary/exampleSentenceMatcher";
+
+export interface MatchedParadigmExample {
+  sentence: SentenceRow;
+  matchedForms: ParadigmFormEntry[];
+}
+
+export interface ParadigmSentenceMatchResult {
+  examples: MatchedParadigmExample[];
+  sentenceIdsByPerson: Map<string, string[]>;
+}
+
+const TOKEN_SPLIT_RE = /([^\s.,;:!?()[\]"'‘’“”„«»܆܇/]+)/g;
+const NUMBERED_LIST_PREFIX_RE = /^\d+\.\s/;
+const SYRIAC_FORMAT_AND_VOWEL_RE = /[\u0730-\u074A\u0711\u0640\u2009\u200C\u200D]/g;
+const SYRIAC_PROCLITIC_RE = /^[ܒܕܠܘ]/;
+const SYRIAC_PRESENT_PREFIX_RE = /^ܟ/;
+const LATIN_VOWEL_START_RE = /^[aeiouëäöü]/;
+
+function normalizeLatinNfc(raw: string): string {
+  return raw.normalize("NFC").toLowerCase().trim();
+}
+
+function normalizeSertoConsonants(raw: string): string {
+  return raw.replace(SYRIAC_FORMAT_AND_VOWEL_RE, "").trim();
+}
+
+function buildLatinCandidates(suraytLat: string, allowPresentPrefix: boolean): string[] {
+  const base = normalizeLatinNfc(suraytLat);
+  if (base.length < 2) return [];
+  const candidates = [base];
+  if (allowPresentPrefix) {
+    const prefixed = LATIN_VOWEL_START_RE.test(base) ? `k${base}` : `ko${base}`;
+    candidates.push(prefixed);
+  }
+  return candidates;
+}
+
+function tokenizeLatinNfc(sentenceLat: string): string[] {
+  const parts = sentenceLat.split(TOKEN_SPLIT_RE);
+  const tokens: string[] = [];
+  for (let i = 1; i < parts.length; i += 2) {
+    const norm = normalizeLatinNfc(parts[i]);
+    if (norm.length > 0) tokens.push(norm);
+  }
+  return tokens;
+}
+
+/**
+ * Matches all forms in a paradigm against cached translated audio sentences
+ * using NFC Latin matching (preserving Surayt diacritics) plus `ko-`/`k-`
+ * present-tense verb prefixes.
+ */
+export function matchParadigmExampleSentences(
+  entry: ParadigmEntry,
+  candidateSentences: SentenceRow[]
+): ParadigmSentenceMatchResult {
+  const sentenceIdsByPerson = new Map<string, string[]>();
+  const examples: MatchedParadigmExample[] = [];
+  if (entry.forms.length === 0 || candidateSentences.length === 0) {
+    return { examples, sentenceIdsByPerson };
+  }
+
+  const allowPresentPrefix = entry.paradigm.kind === "verb" && entry.paradigm.tense === "present";
+
+  // Map each normalized Latin token candidate to the paradigm form(s) it belongs to
+  const formsByToken = new Map<string, ParadigmFormEntry[]>();
+  for (const form of entry.forms) {
+    const candidates = buildLatinCandidates(form.suraytLat, allowPresentPrefix);
+    for (const candidate of candidates) {
+      const list = formsByToken.get(candidate) ?? [];
+      if (!list.includes(form)) {
+        list.push(form);
+      }
+      formsByToken.set(candidate, list);
+    }
+  }
+
+  if (formsByToken.size === 0) {
+    return { examples, sentenceIdsByPerson };
+  }
+
+  for (const sentence of candidateSentences) {
+    if (!hasValidDutchTranslation(sentence) || !hasPlayableAudio(sentence)) {
+      continue;
+    }
+    const trimmedLat = (sentence.suraytLat ?? "").trim();
+    if (!trimmedLat || NUMBERED_LIST_PREFIX_RE.test(trimmedLat)) {
+      continue;
+    }
+
+    const tokens = tokenizeLatinNfc(trimmedLat);
+    if (tokens.length < 2) {
+      continue;
+    }
+
+    const matchedForms: ParadigmFormEntry[] = [];
+    const seenPersons = new Set<string>();
+    for (const token of tokens) {
+      const hits = formsByToken.get(token);
+      if (!hits) continue;
+      for (const form of hits) {
+        if (!seenPersons.has(form.person)) {
+          seenPersons.add(form.person);
+          matchedForms.push(form);
+        }
+      }
+    }
+
+    if (matchedForms.length > 0) {
+      examples.push({ sentence, matchedForms });
+      for (const form of matchedForms) {
+        const list = sentenceIdsByPerson.get(form.person) ?? [];
+        list.push(sentence.id);
+        sentenceIdsByPerson.set(form.person, list);
+      }
+    }
+  }
+
+  return { examples, sentenceIdsByPerson };
+}
+
+function matchesSertoToken(
+  tokenRaw: string,
+  targetConsonants: Set<string>,
+  allowPresentPrefix: boolean
+): boolean {
+  const norm = normalizeSertoConsonants(tokenRaw);
+  if (!norm) return false;
+  if (targetConsonants.has(norm)) return true;
+
+  const withoutProclitic = norm.replace(SYRIAC_PROCLITIC_RE, "");
+  if (withoutProclitic !== norm && targetConsonants.has(withoutProclitic)) {
+    return true;
+  }
+
+  if (allowPresentPrefix) {
+    const withoutK = norm.replace(SYRIAC_PRESENT_PREFIX_RE, "");
+    if (withoutK !== norm && targetConsonants.has(withoutK)) {
+      return true;
+    }
+    const withoutBoth = withoutProclitic.replace(SYRIAC_PRESENT_PREFIX_RE, "");
+    if (withoutBoth !== norm && targetConsonants.has(withoutBoth)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
+ * Splits a sentence into plain and highlighted segments for matched paradigm forms
+ * in either NFC Latin (preserving Surayt diacritics) or Serto (supporting proclitics and `k-`/`ko-`).
+ */
+export function splitParadigmSentenceHighlight(
+  text: string,
+  targets: string[],
+  mode: "latin" | "serto",
+  allowPresentPrefix: boolean
+): HighlightSegment[] {
+  if (!text) return [];
+  if (targets.length === 0) return [{ text, highlighted: false }];
+
+  const targetSet = new Set<string>();
+  if (mode === "latin") {
+    for (const target of targets) {
+      for (const cand of buildLatinCandidates(target, allowPresentPrefix)) {
+        targetSet.add(cand);
+      }
+    }
+  } else {
+    for (const target of targets) {
+      const norm = normalizeSertoConsonants(target);
+      if (norm.length >= 2) {
+        targetSet.add(norm);
+      }
+    }
+  }
+
+  if (targetSet.size === 0) {
+    return [{ text, highlighted: false }];
+  }
+
+  const parts = text.split(TOKEN_SPLIT_RE);
+  const segments: HighlightSegment[] = [];
+
+  for (let i = 0; i < parts.length; i += 1) {
+    const part = parts[i];
+    if (!part) continue;
+    const isToken = i % 2 === 1;
+    const isHighlighted =
+      isToken &&
+      (mode === "latin"
+        ? targetSet.has(normalizeLatinNfc(part))
+        : matchesSertoToken(part, targetSet, allowPresentPrefix));
+
+    const prev = segments[segments.length - 1];
+    if (prev && prev.highlighted === isHighlighted) {
+      prev.text += part;
+    } else {
+      segments.push({ text: part, highlighted: isHighlighted });
+    }
+  }
+
+  return segments;
+}
