@@ -5,7 +5,6 @@ import { ChevronDown, ChevronUp, Mic, PenTool, Pin } from "lucide-react-native";
 import { SurfaceCard, SuryoyeButton } from "@suryoye-ui";
 import type { SpeakingOutcome, SpeakingStatus } from "../../../core/db/repositories";
 import { SpeakingStudioDrawer } from "../../../components/exercises/SpeakingStudioDrawer";
-import type { WordRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
 import { extractWordPhoneticTipNl } from "../../../engine/speakingEngine";
 import type { SuryoyeTheme } from "../../../theme/colors";
@@ -13,12 +12,19 @@ import { SURAYT_FONTS } from "../../../theme/typography";
 import { DEFAULT_WORD_MIN_RECORD_MS } from "../../quiz/model/shadowPrompt";
 import { useSpeakingItemState } from "../hooks/useSpeakingItemState";
 
-interface WordDetailPracticeBarProps {
-  word: WordRow;
+export interface PracticeBarTarget {
+  id: string | null;
+  suraytLat: string;
+  audioUrl: string | null;
+  audioAltUrl: string | null;
+}
+
+interface WordDetailPracticeBarProps<T extends PracticeBarTarget> {
+  word: T;
   latinDisplay: string;
   hasSerto: boolean;
   theme: SuryoyeTheme;
-  onOpenWrite?: (word: WordRow) => void;
+  onOpenWrite?: (word: T) => void;
 }
 
 const STATUS_SHORT_NL: Record<SpeakingStatus, string> = {
@@ -32,17 +38,20 @@ const STATUS_SHORT_NL: Record<SpeakingStatus, string> = {
  * pronunciation studio (including speaking status and pin toggle). Expands the
  * A/B SpeakingStudioDrawer directly underneath when tapped.
  */
-export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
+export function WordDetailPracticeBar<T extends PracticeBarTarget>({
   word,
   latinDisplay,
   hasSerto,
   theme,
   onOpenWrite,
-}) => {
-  const hasAudio = Boolean(word.audioUrl || word.audioAltUrl);
+}: WordDetailPracticeBarProps<T>) {
+  const hasAudio = Boolean(word.id && (word.audioUrl || word.audioAltUrl));
   const canWrite = hasSerto && Boolean(onOpenWrite);
   const [expanded, setExpanded] = useState(false);
-  const { itemState, togglePin, recordOutcome } = useSpeakingItemState(word.id, "word");
+  const { itemState, togglePin, recordOutcome } = useSpeakingItemState(
+    hasAudio ? word.id : null,
+    "word"
+  );
 
   if (!canWrite && !hasAudio) return null;
 
@@ -151,7 +160,7 @@ export const WordDetailPracticeBar: React.FC<WordDetailPracticeBarProps> = ({
       )}
     </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: {

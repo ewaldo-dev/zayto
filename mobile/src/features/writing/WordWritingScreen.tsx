@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Eye, EyeOff } from "lucide-react-native";
 import { Pill, PILL_ROW_HIT_SLOP, SurfaceCard } from "@suryoye-ui";
-import { wordRepository } from "../../core/db/repositories";
+import { paradigmRepository, wordRepository } from "../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
@@ -29,23 +29,52 @@ const WORD_STAGE_HINTS: Record<WritingStage, string> = {
 export default function WordWritingScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const { wordId } = useLocalSearchParams<{ wordId?: string }>();
+  const { wordId, paradigmId, person } = useLocalSearchParams<{
+    wordId?: string;
+    paradigmId?: string;
+    person?: string;
+  }>();
 
-  const word = useMemo(() => {
-    if (!wordId) return null;
-    return wordRepository.getByIds([wordId])[0] ?? null;
-  }, [wordId]);
+  const writableItem = useMemo(() => {
+    if (wordId) {
+      const found = wordRepository.getByIds([wordId])[0];
+      if (!found) return null;
+      return {
+        key: found.id,
+        recordWordId: found.id,
+        suraytSerto: found.suraytSerto,
+        suraytLat: found.suraytLat,
+        translationNl: found.translationNl,
+        audioUrl: found.audioUrl ?? null,
+        audioAltUrl: found.audioAltUrl ?? null,
+      };
+    }
+    if (paradigmId && person) {
+      const form = paradigmRepository.getParadigmForm(paradigmId, person);
+      if (!form) return null;
+      return {
+        key: `paradigm_${form.paradigmId}_${form.person}`,
+        recordWordId: form.wordId,
+        suraytSerto: form.suraytSerto,
+        suraytLat: form.suraytLat,
+        translationNl: form.translationNl,
+        audioUrl: form.audioUrl,
+        audioAltUrl: form.audioAltUrl,
+      };
+    }
+    return null;
+  }, [wordId, paradigmId, person]);
 
   const wordParts = useMemo(
-    () => (word?.suraytSerto ? extractWritableWordParts(word.suraytSerto) : []),
-    [word]
+    () => (writableItem?.suraytSerto ? extractWritableWordParts(writableItem.suraytSerto) : []),
+    [writableItem]
   );
 
-  const [trackedWordId, setTrackedWordId] = useState<string | null>(word?.id ?? null);
+  const [trackedWordId, setTrackedWordId] = useState<string | null>(writableItem?.key ?? null);
   const [partIndex, setPartIndex] = useState(0);
   const [hintRevealed, setHintRevealed] = useState(false);
 
-  const currentWordId = word?.id ?? null;
+  const currentWordId = writableItem?.key ?? null;
   if (currentWordId !== trackedWordId) {
     setTrackedWordId(currentWordId);
     setPartIndex(0);
@@ -88,12 +117,12 @@ export default function WordWritingScreen() {
     trackedItemId: currentWordId,
     stepType: "word_write",
     stageHints: WORD_STAGE_HINTS,
-    recordConfig: word
+    recordConfig: writableItem?.recordWordId
       ? {
-          itemId: word.id,
+          itemId: writableItem.recordWordId,
           itemType: "word",
           skillPillar: "grammar_roots",
-          recordKey: word.id,
+          recordKey: writableItem.recordWordId,
           shouldRecord: !hasNextPart,
         }
       : null,
@@ -102,8 +131,8 @@ export default function WordWritingScreen() {
     onResetTransientState: handleResetHint,
   });
 
-  const latinDisplay = word ? cleanLatinDisplay(word.suraytLat) : "";
-  const hasAudio = Boolean(word && (word.audioUrl || word.audioAltUrl));
+  const latinDisplay = writableItem ? cleanLatinDisplay(writableItem.suraytLat) : "";
+  const hasAudio = Boolean(writableItem && (writableItem.audioUrl || writableItem.audioAltUrl));
 
   const showPromptSerto = trainer.ctrl.stage !== "freehand" || trainer.ctrl.evaluation !== null;
   const hideLatinHint =
@@ -168,19 +197,24 @@ export default function WordWritingScreen() {
 
   return (
     <WritingTrainerScreen
-      hasTarget={Boolean(word && target)}
+      hasTarget={Boolean(writableItem && target)}
       emptyMessageNl="Woord kon niet worden geladen."
       onBack={handleBack}
-      title={`Schrijf: ${word ? (hideLatinHint ? word.translationNl : latinDisplay) : ""}`}
-      subtitle={word && !hideLatinHint ? word.translationNl : undefined}
+      title={`Schrijf: ${writableItem ? (hideLatinHint ? writableItem.translationNl : latinDisplay) : ""}`}
+      subtitle={writableItem && !hideLatinHint ? writableItem.translationNl : undefined}
       audio={
-        word && hasAudio
+        writableItem && hasAudio
           ? {
-              itemId: word.id,
+              itemId: writableItem.recordWordId ?? writableItem.key,
               accessibilityLabel: "Beluister uitspraak",
               onPress: () => {
                 if (hideLatinHint) trainer.markAssisted();
-                suraytAudio.togglePronunciation(word.id, word.audioUrl, 1.0, word.audioAltUrl);
+                suraytAudio.togglePronunciation(
+                  writableItem.recordWordId ?? writableItem.key,
+                  writableItem.audioUrl,
+                  1.0,
+                  writableItem.audioAltUrl
+                );
               },
             }
           : null

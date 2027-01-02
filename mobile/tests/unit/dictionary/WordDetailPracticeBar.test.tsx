@@ -136,4 +136,27 @@ describe("WordDetailPracticeBar", () => {
     await fireEvent.press(getByLabelText("Schrijf bayto"));
     expect(onOpenWrite).toHaveBeenCalledWith(silentWord);
   });
+
+  test("supports unlinked silent paradigm targets without querying speakingProgressRepository", async () => {
+    const onOpenWrite = jest.fn();
+    const target = {
+      id: null,
+      suraytLat: "abëc",
+      audioUrl: null,
+      audioAltUrl: null,
+    };
+    const { getByLabelText, queryByLabelText } = await render(
+      <WordDetailPracticeBar
+        word={target}
+        latinDisplay="abëc"
+        hasSerto
+        theme={buildSuryoyeTheme("light")}
+        onOpenWrite={onOpenWrite}
+      />
+    );
+    expect(speakingProgressRepository.getItemState).not.toHaveBeenCalled();
+    expect(queryByLabelText(EXPAND)).toBeNull();
+    await fireEvent.press(getByLabelText("Schrijf abëc"));
+    expect(onOpenWrite).toHaveBeenCalledWith(target);
+  });
 });

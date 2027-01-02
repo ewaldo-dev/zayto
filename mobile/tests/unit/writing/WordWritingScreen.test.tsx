@@ -6,12 +6,14 @@ import type { WritingTrainerScreen } from "../../../src/features/writing/compone
 type TrainerProps = React.ComponentProps<typeof WritingTrainerScreen>;
 
 const mockMarkAssisted = jest.fn();
+const mockUseWritingTrainer = jest.fn();
 let mockStage = "freehand";
 let mockProps: TrainerProps;
+let mockParams: { wordId?: string; paradigmId?: string; person?: string } = { wordId: "w_1" };
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({}),
-  useLocalSearchParams: () => ({ wordId: "w_1" }),
+  useLocalSearchParams: () => mockParams,
 }));
 jest.mock("lucide-react-native", () => ({ Eye: () => null, EyeOff: () => null }));
 jest.mock("../../../src/core/utils/hapticsUtils", () => ({ triggerSelectionHaptic: jest.fn() }));
@@ -19,6 +21,24 @@ jest.mock("../../../src/engine/audio", () => ({
   suraytAudio: { togglePronunciation: jest.fn() },
 }));
 jest.mock("../../../src/core/db/repositories", () => ({
+  paradigmRepository: {
+    getParadigmForm: jest.fn((paradigmId: string, person: string) =>
+      paradigmId === "par_a1bc_i_past" && person === "3sg_m"
+        ? {
+            paradigmId: "par_a1bc_i_past",
+            person: "3sg_m",
+            suraytLat: "abëc",
+            suraytSerto: "ܐܰܒܷܥ",
+            translationNl: "hij wilde",
+            origin: "source",
+            wordId: null,
+            orderIndex: 4,
+            audioUrl: null,
+            audioAltUrl: null,
+          }
+        : null
+    ),
+  },
   wordRepository: {
     getByIds: () => [
       {
@@ -32,10 +52,13 @@ jest.mock("../../../src/core/db/repositories", () => ({
   },
 }));
 jest.mock("../../../src/features/writing/hooks/useWritingTrainer", () => ({
-  useWritingTrainer: () => ({
-    ctrl: { stage: mockStage, evaluation: null },
-    markAssisted: mockMarkAssisted,
-  }),
+  useWritingTrainer: (args: unknown) => {
+    mockUseWritingTrainer(args);
+    return {
+      ctrl: { stage: mockStage, evaluation: null },
+      markAssisted: mockMarkAssisted,
+    };
+  },
 }));
 jest.mock("../../../src/features/writing/components/WritingTrainerScreen", () => ({
   WritingTrainerScreen: (props: TrainerProps) => {
@@ -44,7 +67,11 @@ jest.mock("../../../src/features/writing/components/WritingTrainerScreen", () =>
   },
 }));
 
-beforeEach(() => mockMarkAssisted.mockClear());
+beforeEach(() => {
+  mockMarkAssisted.mockClear();
+  mockUseWritingTrainer.mockClear();
+  mockParams = { wordId: "w_1" };
+});
 
 test("playing the hidden sound or showing it counts as help", async () => {
   mockStage = "freehand";
@@ -62,4 +89,19 @@ test("playing the sound while it is on screen is no help", async () => {
   await render(<WordWritingScreen />);
   mockProps.audio?.onPress();
   expect(mockMarkAssisted).not.toHaveBeenCalled();
+});
+
+test("loads an unlinked paradigm form by paradigmId and person without recording SRS progress", async () => {
+  mockStage = "guided";
+  mockParams = { paradigmId: "par_a1bc_i_past", person: "3sg_m" };
+  await render(<WordWritingScreen />);
+  expect(mockProps.hasTarget).toBe(true);
+  expect(mockProps.title).toBe("Schrijf: abëc");
+  expect(mockProps.subtitle).toBe("hij wilde");
+  expect(mockProps.audio).toBeNull();
+  expect(mockUseWritingTrainer).toHaveBeenCalledWith(
+    expect.objectContaining({
+      recordConfig: null,
+    })
+  );
 });
