@@ -285,16 +285,21 @@ def write_paradigms(
         conn.execute(statement)
     conn.execute("DELETE FROM paradigm_forms")
     conn.execute("DELETE FROM paradigms")
-    paradigm_cols = ", ".join(PARADIGM_COLUMNS)
-    paradigm_placeholders = ", ".join("?" for _ in PARADIGM_COLUMNS)
-    form_cols = ", ".join(("paradigm_id", *FORM_COLUMNS))
-    form_placeholders = ", ".join("?" for _ in ("paradigm_id", *FORM_COLUMNS))
     conn.executemany(
-        f"INSERT INTO paradigms ({paradigm_cols}) VALUES ({paradigm_placeholders})",
+        """
+        INSERT INTO paradigms (id, kind, name_nl, root, stem, tense, note_nl, order_index)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """,
         [tuple(p[column] for column in PARADIGM_COLUMNS) for p in paradigms],
     )
     conn.executemany(
-        f"INSERT INTO paradigm_forms ({form_cols}) VALUES ({form_placeholders})",
+        """
+        INSERT INTO paradigm_forms (
+            paradigm_id, person, surayt_lat, surayt_serto,
+            translation_nl, origin, word_id, order_index
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """,
         [
             (p["id"], *(form[column] for column in FORM_COLUMNS))
             for p in paradigms
