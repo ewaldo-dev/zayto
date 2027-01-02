@@ -1,18 +1,20 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react-native";
-import { SectionHeader } from "@suryoye-ui";
+import { StyleSheet, Text, View } from "react-native";
+import { ChevronDown, ChevronUp } from "lucide-react-native";
+import { NavRowCard, SectionHeader, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
-import { formatParadigmTenseNl } from "../../paradigms/model/paradigmModel";
+import {
+  formatParadigmKindNl,
+  formatParadigmTenseNl,
+} from "../../paradigms/model/paradigmModel";
 import type { ParadigmSearchMatch } from "../../paradigms/model/paradigmSearch";
 import { DICT_ROW_MARGIN_BOTTOM } from "../dictionaryRowLayout";
 
 export const PARADIGM_FOOTER_LIMIT = 15;
 const SERTO_ROW_STYLE = getSertoTextStyle("sm", false);
-const COMPACT_ROW_MIN_HEIGHT = 58;
 
 interface DictionaryParadigmMatchesSectionProps {
   query: string;
@@ -22,8 +24,8 @@ interface DictionaryParadigmMatchesSectionProps {
 }
 
 /**
- * Compact search-results footer showing paradigm form matches in the Woorden tab
- * with the same vertical sizing as DictionaryWordRow, capped at 15 rows by default.
+ * Search-results footer showing paradigm form matches in the Woorden tab
+ * using shared NavRowCard and SuryoyeButton primitives (ADR-020), capped at 15 rows by default.
  */
 export const DictionaryParadigmMatchesSection: React.FC<
   DictionaryParadigmMatchesSectionProps
@@ -55,33 +57,25 @@ export const DictionaryParadigmMatchesSection: React.FC<
           const form = match.matchedForm;
           const subtitle = form
             ? `${form.suraytLat}: ${form.translationNl}`
-            : tenseNl
-              ? `${nameNl} (${tenseNl.toLowerCase()})`
-              : nameNl;
+            : tenseNl ??
+              (primaryParadigm ? formatParadigmKindNl(primaryParadigm.paradigm.kind) : "");
           const cleanedSerto = form?.suraytSerto ? cleanSertoDisplay(form.suraytSerto) : "";
 
           return (
-            <Pressable
+            <NavRowCard
               key={`${match.group.id}_${match.matchedParadigmId}`}
+              accessibilityLabel={subtitle ? `${nameNl}, ${subtitle}` : nameNl}
               onPress={() => {
                 triggerSelectionHaptic();
                 onSelectMatch(match);
               }}
-              accessibilityRole="button"
-              accessibilityLabel={`${nameNl}, ${subtitle}`}
-              style={({ pressed }) => [
-                styles.rowCard,
-                {
-                  backgroundColor: theme.surfaceElevated,
-                  borderColor: theme.border,
-                  opacity: pressed ? 0.8 : 1,
-                },
-              ]}
             >
               <View style={styles.twoColContent}>
                 <View style={styles.leftCol}>
                   <Text style={[styles.title, { color: theme.textPrimary }]}>{nameNl}</Text>
-                  <Text style={[styles.formSub, { color: theme.textSecondary }]}>{subtitle}</Text>
+                  {subtitle.length > 0 && (
+                    <Text style={[styles.formSub, { color: theme.textSecondary }]}>{subtitle}</Text>
+                  )}
                 </View>
 
                 {cleanedSerto.length > 0 && (
@@ -94,38 +88,20 @@ export const DictionaryParadigmMatchesSection: React.FC<
                   </View>
                 )}
               </View>
-
-              <ChevronRight size={15} color={theme.textMuted} />
-            </Pressable>
+            </NavRowCard>
           );
         })}
       </View>
 
       {hasMore && (
-        <Pressable
-          onPress={() => {
-            triggerSelectionHaptic();
-            setExpanded((prev) => !prev);
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={
-            expanded ? "Toon minder rijtjes" : `Toon alle ${matches.length} rijtjes`
-          }
-          style={({ pressed }) => [
-            styles.toggleBtn,
-            { borderColor: theme.border, backgroundColor: theme.surfaceElevated },
-            pressed && { opacity: 0.78 },
-          ]}
-        >
-          <Text style={[styles.toggleText, { color: theme.primaryText }]}>
-            {expanded ? "Toon minder rijtjes" : `Toon alle ${matches.length} rijtjes`}
-          </Text>
-          {expanded ? (
-            <ChevronUp size={15} color={theme.primaryText} />
-          ) : (
-            <ChevronDown size={15} color={theme.primaryText} />
-          )}
-        </Pressable>
+        <SuryoyeButton
+          label={expanded ? "Toon minder rijtjes" : `Toon alle ${matches.length} rijtjes`}
+          variant="secondary"
+          size="sm"
+          haptic="selection"
+          trailingIcon={expanded ? ChevronUp : ChevronDown}
+          onPress={() => setExpanded((prev) => !prev)}
+        />
       )}
     </View>
   );
@@ -139,27 +115,15 @@ const styles = StyleSheet.create({
   list: {
     gap: DICT_ROW_MARGIN_BOTTOM,
   },
-  rowCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: COMPACT_ROW_MIN_HEIGHT,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingVertical: 9,
-    paddingLeft: 12,
-    paddingRight: 10,
-  },
   twoColContent: {
-    flex: 1,
-    minWidth: 0,
     flexDirection: "row",
-    alignItems: "center",
-    marginRight: 8,
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 8,
   },
   leftCol: {
     flex: 1,
     minWidth: 0,
-    paddingRight: 8,
   },
   rightCol: {
     alignItems: "flex-end",
@@ -179,26 +143,6 @@ const styles = StyleSheet.create({
   },
   sertoText: {
     flexShrink: 1,
-    paddingHorizontal: 4,
-    paddingTop: 2,
-    paddingBottom: 2,
-    includeFontPadding: true,
-    writingDirection: "rtl",
     textAlign: "right",
-  },
-  toggleBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    minHeight: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  toggleText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
   },
 });

@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { ArrowLeft } from "lucide-react-native";
 import {
   BottomSheet,
@@ -16,6 +16,7 @@ import type {
 } from "../../../core/db/repositories/ParadigmRepository";
 import type { SentenceRow } from "../../../db/schema";
 import { suraytAudio } from "../../../engine/audio";
+import { useAudioItemPlaybackStatus } from "../../../engine/useAudioPlaybackState";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
@@ -66,7 +67,6 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
   onClose,
 }) => {
   const theme = useSuryoyeTheme();
-  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const [prevGroupKey, setPrevGroupKey] = useState<string | null>(null);
   const [activeParadigmId, setActiveParadigmId] = useState<string | null>(null);
@@ -159,7 +159,6 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
         },
       ]);
       setSelectedPerson(nextPerson);
-      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
     },
     [activeEntry, selectedForm]
   );
@@ -193,7 +192,6 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
       setHistory((prev) => prev.slice(0, -1));
       setActiveParadigmId(previous.paradigmId);
       setSelectedPerson(previous.person);
-      scrollViewRef.current?.scrollTo({ y: 0, animated: true });
       return;
     }
     onNavigateBack?.();
@@ -207,14 +205,19 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
     [onOpenWriteForm, selectedForm]
   );
 
+  const hasAudio = Boolean(selectedForm && (selectedForm.audioUrl || selectedForm.audioAltUrl));
+  const audioItemId = selectedForm
+    ? (selectedForm.wordId ?? `${selectedForm.paradigmId}_${selectedForm.person}`)
+    : null;
+  const audioStatus = useAudioItemPlaybackStatus(hasAudio ? audioItemId : null);
+
   if (!group || !activeEntry || !selectedForm) return null;
 
   const allowPresentPrefix =
     activeEntry.paradigm.kind === "verb" && activeEntry.paradigm.tense === "present";
   const sertoDisplay = padSertoText(cleanSertoDisplay(selectedForm.suraytSerto));
   const latinDisplay = cleanLatinDisplay(selectedForm.suraytLat);
-  const hasAudio = Boolean(selectedForm.audioUrl || selectedForm.audioAltUrl);
-  const audioItemId = selectedForm.wordId ?? `${selectedForm.paradigmId}_${selectedForm.person}`;
+  const hasAudioError = audioStatus === "error";
 
   const activeBackLabel =
     history.length > 0
@@ -229,33 +232,34 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
       size="sm"
       tone="neutral"
       bordered
+      shrinkable
       haptic
       accessibilityLabel={activeBackLabel}
       leadingIcon={<ArrowLeft size={13} color={theme.textSecondary} />}
       hitSlop={PILL_ROW_HIT_SLOP}
       onPress={handleStepBack}
-      style={styles.backPill}
     />
   ) : (
     <Pill label={activeEntry.paradigm.nameNl} tone="neutral" size="xs" />
   );
 
-  const headerTrailing = hasAudio ? (
-    <BoundAudioIconButton
-      itemId={audioItemId}
-      onPress={() => {
-        suraytAudio.togglePronunciation(
-          audioItemId,
-          selectedForm.audioUrl,
-          1.0,
-          selectedForm.audioAltUrl
-        );
-      }}
-      size="lg"
-      accessibilityLabel="Beluister uitspraak"
-      stopAccessibilityLabel="Stop uitspraak"
-    />
-  ) : undefined;
+  const headerTrailing =
+    hasAudio && audioItemId ? (
+      <BoundAudioIconButton
+        itemId={audioItemId}
+        onPress={() => {
+          suraytAudio.togglePronunciation(
+            audioItemId,
+            selectedForm.audioUrl,
+            1.0,
+            selectedForm.audioAltUrl
+          );
+        }}
+        size="lg"
+        accessibilityLabel="Beluister uitspraak"
+        stopAccessibilityLabel="Stop uitspraak"
+      />
+    ) : undefined;
 
   const practiceTarget: PracticeBarTarget = {
     id: selectedForm.wordId,
@@ -270,9 +274,16 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
       visible
       onClose={handleClose}
       scrollable
-      scrollViewRef={scrollViewRef}
-      scrollResetKey={`${group.id}:${activeEntry.paradigm.id}`}
-      header={<SheetHeader leading={headerLeading} trailing={headerTrailing} onClose={handleClose} />}
+      scrollResetKey={`${group.id}:${activeEntry.paradigm.id}:${selectedForm?.person ?? ""}`}
+      header={
+        <SheetHeader leading={headerLeading} trailing={headerTrailing} onClose={handleClose}>
+          {hasAudioError && (
+            <Text style={[styles.audioErrorBanner, { color: theme.terracottaText }]}>
+              Audio niet beschikbaar
+            </Text>
+          )}
+        </SheetHeader>
+      }
     >
       <View style={styles.body}>
         <View style={styles.heroBlock}>
@@ -349,9 +360,11 @@ export const ParadigmModal: React.FC<ParadigmModalProps> = ({
 };
 
 const styles = StyleSheet.create({
-  backPill: {
-    flexShrink: 1,
-    minWidth: 0,
+  audioErrorBanner: {
+    fontFamily: SURAYT_FONTS.latinRegular,
+    fontSize: 11,
+    marginTop: 6,
+    textAlign: "right",
   },
   body: {
     gap: 14,

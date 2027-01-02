@@ -1,4 +1,5 @@
 import type {
+  ParadigmEntry,
   ParadigmFormEntry,
   ParadigmGroup,
 } from "../../../core/db/repositories/ParadigmRepository";
@@ -8,10 +9,31 @@ import {
   normalizeSertoSearch,
   parseSearchQuery,
 } from "../../dictionary/dictionarySearch";
+import { groupParadigmsForCatalog } from "./paradigmModel";
 
 export const MIN_PARADIGM_SEARCH_CHARS = 2;
 
 const DUTCH_ZE_PREFIX_RE = /^ze\s+/;
+const cachedIndexByEntries = new WeakMap<ParadigmEntry[], IndexedParadigmGroup[]>();
+
+/**
+ * Returns a cached search index for a paradigm entries array (typically the DB-bound
+ * cached array from `paradigmRepository.getAllParadigmsWithForms()`), building it once
+ * on first search without mutating React refs during render.
+ */
+export function getCachedParadigmSearchIndex(entries: ParadigmEntry[]): IndexedParadigmGroup[] {
+  if (entries.length === 0) return [];
+  const cached = cachedIndexByEntries.get(entries);
+  if (cached) return cached;
+  const grouped = groupParadigmsForCatalog(entries);
+  const index = buildParadigmSearchIndex([
+    ...grouped.verbs,
+    ...grouped.adjectives,
+    ...grouped.other,
+  ]);
+  cachedIndexByEntries.set(entries, index);
+  return index;
+}
 
 function normalizeDutchPronounQuery(q: string): string {
   return q.replace(DUTCH_ZE_PREFIX_RE, "zij ");
@@ -76,19 +98,28 @@ function scoreLatinForm(form: IndexedParadigmForm, q: string, qAlt: string): num
   return 0;
 }
 
+function matchesTypoCandidate(query: string, candidate: string): boolean {
+  return Math.abs(candidate.length - query.length) <= 1 && levenshteinDistance(query, candidate) <= 1;
+}
+
 function scoreLatinTypoFallback(form: IndexedParadigmForm, q: string, qAlt: string): number {
   if (q.length < 4) return 0;
-  if (
-    Math.abs(form.nlNorm.length - qAlt.length) <= 1 &&
-    levenshteinDistance(qAlt, form.nlNorm) <= 1
-  ) {
+  if (matchesTypoCandidate(qAlt, form.nlNorm) || (qAlt !== q && matchesTypoCandidate(q, form.nlNorm))) {
     return 20;
   }
-  if (
-    Math.abs(form.latNorm.length - q.length) <= 1 &&
-    levenshteinDistance(q, form.latNorm) <= 1
-  ) {
+  if (matchesTypoCandidate(q, form.latNorm)) {
     return 15;
+  }
+  return 0;
+}
+
+function scoreNameTypoFallback(item: IndexedParadigmGroup, q: string): number {
+  if (q.length < 4) return 0;
+  if (
+    matchesTypoCandidate(q, item.nameNlNorm) ||
+    item.nameNlWords.some((word) => word.length >= 4 && matchesTypoCandidate(q, word))
+  ) {
+    return 18;
   }
   return 0;
 }
@@ -160,7 +191,7 @@ export function searchParadigmGroups(
 
   if (results.length === 0 && !parsed.hasSyriac && parsed.latin.length >= 4) {
     for (const item of indexed) {
-      let bestScore = 0;
+      let bestScore = scoreNameTypoFallback(item, parsed.latin);
       let bestParadigmId = item.group.initialParadigmId;
       let bestForm: ParadigmFormEntry | null = null;
 

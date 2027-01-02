@@ -1,5 +1,5 @@
 import React from "react";
-import { Modal, ScrollView } from "react-native";
+import { Modal } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   KeyboardAwareSheetFrame,
@@ -36,8 +36,6 @@ export interface BottomSheetProps {
    * back to y=0 and resets the scroll-overflow hint offset without clearing contentHeight.
    */
   scrollResetKey?: string | number | null;
-  /** Optional ref to programmatically scroll the built-in ScrollView (with `scrollable`). */
-  scrollViewRef?: React.RefObject<React.ComponentRef<typeof ScrollView> | null>;
   /** When true, blocks backdrop taps and Android hardware back dismissal. */
   dismissDisabled?: boolean;
   tone?: BottomSheetTone;

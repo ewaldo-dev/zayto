@@ -87,6 +87,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
         size="sm"
         tone="neutral"
         bordered
+        shrinkable
         haptic
         accessibilityLabel={`Terug naar ${previousEntry.word.translationNl}`}
         leadingIcon={<ArrowLeft size={13} color={theme.textSecondary} />}
@@ -95,7 +96,6 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
           suraytAudio.stop();
           onNavigateBack();
         }}
-        style={styles.backPill}
       />
     ) : (
       <Pill label={statusLabel} tone={statusTone} size="xs" />
@@ -236,9 +236,5 @@ const styles = StyleSheet.create({
   inlineStatusRow: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  backPill: {
-    flexShrink: 1,
-    minWidth: 0,
   },
 });

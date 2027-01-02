@@ -28,6 +28,7 @@ import { ParadigmGroupsSection } from "../../paradigms/components/ParadigmGroups
 import { ParadigmModal } from "../../paradigms/components/ParadigmModal";
 import {
   buildParadigmCategorySummaries,
+  buildParadigmWriteRoute,
   groupParadigmsForCatalog,
   type ParadigmCategory,
 } from "../../paradigms/model/paradigmModel";
@@ -35,7 +36,6 @@ import {
   buildParadigmSearchIndex,
   searchParadigmGroups,
 } from "../../paradigms/model/paradigmSearch";
-import { buildParadigmWriteRoute } from "../../paradigms/model/paradigmWriteNavigation";
 
 export type ReferencePaneMode = "readings" | "surcofo";
 
@@ -54,13 +54,17 @@ function classifySurcofoGroup(sourceSection: string): "basis" | "verbs" | "calen
 
 interface ReferenceLibraryPaneProps {
   mode: ReferencePaneMode;
+  isActive?: boolean;
 }
 
 /**
  * Reusable in-place reference list for Qëryono stories (Verhalen) and Surcofo
  * grammar topics (Grammatica). Every item opens a dedicated full-width detail page.
  */
-export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode }) => {
+export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({
+  mode,
+  isActive = true,
+}) => {
   const theme = useSuryoyeTheme();
   const router = useRouter();
 
@@ -72,6 +76,12 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
     setSearchQuery("");
     if (selectedParadigm) setSelectedParadigm(null);
   }
+
+  useEffect(() => {
+    if (!isActive) {
+      setSelectedParadigm(null);
+    }
+  }, [isActive]);
   const [completedIds, setCompletedIds] = useState<Set<string>>(() =>
     mode === "readings" ? readingProgressRepository.getCompletedReadingIds() : new Set()
   );
@@ -403,9 +413,9 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
       </ScrollView>
 
       <ParadigmModal
-        group={selectedParadigm}
+        group={isActive ? selectedParadigm : null}
         candidateSentences={
-          selectedParadigm ? paradigmRepository.getTranslatedAudioSentences() : []
+          isActive && selectedParadigm ? paradigmRepository.getTranslatedAudioSentences() : []
         }
         onOpenWriteForm={handleOpenWriteParadigmForm}
         onClose={() => setSelectedParadigm(null)}

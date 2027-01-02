@@ -12,12 +12,9 @@ import type { ParadigmGroup } from "../../core/db/repositories/ParadigmRepositor
 import type { DictionaryWordEntry } from "../../core/db/repositories/WordRepository";
 import type { SentenceRow, WordRow } from "../../db/schema";
 import { suraytAudio } from "../../engine/audio";
+import { buildLegacyParadigmGroup } from "../paradigms/model/legacyParadigmAdapter";
 import {
-  buildLegacyParadigmGroup,
-  groupParadigmsForCatalog,
-} from "../paradigms/model/paradigmModel";
-import {
-  buildParadigmSearchIndex,
+  getCachedParadigmSearchIndex,
   type ParadigmSearchMatch,
   searchParadigmGroups,
 } from "../paradigms/model/paradigmSearch";
@@ -41,6 +38,7 @@ export interface SelectedParadigmState {
   group: ParadigmGroup;
   candidateSentences: SentenceRow[];
   returnToEntry: DictionaryWordEntry | null;
+  returnDetailHistory: DictionaryWordEntry[];
 }
 
 function loadWordDetailContext(word: WordRow, catalog: DictionaryWordEntry[]): WordDetailContext {
@@ -97,13 +95,6 @@ export function useDictionaryController(
   const [selectedContext, setSelectedContext] = useState<WordDetailContext | null>(null);
   const [selectedParadigm, setSelectedParadigm] = useState<SelectedParadigmState | null>(null);
 
-  const paradigmSearchIndex = useMemo(() => {
-    const entries = paradigmRepository.getAllParadigmsWithForms();
-    if (entries.length === 0) return [];
-    const grouped = groupParadigmsForCatalog(entries);
-    return buildParadigmSearchIndex([...grouped.verbs, ...grouped.adjectives, ...grouped.other]);
-  }, []);
-
   useFocusEffect(
     useCallback(() => {
       const nextSignature = wordRepository.getDictionaryProgressSignature();
@@ -144,13 +135,13 @@ export function useDictionaryController(
 
   const isSearching = query.trim().length > 0;
 
-  const paradigmMatches = useMemo(
-    () =>
-      isSearching
-        ? searchParadigmGroups(paradigmSearchIndex, query, { enforceMinLength: true })
-        : [],
-    [isSearching, paradigmSearchIndex, query]
-  );
+  const paradigmMatches = useMemo(() => {
+    if (!isSearching) return [];
+    const entries = paradigmRepository.getAllParadigmsWithForms();
+    if (entries.length === 0) return [];
+    const index = getCachedParadigmSearchIndex(entries);
+    return searchParadigmGroups(index, query, { enforceMinLength: true });
+  }, [isSearching, query]);
 
   const cachedView = useMemo(
     () =>
@@ -246,6 +237,7 @@ export function useDictionaryController(
   const handleOpenConjugations = useCallback(
     (word: WordRow) => {
       const returnToEntry = selectedEntry;
+      const returnDetailHistory = detailHistoryRef.current;
       setSelectedEntry(null);
       setDetailHistory([]);
       const group = paradigmRepository.getParadigmGroupByWordId(word.id);
@@ -256,6 +248,7 @@ export function useDictionaryController(
         group: resolvedGroup,
         candidateSentences: paradigmRepository.getTranslatedAudioSentences(),
         returnToEntry,
+        returnDetailHistory,
       });
     },
     [selectedEntry]
@@ -268,6 +261,7 @@ export function useDictionaryController(
       group: match.group,
       candidateSentences: paradigmRepository.getTranslatedAudioSentences(),
       returnToEntry: null,
+      returnDetailHistory: [],
     });
   }, []);
 
@@ -277,8 +271,10 @@ export function useDictionaryController(
 
   const handleBackFromParadigm = useCallback(() => {
     const previous = selectedParadigm?.returnToEntry ?? null;
+    const previousHistory = selectedParadigm?.returnDetailHistory ?? [];
     setSelectedParadigm(null);
     if (previous) {
+      setDetailHistory(previousHistory);
       setSelectedEntry(previous);
       setSelectedContext(loadWordDetailContext(previous.word, catalog));
     }

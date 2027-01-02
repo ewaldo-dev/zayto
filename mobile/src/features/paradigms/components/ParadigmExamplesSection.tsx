@@ -2,18 +2,15 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { BookOpen } from "lucide-react-native";
 import { SectionHeader, SurfaceCard } from "@suryoye-ui";
-import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
+import { HighlightedSentenceRow } from "../../../components/audio/HighlightedSentenceRow";
 import type { ParadigmFormEntry } from "../../../core/db/repositories/ParadigmRepository";
-import { suraytAudio } from "../../../engine/audio";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import type { SuryoyeTheme } from "../../../theme/colors";
-import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
+import { padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import {
   type MatchedParadigmExample,
   splitParadigmSentenceHighlight,
 } from "../model/paradigmSentenceMatcher";
-
-const EXAMPLE_SERTO_STYLE = getSertoTextStyle("sm", false);
 
 interface ParadigmExamplesSectionProps {
   selectedForm: ParadigmFormEntry;
@@ -24,7 +21,7 @@ interface ParadigmExamplesSectionProps {
 
 /**
  * Displays verified audio example sentences exclusively for the selected paradigm form,
- * mirroring WordDetailExamplesCard, or a quiet 1-line note when none exist yet.
+ * using the shared HighlightedSentenceRow, or a quiet 1-line note when none exist yet.
  */
 export const ParadigmExamplesSection: React.FC<ParadigmExamplesSectionProps> = ({
   selectedForm,
@@ -72,72 +69,16 @@ export const ParadigmExamplesSection: React.FC<ParadigmExamplesSectionProps> = (
           return (
             <React.Fragment key={sentence.id}>
               {idx > 0 && <View style={[styles.divider, { backgroundColor: theme.border }]} />}
-              <View style={styles.row}>
-                <View style={styles.textWrap}>
-                  {sertoSegments.length > 0 && (
-                    <Text
-                      style={[EXAMPLE_SERTO_STYLE, styles.sertoText, { color: theme.textPrimary }]}
-                    >
-                      {sertoSegments.map((seg, segIdx) =>
-                        seg.highlighted ? (
-                          <Text
-                            key={segIdx}
-                            style={{
-                              fontFamily: SURAYT_FONTS.sertoRegular,
-                              color: theme.primaryText,
-                              backgroundColor: theme.primarySoft,
-                            }}
-                          >
-                            {seg.text}
-                          </Text>
-                        ) : (
-                          <Text key={segIdx} style={{ fontFamily: SURAYT_FONTS.sertoRegular }}>
-                            {seg.text}
-                          </Text>
-                        )
-                      )}
-                    </Text>
-                  )}
-
-                  <Text style={[styles.latinText, { color: theme.textSecondary }]}>
-                    {latSegments.map((seg, segIdx) =>
-                      seg.highlighted ? (
-                        <Text
-                          key={segIdx}
-                          style={[
-                            styles.latinHighlight,
-                            { color: theme.primaryText, backgroundColor: theme.primarySoft },
-                          ]}
-                        >
-                          {seg.text}
-                        </Text>
-                      ) : (
-                        <Text key={segIdx}>{seg.text}</Text>
-                      )
-                    )}
-                  </Text>
-
-                  <Text style={[styles.nlText, { color: theme.textPrimary }]}>
-                    {sentence.translationNl}
-                  </Text>
-                </View>
-
-                <BoundAudioIconButton
-                  itemId={sentence.id}
-                  onPress={() => {
-                    suraytAudio.togglePronunciation(
-                      sentence.id,
-                      sentence.audioUrl,
-                      1.0,
-                      sentence.audioAltUrl
-                    );
-                  }}
-                  variant="elevated"
-                  size="sm"
-                  accessibilityLabel={`Beluister zin met ${selectedForm.suraytLat}`}
-                  stopAccessibilityLabel="Stop audio"
-                />
-              </View>
+              <HighlightedSentenceRow
+                sertoSegments={sertoSegments}
+                latinSegments={latSegments}
+                translationNl={sentence.translationNl}
+                audioItemId={sentence.id}
+                audioUrl={sentence.audioUrl}
+                audioAltUrl={sentence.audioAltUrl}
+                audioAccessibilityLabel={`Beluister zin met ${selectedForm.suraytLat}`}
+                theme={theme}
+              />
             </React.Fragment>
           );
         })}
@@ -153,35 +94,6 @@ const styles = StyleSheet.create({
   divider: {
     height: StyleSheet.hairlineWidth,
     marginHorizontal: 12,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-  },
-  textWrap: {
-    flex: 1,
-    minWidth: 0,
-    gap: 4,
-  },
-  sertoText: {
-    alignSelf: "stretch",
-    textAlign: "right",
-  },
-  latinText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  latinHighlight: {
-    fontFamily: SURAYT_FONTS.latinBold,
-  },
-  nlText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-    lineHeight: 19,
   },
   emptyNote: {
     fontFamily: SURAYT_FONTS.latinRegular,

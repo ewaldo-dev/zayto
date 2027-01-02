@@ -23,6 +23,19 @@ const SYRIAC_FORMAT_AND_VOWEL_RE = /[\u0730-\u074A\u0711\u0640\u2009\u200C\u200D
 const SYRIAC_PROCLITIC_RE = /^[ܒܕܠܘ]/;
 const SYRIAC_PRESENT_PREFIX_RE = /^ܟ/;
 const LATIN_VOWEL_START_RE = /^[aeiouëäöü]/;
+const ALREADY_EXPLICITLY_PREFIXED_RE = /^(?:k-|ko-|koko)/;
+
+interface IndexedSentence {
+  order: number;
+  sentence: SentenceRow;
+  tokens: string[];
+}
+
+interface SentenceTokenIndex {
+  byToken: Map<string, IndexedSentence[]>;
+}
+
+const sentenceIndexCache = new WeakMap<SentenceRow[], SentenceTokenIndex>();
 
 function normalizeLatinNfc(raw: string): string {
   return raw.normalize("NFC").toLowerCase().trim();
@@ -36,7 +49,7 @@ function buildLatinCandidates(suraytLat: string, allowPresentPrefix: boolean): s
   const base = normalizeLatinNfc(suraytLat);
   if (base.length < 2) return [];
   const candidates = [base];
-  if (allowPresentPrefix) {
+  if (allowPresentPrefix && !ALREADY_EXPLICITLY_PREFIXED_RE.test(base)) {
     const prefixed = LATIN_VOWEL_START_RE.test(base) ? `k${base}` : `ko${base}`;
     candidates.push(prefixed);
   }
@@ -53,10 +66,61 @@ function tokenizeLatinNfc(sentenceLat: string): string[] {
   return tokens;
 }
 
+function getSentenceTokenIndex(candidateSentences: SentenceRow[]): SentenceTokenIndex {
+  const cached = sentenceIndexCache.get(candidateSentences);
+  if (cached) return cached;
+
+  const byToken = new Map<string, IndexedSentence[]>();
+  let order = 0;
+
+  for (const sentence of candidateSentences) {
+    if (!hasValidDutchTranslation(sentence) || !hasPlayableAudio(sentence)) {
+      continue;
+    }
+    const trimmedLat = (sentence.suraytLat ?? "").trim();
+    if (!trimmedLat || NUMBERED_LIST_PREFIX_RE.test(trimmedLat)) {
+      continue;
+    }
+    const tokens = tokenizeLatinNfc(trimmedLat);
+    if (tokens.length < 2) {
+      continue;
+    }
+
+    const indexed: IndexedSentence = { order, sentence, tokens };
+    order += 1;
+
+    const uniqueTokens = new Set(tokens);
+    for (const token of uniqueTokens) {
+      const list = byToken.get(token) ?? [];
+      list.push(indexed);
+      byToken.set(token, list);
+    }
+  }
+
+  const built: SentenceTokenIndex = { byToken };
+  sentenceIndexCache.set(candidateSentences, built);
+  return built;
+}
+
+function containsTokenSequence(tokens: string[], seq: string[]): boolean {
+  if (seq.length === 0 || seq.length > tokens.length) return false;
+  for (let i = 0; i <= tokens.length - seq.length; i += 1) {
+    let allMatch = true;
+    for (let j = 0; j < seq.length; j += 1) {
+      if (tokens[i + j] !== seq[j]) {
+        allMatch = false;
+        break;
+      }
+    }
+    if (allMatch) return true;
+  }
+  return false;
+}
+
 /**
  * Matches all forms in a paradigm against cached translated audio sentences
- * using NFC Latin matching (preserving Surayt diacritics) plus `ko-`/`k-`
- * present-tense verb prefixes.
+ * using an inverted NFC Latin token index (preserving Surayt diacritics) plus
+ * `ko-`/`k-` present-tense verb prefixes.
  */
 export function matchParadigmExampleSentences(
   entry: ParadigmEntry,
@@ -69,58 +133,58 @@ export function matchParadigmExampleSentences(
   }
 
   const allowPresentPrefix = entry.paradigm.kind === "verb" && entry.paradigm.tense === "present";
+  const { byToken } = getSentenceTokenIndex(candidateSentences);
+  const matchedBySentenceId = new Map<
+    string,
+    { order: number; sentence: SentenceRow; matchedForms: ParadigmFormEntry[]; seen: Set<string> }
+  >();
 
-  // Map each normalized Latin token candidate to the paradigm form(s) it belongs to
-  const formsByToken = new Map<string, ParadigmFormEntry[]>();
+  const recordMatch = (indexed: IndexedSentence, form: ParadigmFormEntry) => {
+    let bucket = matchedBySentenceId.get(indexed.sentence.id);
+    if (!bucket) {
+      bucket = {
+        order: indexed.order,
+        sentence: indexed.sentence,
+        matchedForms: [],
+        seen: new Set<string>(),
+      };
+      matchedBySentenceId.set(indexed.sentence.id, bucket);
+    }
+    if (!bucket.seen.has(form.person)) {
+      bucket.seen.add(form.person);
+      bucket.matchedForms.push(form);
+    }
+  };
+
   for (const form of entry.forms) {
     const candidates = buildLatinCandidates(form.suraytLat, allowPresentPrefix);
     for (const candidate of candidates) {
-      const list = formsByToken.get(candidate) ?? [];
-      if (!list.includes(form)) {
-        list.push(form);
-      }
-      formsByToken.set(candidate, list);
-    }
-  }
-
-  if (formsByToken.size === 0) {
-    return { examples, sentenceIdsByPerson };
-  }
-
-  for (const sentence of candidateSentences) {
-    if (!hasValidDutchTranslation(sentence) || !hasPlayableAudio(sentence)) {
-      continue;
-    }
-    const trimmedLat = (sentence.suraytLat ?? "").trim();
-    if (!trimmedLat || NUMBERED_LIST_PREFIX_RE.test(trimmedLat)) {
-      continue;
-    }
-
-    const tokens = tokenizeLatinNfc(trimmedLat);
-    if (tokens.length < 2) {
-      continue;
-    }
-
-    const matchedForms: ParadigmFormEntry[] = [];
-    const seenPersons = new Set<string>();
-    for (const token of tokens) {
-      const hits = formsByToken.get(token);
+      const candidateTokens = tokenizeLatinNfc(candidate);
+      if (candidateTokens.length === 0) continue;
+      const hits = byToken.get(candidateTokens[0]);
       if (!hits) continue;
-      for (const form of hits) {
-        if (!seenPersons.has(form.person)) {
-          seenPersons.add(form.person);
-          matchedForms.push(form);
+
+      if (candidateTokens.length === 1) {
+        for (const indexed of hits) {
+          recordMatch(indexed, form);
+        }
+      } else {
+        for (const indexed of hits) {
+          if (containsTokenSequence(indexed.tokens, candidateTokens)) {
+            recordMatch(indexed, form);
+          }
         }
       }
     }
+  }
 
-    if (matchedForms.length > 0) {
-      examples.push({ sentence, matchedForms });
-      for (const form of matchedForms) {
-        const list = sentenceIdsByPerson.get(form.person) ?? [];
-        list.push(sentence.id);
-        sentenceIdsByPerson.set(form.person, list);
-      }
+  const ordered = Array.from(matchedBySentenceId.values()).sort((a, b) => a.order - b.order);
+  for (const item of ordered) {
+    examples.push({ sentence: item.sentence, matchedForms: item.matchedForms });
+    for (const form of item.matchedForms) {
+      const list = sentenceIdsByPerson.get(form.person) ?? [];
+      list.push(item.sentence.id);
+      sentenceIdsByPerson.set(form.person, list);
     }
   }
 

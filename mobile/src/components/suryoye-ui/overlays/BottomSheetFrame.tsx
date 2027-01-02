@@ -37,7 +37,6 @@ interface SheetScrollBodyProps {
   tone: BottomSheetTone;
   hintBottomInset: number;
   scrollResetKey?: string | number | null;
-  scrollViewRef?: React.RefObject<React.ComponentRef<typeof ScrollView> | null>;
   testID?: string;
   children: BottomSheetChildren;
   metrics: BottomSheetContentMetrics;
@@ -48,14 +47,12 @@ const SheetScrollBody: React.FC<SheetScrollBodyProps> = ({
   tone,
   hintBottomInset,
   scrollResetKey,
-  scrollViewRef,
   testID,
   children,
   metrics,
 }) => {
   const { bottomPadding, isKeyboardVisible } = metrics;
-  const internalScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const activeScrollRef = scrollViewRef ?? internalScrollRef;
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const { isHintVisible, onLayout, onContentSizeChange, onScroll, reset } = useScrollOverflowHint({
     enabled: !isKeyboardVisible,
   });
@@ -65,15 +62,15 @@ const SheetScrollBody: React.FC<SheetScrollBodyProps> = ({
   useEffect(() => {
     if (prevResetKeyRef.current !== scrollResetKey) {
       prevResetKeyRef.current = scrollResetKey;
-      activeScrollRef.current?.scrollTo({ y: 0, animated: false });
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
       reset();
     }
-  }, [scrollResetKey, reset, activeScrollRef]);
+  }, [scrollResetKey, reset]);
 
   return (
     <View style={styles.scrollHintWrap}>
       <ScrollView
-        ref={activeScrollRef}
+        ref={scrollRef}
         testID={testID ? `${testID}-scroll` : undefined}
         style={styles.scrollBody}
         contentContainerStyle={{ paddingBottom: bottomPadding }}
@@ -108,7 +105,6 @@ interface SheetFrameSharedProps {
   hintBottomInset: number;
   scrollable: boolean;
   scrollResetKey?: string | number | null;
-  scrollViewRef?: React.RefObject<React.ComponentRef<typeof ScrollView> | null>;
   header?: React.ReactNode;
   testID?: string;
   children: BottomSheetChildren;
@@ -133,7 +129,6 @@ export const SheetFrame: React.FC<SheetFrameProps> = ({
   hintBottomInset,
   scrollable,
   scrollResetKey,
-  scrollViewRef,
   header,
   testID,
   children,
@@ -164,7 +159,6 @@ export const SheetFrame: React.FC<SheetFrameProps> = ({
           tone={tone}
           hintBottomInset={hintBottomInset}
           scrollResetKey={scrollResetKey}
-          scrollViewRef={scrollViewRef}
           testID={testID}
           metrics={metrics}
         >

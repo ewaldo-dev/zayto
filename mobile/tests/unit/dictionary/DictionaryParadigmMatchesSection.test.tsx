@@ -101,4 +101,44 @@ describe("DictionaryParadigmMatchesSection", () => {
     expect(queryByText("rijtje 18")).toBeNull();
     expect(getByText("Toon alle 18 rijtjes")).toBeTruthy();
   });
+
+  test("does not duplicate paradigm nameNl when matchedForm is null", async () => {
+    const theme = buildSuryoyeTheme("light");
+    const adjMatch: ParadigmSearchMatch = {
+      group: {
+        id: "par_adj_groot",
+        initialParadigmId: "par_adj_groot",
+        paradigms: [
+          {
+            paradigm: {
+              id: "par_adj_groot",
+              kind: "adjective",
+              nameNl: "groot",
+              root: null,
+              stem: null,
+              tense: null,
+              noteNl: null,
+              orderIndex: 1,
+            },
+            forms: [],
+          },
+        ],
+      },
+      matchedParadigmId: "par_adj_groot",
+      matchedForm: null,
+      score: 95,
+    };
+
+    const { getAllByText, getByText } = await render(
+      <DictionaryParadigmMatchesSection
+        query="groot"
+        matches={[adjMatch]}
+        theme={theme}
+        onSelectMatch={jest.fn()}
+      />
+    );
+
+    expect(getAllByText("groot")).toHaveLength(1);
+    expect(getByText("Bijvoeglijk naamwoord")).toBeTruthy();
+  });
 });

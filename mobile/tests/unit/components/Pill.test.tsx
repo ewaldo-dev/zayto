@@ -313,5 +313,35 @@ describe("Pill", () => {
       expect(containerStyle.backgroundColor).toBe(theme.error);
       expect(containerStyle.borderColor).toBe(theme.error);
     });
+
+    it("applies flexShrink and minWidth: 0 only when shrinkable is true", async () => {
+      const { getByTestId, getByText } = await render(
+        <>
+          <Pill testID="default-pill" label="Kort" />
+          <Pill testID="shrinkable-pill" label="Terug naar heel lang woord" shrinkable />
+        </>
+      );
+
+      const defaultStyle = StyleSheet.flatten(getByTestId("default-pill").props.style) as {
+        flexShrink?: number;
+        minWidth?: number;
+      };
+      const shrinkableStyle = StyleSheet.flatten(getByTestId("shrinkable-pill").props.style) as {
+        flexShrink?: number;
+        minWidth?: number;
+      };
+      const shrinkableLabelStyle = StyleSheet.flatten(
+        getByText("Terug naar heel lang woord").props.style
+      ) as {
+        flexShrink?: number;
+        minWidth?: number;
+      };
+
+      expect(defaultStyle.flexShrink).toBeUndefined();
+      expect(shrinkableStyle.flexShrink).toBe(1);
+      expect(shrinkableStyle.minWidth).toBe(0);
+      expect(shrinkableLabelStyle.flexShrink).toBe(1);
+      expect(shrinkableLabelStyle.minWidth).toBe(0);
+    });
   });
 });

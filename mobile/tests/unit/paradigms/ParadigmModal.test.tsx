@@ -250,7 +250,7 @@ describe("ParadigmModal", () => {
     expect(
       queryByText("Binnen korte tijd gingen ze naar een architect en wilden ze een tekening.")
     ).toBeNull();
-    expect(scrollToSpy).toHaveBeenCalledWith({ y: 0, animated: true });
+    expect(scrollToSpy).toHaveBeenCalledWith({ y: 0, animated: false });
 
     // Tapping Schrijf invokes onOpenWriteForm with the unlinked abëc form
     await fireEvent.press(getByLabelText("Schrijf abëc"));

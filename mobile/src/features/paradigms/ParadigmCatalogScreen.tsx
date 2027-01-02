@@ -24,13 +24,13 @@ import { centeredContentStyle } from "../../theme/layout";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { ParadigmModal } from "./components/ParadigmModal";
 import {
+  buildParadigmWriteRoute,
   formatParadigmKindNl,
   getParadigmCategoryTitleNl,
   groupParadigmsForCatalog,
   isParadigmCategory,
 } from "./model/paradigmModel";
 import { buildParadigmSearchIndex, searchParadigmGroups } from "./model/paradigmSearch";
-import { buildParadigmWriteRoute } from "./model/paradigmWriteNavigation";
 
 const SERTO_PREVIEW_STYLE = getSertoTextStyle("sm", false);
 
@@ -117,7 +117,7 @@ export default function ParadigmCatalogScreen() {
 
   if (!category) {
     return (
-      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]}>
+      <SafeAreaView style={[styles.safe, { backgroundColor: theme.background }]} edges={["top"]}>
         <ScreenTopBar title="Rijtjes" onBack={handleBack} />
         <View style={styles.emptyWrap}>
           <SurfaceCard padding="lg">
@@ -221,9 +221,6 @@ const styles = StyleSheet.create({
   },
   serto: {
     flexShrink: 1,
-    paddingHorizontal: 4,
-    includeFontPadding: true,
-    writingDirection: "rtl",
     textAlign: "right",
   },
   previewLat: {

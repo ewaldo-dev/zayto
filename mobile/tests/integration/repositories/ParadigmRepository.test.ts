@@ -287,13 +287,19 @@ describe("ParadigmRepository (in-memory sql.js)", () => {
       insertSentence(first.db, "s_ok_alt", "Zij waren er.", null, "https://example.com/2.mp3");
       insertSentence(first.db, "s_no_audio", "Geen geluid.", null, null);
       insertSentence(first.db, "s_blank_nl", "   ", "https://example.com/3.mp3");
-      insertSentence(first.db, "s_schule", "Schule", "https://example.com/4.mp3");
 
       const repo1 = new ParadigmRepository(first.db as any);
       const firstResult = repo1.getTranslatedAudioSentences();
       expect(firstResult.map((s) => s.id)).toEqual(["s_ok_alt", "s_ok_primary"]);
       // Same DB instance returns cached array reference
       expect(repo1.getTranslatedAudioSentences()).toBe(firstResult);
+
+      // clearCache invalidates both paradigm and sentence caches
+      const firstParadigms = repo1.getAllParadigmsWithForms();
+      expect(repo1.getAllParadigmsWithForms()).toBe(firstParadigms);
+      repo1.clearCache();
+      expect(repo1.getTranslatedAudioSentences()).not.toBe(firstResult);
+      expect(repo1.getAllParadigmsWithForms()).not.toBe(firstParadigms);
 
       // Switching the underlying DB instance invalidates the cache
       insertSentence(second.db, "s_second_db", "Tweede database.", "https://example.com/5.mp3");

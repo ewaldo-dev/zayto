@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   LayoutChangeEvent,
@@ -25,7 +25,7 @@ import { DictionaryWordRow } from "./DictionaryWordRow";
 import { WordDetailModal } from "./WordDetailModal";
 import type { ParadigmFormEntry } from "../../../core/db/repositories/ParadigmRepository";
 import { ParadigmModal } from "../../paradigms/components/ParadigmModal";
-import { buildParadigmWriteRoute } from "../../paradigms/model/paradigmWriteNavigation";
+import { buildParadigmWriteRoute } from "../../paradigms/model/paradigmModel";
 
 const keyExtractor = (item: DictionaryListItem): string => item.key;
 
@@ -42,12 +42,19 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
   const ctrl = useDictionaryController(flatListRef, rowMetrics);
 
   // A native Modal stays on screen above a hidden pane, so a hidden pane closes its sheets.
-  if (!isActive) {
-    if (ctrl.selectedEntry) ctrl.handleCloseDetail();
-    if (ctrl.selectedParadigm) ctrl.handleCloseParadigm();
-    if (ctrl.optionsVisible) ctrl.setOptionsVisible(false);
-    if (ctrl.alphabetPickerVisible) ctrl.setAlphabetPickerVisible(false);
-  }
+  useEffect(() => {
+    if (isActive) return;
+    ctrl.handleCloseDetail();
+    ctrl.handleCloseParadigm();
+    ctrl.setOptionsVisible(false);
+    ctrl.setAlphabetPickerVisible(false);
+  }, [
+    isActive,
+    ctrl.handleCloseDetail,
+    ctrl.handleCloseParadigm,
+    ctrl.setOptionsVisible,
+    ctrl.setAlphabetPickerVisible,
+  ]);
 
   // A hidden pane measures 0, which would rebuild every row height for nothing.
   const handleListLayout = useCallback((event: LayoutChangeEvent) => {
@@ -246,7 +253,7 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
       </View>
 
       <DictionaryOptionsSheet
-        visible={ctrl.optionsVisible}
+        visible={isActive && ctrl.optionsVisible}
         sortMode={ctrl.visualSortMode}
         activeFilter={ctrl.effectiveFilter}
         learnedCount={ctrl.counts.learned}
@@ -257,7 +264,7 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
 
       {isAlphabeticalSortMode(ctrl.visualSortMode) && (
         <AlphabetPickerModal
-          visible={ctrl.alphabetPickerVisible}
+          visible={isActive && ctrl.alphabetPickerVisible}
           items={ctrl.alphabetIndex}
           activeLetter={ctrl.effectiveActiveLetter}
           sortMode={ctrl.visualSortMode}
@@ -268,7 +275,7 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
       )}
 
       <WordDetailModal
-        entry={ctrl.selectedEntry}
+        entry={isActive ? ctrl.selectedEntry : null}
         context={ctrl.selectedContext}
         previousEntry={
           ctrl.detailHistory.length > 0 ? ctrl.detailHistory[ctrl.detailHistory.length - 1] : null
@@ -282,8 +289,8 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
       />
 
       <ParadigmModal
-        group={ctrl.selectedParadigm?.group ?? null}
-        candidateSentences={ctrl.selectedParadigm?.candidateSentences ?? []}
+        group={isActive ? (ctrl.selectedParadigm?.group ?? null) : null}
+        candidateSentences={isActive ? (ctrl.selectedParadigm?.candidateSentences ?? []) : []}
         backLabel={
           ctrl.selectedParadigm?.returnToEntry
             ? `Terug naar ${ctrl.selectedParadigm.returnToEntry.word.translationNl}`

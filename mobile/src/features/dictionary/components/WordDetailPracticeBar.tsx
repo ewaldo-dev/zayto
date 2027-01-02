@@ -86,6 +86,8 @@ export function WordDetailPracticeBar<T extends PracticeBarTarget>({
           />
         )}
 
+        {/* Local controls (ADR-020): speakBtn carries a live status dot + drawer toggle; pinBtn
+            needs accessibilityState.selected while useSpeakingItemState.togglePin owns haptics. */}
         {hasAudio && (
           <View style={styles.speakGroup}>
             <Pressable

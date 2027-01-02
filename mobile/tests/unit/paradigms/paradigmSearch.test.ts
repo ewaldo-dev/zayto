@@ -154,5 +154,10 @@ describe("paradigmSearch", () => {
     const typoHit = searchParadigmGroups(index, "hij koop");
     expect(typoHit[0]?.group.id).toBe("verb_zwn_I");
     expect(typoHit[0]?.matchedForm?.person).toBe("3sg_m");
+
+    // 1-char typo on paradigm nameNl ("kopn" -> "kopen")
+    const nameTypoHit = searchParadigmGroups(index, "kopn");
+    expect(nameTypoHit[0]?.group.id).toBe("verb_zwn_I");
+    expect(nameTypoHit[0]?.matchedForm).toBeNull();
   });
 });

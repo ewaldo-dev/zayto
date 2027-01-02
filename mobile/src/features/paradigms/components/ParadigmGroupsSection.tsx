@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { ChevronDown, ChevronUp } from "lucide-react-native";
-import { NavRowCard, SectionHeader } from "@suryoye-ui";
+import { NavRowCard, SectionHeader, SuryoyeButton } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import type { SuryoyeTheme } from "../../../theme/colors";
@@ -118,30 +118,14 @@ export const ParadigmGroupsSection: React.FC<ParadigmGroupsSectionProps> = ({
         })}
 
         {hasMore && (
-          <Pressable
-            onPress={() => {
-              triggerSelectionHaptic();
-              setExpanded((prev) => !prev);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={
-              expanded ? "Toon minder rijtjes" : `Toon alle ${matches.length} rijtjes`
-            }
-            style={({ pressed }) => [
-              styles.toggleBtn,
-              { borderColor: theme.border, backgroundColor: theme.surfaceElevated },
-              pressed && { opacity: 0.78 },
-            ]}
-          >
-            <Text style={[styles.toggleText, { color: theme.primaryText }]}>
-              {expanded ? "Toon minder rijtjes" : `Toon alle ${matches.length} rijtjes`}
-            </Text>
-            {expanded ? (
-              <ChevronUp size={15} color={theme.primaryText} />
-            ) : (
-              <ChevronDown size={15} color={theme.primaryText} />
-            )}
-          </Pressable>
+          <SuryoyeButton
+            label={expanded ? "Toon minder rijtjes" : `Toon alle ${matches.length} rijtjes`}
+            variant="secondary"
+            size="sm"
+            haptic="selection"
+            trailingIcon={expanded ? ChevronUp : ChevronDown}
+            onPress={() => setExpanded((prev) => !prev)}
+          />
         )}
       </View>
     </View>
@@ -155,7 +139,7 @@ const styles = StyleSheet.create({
   cardSub: { fontFamily: SURAYT_FONTS.latinRegular, fontSize: 12, lineHeight: 17, marginTop: 2 },
   matchRow: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     justifyContent: "space-between",
     flexWrap: "wrap",
     gap: 8,
@@ -168,24 +152,6 @@ const styles = StyleSheet.create({
   },
   sertoText: {
     flexShrink: 1,
-    paddingHorizontal: 4,
-    includeFontPadding: true,
-    writingDirection: "rtl",
     textAlign: "right",
-  },
-  toggleBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    minHeight: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  toggleText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
   },
 });

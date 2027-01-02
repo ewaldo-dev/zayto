@@ -3,8 +3,8 @@ import type {
   ParadigmFormEntry,
 } from "../../../src/core/db/repositories/ParadigmRepository";
 import type { ParadigmKind, VerbConjugationRow, WordRow } from "../../../src/db/schema";
+import { buildLegacyParadigmGroup } from "../../../src/features/paradigms/model/legacyParadigmAdapter";
 import {
-  buildLegacyParadigmGroup,
   buildParadigmCategorySummaries,
   formatParadigmKindNl,
   formatParadigmPersonPillNl,

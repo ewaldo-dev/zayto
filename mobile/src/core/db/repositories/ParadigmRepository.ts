@@ -1,4 +1,4 @@
-import { and, asc, eq, isNotNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import {
   ParadigmFormRow,
   paradigmForms,
@@ -32,8 +32,18 @@ export interface ParadigmGroup {
  * audio links to `words`, and cached translated audio sentences for paradigm examples.
  */
 export class ParadigmRepository extends BaseRepository {
+  private cachedParadigmsDb: SuraytDrizzleDb | null = null;
+  private cachedParadigms: ParadigmEntry[] | null = null;
   private cachedSentencesDb: SuraytDrizzleDb | null = null;
   private cachedSentences: SentenceRow[] | null = null;
+
+  /** Clears cached paradigms and sentences (for tests and DB resets). */
+  clearCache(): void {
+    this.cachedParadigmsDb = null;
+    this.cachedParadigms = null;
+    this.cachedSentencesDb = null;
+    this.cachedSentences = null;
+  }
 
   hasParadigms(): boolean {
     const row = this.db
@@ -44,10 +54,23 @@ export class ParadigmRepository extends BaseRepository {
   }
 
   getAllParadigmsWithForms(): ParadigmEntry[] {
-    const paradigmRows = this.db.select().from(paradigms).orderBy(asc(paradigms.orderIndex)).all();
-    if (paradigmRows.length === 0) return [];
+    const currentDb = this.db;
+    if (this.cachedParadigms && this.cachedParadigmsDb === currentDb) {
+      return this.cachedParadigms;
+    }
 
-    const formRows = this.db
+    const paradigmRows = currentDb
+      .select()
+      .from(paradigms)
+      .orderBy(asc(paradigms.orderIndex))
+      .all();
+    if (paradigmRows.length === 0) {
+      this.cachedParadigmsDb = currentDb;
+      this.cachedParadigms = [];
+      return this.cachedParadigms;
+    }
+
+    const formRows = currentDb
       .select({
         form: paradigmForms,
         audioUrl: words.audioUrl,
@@ -69,10 +92,13 @@ export class ParadigmRepository extends BaseRepository {
       formsByParadigm.set(row.form.paradigmId, list);
     }
 
-    return paradigmRows.map((paradigm) => ({
+    const entries = paradigmRows.map((paradigm) => ({
       paradigm,
       forms: formsByParadigm.get(paradigm.id) ?? [],
     }));
+    this.cachedParadigmsDb = currentDb;
+    this.cachedParadigms = entries;
+    return entries;
   }
 
   getParadigmGroupByWordId(wordId: string): ParadigmGroup | null {
@@ -135,28 +161,34 @@ export class ParadigmRepository extends BaseRepository {
       siblingParadigms = [target];
     }
 
-    const entries: ParadigmEntry[] = siblingParadigms.map((paradigm) => {
-      const formRows = this.db
-        .select({
-          form: paradigmForms,
-          audioUrl: words.audioUrl,
-          audioAltUrl: words.audioAltUrl,
-        })
-        .from(paradigmForms)
-        .leftJoin(words, eq(paradigmForms.wordId, words.id))
-        .where(eq(paradigmForms.paradigmId, paradigm.id))
-        .orderBy(asc(paradigmForms.orderIndex))
-        .all();
+    const siblingIds = siblingParadigms.map((p) => p.id);
+    const allFormRows = this.db
+      .select({
+        form: paradigmForms,
+        audioUrl: words.audioUrl,
+        audioAltUrl: words.audioAltUrl,
+      })
+      .from(paradigmForms)
+      .leftJoin(words, eq(paradigmForms.wordId, words.id))
+      .where(inArray(paradigmForms.paradigmId, siblingIds))
+      .orderBy(asc(paradigmForms.paradigmId), asc(paradigmForms.orderIndex))
+      .all();
 
-      return {
-        paradigm,
-        forms: formRows.map((row) => ({
-          ...row.form,
-          audioUrl: row.audioUrl ?? null,
-          audioAltUrl: row.audioAltUrl ?? null,
-        })),
-      };
-    });
+    const formsByParadigm = new Map<string, ParadigmFormEntry[]>();
+    for (const row of allFormRows) {
+      const list = formsByParadigm.get(row.form.paradigmId) ?? [];
+      list.push({
+        ...row.form,
+        audioUrl: row.audioUrl ?? null,
+        audioAltUrl: row.audioAltUrl ?? null,
+      });
+      formsByParadigm.set(row.form.paradigmId, list);
+    }
+
+    const entries: ParadigmEntry[] = siblingParadigms.map((paradigm) => ({
+      paradigm,
+      forms: formsByParadigm.get(paradigm.id) ?? [],
+    }));
 
     const groupId =
       target.kind === "verb" && target.root && target.stem
@@ -168,29 +200,6 @@ export class ParadigmRepository extends BaseRepository {
       initialParadigmId: target.id,
       paradigms: entries,
     };
-  }
-
-  getLinkedWordIds(): { allWordIds: Set<string>; verbWordIds: Set<string> } {
-    const rows = this.db
-      .select({
-        wordId: paradigmForms.wordId,
-        kind: paradigms.kind,
-      })
-      .from(paradigmForms)
-      .innerJoin(paradigms, eq(paradigms.id, paradigmForms.paradigmId))
-      .where(isNotNull(paradigmForms.wordId))
-      .all();
-
-    const allWordIds = new Set<string>();
-    const verbWordIds = new Set<string>();
-    for (const row of rows) {
-      if (!row.wordId) continue;
-      allWordIds.add(row.wordId);
-      if (row.kind === "verb") {
-        verbWordIds.add(row.wordId);
-      }
-    }
-    return { allWordIds, verbWordIds };
   }
 
   /**
@@ -209,7 +218,6 @@ export class ParadigmRepository extends BaseRepository {
       .where(
         and(
           sql`length(trim(coalesce(${sentences.translationNl}, ''))) > 0`,
-          sql`lower(trim(${sentences.translationNl})) <> 'schule'`,
           or(
             sql`length(trim(coalesce(${sentences.audioUrl}, ''))) > 0`,
             sql`length(trim(coalesce(${sentences.audioAltUrl}, ''))) > 0`

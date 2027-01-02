@@ -319,4 +319,21 @@ describe("ReferenceLibraryPane", () => {
     expect(queryByText("Rijtjes")).toBeNull();
     mockParadigms = saved;
   });
+
+  test("closes ParadigmModal immediately when isActive flips to false", async () => {
+    const { getByText, getByLabelText, queryByText, rerender } = await render(
+      <ReferenceLibraryPane mode="surcofo" isActive />
+    );
+
+    await fireEvent.changeText(getByLabelText("Zoek op grammatica of rijtje..."), "zwenli");
+    await fireEvent.press(getByText("kopen"));
+    expect(getByText("ik kocht")).toBeTruthy();
+
+    await rerender(<ReferenceLibraryPane mode="surcofo" isActive={false} />);
+    expect(queryByText("ik kocht")).toBeNull();
+
+    // Returning to active keeps the closed modal closed
+    await rerender(<ReferenceLibraryPane mode="surcofo" isActive />);
+    expect(queryByText("ik kocht")).toBeNull();
+  });
 });

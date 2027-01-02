@@ -276,4 +276,85 @@ describe("paradigmSentenceMatcher", () => {
     );
     expect(sertoSegs.find((s) => s.highlighted)?.text).toBe("ܟܳܡܬܰܠܦܰܢ");
   });
+
+  test("preserves k-stem koko- matches and filters schule via hasValidDutchTranslation", () => {
+    const kStemEntry: ParadigmEntry = {
+      paradigm: {
+        id: "par_krx_i_present",
+        kind: "verb",
+        nameNl: "zoeken, rondlopen",
+        root: "krx",
+        stem: "I",
+        tense: "present",
+        noteNl: null,
+        orderIndex: 5,
+      },
+      forms: [
+        {
+          paradigmId: "par_krx_i_present",
+          person: "3sg_f",
+          suraytLat: "kurxo",
+          suraytSerto: "ܟܘܪܟ݂ܐ",
+          translationNl: "zij zoekt",
+          origin: "source",
+          wordId: null,
+          orderIndex: 1,
+          audioUrl: null,
+          audioAltUrl: null,
+        },
+      ],
+    };
+
+    const candidateSentences: SentenceRow[] = [
+      {
+        id: "s_kokurxo",
+        lessonId: null,
+        sourceSection: "1.1",
+        suraytLat: "Hiya kokurxo b Qamišlo.",
+        suraytSerto: "ܗܝܰܐ ܟܳܟܘܪܟ݂ܐ ܒܩܰܡܝܫܠܐ.",
+        suraytSertoUnvocalized: "ܗܝܐ ܟܟܘܪܟܐ ܒܩܡܝܫܠܐ",
+        translationNl: "Zij loopt rond in Qamišlo.",
+        translationEn: "",
+        translationDe: "",
+        category: "dialoog",
+        audioUrl: "https://example.com/kokurxo.mp3",
+        audioAltUrl: null,
+        audioVerified: 1,
+        audioLocal: null,
+        audioBytes: 0,
+        wordTokensJson: "[]",
+        buildChunksJson: null,
+        sentenceKind: "conversation",
+        sourceOrder: 0,
+      },
+      {
+        id: "s_schule",
+        lessonId: null,
+        sourceSection: "1.1",
+        suraytLat: "Hiya kokurxo.",
+        suraytSerto: "",
+        suraytSertoUnvocalized: "",
+        translationNl: "Schule",
+        translationEn: "",
+        translationDe: "",
+        category: "dialoog",
+        audioUrl: "https://example.com/schule.mp3",
+        audioAltUrl: null,
+        audioVerified: 1,
+        audioLocal: null,
+        audioBytes: 0,
+        wordTokensJson: "[]",
+        buildChunksJson: null,
+        sentenceKind: "conversation",
+        sourceOrder: 1,
+      },
+    ];
+
+    const first = matchParadigmExampleSentences(kStemEntry, candidateSentences);
+    expect(first.examples.map((e) => e.sentence.id)).toEqual(["s_kokurxo"]);
+
+    // Second call with the same cached array hits the WeakMap inverted index
+    const second = matchParadigmExampleSentences(kStemEntry, candidateSentences);
+    expect(second.examples.map((e) => e.sentence.id)).toEqual(["s_kokurxo"]);
+  });
 });

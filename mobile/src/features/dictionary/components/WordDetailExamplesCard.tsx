@@ -1,20 +1,16 @@
 import React, { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { BookOpen, ChevronDown, ChevronRight, ChevronUp } from "lucide-react-native";
-import { Pill, SectionHeader, SurfaceCard } from "@suryoye-ui";
-import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
-import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
+import { StyleSheet, View } from "react-native";
+import { BookOpen, ChevronDown, ChevronUp } from "lucide-react-native";
+import { SectionHeader, SurfaceCard, SuryoyeButton } from "@suryoye-ui";
+import { HighlightedSentenceRow } from "../../../components/audio/HighlightedSentenceRow";
 import type { DictionaryWordEntry } from "../../../core/db/repositories/WordRepository";
 import type { SentenceRow, WordRow } from "../../../db/schema";
-import { suraytAudio } from "../../../engine/audio";
-import { useAudioItemPlaybackStatus } from "../../../engine/useAudioPlaybackState";
 import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import type { SuryoyeTheme } from "../../../theme/colors";
-import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
+import { padSertoText } from "../../../theme/typography";
 import { splitTextWithHighlight } from "../exampleSentenceMatcher";
 
 const DEFAULT_VISIBLE_EXAMPLES = 3;
-const DETAIL_SERTO_STYLE = getSertoTextStyle("sm", false);
 
 type UnifiedExampleItem =
   | { kind: "expression"; key: string; entry: DictionaryWordEntry }
@@ -83,26 +79,17 @@ export const WordDetailExamplesCard: React.FC<WordDetailExamplesCardProps> = ({
         {hasMore && (
           <>
             <View style={[styles.divider, { backgroundColor: theme.border }]} />
-            <Pressable
-              onPress={() => {
-                triggerSelectionHaptic();
-                setShowAll((prev) => !prev);
-              }}
-              accessibilityRole="button"
+            <SuryoyeButton
+              label={showAll ? "Toon minder" : `Toon alle ${items.length} voorbeelden`}
               accessibilityLabel={
                 showAll ? "Toon minder voorbeelden" : `Toon alle ${items.length} voorbeelden`
               }
-              style={({ pressed }) => [styles.toggleFooter, { opacity: pressed ? 0.75 : 1 }]}
-            >
-              <Text style={[styles.toggleFooterText, { color: theme.primaryText }]}>
-                {showAll ? "Toon minder" : `Toon alle ${items.length} voorbeelden`}
-              </Text>
-              {showAll ? (
-                <ChevronUp size={15} color={theme.primaryText} />
-              ) : (
-                <ChevronDown size={15} color={theme.primaryText} />
-              )}
-            </Pressable>
+              variant="ghost"
+              size="sm"
+              haptic="selection"
+              trailingIcon={showAll ? ChevronUp : ChevronDown}
+              onPress={() => setShowAll((prev) => !prev)}
+            />
           </>
         )}
       </SurfaceCard>
@@ -130,8 +117,6 @@ const ExampleRow: React.FC<ExampleRowProps> = React.memo(
     const audioId = isExpression ? item.entry.word.id : item.sentence.id;
     const audioUrl = isExpression ? item.entry.word.audioUrl : item.sentence.audioUrl;
     const audioAltUrl = isExpression ? item.entry.word.audioAltUrl : item.sentence.audioAltUrl;
-    const itemAudioStatus = useAudioItemPlaybackStatus(audioUrl || audioAltUrl ? audioId : null);
-    const hasError = itemAudioStatus === "error";
 
     const cleanedSerto = useMemo(() => (rawSerto ? cleanSertoDisplay(rawSerto) : ""), [rawSerto]);
 
@@ -162,8 +147,6 @@ const ExampleRow: React.FC<ExampleRowProps> = React.memo(
       [rawLat, targetWord.suraytLat, targetWord.suraytLatSearch, targetWord.pluralLat]
     );
 
-    const hasAudio = Boolean(audioUrl || audioAltUrl);
-
     const statusDotColor =
       isExpression && item.entry.learningState === "mastered"
         ? theme.successText
@@ -171,113 +154,23 @@ const ExampleRow: React.FC<ExampleRowProps> = React.memo(
           ? theme.saffronIndicator
           : null;
 
-    const textBody = (
-      <View style={styles.textWrap}>
-        {isExpression && (
-          <View style={styles.badgeRow}>
-            <Pill size="xs" tone="neutral" bordered label="Uitdrukking" />
-          </View>
-        )}
-
-        {sertoSegments.length > 0 && (
-          <Text style={[DETAIL_SERTO_STYLE, styles.sertoText, { color: theme.textPrimary }]}>
-            {sertoSegments.map((seg, idx) =>
-              seg.highlighted ? (
-                <Text
-                  key={idx}
-                  style={{
-                    fontFamily: SURAYT_FONTS.sertoRegular,
-                    color: theme.primaryText,
-                    backgroundColor: theme.primarySoft,
-                  }}
-                >
-                  {seg.text}
-                </Text>
-              ) : (
-                <Text key={idx} style={{ fontFamily: SURAYT_FONTS.sertoRegular }}>
-                  {seg.text}
-                </Text>
-              )
-            )}
-          </Text>
-        )}
-
-        <Text style={[styles.latinText, { color: theme.textSecondary }]}>
-          {latinSegments.map((seg, idx) =>
-            seg.highlighted ? (
-              <Text
-                key={idx}
-                style={[
-                  styles.latinHighlight,
-                  { color: theme.primaryText, backgroundColor: theme.primarySoft },
-                ]}
-              >
-                {seg.text}
-              </Text>
-            ) : (
-              <Text key={idx}>{seg.text}</Text>
-            )
-          )}
-        </Text>
-
-        <View style={styles.nlRow}>
-          {statusDotColor && (
-            <View style={[styles.statusDot, { backgroundColor: statusDotColor }]} />
-          )}
-          <Text style={[styles.nlText, { color: theme.textPrimary }]}>{translationNl}</Text>
-        </View>
-
-        {hasError && (
-          <Text style={[styles.audioErrorText, { color: theme.terracottaText }]}>
-            Audio niet beschikbaar
-          </Text>
-        )}
-      </View>
-    );
-
-    const actionsCol = (
-      <View style={styles.actionsCol}>
-        {hasAudio && (
-          <BoundAudioIconButton
-            itemId={audioId}
-            onPress={() => {
-              suraytAudio.togglePronunciation(audioId, audioUrl, 1.0, audioAltUrl);
-            }}
-            variant="elevated"
-            size="sm"
-            accessibilityLabel={`Beluister ${rawLat}`}
-            stopAccessibilityLabel="Stop audio"
-          />
-        )}
-        {isExpression && <ChevronRight size={15} color={theme.textMuted} />}
-      </View>
-    );
-
-    if (isExpression) {
-      return (
-        <View style={styles.row}>
-          <Pressable
-            onPress={() => {
-              triggerSelectionHaptic();
-              suraytAudio.stop();
-              onSelectExpression(item.entry.word.id);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={`Open uitdrukking ${translationNl}, ${rawLat}`}
-            style={({ pressed }) => [styles.rowTapArea, { opacity: pressed ? 0.8 : 1 }]}
-          >
-            {textBody}
-          </Pressable>
-          {actionsCol}
-        </View>
-      );
-    }
-
     return (
-      <View style={styles.row}>
-        {textBody}
-        {actionsCol}
-      </View>
+      <HighlightedSentenceRow
+        sertoSegments={sertoSegments}
+        latinSegments={latinSegments}
+        translationNl={translationNl}
+        audioItemId={audioId}
+        audioUrl={audioUrl}
+        audioAltUrl={audioAltUrl}
+        audioAccessibilityLabel={`Beluister ${rawLat}`}
+        theme={theme}
+        badgeLabel={isExpression ? "Uitdrukking" : undefined}
+        statusDotColor={statusDotColor}
+        onPressRow={isExpression ? () => onSelectExpression(item.entry.word.id) : undefined}
+        rowAccessibilityLabel={
+          isExpression ? `Open uitdrukking ${translationNl}, ${rawLat}` : undefined
+        }
+      />
     );
   }
 );
@@ -291,76 +184,5 @@ const styles = StyleSheet.create({
   divider: {
     height: StyleSheet.hairlineWidth,
     marginHorizontal: 12,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-  },
-  rowTapArea: {
-    flex: 1,
-    minWidth: 0,
-  },
-  textWrap: {
-    flex: 1,
-    minWidth: 0,
-    gap: 4,
-  },
-  badgeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  sertoText: {
-    alignSelf: "stretch",
-    textAlign: "right",
-  },
-  latinText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  latinHighlight: {
-    fontFamily: SURAYT_FONTS.latinBold,
-  },
-  nlRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  statusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  nlText: {
-    flex: 1,
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  audioErrorText: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 11,
-    marginTop: 2,
-  },
-  actionsCol: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  toggleFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    minHeight: 44,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
-  },
-  toggleFooterText: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 12,
   },
 });
