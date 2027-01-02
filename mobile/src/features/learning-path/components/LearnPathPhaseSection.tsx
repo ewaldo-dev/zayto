@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Award, Check, ChevronDown, ChevronUp, Lock } from "lucide-react-native";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ChapterStoryProgress } from "../../../core/db/repositories";
+import { BEFORE_START_LABEL_NL } from "../../../engine/chapterCountsFormatter";
 import { getDisplayPhaseNumber } from "../../../engine/learningPathMeta";
 import { PhaseChapter, PhaseProgressSummary } from "../../../engine/learningProgress";
 import { useSuryoyeTheme } from "../../../theme/colors";
@@ -53,7 +54,7 @@ interface LearnPathPhaseSectionProps {
 
 /**
  * Renders a single curriculum phase on the Learning Path rail.
- * Phases with a passed exam collapse by default into a compact summary row and expand on tap.
+ * Phases with a passed exam or before the start point collapse by default into a compact summary row and expand on tap.
  * Passed chapter rows use compressed spacing and softer contrast so the active card stands out.
  */
 export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
@@ -79,6 +80,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
     phaseExamNeedsRemediation,
     phaseExamBestScore,
     allChaptersPassed,
+    isBeforeStart = false,
     isPhaseUnlocked,
     isPhaseExamUnlocked,
     isPhaseExamEarly,
@@ -104,7 +106,9 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
   const isExpanded = !isCollapsedByDefault || manualExpanded;
 
   if (!isExpanded) {
-    const scoreText = buildCollapsedPhaseScoreText(phaseSummary);
+    const scoreText = isBeforeStart
+      ? BEFORE_START_LABEL_NL
+      : buildCollapsedPhaseScoreText(phaseSummary);
     return (
       <View
         style={styles.collapsedPhaseWrap}
@@ -132,14 +136,22 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
             },
           ]}
         >
-          <View style={[styles.nodeCompactDone, { backgroundColor: theme.olive }]}>
-            <Check size={11} color={theme.onOlive} strokeWidth={3} />
-          </View>
+          {!isBeforeStart && (
+            <View style={[styles.nodeCompactDone, { backgroundColor: theme.olive }]}>
+              <Check size={11} color={theme.onOlive} strokeWidth={3} />
+            </View>
+          )}
           <View style={styles.collapsedPhaseTextWrap}>
             <Text style={[styles.collapsedPhaseTitle, { color: theme.textPrimary }]}>
               Fase {displayPhaseNum}: {phase.title}
             </Text>
-            <Text style={[styles.collapsedPhaseMeta, { color: theme.oliveText }]}>{scoreText}</Text>
+            {isBeforeStart ? (
+              <Pill label={scoreText} tone="neutral" size="xs" style={styles.statusPill} />
+            ) : (
+              <Text style={[styles.collapsedPhaseMeta, { color: theme.oliveText }]}>
+                {scoreText}
+              </Text>
+            )}
           </View>
           <ChevronDown size={15} color={theme.textMuted} />
         </Pressable>
@@ -151,7 +163,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
   const isLearnerInPhase =
     isPhaseExamActive || phaseLessons.some((lesson) => lesson.id === activeLessonId);
   const showBlockHeaders = isLearnerInPhase && !phasePassed && blocks.length > 1;
-  const showsEarlyNote = isPhaseExamEarly && !phaseExamNeedsRemediation;
+  const isEarly = isPhaseExamEarly && !phaseExamNeedsRemediation;
   const examTopConnector: PathRailNodeProps["topConnector"] = allChaptersPassed
     ? "completed"
     : "default";
@@ -202,7 +214,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
     <PathRowTag label={`${phaseExamBestScore ?? 100}%`} tone="olive" compact />
   ) : phaseExamNeedsRemediation ? (
     <PathRowTag label="Fouten" tone="terracotta" />
-  ) : showsEarlyNote ? undefined : isPhaseExamUnlocked ? (
+  ) : isEarly ? undefined : isPhaseExamUnlocked ? (
     <PathRowTag label="Start" tone="primary" />
   ) : (
     <PathExamLockedMeta />
@@ -225,6 +237,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
             leadingIcon={<Lock size={10} color={theme.textMuted} />}
           />
         )}
+        {isBeforeStart && <Pill label={BEFORE_START_LABEL_NL} tone="neutral" size="xs" />}
         {isCollapsedByDefault && (
           <Pressable
             onPress={() => {
@@ -301,7 +314,7 @@ export const LearnPathPhaseSection: React.FC<LearnPathPhaseSectionProps> = ({
         ) : (
           <PathRow
             title={`Fasetoets ${displayPhaseNum}: ${phase.title}`}
-            subtitle={showsEarlyNote ? "Eerder doen" : undefined}
+            subtitle={isEarly && !isBeforeStart ? "Eerder doen" : undefined}
             titleTone={phasePassed ? "olive" : isPhaseExamUnlocked ? "primary" : "muted"}
             density={phasePassed ? "compact" : "default"}
             dimmed={!isPhaseExamUnlocked}
@@ -349,6 +362,9 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 11,
     lineHeight: 15,
+  },
+  statusPill: {
+    alignSelf: "flex-start",
   },
   phaseSection: {
     marginBottom: 18,

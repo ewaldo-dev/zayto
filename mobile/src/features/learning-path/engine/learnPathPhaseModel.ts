@@ -25,6 +25,7 @@ export interface ChapterNodeModel {
   /** Status under the title of a chapter in a phase the learner already passed. */
   statusNoteNl: string | undefined;
   isSkipped: boolean;
+  isBeforeStart: boolean;
   isLocked: boolean;
   isPassed: boolean;
   isNeedsRemediation: boolean;
@@ -99,6 +100,7 @@ export function buildChapterNodeModel(input: ChapterNodeModelInput): ChapterNode
         ? "Bezig"
         : undefined,
     isSkipped,
+    isBeforeStart: lesson.displayStatus === "before_start",
     isLocked: lesson.displayStatus === "locked",
     isPassed,
     isNeedsRemediation,

@@ -17,6 +17,7 @@ import {
 import { PhaseChapter } from "../../../engine/learningProgress";
 import { readLearningProgress, getSertoAccess } from "../../../engine/learningProgressReader";
 import { isWordWritable } from "../../../engine/lessonSession";
+import { BEFORE_START_LABEL_NL } from "../../../engine/chapterCountsFormatter";
 import { useRefreshOnReturn } from "../../../hooks/useRefreshOnReturn";
 import { ScriptLessonId, ScriptLessonStatusItem } from "../../alphabet/engine/scriptCurriculum";
 import type { LessonRouteParams } from "../../lesson/model/lessonCompletionModel";
@@ -65,8 +66,8 @@ export function useLearnPathController(
   );
   const learningGoal = useAppStore((state) => state.learningGoal);
   const scriptStops = useMemo(
-    () => buildScriptStops(scriptSummary, learningGoal),
-    [scriptSummary, learningGoal]
+    () => buildScriptStops(scriptSummary, learningGoal, progress.phases),
+    [scriptSummary, learningGoal, progress.phases]
   );
   const activeJumpTarget = useMemo(
     () => getActiveJumpTarget(progress, scriptSummary),
@@ -183,8 +184,8 @@ export function useLearnPathController(
     ]);
   };
 
-  /** A skipped row never starts the clock by itself: with every word learned the learner chooses. */
-  const openSkippedChapter = (lesson: PhaseChapter) => {
+  /** Such a row never starts the clock by itself: with every word learned the learner chooses. */
+  const openLeftBehindChapter = (lesson: PhaseChapter) => {
     if (lesson.chapterState === "needs_remediation") {
       openLesson(lesson.id, { mode: "remediation", examKey: `chapter_${lesson.id}` });
       return;
@@ -194,7 +195,7 @@ export function useLearnPathController(
       return;
     }
     Alert.alert(
-      "Overgeslagen hoofdstuk",
+      lesson.displayStatus === "skipped" ? "Overgeslagen hoofdstuk" : BEFORE_START_LABEL_NL,
       "Je kent alle woorden van dit hoofdstuk al. Je kunt ze opfrissen of meteen de hoofdstuktoets doen.",
       [
         { text: "Annuleren", style: "cancel" },
@@ -244,8 +245,8 @@ export function useLearnPathController(
       );
       return;
     }
-    if (lesson.displayStatus === "skipped") {
-      openSkippedChapter(lesson);
+    if (lesson.displayStatus === "skipped" || lesson.displayStatus === "before_start") {
+      openLeftBehindChapter(lesson);
       return;
     }
     if (lesson.displayStatus === "passed") {

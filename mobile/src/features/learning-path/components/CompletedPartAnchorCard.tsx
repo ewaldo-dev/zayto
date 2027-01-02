@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Check, ChevronDown } from "lucide-react-native";
+import { Pill } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
@@ -8,17 +9,20 @@ import { SURAYT_FONTS } from "../../../theme/typography";
 interface CompletedPartAnchorCardProps {
   titleNl: string;
   subtitleNl: string;
+  /** A part before the start point is open, not done: no check mark and no olive. */
+  isBeforeStart?: boolean;
   onExpand: () => void;
   accessibilityLabel?: string;
 }
 
 /**
- * Shared collapsed milestone card for completed curriculum parts (Part 1, Part 2, Part 3).
- * Provides a uniform visual completion signal and single-tap expansion.
+ * Shared collapsed card for curriculum parts that are completed or before the start point.
+ * Provides a uniform status signal and single-tap expansion.
  */
 export const CompletedPartAnchorCard: React.FC<CompletedPartAnchorCardProps> = ({
   titleNl,
   subtitleNl,
+  isBeforeStart = false,
   onExpand,
   accessibilityLabel,
 }) => {
@@ -41,17 +45,23 @@ export const CompletedPartAnchorCard: React.FC<CompletedPartAnchorCardProps> = (
           styles.anchorCard,
           {
             backgroundColor: theme.surfaceElevated,
-            borderColor: theme.olive,
+            borderColor: isBeforeStart ? theme.border : theme.olive,
             opacity: pressed ? 0.86 : 1,
           },
         ]}
       >
-        <View style={[styles.anchorIcon, { backgroundColor: theme.olive }]}>
-          <Check size={14} color={theme.onOlive} strokeWidth={3} />
-        </View>
+        {!isBeforeStart && (
+          <View style={[styles.anchorIcon, { backgroundColor: theme.olive }]}>
+            <Check size={14} color={theme.onOlive} strokeWidth={3} />
+          </View>
+        )}
         <View style={styles.anchorTextWrap}>
           <Text style={[styles.anchorTitle, { color: theme.textPrimary }]}>{titleNl}</Text>
-          <Text style={[styles.anchorSub, { color: theme.textSecondary }]}>{subtitleNl}</Text>
+          {isBeforeStart ? (
+            <Pill label={subtitleNl} tone="neutral" size="xs" style={styles.statusPill} />
+          ) : (
+            <Text style={[styles.anchorSub, { color: theme.textSecondary }]}>{subtitleNl}</Text>
+          )}
         </View>
         <ChevronDown size={18} color={theme.textMuted} />
       </Pressable>
@@ -92,5 +102,9 @@ const styles = StyleSheet.create({
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 12,
     marginTop: 1,
+  },
+  statusPill: {
+    alignSelf: "flex-start",
+    marginTop: 4,
   },
 });

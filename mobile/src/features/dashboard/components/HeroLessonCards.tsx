@@ -223,7 +223,11 @@ export const CompletedHeroCard: React.FC<CompletedHeroCardProps> = ({
         </View>
 
         <Text style={styles.heroMainTitle}>
-          {skippedCountsNl === null ? "Alle hoofdstukken gehaald" : "Alle fasetoetsen gehaald"}
+          {action.beforeStartChapters
+            ? "Leerpad afgerond"
+            : skippedCountsNl === null
+              ? "Alle hoofdstukken gehaald"
+              : "Alle fasetoetsen gehaald"}
         </Text>
         <Text style={styles.heroSubText}>
           {skippedCountsNl ?? `${action.passedPhases}/${action.totalPhases} fasetoetsen behaald`}.

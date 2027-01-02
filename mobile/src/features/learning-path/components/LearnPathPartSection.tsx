@@ -4,6 +4,7 @@ import { ChevronUp } from "lucide-react-native";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { ChapterStoryProgress } from "../../../core/db/repositories";
 import type { PhaseChapter } from "../../../engine/learningProgress";
+import { BEFORE_START_LABEL_NL } from "../../../engine/chapterCountsFormatter";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
 import type { ChapterStoryDefinition } from "../../chapter-story/model/chapterStoryCurriculum";
@@ -43,7 +44,7 @@ interface LearnPathPartSectionProps {
 
 /**
  * Renders a full part of the learning path after Part 1.
- * Automatically collapses completed parts into a uniform CompletedPartAnchorCard
+ * Automatically collapses parts that are completed or before the start point into a uniform CompletedPartAnchorCard
  * with milestone metrics, matching Part 1's behavior.
  */
 export const LearnPathPartSection: React.FC<LearnPathPartSectionProps> = ({
@@ -98,7 +99,10 @@ export const LearnPathPartSection: React.FC<LearnPathPartSectionProps> = ({
       <View onLayout={(e) => onMeasurePartLayout?.(part.partNumber, e.nativeEvent.layout.y)}>
         <CompletedPartAnchorCard
           titleNl={`${part.titleNl} (Deel ${part.partNumber})`}
-          subtitleNl={buildPartMilestoneSubtitle(part)}
+          subtitleNl={
+            part.isBeforeStart ? BEFORE_START_LABEL_NL : buildPartMilestoneSubtitle(part)
+          }
+          isBeforeStart={part.isBeforeStart}
           onExpand={() => setManualExpanded(true)}
         />
       </View>

@@ -42,6 +42,7 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
     roundMeta,
     statusNoteNl,
     isSkipped,
+    isBeforeStart,
     isLocked,
     isPassed,
     isNeedsRemediation,
@@ -93,6 +94,9 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
             bottomConnector,
           };
 
+  // The score of known words would look like a chapter that waits for the learner.
+  const showsProgress = !isLocked && !isPassed && !isSkipped && !isBeforeStart && isStarted;
+
   const trailing =
     isPassed && lesson.bestExamScore !== null ? (
       <PathRowTag label={`${lesson.bestExamScore}%`} tone="olive" compact />
@@ -100,7 +104,7 @@ export const LearnPathChapterNode: React.FC<LearnPathChapterNodeProps> = ({
       <PathRowTag label="Fouten" tone="terracotta" />
     ) : !isLocked && isReadyForExam ? (
       <PathRowTag label="Toets" tone="primary" />
-    ) : !isLocked && !isPassed && !isSkipped && isStarted ? (
+    ) : showsProgress ? (
       <PathRowTag label={`${lesson.progressPercent}%`} tone="primary" />
     ) : undefined;
 

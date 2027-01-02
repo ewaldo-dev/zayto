@@ -20,6 +20,8 @@ export interface CurriculumPartSummary {
   averageScore: number | null;
   progressRatio: number;
   isFullyPassed: boolean;
+  /** The learner starts after this part, and did not pass all of its phase exams. */
+  isBeforeStart: boolean;
   isUnlocked: boolean;
   hasActiveTarget: boolean;
 }
@@ -65,6 +67,10 @@ export function buildCurriculumParts(progress: LearningProgressSnapshot): Curric
       const isFullyPassed =
         totalChapters > 0 && totalPhaseExams > 0 && passedPhaseExams === totalPhaseExams;
 
+      const isBeforeStart =
+        phases.some((p) => p.isBeforeStart) &&
+        phases.every((p) => p.isBeforeStart || p.phaseExamPassed);
+
       const isUnlocked = !progress.isScriptGateActive && phases.some((p) => p.isPhaseUnlocked);
 
       const hasActiveTarget = phases.some(
@@ -92,6 +98,7 @@ export function buildCurriculumParts(progress: LearningProgressSnapshot): Curric
         averageScore,
         progressRatio,
         isFullyPassed,
+        isBeforeStart,
         isUnlocked,
         hasActiveTarget,
       };
@@ -168,21 +175,21 @@ function holdsScriptStep(phase: PhaseProgressSummary, openScriptOrder: number | 
 }
 
 /**
- * Completed curriculum parts collapse by default unless they contain the active target.
+ * Curriculum parts that are completed or before the start point collapse by default unless they contain the active target.
  */
 export function shouldCollapsePartByDefault(
   part: CurriculumPartSummary,
   openScriptOrder: number | null = null
 ): boolean {
   return (
-    part.isFullyPassed &&
+    (part.isFullyPassed || part.isBeforeStart) &&
     !part.hasActiveTarget &&
     !part.phases.some((phase) => holdsScriptStep(phase, openScriptOrder))
   );
 }
 
 /**
- * Completed phases inside an open part collapse by default unless they contain the active target.
+ * Phases that are completed or before the start point collapse by default unless they contain the active target.
  */
 export function shouldCollapsePhaseByDefault(
   phase: PhaseProgressSummary,
@@ -190,7 +197,8 @@ export function shouldCollapsePhaseByDefault(
   activePhaseExamKey: string | null,
   openScriptOrder: number | null = null
 ): boolean {
-  if (!phase.phaseExamPassed || holdsScriptStep(phase, openScriptOrder)) {
+  const isLeftBehind = phase.phaseExamPassed || phase.isBeforeStart;
+  if (!isLeftBehind || holdsScriptStep(phase, openScriptOrder)) {
     return false;
   }
   if (activePhaseExamKey && phase.phaseExamKey === activePhaseExamKey) {

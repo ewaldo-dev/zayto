@@ -114,7 +114,7 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
         resumeLabel = "Verder bij: Openstaande toets";
       } else if (
         primary.kind === "completed" &&
-        (primary.skippedChapters || primary.resumedChapters)
+        (primary.skippedChapters || primary.resumedChapters || primary.beforeStartChapters)
       ) {
         resumeLabel = "Cursus voltooid. Klaar om te herhalen.";
       }

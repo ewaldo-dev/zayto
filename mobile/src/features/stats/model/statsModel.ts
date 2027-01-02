@@ -6,7 +6,7 @@ import {
   ScriptMasteryItem,
   VocabularyBreakdown,
 } from "../../../core/db/repositories";
-import { formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
+import { BEFORE_START_LABEL_NL, formatChapterCountsNl } from "../../../engine/chapterCountsFormatter";
 import { getDisplayPhaseNumber, getLearningPath } from "../../../engine/learningPathMeta";
 import { LearningProgressSnapshot, PhaseProgressSummary } from "../../../engine/learningProgress";
 import { LevelTier } from "../../../engine/levels";
@@ -51,7 +51,7 @@ export interface WeekActivitySummary {
   defaultSelectedIndex: number;
 }
 
-export type PassportStageStatus = "completed" | "active" | "upcoming";
+export type PassportStageStatus = "completed" | "active" | "before_start" | "upcoming";
 
 export interface PassportStageItem {
   key: string;
@@ -289,7 +289,7 @@ export function buildPassportStages(
   const allPhasesCompleted =
     !progress.isScriptGateActive &&
     progress.phases.length > 0 &&
-    progress.phases.every((p) => p.phaseExamPassed);
+    progress.phases.every((p) => p.phaseExamPassed || p.isBeforeStart);
 
   progress.phases.forEach((phaseSummary, idx) => {
     const displayNum = getDisplayPhaseNumber(phaseSummary.phase.id);
@@ -299,7 +299,9 @@ export function buildPassportStages(
       ? "completed"
       : isActive
         ? "active"
-        : "upcoming";
+        : phaseSummary.isBeforeStart
+          ? "before_start"
+          : "upcoming";
     const isLastCompletedFallback = allPhasesCompleted && idx === progress.phases.length - 1;
     const showVocabOverview = isActive || isLastCompletedFallback;
 
@@ -324,7 +326,7 @@ export function buildPassportStages(
           : "Behaald"
         : null,
       summaryMetaNl:
-        chapterCountsNl ??
+        (status === "before_start" ? BEFORE_START_LABEL_NL : chapterCountsNl) ??
         (isCompleted
           ? formatCompletionMetaNl(
               "Behaald",

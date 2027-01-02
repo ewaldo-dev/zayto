@@ -51,9 +51,11 @@ export function buildEarlyStartOutcomesNl(
   const nextPhase = findNextLearningPhase(phase.phase.id);
   return [
     formatExamEffortNl(level, PHASE_EXAM_QUESTION_COUNT, PHASE_EXAM_TIME_LIMIT_SEC),
-    isLastPhase || !nextPhase
-      ? `Gehaald: je rondt de cursus af en ${skipNl}`
-      : `Gehaald: Fase ${nextPhase.displayNumber} gaat open en ${skipNl}`,
+    phase.isBeforeStart
+      ? "Gehaald: deze fase telt als behaald, je startpunt blijft gelijk"
+      : isLastPhase || !nextPhase
+        ? `Gehaald: je rondt de cursus af en ${skipNl}`
+        : `Gehaald: Fase ${nextPhase.displayNumber} gaat open en ${skipNl}`,
     "Niet gehaald: je lessen en woorden blijven zoals ze zijn",
   ];
 }
