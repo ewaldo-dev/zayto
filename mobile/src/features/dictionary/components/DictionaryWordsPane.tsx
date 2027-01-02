@@ -23,7 +23,9 @@ import { DictionaryOptionsSheet } from "./DictionaryOptionsSheet";
 import { DictionaryParadigmMatchesSection } from "./DictionaryParadigmMatchesSection";
 import { DictionaryWordRow } from "./DictionaryWordRow";
 import { WordDetailModal } from "./WordDetailModal";
+import type { ParadigmFormEntry } from "../../../core/db/repositories/ParadigmRepository";
 import { ParadigmModal } from "../../paradigms/components/ParadigmModal";
+import { buildParadigmWriteRoute } from "../../paradigms/model/paradigmWriteNavigation";
 
 const keyExtractor = (item: DictionaryListItem): string => item.key;
 
@@ -65,6 +67,14 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
     (word: { id: string }) => {
       ctrl.handleCloseDetail();
       router.push({ pathname: "/dictionary/write", params: { wordId: word.id } });
+    },
+    [ctrl, router]
+  );
+
+  const handleOpenWriteParadigmForm = useCallback(
+    (form: ParadigmFormEntry) => {
+      ctrl.handleCloseParadigm();
+      router.push(buildParadigmWriteRoute(form));
     },
     [ctrl, router]
   );
@@ -275,6 +285,7 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
         onNavigateBack={
           ctrl.selectedParadigm?.returnToEntry ? ctrl.handleBackFromParadigm : undefined
         }
+        onOpenWriteForm={handleOpenWriteParadigmForm}
         onClose={ctrl.handleCloseParadigm}
       />
     </>

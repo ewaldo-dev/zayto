@@ -4,11 +4,12 @@ import ParadigmCatalogScreen from "../../../src/features/paradigms/ParadigmCatal
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
 let mockGroupParam: string | undefined = "verbs";
 
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => ({ group: mockGroupParam }),
-  useRouter: () => ({ back: mockBack, replace: mockReplace, canGoBack: () => true }),
+  useRouter: () => ({ back: mockBack, replace: mockReplace, push: mockPush, canGoBack: () => true }),
 }));
 
 jest.mock("react-native-safe-area-context", () => ({
@@ -139,6 +140,11 @@ describe("ParadigmCatalogScreen", () => {
     await fireEvent.press(getByText("kopen"));
     expect(getByText("Tegenwoordige tijd")).toBeTruthy();
     expect(getByText("Verleden tijd")).toBeTruthy();
+    await fireEvent.press(getByLabelText("Schrijf zwënli"));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/dictionary/write",
+      params: { paradigmId: "par_zwn_i_past", person: "1sg" },
+    });
   });
 
   test("renders empty state for an unknown group slug", async () => {

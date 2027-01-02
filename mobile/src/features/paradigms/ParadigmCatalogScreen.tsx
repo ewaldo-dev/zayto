@@ -11,7 +11,11 @@ import {
   SearchField,
   SurfaceCard,
 } from "@suryoye-ui";
-import { type ParadigmGroup, paradigmRepository } from "../../core/db/repositories";
+import {
+  type ParadigmFormEntry,
+  type ParadigmGroup,
+  paradigmRepository,
+} from "../../core/db/repositories";
 import { triggerSelectionHaptic } from "../../core/utils/hapticsUtils";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
 import { cleanSertoDisplay } from "../../engine/suraytLinguistics";
@@ -26,6 +30,7 @@ import {
   isParadigmCategory,
 } from "./model/paradigmModel";
 import { buildParadigmSearchIndex, searchParadigmGroups } from "./model/paradigmSearch";
+import { buildParadigmWriteRoute } from "./model/paradigmWriteNavigation";
 
 const SERTO_PREVIEW_STYLE = getSertoTextStyle("sm", false);
 
@@ -59,6 +64,14 @@ export default function ParadigmCatalogScreen() {
   const handleBack = useCallback(() => {
     navigateBackOrReplace(router, { pathname: "/(tabs)/dictionary", params: { section: "surcofo" } });
   }, [router]);
+
+  const handleOpenWriteForm = useCallback(
+    (form: ParadigmFormEntry) => {
+      setSelectedGroup(null);
+      router.push(buildParadigmWriteRoute(form));
+    },
+    [router]
+  );
 
   const renderItem = useCallback(
     ({ item }: { item: ParadigmGroup }) => {
@@ -166,6 +179,7 @@ export default function ParadigmCatalogScreen() {
         candidateSentences={
           selectedGroup ? paradigmRepository.getTranslatedAudioSentences() : []
         }
+        onOpenWriteForm={handleOpenWriteForm}
         onClose={() => setSelectedGroup(null)}
       />
     </SafeAreaView>

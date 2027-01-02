@@ -13,6 +13,7 @@ import {
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import {
   GrammarSectionItem,
+  type ParadigmFormEntry,
   type ParadigmGroup,
   paradigmRepository,
   readingProgressRepository,
@@ -34,6 +35,7 @@ import {
   buildParadigmSearchIndex,
   searchParadigmGroups,
 } from "../../paradigms/model/paradigmSearch";
+import { buildParadigmWriteRoute } from "../../paradigms/model/paradigmWriteNavigation";
 
 export type ReferencePaneMode = "readings" | "surcofo";
 
@@ -191,6 +193,14 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
   const handleSelectParadigmCategory = useCallback(
     (category: ParadigmCategory) => {
       router.push({ pathname: "/paradigms/[group]", params: { group: category } });
+    },
+    [router]
+  );
+
+  const handleOpenWriteParadigmForm = useCallback(
+    (form: ParadigmFormEntry) => {
+      setSelectedParadigm(null);
+      router.push(buildParadigmWriteRoute(form));
     },
     [router]
   );
@@ -397,6 +407,7 @@ export const ReferenceLibraryPane: React.FC<ReferenceLibraryPaneProps> = ({ mode
         candidateSentences={
           selectedParadigm ? paradigmRepository.getTranslatedAudioSentences() : []
         }
+        onOpenWriteForm={handleOpenWriteParadigmForm}
         onClose={() => setSelectedParadigm(null)}
       />
     </View>

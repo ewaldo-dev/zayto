@@ -96,6 +96,9 @@ jest.mock("lucide-react-native", () => ({
   ChevronDown: () => null,
   ChevronRight: () => null,
   ChevronUp: () => null,
+  Mic: () => null,
+  PenTool: () => null,
+  Pin: () => null,
   RotateCcw: () => null,
   Search: () => null,
   Square: () => null,
@@ -299,9 +302,14 @@ describe("ReferenceLibraryPane", () => {
     expect(queryByText("Geen grammaticaonderwerpen gevonden voor deze zoekterm.")).toBeNull();
     expect(getByText("kopen")).toBeTruthy();
 
-    // Tapping a matched paradigm opens ParadigmModal
+    // Tapping a matched paradigm opens ParadigmModal and supports Schrijf navigation
     await fireEvent.press(getByText("kopen"));
-    expect(getByText("zwënli")).toBeTruthy();
+    expect(getByText("ik kocht")).toBeTruthy();
+    await fireEvent.press(getByLabelText("Schrijf zwënli"));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/dictionary/write",
+      params: { paradigmId: "par_zwn_i_past", person: "1sg" },
+    });
 
     // Empty paradigms table hides the Rijtjes section cleanly
     const saved = mockParadigms;
