@@ -1,16 +1,18 @@
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ChevronDown, ChevronUp } from "lucide-react-native";
-import { NavRowCard, SectionHeader } from "@suryoye-ui";
+import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react-native";
+import { SectionHeader } from "@suryoye-ui";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { cleanSertoDisplay } from "../../../engine/suraytLinguistics";
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import { formatParadigmTenseNl } from "../../paradigms/model/paradigmModel";
 import type { ParadigmSearchMatch } from "../../paradigms/model/paradigmSearch";
+import { DICT_ROW_MARGIN_BOTTOM } from "../dictionaryRowLayout";
 
 export const PARADIGM_FOOTER_LIMIT = 15;
 const SERTO_ROW_STYLE = getSertoTextStyle("sm", false);
+const COMPACT_ROW_MIN_HEIGHT = 58;
 
 interface DictionaryParadigmMatchesSectionProps {
   query: string;
@@ -20,8 +22,8 @@ interface DictionaryParadigmMatchesSectionProps {
 }
 
 /**
- * Compact search-results footer showing paradigm form matches in the Woorden tab,
- * capped at 15 rows by default to keep FlatList footer rendering fast on Android.
+ * Compact search-results footer showing paradigm form matches in the Woorden tab
+ * with the same vertical sizing as DictionaryWordRow, capped at 15 rows by default.
  */
 export const DictionaryParadigmMatchesSection: React.FC<
   DictionaryParadigmMatchesSectionProps
@@ -50,36 +52,51 @@ export const DictionaryParadigmMatchesSection: React.FC<
             match.group.paradigms[0];
           const nameNl = primaryParadigm?.paradigm.nameNl ?? "";
           const tenseNl = formatParadigmTenseNl(primaryParadigm?.paradigm.tense);
-          const metaLine = tenseNl ? `${nameNl} (${tenseNl.toLowerCase()})` : nameNl;
           const form = match.matchedForm;
+          const subtitle = form
+            ? `${form.suraytLat}: ${form.translationNl}`
+            : tenseNl
+              ? `${nameNl} (${tenseNl.toLowerCase()})`
+              : nameNl;
           const cleanedSerto = form?.suraytSerto ? cleanSertoDisplay(form.suraytSerto) : "";
 
           return (
-            <NavRowCard
+            <Pressable
               key={`${match.group.id}_${match.matchedParadigmId}`}
               onPress={() => {
                 triggerSelectionHaptic();
                 onSelectMatch(match);
               }}
+              accessibilityRole="button"
+              accessibilityLabel={`${nameNl}, ${subtitle}`}
+              style={({ pressed }) => [
+                styles.rowCard,
+                {
+                  backgroundColor: theme.surfaceElevated,
+                  borderColor: theme.border,
+                  opacity: pressed ? 0.8 : 1,
+                },
+              ]}
             >
-              <Text style={[styles.title, { color: theme.textPrimary }]}>{nameNl}</Text>
-              {form ? (
-                <View style={styles.formRow}>
-                  <Text style={[styles.formSub, { color: theme.textSecondary }]}>
-                    {form.suraytLat}: {form.translationNl}
-                  </Text>
-                  {cleanedSerto.length > 0 && (
+              <View style={styles.twoColContent}>
+                <View style={styles.leftCol}>
+                  <Text style={[styles.title, { color: theme.textPrimary }]}>{nameNl}</Text>
+                  <Text style={[styles.formSub, { color: theme.textSecondary }]}>{subtitle}</Text>
+                </View>
+
+                {cleanedSerto.length > 0 && (
+                  <View style={styles.rightCol}>
                     <Text
                       style={[SERTO_ROW_STYLE, styles.sertoText, { color: theme.textPrimary }]}
                     >
                       {padSertoText(cleanedSerto)}
                     </Text>
-                  )}
-                </View>
-              ) : (
-                <Text style={[styles.formSub, { color: theme.textSecondary }]}>{metaLine}</Text>
-              )}
-            </NavRowCard>
+                  </View>
+                )}
+              </View>
+
+              <ChevronRight size={15} color={theme.textMuted} />
+            </Pressable>
           );
         })}
       </View>
@@ -120,31 +137,51 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   list: {
-    gap: 8,
+    gap: DICT_ROW_MARGIN_BOTTOM,
+  },
+  rowCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    minHeight: COMPACT_ROW_MIN_HEIGHT,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingVertical: 9,
+    paddingLeft: 12,
+    paddingRight: 10,
+  },
+  twoColContent: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    marginRight: 8,
+  },
+  leftCol: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: 8,
+  },
+  rightCol: {
+    alignItems: "flex-end",
+    justifyContent: "center",
+    maxWidth: "46%",
   },
   title: {
     fontFamily: SURAYT_FONTS.latinBold,
     fontSize: 15,
     lineHeight: 20,
   },
-  formRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: 8,
-    marginTop: 2,
-  },
   formSub: {
-    flex: 1,
-    minWidth: 0,
     fontFamily: SURAYT_FONTS.latinRegular,
     fontSize: 13,
     lineHeight: 18,
+    marginTop: 1,
   },
   sertoText: {
     flexShrink: 1,
     paddingHorizontal: 4,
+    paddingTop: 2,
+    paddingBottom: 2,
     includeFontPadding: true,
     writingDirection: "rtl",
     textAlign: "right",

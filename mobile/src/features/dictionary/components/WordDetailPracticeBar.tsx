@@ -78,6 +78,7 @@ export function WordDetailPracticeBar<T extends PracticeBarTarget>({
             haptic="selection"
             icon={PenTool}
             accessibilityLabel={`Schrijf ${latinDisplay}`}
+            style={!hasAudio ? styles.writeBtnFull : undefined}
             onPress={() => {
               suraytAudio.stop();
               onOpenWrite(word);
@@ -171,6 +172,9 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "center",
     gap: 8,
+  },
+  writeBtnFull: {
+    flex: 1,
   },
   speakGroup: {
     flex: 1,
