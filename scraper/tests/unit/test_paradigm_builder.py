@@ -189,13 +189,13 @@ def db_path(tmp_path):
     path = tmp_path / "surayt.db"
     conn = sqlite3.connect(path)
     conn.executescript(
-        f"""
+        """
         CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
         CREATE TABLE words (id TEXT PRIMARY KEY, surayt_lat TEXT NOT NULL);
         CREATE TABLE srs_cards (id TEXT PRIMARY KEY, word_id TEXT, stability REAL);
         INSERT INTO app_meta VALUES ('content_version', '36');
-        INSERT INTO words VALUES ('{WORD_ID}', 'foham');
-        INSERT INTO srs_cards VALUES ('card', '{WORD_ID}', 4.2);
+        INSERT INTO words VALUES ('w_u01_foham_000001', 'foham');
+        INSERT INTO srs_cards VALUES ('card', 'w_u01_foham_000001', 4.2);
         """
     )
     conn.close()

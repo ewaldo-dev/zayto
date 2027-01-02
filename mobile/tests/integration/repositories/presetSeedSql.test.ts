@@ -27,6 +27,8 @@ const NON_PROGRESS_TABLES = [
   "words",
   "lesson_words",
   "verb_conjugations",
+  "paradigms",
+  "paradigm_forms",
   "sentences",
   "sentence_words",
   "alphabet_letters",
