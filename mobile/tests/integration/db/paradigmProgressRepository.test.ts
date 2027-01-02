@@ -72,6 +72,8 @@ describe("Fase 2: paradigm storage, atomic turn transaction, backup, and schedul
 
     const before = progressRepo.getFormProgress("par_a1bc_i_present");
     expect(before).toHaveLength(2);
+    expect(progressRepo.getNextReviewAt("par_a1bc_i_present")).toBeGreaterThan(nowMs);
+    expect(progressRepo.getNextReviewAt("par_color_zwart")).toBeNull();
 
     // Run content replacement with foreign_keys strictly ON
     sqlDb.exec("PRAGMA foreign_keys = ON;");

@@ -9,14 +9,13 @@ import type { QuizOptionItem } from "../../quiz/components/QuizOptionList";
 import {
   formatParadigmPersonShortNl,
   resolveMissingPersons,
-  selectAnchorForm,
 } from "./paradigmModel";
 import {
   matchParadigmExampleSentences,
-  type MatchedParadigmExample,
+  pickSeriesExample,
 } from "./paradigmSentenceMatcher";
 import type { ParadigmQuestionSkill } from "./paradigmGradingModel";
-import { buildParadigmGrammarBeats, type GrammarBeatPlan } from "./paradigmGrammarBeats";
+import { buildParadigmGrammarBeats, type GrammarBeat } from "./paradigmGrammarBeats";
 
 export type ParadigmQuestionType =
   | "surayt_to_nl"
@@ -27,19 +26,6 @@ export type ParadigmQuestionType =
 export interface ParadigmCluster {
   labelNl: string;
   forms: ParadigmFormEntry[];
-}
-
-export interface ParadigmOverviewStep {
-  kind: "overview";
-  stepKey: string;
-  clusterIndex: number;
-  clusterCount: number;
-  clusterLabelNl: string;
-  forms: ParadigmFormEntry[];
-  /** Shown compactly at the top of Overview 1 only; never reorders `forms`. */
-  audioAnchor: ParadigmFormEntry | null;
-  sentenceAnchor: MatchedParadigmExample | null;
-  hasAudio: boolean;
 }
 
 export interface ParadigmQuestionStep {
@@ -63,25 +49,33 @@ export interface ParadigmSpeakStep {
   silentOptions: QuizOptionItem[];
 }
 
-/** Opening screen that shows, letter by letter, how the word changes. */
+/** Opens a series: shows, letter by letter, how each form of that series is made. */
 export interface ParadigmGrammarStep {
   kind: "grammar";
   stepKey: string;
-  plan: GrammarBeatPlan;
+  clusterLabelNl: string;
+  /** The idea behind the pattern, only in the first series. */
+  introNl: string | null;
+  beats: GrammarBeat[];
+}
+
+/** Lets the learner hear a form of the series in a recorded sentence. */
+export interface ParadigmSentenceStep {
+  kind: "sentence";
+  stepKey: string;
+  sentence: SentenceRow;
+  matchedForms: ParadigmFormEntry[];
 }
 
 export type ParadigmLessonStep =
   | ParadigmGrammarStep
-  | ParadigmOverviewStep
+  | ParadigmSentenceStep
   | ParadigmSpeakStep
   | ParadigmQuestionStep;
 
 export interface ParadigmLessonPlan {
   entry: ParadigmEntry;
   steps: ParadigmLessonStep[];
-  /** Optional audio example sentence shown on the result screen. */
-  contextExample: MatchedParadigmExample | null;
-  hasAnyAudio: boolean;
 }
 
 export interface BuildParadigmLessonInput {
@@ -250,16 +244,10 @@ export function buildParadigmLessonSteps(
     return null;
   }
 
-  const audioAnchor = silentMode ? null : selectAnchorForm(entry);
-  const matchResult = matchParadigmExampleSentences(entry, [...candidateSentences]);
-  const contextExample = matchResult.examples[0] ?? null;
-  const sentenceAnchor = !audioAnchor && !silentMode ? contextExample : null;
-  const hasAnyAudio = Boolean(audioAnchor || contextExample);
-
+  const { examples } = matchParadigmExampleSentences(entry, [...candidateSentences]);
+  const usedSentenceIds = new Set<string>();
   const clusters = splitParadigmIntoClusters(entry.forms);
-  const steps: ParadigmLessonStep[] = [
-    { kind: "grammar", stepKey: "grammar", plan: buildParadigmGrammarBeats(entry) },
-  ];
+  const steps: ParadigmLessonStep[] = [];
   let tileToggle = true;
 
   const makeQuestion = (
@@ -305,24 +293,29 @@ export function buildParadigmLessonSteps(
   };
 
   clusters.forEach((cluster, clusterIndex) => {
+    const { introNl, beats } = buildParadigmGrammarBeats(entry, cluster.forms);
     steps.push({
-      kind: "overview",
-      stepKey: `ov_${clusterIndex}`,
-      clusterIndex,
-      clusterCount: clusters.length,
+      kind: "grammar",
+      stepKey: `grammar_${clusterIndex}`,
       clusterLabelNl: cluster.labelNl,
-      forms: cluster.forms,
-      audioAnchor: clusterIndex === 0 ? audioAnchor : null,
-      sentenceAnchor: clusterIndex === 0 ? sentenceAnchor : null,
-      hasAudio: hasAnyAudio,
+      introNl: clusterIndex === 0 ? introNl : null,
+      beats,
     });
 
-    // Every series repeats the same rhythm: see, say aloud, practice (skipped in silent mode).
+    // Every series repeats the same rhythm: see, hear in a sentence, say aloud, practice.
+    // Silent mode skips hearing and speaking.
+    const example = silentMode ? null : pickSeriesExample(examples, cluster.forms, usedSentenceIds);
+    if (example) {
+      usedSentenceIds.add(example.sentence.id);
+      steps.push({ kind: "sentence", stepKey: `sentence_${clusterIndex}`, ...example });
+    }
+
     // A form with native audio goes first, so the learner can compare A/B where possible.
+    // Without one, the learner says the form that just sounded in the sentence.
     if (!silentMode && cluster.forms.length > 0) {
       const speakTarget =
-        cluster.forms.find((f) => f.person === audioAnchor?.person) ??
         cluster.forms.find((f) => f.audioUrl || f.audioAltUrl) ??
+        example?.matchedForms[0] ??
         cluster.forms[0];
       steps.push({
         kind: "speak",
@@ -365,13 +358,7 @@ export function buildParadigmLessonSteps(
   return {
     entry,
     steps,
-    contextExample,
-    hasAnyAudio,
   };
-}
-
-export function formatParadigmClusterSubtitleNl(step: ParadigmOverviewStep): string {
-  return step.clusterLabelNl;
 }
 
 export function formatParadigmWrongFeedbackNl(

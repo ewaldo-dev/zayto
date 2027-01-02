@@ -17,7 +17,7 @@ export interface ParadigmSentenceMatchResult {
   sentenceIdsByPerson: Map<string, string[]>;
 }
 
-const TOKEN_SPLIT_RE = /([^\s.,;:!?()[\]"'‘’“”„«»܆܇/]+)/g;
+const TOKEN_SPLIT_RE = /([^\s.,;:!?()[\]"'‘’“”„«»܆܇؟،؛/]+)/g;
 const NUMBERED_LIST_PREFIX_RE = /^\d+\.\s/;
 const SYRIAC_FORMAT_AND_VOWEL_RE = /[\u0730-\u074A\u0711\u0640\u2009\u200C\u200D]/g;
 const SYRIAC_PROCLITIC_RE = /^[ܒܕܠܘ]/;
@@ -189,6 +189,36 @@ export function matchParadigmExampleSentences(
   }
 
   return { examples, sentenceIdsByPerson };
+}
+
+/** In a longer sentence a beginner no longer hears where the practiced form is. */
+export const MAX_SERIES_SENTENCE_WORDS = 15;
+
+/**
+ * Picks the sentence a series is heard in: first one with a form that has no recording of its
+ * own, then the shortest. Returns `null` when every sentence is too long or already used.
+ */
+export function pickSeriesExample(
+  examples: readonly MatchedParadigmExample[],
+  seriesForms: readonly ParadigmFormEntry[],
+  usedSentenceIds: ReadonlySet<string>
+): MatchedParadigmExample | null {
+  const persons = new Set(seriesForms.map((form) => form.person));
+  const candidates = examples.flatMap(({ sentence, matchedForms }) => {
+    const forms = matchedForms.filter((form) => persons.has(form.person));
+    const wordCount = tokenizeLatinNfc(sentence.suraytLat).length;
+    if (forms.length === 0 || wordCount > MAX_SERIES_SENTENCE_WORDS) return [];
+    if (usedSentenceIds.has(sentence.id)) return [];
+    const unrecorded = forms.filter((form) => !form.audioUrl && !form.audioAltUrl);
+    return [
+      { sentence, wordCount, hasUnrecorded: unrecorded.length > 0, matchedForms: forms },
+    ];
+  });
+  candidates.sort(
+    (a, b) => Number(b.hasUnrecorded) - Number(a.hasUnrecorded) || a.wordCount - b.wordCount
+  );
+  const best = candidates[0];
+  return best ? { sentence: best.sentence, matchedForms: best.matchedForms } : null;
 }
 
 function matchesSertoToken(

@@ -38,6 +38,21 @@ export class ParadigmProgressRepository extends BaseRepository {
     return byParadigm;
   }
 
+  getNextReviewAt(paradigmId: string): number | null {
+    const row = this.db
+      .select({ nextReviewAt: srsCards.nextReviewAt })
+      .from(srsCards)
+      .where(
+        and(
+          eq(srsCards.itemId, paradigmId),
+          eq(srsCards.itemType, "conjugation"),
+          isNull(srsCards.archivedAt)
+        )
+      )
+      .get();
+    return row?.nextReviewAt ?? null;
+  }
+
   hasActiveSrsCard(paradigmId: string): boolean {
     const row = this.db
       .select({ itemId: srsCards.itemId })

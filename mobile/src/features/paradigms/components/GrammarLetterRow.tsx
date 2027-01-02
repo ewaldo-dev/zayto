@@ -16,6 +16,7 @@ import {
   padSertoText,
   type TypographyVariant,
 } from "../../../theme/typography";
+import { LETTER_JOIN_DELAY_MS, WORD_FADE_MS } from "../model/paradigmGrammarBeatData";
 import type { GrammarLetter } from "../model/paradigmGrammarBeats";
 
 const MOVE = LinearTransition.duration(450).easing(Easing.inOut(Easing.cubic));
@@ -23,10 +24,8 @@ const LATIN_ENTER = FadeInRight.duration(350).delay(200);
 const SERTO_ENTER = FadeInLeft.duration(350).delay(200);
 const CHANGE_ENTER = FadeIn.duration(350).delay(200);
 const EXIT = FadeOut.duration(200);
-const WORD_FADE = FadeIn.duration(300);
+const WORD_FADE = FadeIn.duration(WORD_FADE_MS);
 
-/** How long the loose Serto letters stay apart before they join into the written word. */
-const JOIN_DELAY_MS = 1400;
 /** The word must fit one line at 320dp, so large system fonts stop growing here. */
 const MAX_FONT_SCALE = 1.15;
 
@@ -63,8 +62,11 @@ export const GrammarLetterRow: React.FC<GrammarLetterRowProps> = ({
 
   useEffect(() => {
     if (!isSerto || reducedMotion) return undefined;
-    const timer = setTimeout(() => setJoinedWord(word), JOIN_DELAY_MS);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => setJoinedWord(word), LETTER_JOIN_DELAY_MS);
+    return () => {
+      clearTimeout(timer);
+      setJoinedWord(null);
+    };
   }, [isSerto, reducedMotion, word]);
 
   const isJoined = isSerto && (reducedMotion || joinedWord === word);

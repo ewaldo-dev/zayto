@@ -37,16 +37,32 @@ function makeEntry(
 }
 
 const summary = (entry: ParadigmEntry) =>
-  buildParadigmGrammarBeats(entry).beats.map((b) => [b.labelNl, b.latinWord, b.captionNl]);
+  buildParadigmGrammarBeats(entry, entry.forms).beats.map((b) => [b.labelNl, b.latinWord, b.captionNl]);
 
 const WORK_PRESENT = makeEntry({ id: "par_cwd_i_present", stem: "I", tense: "present" }, [
-  ["1sg_m", "cowadno", "ܥܳܘܰܕܢܐ", "ik (m.) werk"],
   ["3sg_m", "cowad", "ܥܳܘܰܕ", "hij werkt"],
+  ["1sg_m", "cowadno", "ܥܳܘܰܕܢܐ", "ik (m.) werk"],
   ["3sg_f", "cawdo", "ܥܰܘܕܐ", "zij werkt"],
   ["1pl", "cawdina", "ܥܰܘܕܝܢܰܐ", "wij werken"],
 ]);
 
 describe("buildParadigmGrammarBeats", () => {
+  test("shows exactly the forms of the series, in practice order", () => {
+    const entry = makeEntry({ id: "par_cwd_i_present", stem: "I", tense: "present" }, [
+      ["1sg_m", "cowadno", "ܥܳܘܰܕܢܐ", "ik (m.) werk"],
+      ["1sg_f", "cawdono", "ܥܰܘܕܳܢܐ", "ik (v.) werk"],
+      ["2sg", "cawdat", "ܥܰܘܕܰܬ", "jij werkt"],
+      ["3sg_m", "cowad", "ܥܳܘܰܕ", "hij werkt"],
+    ]);
+    const { beats } = buildParadigmGrammarBeats(entry, entry.forms.slice(0, 3));
+    expect(beats.map((b) => [b.labelNl, b.latinWord, b.captionNl])).toEqual([
+      ["ik (man)", "cowadno", "Begin bij ik (man). Het einde is -no."],
+      ["ik (vrouw)", "cawdono", "De o wordt a, de andere a valt weg. Het einde wordt -ono."],
+      ["jij", "cawdat", "Het einde wordt -at."],
+    ]);
+    expect(beats[1].form).toBe(entry.forms[1]);
+  });
+
   test("explains the present tense from hij to wij without jargon", () => {
     expect(summary(WORK_PRESENT)).toEqual([
       ["hij", "cowad", "Begin bij hij."],
@@ -57,7 +73,7 @@ describe("buildParadigmGrammarBeats", () => {
   });
 
   test("keeps the key of a letter that stays, so it can move, and marks what is new", () => {
-    const { beats } = buildParadigmGrammarBeats(WORK_PRESENT);
+    const { beats } = buildParadigmGrammarBeats(WORK_PRESENT, WORK_PRESENT.forms);
     const [hij, ik, zij] = beats;
     expect(ik.latin.slice(0, 5).map((l) => l.key)).toEqual(hij.latin.map((l) => l.key));
     expect(ik.latin.slice(5).map((l) => l.role)).toEqual(["ending", "ending"]);
@@ -66,19 +82,17 @@ describe("buildParadigmGrammarBeats", () => {
     expect(zij.sertoWord).toBe("ܥܰܘܕܐ");
   });
 
-  test("builds the past tense on its fixed part and shows the doubled letter", () => {
+  test("shows the past endings and the doubled letter", () => {
     const entry = makeEntry({ id: "par_grs1_i_past", stem: "I", tense: "past" }, [
       ["1sg", "grëšli", "ܓܪܷܫܠܝ", "ik trok"],
       ["3sg_m", "grëšle", "ܓܪܷܫܠܶܗ", "hij trok"],
       ["3pl", "grëšše", "ܓܪܷܫܫܶܗ", "zij trokken"],
     ]);
     expect(summary(entry)).toEqual([
-      ["begin", "grëš", "Dit is het vaste deel."],
-      ["ik", "grëšli", "Erbij: -li."],
+      ["ik", "grëšli", "Begin bij ik. Het einde is -li."],
       ["hij", "grëšle", "Het einde wordt -le."],
       ["zij (meer)", "grëšše", "De š wordt dubbel. Het einde wordt -e."],
     ]);
-    expect(buildParadigmGrammarBeats(entry).beats[0].sertoWord).toBe("ܓܪܷܫ");
   });
 
   test("compares a plural with the masculine form", () => {

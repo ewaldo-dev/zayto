@@ -10,7 +10,16 @@ import {
   splitStemAndEnding,
 } from "../../../src/features/paradigms/model/paradigmGrammarCards";
 import { buildParadigmGrammarBeats } from "../../../src/features/paradigms/model/paradigmGrammarBeats";
+import {
+  buildParadigmLessonSteps,
+  splitParadigmIntoClusters,
+} from "../../../src/features/paradigms/model/paradigmLessonBuilder";
 import { resolveMissingPersons } from "../../../src/features/paradigms/model/paradigmModel";
+import {
+  MAX_SERIES_SENTENCE_WORDS,
+  splitParadigmSentenceHighlight,
+} from "../../../src/features/paradigms/model/paradigmSentenceMatcher";
+import type { SentenceRow } from "../../../src/db/schema";
 import { splitSertoGraphemes } from "../../../src/engine/suraytLinguistics";
 
 describe("Fase 5: structural verification of grammar cards against all 323 paradigms in surayt.db", () => {
@@ -125,7 +134,7 @@ describe("Fase 5: structural verification of grammar cards against all 323 parad
     expect(crossTenseRule.toLowerCase()).toContain("tijd");
   });
 
-  test("animates every complete paradigm in 2-4 steps that spell exactly the stored forms", () => {
+  test("animates every series of every complete paradigm with exactly the stored forms", () => {
     const errors: string[] = [];
     const complete = allEntries.filter(
       (entry) => entry.forms.length >= 2 && resolveMissingPersons(entry).length === 0
@@ -133,9 +142,14 @@ describe("Fase 5: structural verification of grammar cards against all 323 parad
     expect(complete.length).toBeGreaterThanOrEqual(320);
 
     for (const entry of complete) {
-      const { introNl, beats } = buildParadigmGrammarBeats(entry);
       const id = entry.paradigm.id;
-      if (beats.length < 2 || beats.length > 4) errors.push(`${id}: ${beats.length} steps`);
+      const series = splitParadigmIntoClusters(entry.forms).map((cluster) => cluster.forms);
+      const plans = series.map((forms) => buildParadigmGrammarBeats(entry, forms));
+      const introNl = plans[0].introNl;
+      const beats = plans.flatMap((plan) => plan.beats);
+      if (beats.map((b) => b.key).join() !== entry.forms.map((f) => f.person).join()) {
+        errors.push(`${id}: the steps are not the forms of the lesson`);
+      }
 
       for (const beat of beats) {
         const latin = beat.latin.map((letter) => letter.text).join("");
@@ -143,14 +157,9 @@ describe("Fase 5: structural verification of grammar cards against all 323 parad
         if (latin !== beat.latinWord || serto !== beat.sertoWord) {
           errors.push(`${id}/${beat.key}: letters do not spell the word`);
         }
-        if (beat.key !== "base") {
-          const form = entry.forms.find((f) => f.person === beat.key);
-          const storedSerto = splitSertoGraphemes(form?.suraytSerto ?? "").join("");
-          if (latin !== form?.suraytLat || serto !== storedSerto) {
-            errors.push(`${id}/${beat.key}: ${latin} ${serto} is not the stored form`);
-          }
-        } else if (!entry.forms.find((f) => f.person === "1sg")?.suraytLat.startsWith(latin)) {
-          errors.push(`${id}: fixed part ${latin} is not in the stored form`);
+        const storedSerto = splitSertoGraphemes(beat.form.suraytSerto).join("");
+        if (latin !== beat.form.suraytLat || serto !== storedSerto) {
+          errors.push(`${id}/${beat.key}: ${latin} ${serto} is not the stored form`);
         }
         for (const letters of [beat.latin, beat.serto]) {
           if (new Set(letters.map((l) => l.key)).size !== letters.length) {
@@ -164,5 +173,54 @@ describe("Fase 5: structural verification of grammar cards against all 323 parad
       }
     }
     expect(errors).toEqual([]);
+  });
+
+  test("lets every sentence step color a form of its own series", () => {
+    const rows = db.exec(
+      "SELECT id, surayt_lat, surayt_serto, translation_nl, audio_url, audio_alt_url FROM sentences"
+    )[0].values;
+    const candidateSentences = rows.map(
+      ([id, suraytLat, suraytSerto, translationNl, audioUrl, audioAltUrl]) =>
+        ({ id, suraytLat, suraytSerto, translationNl, audioUrl, audioAltUrl }) as SentenceRow
+    );
+    const errors: string[] = [];
+    let sentenceCount = 0;
+
+    for (const entry of allEntries) {
+      const plan = buildParadigmLessonSteps({
+        entry,
+        categoryDistractorForms: [],
+        candidateSentences,
+        silentMode: false,
+        scriptMode: "both",
+        writingMuted: false,
+      });
+      const steps = plan?.steps ?? [];
+      const used = new Set<string>();
+      steps.forEach((step, index) => {
+        if (step.kind !== "sentence") return;
+        sentenceCount += 1;
+        const id = `${entry.paradigm.id}/${step.stepKey}`;
+        const series = steps[index - 1];
+        const persons = series.kind === "grammar" ? series.beats.map((beat) => beat.key) : [];
+        if (!step.matchedForms.every((form) => persons.includes(form.person))) {
+          errors.push(`${id}: form of another series`);
+        }
+        if (used.has(step.sentence.id)) errors.push(`${id}: sentence used twice`);
+        used.add(step.sentence.id);
+        const isColored = splitParadigmSentenceHighlight(
+          step.sentence.suraytLat,
+          step.matchedForms.map((form) => form.suraytLat),
+          "latin",
+          entry.paradigm.tense === "present"
+        ).some((segment) => segment.highlighted);
+        if (!isColored) errors.push(`${id}: no form in color: ${step.sentence.suraytLat}`);
+        if (step.sentence.suraytLat.trim().split(/\s+/).length > MAX_SERIES_SENTENCE_WORDS + 3) {
+          errors.push(`${id}: too long`);
+        }
+      });
+    }
+    expect(errors).toEqual([]);
+    expect(sentenceCount).toBeGreaterThan(200);
   });
 });

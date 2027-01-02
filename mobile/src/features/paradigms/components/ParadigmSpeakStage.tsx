@@ -1,7 +1,6 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text } from "react-native";
 import { SurfaceCard } from "@suryoye-ui";
-import type { ShadowHeaderContext } from "../../../components/exercises/ShadowRecorderControl";
 import {
   ShadowSpeakStage,
   type ShadowSpeakStageSilentCheck,
@@ -67,18 +66,19 @@ export const ParadigmSpeakStage: React.FC<ParadigmSpeakStageProps> = ({
     };
   }, [step.silentOptions]);
 
-  const renderStimulusHeader = (ctx: ShadowHeaderContext) => (
+  // The same card before and after recording, so the form never jumps or shrinks.
+  const renderStimulusHeader = () => (
     <SurfaceCard
-      testID={ctx.hasRecording ? "paradigm-speak-compact-header" : "paradigm-speak-header"}
+      testID="paradigm-speak-header"
       tone="elevated"
-      padding={ctx.hasRecording ? "md" : "lg"}
-      style={styles.card}
+      padding="lg"
+      style={[styles.card, styles.fullWidth]}
     >
       <Text style={[styles.personLabel, { color: theme.textMuted }]}>{personLabel}</Text>
       <DualScriptText
         serto={targetForm.suraytSerto}
         latin={targetForm.suraytLat}
-        variant={ctx.hasRecording ? "lg" : "hero"}
+        variant="hero"
         align="center"
         adaptiveScale
         balanceWrap
@@ -128,6 +128,9 @@ const styles = StyleSheet.create({
   card: {
     alignItems: "center",
     gap: 6,
+  },
+  fullWidth: {
+    width: "100%",
   },
   personLabel: {
     fontFamily: SURAYT_FONTS.latinRegular,

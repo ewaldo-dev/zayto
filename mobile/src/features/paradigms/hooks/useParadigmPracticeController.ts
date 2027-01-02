@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { paradigmRepository } from "../../../core/db/repositories";
+import { paradigmProgressRepository, paradigmRepository } from "../../../core/db/repositories";
 import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
 import { suraytAudio } from "../../../engine/audio";
 import { resolveRoundBonusXp } from "../../../engine/levels";
@@ -22,6 +22,18 @@ import {
   reduceParadigmPracticeState,
   type ParadigmPracticeAction,
 } from "../model/paradigmPracticeMachine";
+import {
+  buildParadigmResult,
+  formatNextReviewNl,
+  type ParadigmResult,
+} from "../model/paradigmResultModel";
+import { useGrammarPlayback } from "./useGrammarPlayback";
+import { useSentencePlayback } from "./useSentencePlayback";
+
+interface SavedParadigmResult {
+  result: ParadigmResult;
+  nextReviewNl: string | null;
+}
 
 function loadParadigmPlan(
   paradigmId: string | undefined,
@@ -66,7 +78,7 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
   );
 
   const [cheatSheetVisible, setCheatSheetVisible] = useState(false);
-  const [grammarBeatIndex, setGrammarBeatIndex] = useState(0);
+  const [savedResult, setSavedResult] = useState<SavedParadigmResult | null>(null);
 
   const [state, dispatch] = useReducer(
     reduceParadigmPracticeState,
@@ -84,6 +96,10 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
   }, []);
 
   const currentStep = state.steps[state.currentIndex] ?? null;
+
+  const grammarStep = currentStep?.kind === "grammar" ? currentStep : null;
+  const grammarPlayback = useGrammarPlayback(grammarStep, silentMode);
+  const isSentenceHeard = useSentencePlayback(currentStep?.kind === "sentence" ? currentStep : null);
 
   const firstTryOutcomes = useMemo(
     () => Object.values(state.firstTryByKey),
@@ -146,12 +162,11 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
     dispatch({ type: "NEXT" });
   }, []);
 
-  const isLastGrammarBeat =
-    currentStep?.kind !== "grammar" || grammarBeatIndex >= currentStep.plan.beats.length - 1;
-
-  const handleNextGrammarBeat = useCallback(() => {
-    setGrammarBeatIndex((index) => index + 1);
-  }, []);
+  const handleNextGrammar = useCallback(() => {
+    if (!grammarPlayback.isReady) return;
+    if (grammarPlayback.isLastBeat) handleNext();
+    else grammarPlayback.next();
+  }, [grammarPlayback, handleNext]);
 
   // Idempotent commit once when reaching the completed phase
   useEffect(() => {
@@ -167,8 +182,15 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
       isCorrect,
     }));
 
+    const paradigmId = plan.entry.paradigm.id;
+    const result = buildParadigmResult(
+      plan.entry,
+      state.formFirstTryByPerson,
+      paradigmProgressRepository.getFormProgress(paradigmId)
+    );
+
     void recordParadigmTurn({
-      paradigmId: plan.entry.paradigm.id,
+      paradigmId,
       rating: lessonOutcome.rating,
       isCardCorrect: lessonOutcome.rating >= 2,
       passedPillars: lessonOutcome.passedPillars,
@@ -179,6 +201,12 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
       immediateLevelUpModal: false,
     }).finally(() => {
       endSession(lessonOutcome.isEarned, "practice");
+      // Only now the store knows the XP of this lesson, which decides how the olive celebrates.
+      const nextReviewAt = paradigmProgressRepository.getNextReviewAt(paradigmId);
+      setSavedResult({
+        result,
+        nextReviewNl: nextReviewAt === null ? null : formatNextReviewNl(nextReviewAt, Date.now()),
+      });
     });
   }, [
     lessonOutcome,
@@ -208,7 +236,9 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
   return {
     plan,
     grammarCard,
-    grammarBeatIndex,
+    grammarPlayback,
+    isSentenceHeard,
+    savedResult,
     cheatSheetVisible,
     state,
     currentStep,
@@ -227,9 +257,7 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
     handleSpeakComplete,
     handleOpenCheatSheet,
     handleCloseCheatSheet,
-    handleSelectGrammarBeat: setGrammarBeatIndex,
-    handleSkipGrammar: handleNext,
-    handleNext: isLastGrammarBeat ? handleNext : handleNextGrammarBeat,
-    isLastGrammarBeat,
+    handleNext,
+    handleNextGrammar,
   };
 }

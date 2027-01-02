@@ -1,5 +1,9 @@
 import type { ParadigmPatternKey } from "./paradigmGrammarCards";
 
+/** How long the loose Serto letters stay apart before they join; the audio starts then too. */
+export const LETTER_JOIN_DELAY_MS = 1400;
+export const WORD_FADE_MS = 300;
+
 const INTRO_VERB = "In het Surayt zit de persoon al in het werkwoord. Kijk naar het einde.";
 const INTRO_DESCRIBES = "Dit woord verandert mee met wat het beschrijft.";
 const INTRO_PER_PERSON = "Ook dit woord verandert per persoon.";
@@ -25,35 +29,14 @@ export const INTRO_BY_PATTERN: Record<ParadigmPatternKey, string> = {
   fixed_preposition_suffix: INTRO_ATTACHED,
 };
 
-const PRESENT_PERSONS = ["3sg_m", "1sg_m", "3sg_f", "1pl"];
-const SUFFIX_PERSONS = ["1sg", "2sg_m", "3sg_m", "2pl"];
-const GENDER_PERSONS = ["m", "f", "pl"];
-
-export const PERSONS_BY_PATTERN: Record<ParadigmPatternKey, readonly string[]> = {
-  verb_present_i: PRESENT_PERSONS,
-  verb_present_ii: PRESENT_PERSONS,
-  verb_present_iii: PRESENT_PERSONS,
-  verb_present_other: PRESENT_PERSONS,
-  verb_present_gaan: ["1sg", "2sg_m", "3sg_m", "1pl"],
-  verb_past_l_suffix: ["1sg", "3sg_m", "3pl"],
-  verb_past_intransitive: ["3sg_m", "1sg_m", "3sg_f", "3pl"],
-  verb_past_gaan: ["1sg", "2sg_m", "3sg_m", "1pl"],
-  adjective: GENDER_PERSONS,
-  color: GENDER_PERSONS,
-  person: GENDER_PERSONS,
-  animal: ["sg", "pl"],
-  fixed_copula: ["1sg", "2sg", "1pl", "2pl"],
-  fixed_pseudo_verb: SUFFIX_PERSONS,
-  fixed_pronouns: ["3sg_m", "3sg_f", "2sg", "2pl"],
-  fixed_possessive_van_mij: SUFFIX_PERSONS,
-  fixed_preposition_suffix: SUFFIX_PERSONS,
-};
-
 export const PERSON_LABELS_NL: Record<string, string> = {
   "1sg": "ik",
   "1sg_m": "ik (man)",
+  "1sg_f": "ik (vrouw)",
   "2sg": "jij",
   "2sg_m": "jij (man)",
+  "2sg_f": "jij (vrouw)",
+  "3sg": "hij of zij",
   "3sg_m": "hij",
   "3sg_f": "zij",
   "1pl": "wij",

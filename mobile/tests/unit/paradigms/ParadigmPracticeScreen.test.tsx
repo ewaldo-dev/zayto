@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
 import type {
   ParadigmEntry,
   ParadigmFormEntry,
@@ -14,6 +14,7 @@ const mockRecordParadigmTurn = jest.fn((..._args: unknown[]) =>
   Promise.resolve({ xpEarned: 25, rating: 3 })
 );
 const mockEndSession = jest.fn();
+const mockPlayPronunciation = jest.fn();
 const mockGetParadigmGroupById = jest.fn();
 const mockGetAllParadigmsWithForms = jest.fn();
 const mockGetTranslatedAudioSentences = jest.fn();
@@ -35,8 +36,9 @@ jest.mock("react-native-safe-area-context", () => ({
 jest.mock("../../../src/engine/audio", () => ({
   suraytAudio: {
     togglePronunciation: jest.fn(),
-    playPronunciation: jest.fn(),
+    playPronunciation: (...args: unknown[]) => mockPlayPronunciation(...args),
     stop: jest.fn(),
+    stopOwned: jest.fn(),
   },
 }));
 
@@ -165,7 +167,14 @@ const GROUP: ParadigmGroup = {
   paradigms: [ADJ_ENTRY],
 };
 
+const mockGetFormProgress = jest.fn();
+const mockGetNextReviewAt = jest.fn();
+
 jest.mock("../../../src/core/db/repositories", () => ({
+  paradigmProgressRepository: {
+    getFormProgress: (...args: unknown[]) => mockGetFormProgress(...args),
+    getNextReviewAt: (...args: unknown[]) => mockGetNextReviewAt(...args),
+  },
   paradigmRepository: {
     getParadigmGroupById: (...args: unknown[]) => mockGetParadigmGroupById(...args),
     getAllParadigmsWithForms: (...args: unknown[]) => mockGetAllParadigmsWithForms(...args),
@@ -187,59 +196,53 @@ jest.mock("../../../src/features/paradigms/components/ParadigmSpeakStage", () =>
 describe("ParadigmPracticeScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.useFakeTimers();
     mockGetParadigmGroupById.mockReturnValue(GROUP);
     mockGetAllParadigmsWithForms.mockReturnValue([ADJ_ENTRY, OTHER_ADJ_ENTRY]);
     mockGetTranslatedAudioSentences.mockReturnValue([]);
   });
 
-  test("renders canonical overview without disclaimer, shows full labels + clean NL, then advances through A/B speak step into recognition question", async () => {
-    const { getAllByText, getByText, getByTestId, queryByText } = await render(
-      <ParadigmPracticeScreen />
-    );
-    await fireEvent.press(getByTestId("paradigm-grammar-skip-btn"));
+  afterEach(() => jest.useRealTimers());
 
-    expect(getAllByText("goed").length).toBeGreaterThanOrEqual(4);
-    expect(getByText("Eerst horen (klankanker)")).toBeTruthy();
-    expect(getByText("mannelijk")).toBeTruthy();
-    expect(getByText("vrouwelijk")).toBeTruthy();
-    expect(getByText("meervoud")).toBeTruthy();
-    expect(getByText("ṭawwo")).toBeTruthy();
-    expect(getByText("ṭawto")).toBeTruthy();
-    expect(getByText("ṭawwe")).toBeTruthy();
-    expect(queryByText(/malfono/i)).toBeNull();
+  const playAnimation = () => act(async () => jest.advanceTimersByTime(1700));
 
-    // Advances to the A/B speaking step first
-    await fireEvent.press(getByTestId("paradigm-practice-next-btn"));
-    expect(getByText("Spreek uit en luister terug")).toBeTruthy();
+  test("keeps the button off until the animation and the audio of a form have finished", async () => {
+    const { getByText, getByTestId, queryByText } = await render(<ParadigmPracticeScreen />);
+    const button = () => getByTestId("paradigm-grammar-next-btn");
+    const isOff = () => button().props.accessibilityState.disabled;
 
-    // Completing the speak step advances to the recognition question with Bekijk patroon
-    await fireEvent.press(getByTestId("mock-speak-done"));
-    expect(getByText("Wie of wat staat hier?")).toBeTruthy();
-    expect(getByText("Bekijk patroon")).toBeTruthy();
-    await fireEvent.press(getByText("Bekijk patroon"));
-    expect(getByTestId("paradigm-grammar-sheet")).toBeTruthy();
-  });
-
-  test("opens with the grammar steps at the learner's own pace, then shows the forms", async () => {
-    const { getByText, getByTestId, queryByTestId } = await render(<ParadigmPracticeScreen />);
-
+    expect(getByText("Alle vormen")).toBeTruthy();
     expect(getByText("Dit woord verandert mee met wat het beschrijft.")).toBeTruthy();
     expect(getByText("Het einde is hier -o.")).toBeTruthy();
-
-    await fireEvent.press(getByText("Volgende"));
-    expect(getByText("De w valt weg. Het einde wordt -to.")).toBeTruthy();
-
-    // A tapped person jumps to that step without leaving the screen
-    await fireEvent.press(getByTestId("paradigm-grammar-step-m"));
+    expect(isOff()).toBe(true);
+    await fireEvent.press(button());
+    await fireEvent.press(getByTestId("paradigm-grammar-step-pl"));
     expect(getByText("Het einde is hier -o.")).toBeTruthy();
 
-    await fireEvent.press(getByText("Volgende"));
-    await fireEvent.press(getByText("Volgende"));
-    expect(getByText("Net als mannelijk, maar met -e aan het einde.")).toBeTruthy();
-    expect(queryByTestId("paradigm-grammar-skip-btn")).toBeNull();
+    await playAnimation();
+    expect(isOff()).toBe(false);
+    await fireEvent.press(button());
+    expect(getByText("De w valt weg.\nHet einde wordt -to.")).toBeTruthy();
+    expect(isOff()).toBe(true);
+    await playAnimation();
+    await fireEvent.press(button());
 
-    await fireEvent.press(getByText("Bekijk de vormen"));
-    expect(queryByTestId("paradigm-grammar-stage")).toBeNull();
-    expect(getByTestId("paradigm-practice-next-btn")).toBeTruthy();
+    // The plural has a recording: the button waits for its end
+    expect(getByText("Oefen deze vormen")).toBeTruthy();
+    await playAnimation();
+    expect(mockPlayPronunciation).toHaveBeenCalledTimes(1);
+    expect(mockPlayPronunciation.mock.calls[0][0]).toBe("w_tawwe");
+    expect(isOff()).toBe(true);
+    await act(async () => mockPlayPronunciation.mock.calls[0][4].onSettled("finished"));
+    expect(isOff()).toBe(false);
+
+    await fireEvent.press(button());
+    expect(getByText("Spreek uit en luister terug")).toBeTruthy();
+    expect(queryByText("Oefen deze vormen")).toBeNull();
+
+    await fireEvent.press(getByTestId("mock-speak-done"));
+    expect(getByText("Wie of wat staat hier?")).toBeTruthy();
+    await fireEvent.press(getByText("Bekijk patroon"));
+    expect(getByTestId("paradigm-grammar-sheet")).toBeTruthy();
   });
 });

@@ -32,6 +32,7 @@ export interface SegmentedControlOption<T extends string> {
   /** Relative flexGrow weight when `scrollable` is enabled. */
   weight?: number;
   accessibilityLabel?: string;
+  disabled?: boolean;
   testID?: string;
 }
 
@@ -153,7 +154,11 @@ export function SegmentedControl<T extends string>({
   const renderSegments = () =>
     options.map((option) => {
       const isActive = option.value === value;
-      const foregroundColor = isActive ? theme.onPrimary : theme.textSecondary;
+      const foregroundColor = isActive
+        ? theme.onPrimary
+        : option.disabled
+          ? theme.disabledText
+          : theme.textSecondary;
       const showStaticActiveFill = isActive && !showAnimatedPill;
 
       return (
@@ -166,8 +171,9 @@ export function SegmentedControl<T extends string>({
             if (haptic === "selection") triggerSelectionHaptic();
             onChange(option.value);
           }}
+          disabled={option.disabled}
           accessibilityRole="tab"
-          accessibilityState={{ selected: isActive }}
+          accessibilityState={{ selected: isActive, disabled: option.disabled }}
           accessibilityLabel={option.accessibilityLabel ?? option.label}
           style={[
             styles.segmentBase,

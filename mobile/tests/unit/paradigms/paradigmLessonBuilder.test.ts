@@ -2,7 +2,7 @@ import type {
   ParadigmEntry,
   ParadigmFormEntry,
 } from "../../../src/core/db/repositories/ParadigmRepository";
-import type { ParadigmKind } from "../../../src/db/schema";
+import type { ParadigmKind, SentenceRow } from "../../../src/db/schema";
 import {
   buildParadigmLessonSteps,
   splitParadigmIntoClusters,
@@ -158,15 +158,17 @@ describe("buildParadigmLessonSteps", () => {
     expect(plan).not.toBeNull();
     if (!plan) return;
 
-    const overviews = plan.steps.filter((s) => s.kind === "overview");
+    const series = plan.steps.filter((s) => s.kind === "grammar");
     const questions = plan.steps.filter((s) => s.kind === "question");
     const mixed = questions.filter((q) => q.isMixedCheck);
 
-    // 3 overviews + 8 block questions + 2 mixed questions = 13 steps (+1 result screen = 14 screens)
-    expect(overviews).toHaveLength(3);
-    expect(overviews[0].audioAnchor?.person).toBe("2sg");
-    // Canonical order preserved inside Overview 1 (2sg stays at index 2, NOT moved to index 0)
-    expect(overviews[0].forms.map((f) => f.person)).toEqual(["1sg_m", "1sg_f", "2sg"]);
+    // Each series opens with its own forms in canonical order; only the first explains the idea
+    expect(series.map((s) => s.beats.map((b) => b.key))).toEqual([
+      ["1sg_m", "1sg_f", "2sg"],
+      ["3sg_m", "3sg_f"],
+      ["1pl", "2pl", "3pl"],
+    ]);
+    expect(series.map((s) => s.introNl !== null)).toEqual([true, false, false]);
 
     // Every single one of the 8 forms is tested at least once
     const testedPersons = new Set(questions.map((q) => q.targetForm.person));
@@ -250,22 +252,64 @@ describe("speaking steps", () => {
       scriptMode: "both",
     })!.steps;
 
-  test("follows every overview with one speaking step, preferring a form with audio", () => {
+  test("follows every grammar screen with one speaking step, preferring a form with audio", () => {
     const steps = build(false);
-    const overviews = steps.flatMap((s, i) => (s.kind === "overview" ? [i] : []));
-    expect(overviews.length).toBeGreaterThan(1);
-    for (const i of overviews) {
-      const overview = steps[i];
+    const series = steps.flatMap((s, i) => (s.kind === "grammar" ? [i] : []));
+    expect(series.length).toBeGreaterThan(1);
+    for (const i of series) {
+      const grammar = steps[i];
       const speak = steps[i + 1];
-      if (overview.kind !== "overview" || speak.kind !== "speak") throw new Error("no speak step");
-      expect(overview.forms).toContain(speak.targetForm);
-      if (overview.forms.some((f) => f.audioUrl)) {
-        expect(speak.targetForm.audioUrl).toBeTruthy();
-      }
+      if (grammar.kind !== "grammar" || speak.kind !== "speak") throw new Error("no speak step");
+      const forms = grammar.beats.map((b) => b.form);
+      expect(forms).toContain(speak.targetForm);
+      if (forms.some((f) => f.audioUrl)) expect(speak.targetForm.audioUrl).toBeTruthy();
     }
   });
 
   test("has no speaking steps in silent mode", () => {
     expect(build(true).some((s) => s.kind === "speak")).toBe(false);
+  });
+});
+
+describe("sentence steps", () => {
+  const sentence = {
+    id: "s_1",
+    suraytLat: "Aydarbo kobacno?",
+    suraytSerto: "",
+    translationNl: "Hoe wil ik?",
+    audioUrl: "s_1.mp3",
+    audioAltUrl: null,
+  } as SentenceRow;
+  const build = (silentMode: boolean) =>
+    buildParadigmLessonSteps({
+      entry: makeEntry(
+        "par_will",
+        "verb",
+        "willen",
+        "present",
+        VERB_8_FORMS.map((f) => ({ ...f, audioUrl: null }))
+      ),
+      categoryDistractorForms: [],
+      candidateSentences: [sentence],
+      silentMode,
+      scriptMode: "both",
+    })!.steps;
+
+  test("sounds right after the animation, and the learner then says the form just heard", () => {
+    const steps = build(false);
+    expect(steps.slice(0, 4).map((s) => s.kind)).toEqual([
+      "grammar",
+      "sentence",
+      "speak",
+      "question",
+    ]);
+    const [, heard, speak] = steps;
+    if (heard.kind !== "sentence" || speak.kind !== "speak") throw new Error("wrong order");
+    expect(speak.targetForm).toBe(heard.matchedForms[0]);
+    expect(steps.filter((s) => s.kind === "sentence")).toHaveLength(1);
+  });
+
+  test("is left out in silent mode", () => {
+    expect(build(true).some((s) => s.kind === "sentence")).toBe(false);
   });
 });

@@ -3,42 +3,31 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Layers, Leaf } from "lucide-react-native";
 import {
   BottomDock,
   EmptyStateView,
-  OliveCelebration,
-  ResultHero,
-  ResultSummaryLayout,
   SessionTopBar,
-  SummaryStatTile,
-  SurfaceCard,
   SuryoyeButton,
 } from "@suryoye-ui";
-import { BoundAudioIconButton } from "../../components/audio/BoundAudioIconButton";
-import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
-import { cleanLatinDisplay, cleanSertoDisplay } from "../../engine/suraytLinguistics";
+import { cleanLatinDisplay } from "../../engine/suraytLinguistics";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { useLeaveSession } from "../../hooks/useLeaveSession";
 import { useSessionExitGuard } from "../../hooks/useSessionExitGuard";
 import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
-import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../theme/typography";
-import { useSessionCelebration } from "../post-session/hooks/useSessionCelebration";
+import { SURAYT_FONTS } from "../../theme/typography";
 import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
 import type { AnswerDetail, AnswerNote } from "../quiz/model/quizFeedbackSolution";
 import { ParadigmGrammarSheet } from "./components/ParadigmGrammarSheet";
 import { ParadigmGrammarStage } from "./components/ParadigmGrammarStage";
-import { ParadigmOverviewStage } from "./components/ParadigmOverviewStage";
 import { ParadigmQuestionStage } from "./components/ParadigmQuestionStage";
+import { ParadigmSentenceStage } from "./components/ParadigmSentenceStage";
 import { ParadigmSpeakStage } from "./components/ParadigmSpeakStage";
+import { ParadigmSummaryView } from "./components/ParadigmSummaryView";
 import { useParadigmPracticeController } from "./hooks/useParadigmPracticeController";
 import { buildErrorContrastRuleNl } from "./model/paradigmGrammarCards";
 import { formatParadigmWrongFeedbackNl } from "./model/paradigmLessonBuilder";
-import { formatParadigmTenseNl } from "./model/paradigmModel";
-
-const CONTEXT_SERTO_STYLE = getSertoTextStyle("md", false);
 
 export default function ParadigmPracticeScreen() {
   const theme = useSuryoyeTheme();
@@ -47,7 +36,6 @@ export default function ParadigmPracticeScreen() {
   const paradigmId = typeof params.id === "string" ? params.id : undefined;
 
   const ctrl = useParadigmPracticeController(paradigmId);
-  const { olive } = useSessionCelebration({ sessionXp: ctrl.sessionXp });
   const { keyboardLiftStyle, isKeyboardVisible, onContainerLayout, containerRef } =
     useKeyboardHeight();
 
@@ -78,105 +66,32 @@ export default function ParadigmPracticeScreen() {
     );
   }
 
-  const { entry, contextExample } = ctrl.plan;
-  const tenseNl = formatParadigmTenseNl(entry.paradigm.tense);
+  const { entry } = ctrl.plan;
+  const showSerto = ctrl.scriptMode !== "latin_only";
 
   if (ctrl.state.phase === "completed") {
-    const earned = ctrl.lessonOutcome.isEarned;
-    const contextSerto = contextExample
-      ? padSertoText(cleanSertoDisplay(contextExample.sentence.suraytSerto))
-      : "";
-
+    // Empty for the moment in which the result is stored
+    if (!ctrl.savedResult) {
+      return <View style={[styles.safeArea, { backgroundColor: theme.background }]} />;
+    }
     return (
-      <ResultSummaryLayout
-        testID="paradigm-practice-summary"
-        hero={
-          <ResultHero
-            icon={
-              earned ? <OliveCelebration {...olive} /> : <Leaf size={38} color={theme.oliveText} />
-            }
-            title={earned ? "Rijtje geoefend!" : "Rijtje afgerond"}
-            subtitle={
-              tenseNl
-                ? `${entry.paradigm.nameNl} (${tenseNl.toLowerCase()})`
-                : entry.paradigm.nameNl
-            }
-          />
-        }
-        stats={
-          <View style={styles.statsRow}>
-            <SummaryStatTile label="Goed" value={`${ctrl.accuracyPct}%`} />
-            <SummaryStatTile label="Verdiend" value={`+${ctrl.sessionXp} XP`} />
-          </View>
-        }
-        progress={
-          <View style={styles.summaryCards}>
-            <SurfaceCard tone="surface" padding="md" style={styles.srsCardNotice}>
-              <View style={styles.srsNoticeRow}>
-                <Layers size={18} color={theme.oliveText} />
-                <View style={styles.srsNoticeTextCol}>
-                  <Text style={[styles.srsNoticeTitle, { color: theme.textPrimary }]}>
-                    1 herhaalkaart toegevoegd aan Oefenen
-                  </Text>
-                  <Text style={[styles.srsNoticeSub, { color: theme.textSecondary }]}>
-                    Dit rijtje komt op het juiste moment terug met wisselende vragen.
-                  </Text>
-                </View>
-              </View>
-            </SurfaceCard>
-
-            {contextExample && (
-              <SurfaceCard tone="elevated" padding="md" style={styles.contextCard}>
-                <View style={styles.contextHeader}>
-                  <Text style={[styles.contextLabel, { color: theme.textMuted }]}>
-                    In een echte zin
-                  </Text>
-                  <BoundAudioIconButton
-                    itemId={contextExample.sentence.id}
-                    size="sm"
-                    accessibilityLabel="Beluister voorbeeldzin"
-                    stopAccessibilityLabel="Stop voorbeeldzin"
-                    onPress={() => {
-                      suraytAudio.togglePronunciation(
-                        contextExample.sentence.id,
-                        contextExample.sentence.audioUrl,
-                        1.0,
-                        contextExample.sentence.audioAltUrl
-                      );
-                    }}
-                  />
-                </View>
-                {ctrl.scriptMode !== "latin_only" && contextSerto.length > 0 && (
-                  <Text
-                    style={[CONTEXT_SERTO_STYLE, styles.contextSerto, { color: theme.textPrimary }]}
-                  >
-                    {contextSerto}
-                  </Text>
-                )}
-                <Text style={[styles.contextLatin, { color: theme.textSecondary }]}>
-                  {cleanLatinDisplay(contextExample.sentence.suraytLat)}
-                </Text>
-                <Text style={[styles.contextNl, { color: theme.textPrimary }]}>
-                  {contextExample.sentence.translationNl}
-                </Text>
-              </SurfaceCard>
-            )}
-          </View>
-        }
-        actions={
-          <SuryoyeButton
-            testID="paradigm-summary-done-btn"
-            label="Klaar"
-            variant="primary"
-            onPress={handleExit}
-          />
-        }
+      <ParadigmSummaryView
+        entry={entry}
+        {...ctrl.savedResult}
+        isEarned={ctrl.lessonOutcome.isEarned}
+        sessionXp={ctrl.sessionXp}
+        showSerto={showSerto}
+        onDone={handleExit}
       />
     );
   }
 
   const step = ctrl.currentStep;
   const feedback = ctrl.state.feedback;
+  const lastBeatLabelNl =
+    ctrl.state.steps[ctrl.state.currentIndex + 1]?.kind === "sentence"
+      ? "Hoor het in een zin"
+      : "Oefen deze vormen";
   const questionFeedbackSolution: AnswerDetail | null =
     step?.kind === "question" && feedback && !feedback.isCorrect
       ? {
@@ -235,19 +150,18 @@ export default function ParadigmPracticeScreen() {
             {step?.kind === "grammar" && (
               <ParadigmGrammarStage
                 entry={entry}
-                plan={step.plan}
-                beatIndex={ctrl.grammarBeatIndex}
-                showSerto={ctrl.scriptMode !== "latin_only"}
-                onSelectBeat={ctrl.handleSelectGrammarBeat}
+                step={step}
+                playback={ctrl.grammarPlayback}
+                showSerto={showSerto}
               />
             )}
 
-            {step?.kind === "overview" && (
-              <ParadigmOverviewStage
-                entry={entry}
+            {step?.kind === "sentence" && (
+              <ParadigmSentenceStage
                 step={step}
-                scriptMode={ctrl.scriptMode}
-                theme={theme}
+                allowPresentPrefix={entry.paradigm.tense === "present"}
+                isReady={ctrl.isSentenceHeard}
+                showSerto={showSerto}
               />
             )}
 
@@ -278,32 +192,23 @@ export default function ParadigmPracticeScreen() {
 
           {ctrl.state.phase === "grammar" && (
             <BottomDock>
-              <View style={styles.grammarActions}>
-                <SuryoyeButton
-                  testID="paradigm-grammar-next-btn"
-                  label={ctrl.isLastGrammarBeat ? "Bekijk de vormen" : "Volgende"}
-                  variant="primary"
-                  onPress={ctrl.handleNext}
-                />
-                {!ctrl.isLastGrammarBeat && (
-                  <SuryoyeButton
-                    testID="paradigm-grammar-skip-btn"
-                    label="Overslaan"
-                    variant="ghost"
-                    size="sm"
-                    onPress={ctrl.handleSkipGrammar}
-                  />
-                )}
-              </View>
+              <SuryoyeButton
+                testID="paradigm-grammar-next-btn"
+                label={ctrl.grammarPlayback.isLastBeat ? lastBeatLabelNl : "Volgende"}
+                variant="primary"
+                disabled={!ctrl.grammarPlayback.isReady}
+                onPress={ctrl.handleNextGrammar}
+              />
             </BottomDock>
           )}
 
-          {ctrl.state.phase === "overview" && (
+          {ctrl.state.phase === "sentence" && (
             <BottomDock>
               <SuryoyeButton
-                testID="paradigm-practice-next-btn"
-                label="Oefen deze vormen"
+                testID="paradigm-sentence-next-btn"
+                label="Volgende"
                 variant="primary"
+                disabled={!ctrl.isSentenceHeard}
                 onPress={ctrl.handleNext}
               />
             </BottomDock>
@@ -351,68 +256,10 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   scrollContent: {
+    flexGrow: 1,
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 24,
-  },
-  // Keeps the main button in place when "Overslaan" disappears on the last step
-  grammarActions: {
-    gap: 4,
-    minHeight: 96,
-  },
-  statsRow: {
-    flexDirection: "row",
-    gap: 12,
-  },
-  summaryCards: {
-    gap: 12,
-  },
-  srsCardNotice: {
-    gap: 4,
-  },
-  srsNoticeRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
-  },
-  srsNoticeTextCol: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  srsNoticeTitle: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-  },
-  srsNoticeSub: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  contextCard: {
-    gap: 6,
-  },
-  contextHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  contextLabel: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 11,
-  },
-  contextSerto: {
-    textAlign: "right",
-  },
-  contextLatin: {
-    fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  contextNl: {
-    fontFamily: SURAYT_FONTS.latinBold,
-    fontSize: 13,
-    lineHeight: 18,
   },
   dockHint: {
     fontFamily: SURAYT_FONTS.latinRegular,

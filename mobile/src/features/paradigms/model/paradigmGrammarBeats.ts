@@ -12,7 +12,6 @@ import {
   INTRO_BY_PATTERN,
   M_PREFIX_PATTERNS,
   PERSON_LABELS_NL,
-  PERSONS_BY_PATTERN,
   SERTO_ENDING_LENGTH,
 } from "./paradigmGrammarBeatData";
 import {
@@ -42,7 +41,9 @@ export interface GrammarBeat {
   key: string;
   labelNl: string;
   captionNl: string;
-  translationNl: string | null;
+  translationNl: string;
+  /** The stored form, for its audio. */
+  form: ParadigmFormEntry;
   latinWord: string;
   sertoWord: string;
   latin: GrammarLetter[];
@@ -57,7 +58,7 @@ export interface GrammarBeatPlan {
 interface BeatForm {
   key: string;
   labelNl: string;
-  translationNl: string | null;
+  form: ParadigmFormEntry;
   latinStem: string[];
   latinEnding: string[];
   sertoStem: string[];
@@ -90,7 +91,7 @@ function splitForm(
   return {
     key: form.person,
     labelNl,
-    translationNl: cleanParadigmTranslationNl(form.translationNl),
+    form,
     latinStem: latin.slice(0, latinCut),
     latinEnding: latin.slice(latinCut),
     sertoStem: serto.slice(0, sertoCut),
@@ -150,6 +151,7 @@ function describeTransition(previous: BeatForm, next: BeatForm, ops: LetterAlign
     ending.length > 0 && endingChanged
       ? `${previous.latinEnding.length > 0 ? "Het einde wordt" : "Erbij:"} -${ending}.`
       : null,
+    ending.length === 0 && endingChanged ? "Het einde valt weg." : null,
   ].filter(Boolean);
   return sentences.length > 0 ? sentences.join(" ") : "Deze vorm blijft hetzelfde.";
 }
@@ -201,41 +203,16 @@ function freshLetters(
   }));
 }
 
-function resolveBeatForms(entry: ParadigmEntry, patternKey: ParadigmPatternKey): BeatForm[] {
-  const byPerson = new Map(entry.forms.map((form) => [form.person, form]));
-  const forms = PERSONS_BY_PATTERN[patternKey].flatMap((person) => {
-    const form =
-      byPerson.get(person) ?? (person === "2sg_m" ? byPerson.get("2sg") : undefined);
-    if (!form) return [];
-    const labelNl =
-      patternKey === "person" && person === "m"
-        ? "man"
-        : patternKey === "person" && person === "f"
-          ? "vrouw"
-          : patternKey === "adjective" || patternKey === "color"
-            ? person === "pl"
-              ? "meervoud"
-              : PERSON_LABELS_NL[person]
-            : PERSON_LABELS_NL[form.person];
-    return [splitForm(form, patternKey, labelNl)];
-  });
+function resolveLabelNl(person: string, patternKey: ParadigmPatternKey): string {
+  if (patternKey === "person" && person === "m") return "man";
+  if (patternKey === "person" && person === "f") return "vrouw";
+  if (person === "pl" && (patternKey === "adjective" || patternKey === "color")) return "meervoud";
+  return PERSON_LABELS_NL[person] ?? person;
+}
 
-  if (patternKey === "verb_past_l_suffix" && forms.length > 0) {
-    const first = forms[0];
-    return [
-      {
-        key: "base",
-        labelNl: "begin",
-        translationNl: null,
-        latinStem: first.latinStem,
-        latinEnding: [],
-        sertoStem: first.sertoStem,
-        sertoEnding: [],
-      },
-      ...forms,
-    ];
-  }
-  return forms;
+/** The name of a form on its button, the same in the lesson and on the result. */
+export function resolveFormLabelNl(entry: ParadigmEntry, person: string): string {
+  return resolveLabelNl(person, resolveParadigmPatternKey(entry));
 }
 
 /** "komo, kome": the plural is the masculine form with another ending, whatever came between. */
@@ -257,7 +234,6 @@ function describeFirstBeat(
 ): string {
   const prefix = COPULA_PREFIXES[entry.paradigm.id];
   if (prefix) return prefix.captionNl;
-  if (first.key === "base") return "Dit is het vaste deel.";
   if (M_PREFIX_PATTERNS.has(patternKey)) {
     return `Begin bij ${first.labelNl}. Dit woord start met m-.`;
   }
@@ -272,12 +248,17 @@ function describeFirstBeat(
 }
 
 /**
- * Turns a paradigm into 2-4 animated steps. Captions only describe the visible difference
+ * Turns the forms of one practice series into animated steps, in the same order. Captions only describe the visible difference
  * between two stored forms, so they cannot claim a rule the forms do not show.
  */
-export function buildParadigmGrammarBeats(entry: ParadigmEntry): GrammarBeatPlan {
+export function buildParadigmGrammarBeats(
+  entry: ParadigmEntry,
+  seriesForms: readonly ParadigmFormEntry[]
+): GrammarBeatPlan {
   const patternKey = resolveParadigmPatternKey(entry);
-  const forms = resolveBeatForms(entry, patternKey);
+  const forms = seriesForms.map((form) =>
+    splitForm(form, patternKey, resolveLabelNl(form.person, patternKey))
+  );
   const beats: GrammarBeat[] = [];
   let latin: GrammarLetter[] = [];
   let serto: GrammarLetter[] = [];
@@ -335,7 +316,8 @@ export function buildParadigmGrammarBeats(entry: ParadigmEntry): GrammarBeatPlan
       key: form.key,
       labelNl: form.labelNl,
       captionNl,
-      translationNl: form.translationNl,
+      translationNl: cleanParadigmTranslationNl(form.form.translationNl),
+      form: form.form,
       latinWord: [...form.latinStem, ...form.latinEnding].join(""),
       sertoWord: cleanSertoDisplay(graphemes.join("")),
       latin,

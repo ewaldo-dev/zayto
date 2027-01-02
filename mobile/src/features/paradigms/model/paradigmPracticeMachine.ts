@@ -8,7 +8,7 @@ export type { ParadigmLessonStep, ParadigmQuestionStep };
 
 export type ParadigmPracticePhase =
   | "grammar"
-  | "overview"
+  | "sentence"
   | "speak"
   | "question"
   | "feedback"
@@ -78,14 +78,14 @@ export function createParadigmPracticeState(
 
 /**
  * Finds the insertion index for a retry at the end of the current cluster (before the next
- * overview or mixed check, or at the end of the steps list).
+ * series or mixed check, or at the end of the steps list).
  */
 function findRetryInsertIndex(steps: readonly ParadigmLessonStep[], currentIndex: number): number {
   const current = steps[currentIndex];
   if (!current || current.kind !== "question") return steps.length;
   for (let i = currentIndex + 1; i < steps.length; i += 1) {
     const step = steps[i];
-    if (step.kind === "overview") return i;
+    if (step.kind === "grammar") return i;
     if (step.kind === "question" && step.isMixedCheck && !current.isMixedCheck) return i;
   }
   return steps.length;

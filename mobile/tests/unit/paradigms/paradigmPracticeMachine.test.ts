@@ -32,15 +32,11 @@ function makeQuestionStep(stepKey: string, skill: "recognition" | "production"):
 describe("paradigmPracticeMachine", () => {
   const steps: ParadigmLessonStep[] = [
     {
-      kind: "overview",
-      stepKey: "ov_0",
-      clusterIndex: 0,
-      clusterCount: 1,
+      kind: "grammar",
+      stepKey: "grammar_0",
       clusterLabelNl: "Alle vormen",
-      forms: [],
-      audioAnchor: null,
-      sentenceAnchor: null,
-      hasAudio: false,
+      introNl: null,
+      beats: [],
     },
     makeQuestionStep("q1", "recognition"),
     makeQuestionStep("q2", "production"),
@@ -50,9 +46,9 @@ describe("paradigmPracticeMachine", () => {
 
   test("queues at most 1 retry per missed form and caps total retries at 3", () => {
     let state = createParadigmPracticeState(steps);
-    expect(state.phase).toBe("overview");
+    expect(state.phase).toBe("grammar");
 
-    // Advance from overview to q1
+    // Advance from the grammar screen to q1
     state = reduceParadigmPracticeState(state, { type: "NEXT" });
     expect(state.phase).toBe("question");
 
@@ -85,7 +81,7 @@ describe("paradigmPracticeMachine", () => {
   });
 
   test("marks recognition cheat-sheet use as firstTryCorrect=false and queues 1 unassisted retry", () => {
-    let state = createParadigmPracticeState(steps.slice(0, 2)); // ov_0 + q1 (recognition)
+    let state = createParadigmPracticeState(steps.slice(0, 2)); // grammar_0 + q1 (recognition)
     state = reduceParadigmPracticeState(state, { type: "NEXT" });
     state = reduceParadigmPracticeState(state, { type: "OPEN_CHEAT_SHEET" });
     state = reduceParadigmPracticeState(state, {
@@ -128,16 +124,16 @@ describe("paradigmPracticeMachine", () => {
 describe("speaking outcome", () => {
   const speak = (key: string) =>
     ({ kind: "speak", stepKey: key }) as unknown as ParadigmLessonStep;
-  const overview = { kind: "overview", stepKey: "ov_1" } as unknown as ParadigmLessonStep;
-  const start = () => createParadigmPracticeState([speak("a"), overview, speak("b")]);
+  const grammar = { kind: "grammar", stepKey: "grammar_1" } as unknown as ParadigmLessonStep;
+  const start = () => createParadigmPracticeState([speak("a"), grammar, speak("b")]);
 
   test("drops later speaking steps once the learner cannot speak", () => {
     const state = reduceParadigmPracticeState(start(), {
       type: "COMPLETE_SPEAK",
       outcome: "deferred",
     });
-    expect(state.steps.map((s) => s.stepKey)).toEqual(["a", "ov_1"]);
-    expect(state.phase).toBe("overview");
+    expect(state.steps.map((s) => s.stepKey)).toEqual(["a", "grammar_1"]);
+    expect(state.phase).toBe("grammar");
   });
 
   test("keeps them after speaking", () => {
