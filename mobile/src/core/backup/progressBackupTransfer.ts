@@ -1,5 +1,6 @@
 import { Directory, File } from "expo-file-system";
 import { Platform } from "react-native";
+import { runLearningPathTransition } from "../../engine/learningPathTransition";
 import { progressBackupRepository } from "../db/repositories";
 import { withDocumentPicker } from "./documentPickerLock";
 import {
@@ -205,6 +206,8 @@ export function applyProgressImport(
     console.warn("Failed to import progress:", err);
     return "failed";
   }
+  // Before the snapshot below, so that one already holds the start point.
+  runLearningPathTransition();
   try {
     if (waitingIssue !== null && !moveWaitingSnapshotAside(nowMs)) {
       // Keep automatic writes paused so the waiting snapshot is not overwritten.

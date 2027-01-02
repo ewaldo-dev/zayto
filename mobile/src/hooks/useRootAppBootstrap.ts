@@ -17,6 +17,7 @@ import { hydrateUserPreferencesFromDb } from "../core/preferences/userPreference
 import { startLocalTimeZoneSync } from "../core/utils/localTimeZone";
 import { purgeOrphanedTempRecordings } from "../core/utils/tempRecordingCleanup";
 import { preloadFeedbackSounds, releaseFeedbackSounds } from "../engine/feedbackSounds";
+import { runLearningPathTransition } from "../engine/learningPathTransition";
 import { syncUserStatsFromDb } from "../engine/tracker";
 import { useAppStore } from "../store/useAppStore";
 import { hydrateStoreFlagsFromDb } from "../features/backup/engine/hydrateStoreFlags";
@@ -87,6 +88,8 @@ export function useRootAppBootstrap(): RootAppBootstrapState {
             console.warn("Failed to apply developer startup experience:", seedErr);
           }
         }
+        // After a restore or a preset, and before any screen reads the progress.
+        runLearningPathTransition();
         if (!hydratedByDevSeed) {
           hydrateUserPreferencesFromDb();
         } else {

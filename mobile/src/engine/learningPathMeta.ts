@@ -53,6 +53,24 @@ export function isActivePathLesson(lesson: { coursePart: number; orderIndex: num
   return lesson.coursePart > 0 && lesson.orderIndex < PARKED_LESSON_MIN_ORDER_INDEX;
 }
 
+/** A chapter that only belonged to the path before this one (ADR-029). */
+export function isPreviousPathLesson(lesson: { coursePart: number; orderIndex: number }): boolean {
+  const { previousPath } = getLearningPath();
+  return (
+    previousPath !== null &&
+    lesson.coursePart === 0 &&
+    lesson.orderIndex > previousPath.lessonOrderOffset
+  );
+}
+
+/** Whether an exam belongs to this path. `lessonIds` are the chapters that it can know. */
+export function isKnownExamKey(examKey: string, lessonIds: ReadonlySet<string>): boolean {
+  if (examKey === SCRIPT_PHASE_EXAM_KEY) return true;
+  if (examKey.startsWith("chapter_")) return lessonIds.has(examKey.slice("chapter_".length));
+  const phaseId = parsePhaseExamKey(examKey);
+  return phaseId !== null && findLearningPhase(phaseId) !== null;
+}
+
 export function findLearningPhaseForOrder(orderIndex: number): LearningPhase | null {
   return (
     getLearningPath().phases.find(

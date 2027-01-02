@@ -140,6 +140,14 @@ export interface ScriptSchedule {
   examAfterOrder: number;
 }
 
+/** The path that learners leave behind when this one goes live (ADR-029). */
+export interface PreviousPath {
+  /** Its chapters are parked at their old order plus this number, with `course_part` 0. */
+  lessonOrderOffset: number;
+  /** Its phases, in the old order. */
+  phases: readonly Pick<LearningPhase, "id" | "minOrder" | "maxOrder">[];
+}
+
 /** Everything that the app knows about the order of the course after Part 1 (the script). */
 export interface LearningPathDefinition {
   phases: readonly LearningPhase[];
@@ -148,6 +156,8 @@ export interface LearningPathDefinition {
   scriptTrack: ScriptTrack;
   /** Null when the script comes first. */
   scriptSchedule: ScriptSchedule | null;
+  /** Null while there is nothing to move learners from: then no start point is read or stored. */
+  previousPath: PreviousPath | null;
 }
 
 export const LEARNING_PATH: LearningPathDefinition = {
@@ -156,4 +166,5 @@ export const LEARNING_PATH: LearningPathDefinition = {
   storyPlacements: STORY_PLACEMENTS,
   scriptTrack: "first",
   scriptSchedule: null,
+  previousPath: null,
 };

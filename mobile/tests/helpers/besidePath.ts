@@ -36,6 +36,7 @@ export const BESIDE_PATH: LearningPathDefinition = {
     ],
     examAfterOrder: 5,
   },
+  previousPath: null,
 };
 
 /** Puts the whole app on the test path until `jest.restoreAllMocks()`. */

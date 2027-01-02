@@ -58,6 +58,8 @@ export const SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY = "srs_meaning_qualified_
  * directly from `payload.exportedAtMs` on restore so JSON and DB timestamps stay in sync.
  */
 export const SKIPPED_CHECK_META_KEY = "skipped_word_check";
+/** Where the learner starts on the learning path (`LearningStartPoint` JSON). */
+export const LEARNING_START_META_KEY = "learning_start_point";
 
 export const BACKUP_META_ALLOWLIST_KEYS = [
   ONBOARDING_PREFS_META_KEY,
@@ -68,6 +70,7 @@ export const BACKUP_META_ALLOWLIST_KEYS = [
   "crash_reporting_enabled",
   "store_review_state",
   SKIPPED_CHECK_META_KEY,
+  LEARNING_START_META_KEY,
   CLOUD_BACKUP_ENABLED_META_KEY,
   CLOUD_BACKUP_NOTICE_SEEN_META_KEY,
 ] as const;

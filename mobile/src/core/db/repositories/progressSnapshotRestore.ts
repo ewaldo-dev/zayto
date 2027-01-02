@@ -25,6 +25,7 @@ import {
   hasRestoredLearningProgress,
   isBackupAllowlistedMetaKey,
   isStudiedSrsCard,
+  LEARNING_START_META_KEY,
   ProgressBackupPayload,
   RESTORED_SNAPSHOT_AT_META_KEY,
   SPEAKING_PROGRESS_MIGRATED_META_KEY,
@@ -40,6 +41,8 @@ import {
   ONBOARDING_PREFS_META_KEY,
   USER_PREFERENCES_META_KEY,
 } from "../../preferences/userPreferencesModel";
+import { getLearningPath } from "../../../engine/learningPathMeta";
+import { parseLearningStartPoint } from "../../../engine/startPointModel";
 import { convertLegacyCard, isHiddenCard, planHiddenCardRevival } from "../../../engine/srs";
 import { getSrsItemPolicy } from "../../../engine/srsItemPolicy";
 import type { SuraytDrizzleDb } from "./BaseRepository";
@@ -312,8 +315,17 @@ export function restoreSnapshotInTransaction(
     return entry.value;
   };
 
+  // The start point belongs to the progress: one that the file lacks is calculated again.
+  tx.delete(appMeta).where(eq(appMeta.key, LEARNING_START_META_KEY)).run();
+
   for (const entry of payload.appMeta) {
     if (!isBackupAllowlistedMetaKey(entry.key)) continue;
+    if (
+      entry.key === LEARNING_START_META_KEY &&
+      !parseLearningStartPoint(entry.value, getLearningPath())
+    ) {
+      continue;
+    }
     if (isImport && DEVICE_OWNED_META_KEYS.has(entry.key)) continue;
     const value = isImport ? resolveImportedValue(entry) : entry.value;
     try {

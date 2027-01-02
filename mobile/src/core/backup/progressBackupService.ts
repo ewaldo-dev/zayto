@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import { checkpointDatabaseWal, WalCheckpointMode } from "../../db/client";
+import { runLearningPathTransition } from "../../engine/learningPathTransition";
 import { progressBackupRepository } from "../db/repositories";
 import {
   hasBackupableState,
@@ -453,5 +454,6 @@ export function resetProgressAndDeleteBackup(): void {
     deleteLocalBackupCopies();
   }
   progressBackupRepository.resetAllUserProgress();
+  runLearningPathTransition();
   resetProgressBackupRuntimeState();
 }

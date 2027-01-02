@@ -27,6 +27,9 @@ jest.mock("../../../src/core/backup/zaytoFilesModule", () => ({
 }));
 
 const mockOrder: string[] = [];
+jest.mock("../../../src/engine/learningPathTransition", () => ({
+  runLearningPathTransition: () => mockOrder.push("transition"),
+}));
 const mockWriteSafetyCopy = jest.fn<string | null, [string, number]>();
 const mockPrune = jest.fn();
 const mockSetAside = jest.fn<string[], []>(() => []);
@@ -48,7 +51,10 @@ const mockSync = jest.fn();
 jest.mock("../../../src/core/backup/progressBackupService", () => ({
   isSnapshotAwaitingChoice: () => mockIsAwaitingChoice(),
   moveWaitingSnapshotAside: (nowMs: number) => mockMoveAside(nowMs),
-  syncProgressBackupSnapshot: (...args: unknown[]) => mockSync(...args),
+  syncProgressBackupSnapshot: (...args: unknown[]) => {
+    mockOrder.push("snapshot");
+    return mockSync(...args);
+  },
 }));
 
 const mockExportSnapshot = jest.fn();
@@ -188,7 +194,7 @@ describe("progressBackupTransfer", () => {
 
   test("stores a safety copy before replacing existing progress", () => {
     expect(applyProgressImport(makePayload(90), 1)).toBe("restored");
-    expect(mockOrder).toEqual(["safety", "restore"]);
+    expect(mockOrder).toEqual(["safety", "restore", "transition", "snapshot"]);
     expect(mockRestore).toHaveBeenCalledWith(makePayload(90), "import");
     expect(mockPrune).toHaveBeenCalledWith("before-restore-1.json");
   });

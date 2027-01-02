@@ -103,6 +103,10 @@ jest.mock("../../../src/core/utils/localTimeZone", () => ({
   startLocalTimeZoneSync: () => mockStartTimeZone(),
 }));
 
+jest.mock("../../../src/engine/learningPathTransition", () => ({
+  runLearningPathTransition: () => order.push("path_transition"),
+}));
+
 jest.mock("../../../src/engine/tracker", () => ({
   syncUserStatsFromDb: () => mockSyncUserStats(),
 }));
@@ -184,6 +188,7 @@ describe("useRootAppBootstrap", () => {
       "time_zone",
       "purge",
       "db",
+      "path_transition",
       "preferences",
       "stats",
       "reminders",
