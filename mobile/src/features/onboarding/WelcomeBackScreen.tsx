@@ -141,11 +141,13 @@ export default function WelcomeBackScreen() {
               label={summary.learnedLabel}
               tone="neutral"
             />
-            <SummaryStatTile
-              value={summary.completedLessonsCount}
-              label={summary.completedLessonsLabel}
-              tone="neutral"
-            />
+            {summary.completedLessonsCount !== null && summary.completedLessonsLabel !== null ? (
+              <SummaryStatTile
+                value={summary.completedLessonsCount}
+                label={summary.completedLessonsLabel}
+                tone="neutral"
+              />
+            ) : null}
           </View>
         </SurfaceCard>
       </ScrollView>

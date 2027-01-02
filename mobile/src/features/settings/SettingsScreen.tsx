@@ -55,7 +55,7 @@ import { getAvailableSettingsRows, SETTINGS_SECTION_TITLES_NL } from "./model/se
  * toggles, hosted legal documents, attribution links, and open-source notices.
  */
 export default function SettingsScreen() {
-  const hasSkippedChapters = useHasSkippedChapters();
+  const [hasSkippedChapters, refreshHasSkippedChapters] = useHasSkippedChapters();
   const theme = useSuryoyeTheme();
   const ctrl = useSettingsController();
   const search = useSettingsSearch(
@@ -88,7 +88,9 @@ export default function SettingsScreen() {
               onPress={closingKeyboard(ctrl.openScriptModeSheet)}
             />
           ) : null}
-          {shows("startPoint") ? <StartPointSettingsRow /> : null}
+          {shows("startPoint") ? (
+            <StartPointSettingsRow onStartPointChanged={refreshHasSkippedChapters} />
+          ) : null}
           {shows("examLevel") ? <ExamLevelSettingsRow /> : null}
           {shows("skippedCheck") ? <SkippedCheckSettingsRow /> : null}
         </SettingsSection>

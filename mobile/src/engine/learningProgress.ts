@@ -165,8 +165,7 @@ export function resolveLearningProgress(
       phaseExamBestScore: phaseExam ? phaseExam.bestScore : null,
       // The exam of a phase before the start stays open, but the path never asks for it.
       isPhaseExamReady: isPhaseUnlocked && allChaptersPassed && !phaseExamPassed && !isBeforeStart,
-      isPhaseExamEarly:
-        isPhaseExamUnlocked && !phaseExamPassed && (!allChaptersPassed || isBeforeStart),
+      isPhaseExamEarly: isPhaseExamUnlocked && !phaseExamPassed && !allChaptersPassed,
       isPhaseUnlocked,
       isPhaseExamUnlocked,
       phaseExamLockMessageNl: isPhaseExamUnlocked

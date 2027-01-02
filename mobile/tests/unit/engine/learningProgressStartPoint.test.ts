@@ -60,6 +60,8 @@ describe("a start point further on the path", () => {
     for (const phase of snap.phases.slice(0, 2)) {
       expect(phase).toMatchObject({ isPhaseExamUnlocked: true, isPhaseExamReady: false });
     }
+    expect(snap.phases[0].isPhaseExamEarly).toBe(false);
+    expect(snap.phases[1].isPhaseExamEarly).toBe(true);
   });
 
   it("keeps later phases locked until the exam of the start phase", () => {

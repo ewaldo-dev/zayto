@@ -14,7 +14,7 @@ interface ChoiceState {
 }
 
 /** The start point with its sheet, shared by the notice and Settings. */
-export function useStartPointChoice() {
+export function useStartPointChoice(onChanged?: () => void) {
   const [state, setState] = useState<ChoiceState>(() => ({
     startPoint: readStartPoint(),
     isSheetOpen: false,
@@ -45,6 +45,7 @@ export function useStartPointChoice() {
   const choose = (phase: number) => {
     if (save(() => learningStartRepository.choosePhase(phase))) {
       setState({ startPoint: readStartPoint(), isSheetOpen: false, saveFailed: false });
+      onChanged?.();
     }
   };
 

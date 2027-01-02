@@ -407,4 +407,28 @@ describe("WelcomeBackScreen", () => {
     const reset = StyleSheet.flatten(getByTestId("welcome-back-reset-trigger").props.style);
     expect(reset).toMatchObject({ backgroundColor: "transparent", borderWidth: 0 });
   });
+
+  test("hides the zero chapters tile on a renewed path when script was skipped via exam", async () => {
+    useRenewedPath();
+    mockGetVocabularyBreakdown.mockReturnValueOnce({
+      learningCount: 5,
+      reviewCount: 4,
+      almostMasteredCount: 0,
+      masteredCount: 3,
+      dueNowCount: 2,
+      newCount: 100,
+    });
+    mockGetAllWithProgress.mockReturnValue([
+      { id: "path_01", orderIndex: 1, titleNl: "Begroeten", chapterState: "available" },
+    ]);
+    mockIsScriptPhaseSkipped.mockReturnValue(true);
+    mockGetScriptLessonProgress.mockReturnValue({});
+    const { getByText, queryByText } = await render(<WelcomeBackScreen />);
+
+    expect(getByText("12")).toBeTruthy();
+    expect(getByText("Woorden")).toBeTruthy();
+    expect(queryByText("Hoofdstukken")).toBeNull();
+    expect(queryByText("Schriftlessen")).toBeNull();
+    jest.restoreAllMocks();
+  });
 });

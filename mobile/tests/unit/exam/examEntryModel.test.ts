@@ -116,4 +116,11 @@ describe("phase exam copy", () => {
       "Je lessen en woorden zijn niet veranderd."
     );
   });
+
+  test("keeps the start point note for a passed phase exam before the start point", () => {
+    const phase = makeProgress({}, 1).phases[0];
+    expect(buildPhaseExamResultNoteNl(true, phase, false, true, true)).toBe(
+      "Deze fase telt nu als behaald. Je startpunt blijft gelijk."
+    );
+  });
 });

@@ -3,8 +3,8 @@ import {
   findNextLearningPhase,
   getFirstCurriculumPartLabelNl,
   getLearningPath,
-  findPhaseExamKeyForOrder,
   getDisplayPhaseNumber,
+  isPhaseBeforeStart,
   parsePhaseExamKey,
   phaseExamKey,
   SCRIPT_PHASE_EXAM_KEY,
@@ -50,9 +50,13 @@ describe("phase exam keys", () => {
     }
   );
 
-  test("finds the phase exam that covers a chapter", () => {
-    expect(findPhaseExamKeyForOrder(5)).toBe("phase_2");
-    expect(findPhaseExamKeyForOrder(98)).toBeNull();
+  test("rejects unknown phase ids in isPhaseBeforeStart", () => {
+    const [first, second] = getLearningPath().phases;
+    expect(isPhaseBeforeStart(first.id, second.id)).toBe(true);
+    expect(isPhaseBeforeStart(second.id, first.id)).toBe(false);
+    expect(isPhaseBeforeStart(999, first.id)).toBe(false);
+    expect(isPhaseBeforeStart(999, second.id)).toBe(false);
+    expect(isPhaseBeforeStart(first.id, 999)).toBe(false);
   });
 });
 

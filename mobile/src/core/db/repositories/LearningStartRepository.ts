@@ -125,7 +125,7 @@ export class LearningStartRepository extends BaseRepository {
     const results = db.select().from(examResults).all();
     const passedKeys = new Set(results.filter((r) => r.passed).map((r) => r.examKey));
 
-    const wordIdsByPhase = new Map<number, string[]>();
+    const wordIdsByPhase = new Map<number, Set<string>>();
     const previousWordIds = new Set<string>();
     const knownWordIds = new Set<string>();
     for (const row of queryLessonWordProgress(db, hasLessonWordsMapping(db))) {
@@ -146,8 +146,8 @@ export class LearningStartRepository extends BaseRepository {
         );
         if (!phase) continue;
         const wordIds = wordIdsByPhase.get(phase.id);
-        if (wordIds) wordIds.push(row.wordId);
-        else wordIdsByPhase.set(phase.id, [row.wordId]);
+        if (wordIds) wordIds.add(row.wordId);
+        else wordIdsByPhase.set(phase.id, new Set([row.wordId]));
       }
     }
 

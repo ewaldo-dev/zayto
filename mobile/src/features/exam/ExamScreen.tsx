@@ -12,9 +12,15 @@ import { SertoTileBuilder } from "../../components/exercises/SertoTileBuilder";
 import { PhoneticTypeInput } from "../../components/exercises/PhoneticTypeInput";
 import { useKeyboardHeight } from "../../hooks/useKeyboardHeight";
 import { useRootBackFallback } from "../../hooks/useRootBackFallback";
+import { learningStartRepository } from "../../core/db/repositories";
 import { suraytAudio } from "../../engine/audio";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
-import { getDisplayPhaseNumber, getShortLessonTitle } from "../../engine/learningPathMeta";
+import {
+  getDisplayPhaseNumber,
+  getLearningPath,
+  getShortLessonTitle,
+  isPhaseBeforeStart,
+} from "../../engine/learningPathMeta";
 import type { LearningProgressSnapshot } from "../../engine/learningProgress";
 import { readLearningProgress } from "../../engine/learningProgressReader";
 import { AudioPromptCard } from "../quiz/components/AudioPromptCard";
@@ -112,6 +118,10 @@ export default function ExamScreen({ entryProgress }: ExamScreenProps) {
     const phases = postPassProgress?.phases ?? [];
     const examPhase = phases.find((p) => p.phaseExamKey === examKey) ?? null;
     const isFailedRepeat = ctrl.isRepeat && !ctrl.evaluation.passed;
+    const wasBeforeStart =
+      examPhase !== null &&
+      getLearningPath().previousPath !== null &&
+      isPhaseBeforeStart(examPhase.phase.id, learningStartRepository.getStartPhaseId());
     const resultNoteNl = isFailedRepeat
       ? "Je eerdere resultaat blijft staan."
       : ctrl.parsed?.examType === "phase"
@@ -119,7 +129,8 @@ export default function ExamScreen({ entryProgress }: ExamScreenProps) {
             ctrl.evaluation.passed,
             examPhase,
             examPhase !== null && examPhase === phases[phases.length - 1],
-            checksSkippedWords
+            checksSkippedWords,
+            wasBeforeStart
           )
         : undefined;
     let nextActionLabel: string | undefined;

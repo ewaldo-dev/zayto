@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ChevronDown, ChevronRight, Lock } from "lucide-react-native";
+import { ChevronDown, ChevronRight, Lock, Signpost } from "lucide-react-native";
 import { Pill, PressableScale, SectionHeader, SurfaceCard } from "@suryoye-ui";
 import {
   ScriptMasteryBreakdown,
@@ -55,6 +55,7 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
   const theme = useSuryoyeTheme();
   const isCompleted = stage.status === "completed";
   const isActive = stage.status === "active";
+  const isBeforeStart = stage.status === "before_start";
   const isUpcoming = stage.status === "upcoming";
 
   return (
@@ -96,6 +97,16 @@ export const PassportStageCard: React.FC<PassportStageCardProps> = ({
               ]}
             >
               <Lock size={14} color={theme.textMuted} />
+            </View>
+          ) : isBeforeStart ? (
+            <View
+              testID={`passport-before-start-icon-${stage.key}`}
+              style={[
+                styles.upcomingIcon,
+                { backgroundColor: theme.surfaceElevated, borderColor: theme.border },
+              ]}
+            >
+              <Signpost size={14} color={theme.textSecondary} />
             </View>
           ) : (
             <ActiveProgressRingSvg ratio={stage.progressRatio} />

@@ -81,11 +81,13 @@ export function buildPhaseExamResultNoteNl(
   passed: boolean,
   phase: PhaseProgressSummary | null,
   isLastPhase: boolean,
-  checksSkippedWords = false
+  checksSkippedWords = false,
+  wasBeforeStart = false
 ): string | undefined {
   if (!passed) return "Je lessen en woorden zijn niet veranderd.";
   // Without the stored result the next phase is not open, so never claim it.
   if (!phase?.phaseExamPassed) return undefined;
+  if (wasBeforeStart) return "Deze fase telt nu als behaald. Je startpunt blijft gelijk.";
   const nextPhase = findNextLearningPhase(phase.phase.id);
   const openedNl =
     isLastPhase || !nextPhase

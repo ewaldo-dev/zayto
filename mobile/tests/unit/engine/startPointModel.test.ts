@@ -44,6 +44,12 @@ describe("adviseStartPhase", () => {
   it("starts at the beginning of the last part when everything is known", () => {
     expect(advise(ALL_PHASES.flatMap((id) => words(id)))).toBe(104);
   });
+
+  it("counts a word appearing in two chapters of the same phase only once", () => {
+    const wordIdsByPhase = new Map(ALL_PHASES.map((id) => [id, words(id)]));
+    wordIdsByPhase.set(101, ["w101_0", "w101_0", "w101_1"]);
+    expect(advise(["w101_0"], { wordIdsByPhase })).toBe(101);
+  });
 });
 
 describe("parseLearningStartPoint", () => {

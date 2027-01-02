@@ -1,6 +1,11 @@
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { appMeta, examResults, lessons, srsCards, words, WordRow } from "../../../db/schema";
-import { isChapterLeftBehind, parsePhaseExamKey } from "../../../engine/learningPathMeta";
+import {
+  findLearningPhase,
+  getLearningPath,
+  isChapterLeftBehind,
+  parsePhaseExamKey,
+} from "../../../engine/learningPathMeta";
 import {
   applyCheckAnswer,
   CheckAnswer,
@@ -156,7 +161,13 @@ export class SkippedCheckRepository extends BaseRepository {
   private readPathSnapshot() {
     const passed = this.getPassedExamKeys();
     const startPhaseId = new LearningStartRepository(this.db).getStartPhaseId();
-    if (startPhaseId === null && ![...passed].some((key) => parsePhaseExamKey(key) !== null)) {
+    const hasPhasesBeforeStart =
+      startPhaseId !== null && startPhaseId !== getLearningPath().phases[0]?.id;
+    const hasPassedPathPhase = [...passed].some((key) => {
+      const phaseId = parsePhaseExamKey(key);
+      return phaseId !== null && findLearningPhase(phaseId) !== null;
+    });
+    if (!hasPhasesBeforeStart && !hasPassedPathPhase) {
       return { passed, pathLessons: [], skipped: [] };
     }
     const resumed = queryResumedLessonIds(this.db);

@@ -18,7 +18,7 @@ export interface LearningStartPoint {
 }
 
 export interface StartAdviceInput {
-  wordIdsByPhase: ReadonlyMap<number, readonly string[]>;
+  wordIdsByPhase: ReadonlyMap<number, Iterable<string>>;
   /** Cards that were on the old path. The others are new to everyone and do not count. */
   previousWordIds: ReadonlySet<string>;
   knownWordIds: ReadonlySet<string>;
@@ -30,7 +30,9 @@ export function adviseStartPhase(
   { wordIdsByPhase, previousWordIds, knownWordIds }: StartAdviceInput
 ): number {
   const firstUnknown = path.phases.find(({ id }) => {
-    const cards = (wordIdsByPhase.get(id) ?? []).filter((wordId) => previousWordIds.has(wordId));
+    const cards = [...new Set(wordIdsByPhase.get(id) ?? [])].filter((wordId) =>
+      previousWordIds.has(wordId)
+    );
     const known = cards.filter((wordId) => knownWordIds.has(wordId)).length;
     return cards.length === 0 || known * 100 < cards.length * KNOWN_PHASE_PERCENT;
   });

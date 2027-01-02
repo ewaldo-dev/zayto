@@ -20,10 +20,11 @@ function readHasSkipped(): boolean {
  * Whether there is anything to check. The screen decides, not the row: a section puts a divider
  * around every child, also around one that renders nothing.
  */
-export function useHasSkippedChapters(): boolean {
+export function useHasSkippedChapters(): [boolean, () => void] {
   const [hasSkipped, setHasSkipped] = useState(readHasSkipped);
-  useRefreshOnReturn(useCallback(() => setHasSkipped(readHasSkipped()), []));
-  return hasSkipped;
+  const refresh = useCallback(() => setHasSkipped(readHasSkipped()), []);
+  useRefreshOnReturn(refresh);
+  return [hasSkipped, refresh];
 }
 
 /** Turns the check of skipped words off (ADR-025). */

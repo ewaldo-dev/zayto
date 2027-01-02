@@ -44,7 +44,12 @@ describe("one rule for chapters before the start point", () => {
     expect(lessonIds).not.toContain(renewedLessonId(10));
 
     learningStartRepository.choosePhase(101);
+    const lessonsSpy = jest.spyOn(
+      skippedCheckRepository as unknown as { getPathLessons: () => unknown[] },
+      "getPathLessons"
+    );
     expect(skippedCheckRepository.hasSkippedChapters()).toBe(false);
+    expect(lessonsSpy).not.toHaveBeenCalled();
   });
 
   it("remembers that the learner started such a chapter after all", () => {

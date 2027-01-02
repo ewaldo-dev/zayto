@@ -33,8 +33,8 @@ export interface WelcomeBackSummary {
   currentStreak: number;
   learnedCount: number;
   learnedLabel: string;
-  completedLessonsCount: number;
-  completedLessonsLabel: string;
+  completedLessonsCount: number | null;
+  completedLessonsLabel: string | null;
   resumeLabel: string;
   /** The learning path has an active card to go on with; a finished course has none. */
   canResumeOnPath: boolean;
@@ -78,18 +78,27 @@ function buildWelcomeBackSummary(totalXp: number, currentStreak: number): Welcom
 
     const passedChapters = lessons.filter((l) => l.chapterState === "passed").length;
     // Chapters of the old path no longer count, so a zero here would read as lost progress.
-    const hidesZeroChapters =
-      getLearningPath().previousPath !== null && scriptPhase.completedCount > 0;
+    const isRenewedWithZeroChapters =
+      getLearningPath().previousPath !== null && passedChapters === 0;
+    const hidesCompletedTile = isRenewedWithZeroChapters && scriptPhase.completedCount === 0;
     const useChapterMetric =
-      passedChapters > 0 || (!hidesZeroChapters && (scriptPhase.isSkipped || wordLearned > 0));
-    const completedLessonsCount = useChapterMetric ? passedChapters : scriptPhase.completedCount;
-    const completedLessonsLabel = useChapterMetric
-      ? completedLessonsCount === 1
-        ? "Hoofdstuk"
-        : "Hoofdstukken"
-      : completedLessonsCount === 1
-        ? "Schriftles"
-        : "Schriftlessen";
+      passedChapters > 0 ||
+      (!isRenewedWithZeroChapters && (scriptPhase.isSkipped || wordLearned > 0));
+    const completedLessonsCount = hidesCompletedTile
+      ? null
+      : useChapterMetric
+        ? passedChapters
+        : scriptPhase.completedCount;
+    const completedLessonsLabel =
+      completedLessonsCount === null
+        ? null
+        : useChapterMetric
+          ? completedLessonsCount === 1
+            ? "Hoofdstuk"
+            : "Hoofdstukken"
+          : completedLessonsCount === 1
+            ? "Schriftles"
+            : "Schriftlessen";
 
     const primary = progress.primaryAction;
     const wording = getScriptWording();

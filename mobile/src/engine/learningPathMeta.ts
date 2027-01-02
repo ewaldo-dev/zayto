@@ -79,17 +79,13 @@ export function findLearningPhaseForOrder(orderIndex: number): LearningPhase | n
   );
 }
 
-/** The phase exam that covers this chapter, or null for a chapter outside the path. */
-export function findPhaseExamKeyForOrder(orderIndex: number): string | null {
-  const phase = findLearningPhaseForOrder(orderIndex);
-  return phase ? phaseExamKey(phase.id) : null;
-}
-
 /** Null for `startPhaseId` means that the learner starts at the first phase (ADR-029). */
 export function isPhaseBeforeStart(phaseId: number, startPhaseId: number | null): boolean {
   if (startPhaseId === null) return false;
-  const phaseIds = getLearningPath().phases.map((phase) => phase.id);
-  return phaseIds.indexOf(phaseId) < phaseIds.indexOf(startPhaseId);
+  const { phases } = getLearningPath();
+  const phaseIndex = phases.findIndex((phase) => phase.id === phaseId);
+  const startIndex = phases.findIndex((phase) => phase.id === startPhaseId);
+  return phaseIndex >= 0 && startIndex >= 0 && phaseIndex < startIndex;
 }
 
 /**

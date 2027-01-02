@@ -6,10 +6,14 @@ import { useStartPointChoice } from "../hooks/useStartPointChoice";
 import { describeStartPoint, START_POINT_SAVE_ERROR_NL } from "../model/startPointOptions";
 import { StartPointSheet } from "./StartPointSheet";
 
+interface StartPointSettingsRowProps {
+  onStartPointChanged?: () => void;
+}
+
 /** Settings row with its sheet for the start point on the learning path. */
-export function StartPointSettingsRow() {
+export function StartPointSettingsRow({ onStartPointChanged }: StartPointSettingsRowProps) {
   const theme = useSuryoyeTheme();
-  const choice = useStartPointChoice();
+  const choice = useStartPointChoice(onStartPointChanged);
 
   return (
     <>

@@ -15,6 +15,7 @@ jest.mock("lucide-react-native", () => ({
   ChevronDown: () => null,
   ChevronRight: () => null,
   Lock: () => null,
+  Signpost: () => null,
 }));
 
 jest.mock("react-native-svg", () => ({
@@ -148,5 +149,25 @@ describe("PassportStageCard", () => {
       backgroundColor: theme.disabledSurface,
       borderColor: theme.border,
     });
+  });
+
+  test("renders a neutral expandable state for phases before the start point", async () => {
+    const theme = SURYOYE_PALETTE.light;
+    const { getByRole, getByTestId, toJSON } = await render(
+      <PassportStageCard
+        {...PROPS}
+        stage={makeStage({
+          kind: "phase",
+          status: "before_start",
+          stampLabelNl: null,
+          summaryMetaNl: "Vóór je startpunt",
+        })}
+      />
+    );
+    expect(getByTestId("passport-before-start-icon-stage_test")).toBeTruthy();
+    expect(getByRole("button")).toBeTruthy();
+    const card = StyleSheet.flatten(toJSON()?.props.style);
+    expect(card.borderColor).toBe(theme.border);
+    expect(card.backgroundColor).not.toBe(theme.disabledSurface);
   });
 });
