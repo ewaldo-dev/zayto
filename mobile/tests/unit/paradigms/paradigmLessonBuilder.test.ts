@@ -239,3 +239,33 @@ describe("buildParadigmLessonSteps", () => {
     );
   });
 });
+
+describe("speaking steps", () => {
+  const build = (silentMode: boolean) =>
+    buildParadigmLessonSteps({
+      entry: makeEntry("par_will", "verb", "willen", "present", VERB_8_FORMS),
+      categoryDistractorForms: [],
+      candidateSentences: [],
+      silentMode,
+      scriptMode: "both",
+    })!.steps;
+
+  test("follows every overview with one speaking step, preferring a form with audio", () => {
+    const steps = build(false);
+    const overviews = steps.flatMap((s, i) => (s.kind === "overview" ? [i] : []));
+    expect(overviews.length).toBeGreaterThan(1);
+    for (const i of overviews) {
+      const overview = steps[i];
+      const speak = steps[i + 1];
+      if (overview.kind !== "overview" || speak.kind !== "speak") throw new Error("no speak step");
+      expect(overview.forms).toContain(speak.targetForm);
+      if (overview.forms.some((f) => f.audioUrl)) {
+        expect(speak.targetForm.audioUrl).toBeTruthy();
+      }
+    }
+  });
+
+  test("has no speaking steps in silent mode", () => {
+    expect(build(true).some((s) => s.kind === "speak")).toBe(false);
+  });
+});

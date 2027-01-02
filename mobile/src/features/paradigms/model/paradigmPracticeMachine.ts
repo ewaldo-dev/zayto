@@ -110,9 +110,15 @@ export function reduceParadigmPracticeState(
   if (action.type === "COMPLETE_SPEAK") {
     if (state.phase !== "speak" || currentStep?.kind !== "speak") return state;
     const nextIndex = state.currentIndex + 1;
-    const nextStep = state.steps[nextIndex];
+    // "Can't speak now" holds for the rest of the lesson, so later series do not ask again.
+    const steps =
+      action.outcome === "deferred"
+        ? state.steps.filter((step, i) => i < nextIndex || step.kind !== "speak")
+        : state.steps;
+    const nextStep = steps[nextIndex];
     return {
       ...state,
+      steps,
       phase: phaseForStep(nextStep),
       currentIndex: nextIndex,
       feedback: null,

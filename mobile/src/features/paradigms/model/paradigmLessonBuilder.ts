@@ -303,10 +303,12 @@ export function buildParadigmLessonSteps(
       hasAudio: hasAnyAudio,
     });
 
-    // 1 A/B speaking step per paradigm lesson right after Overview 1 (skipped in silent mode).
-    if (clusterIndex === 0 && !silentMode && cluster.forms.length > 0) {
+    // Every series repeats the same rhythm: see, say aloud, practice (skipped in silent mode).
+    // A form with native audio goes first, so the learner can compare A/B where possible.
+    if (!silentMode && cluster.forms.length > 0) {
       const speakTarget =
-        (audioAnchor && cluster.forms.find((f) => f.person === audioAnchor.person)) ??
+        cluster.forms.find((f) => f.person === audioAnchor?.person) ??
+        cluster.forms.find((f) => f.audioUrl || f.audioAltUrl) ??
         cluster.forms[0];
       steps.push({
         kind: "speak",

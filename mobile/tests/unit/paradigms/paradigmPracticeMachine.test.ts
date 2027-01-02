@@ -124,3 +124,27 @@ describe("paradigmPracticeMachine", () => {
     expect(reduceParadigmPracticeState(committed, { type: "NEXT" }).phase).toBe("completed");
   });
 });
+
+describe("speaking outcome", () => {
+  const speak = (key: string) =>
+    ({ kind: "speak", stepKey: key }) as unknown as ParadigmLessonStep;
+  const overview = { kind: "overview", stepKey: "ov_1" } as unknown as ParadigmLessonStep;
+  const start = () => createParadigmPracticeState([speak("a"), overview, speak("b")]);
+
+  test("drops later speaking steps once the learner cannot speak", () => {
+    const state = reduceParadigmPracticeState(start(), {
+      type: "COMPLETE_SPEAK",
+      outcome: "deferred",
+    });
+    expect(state.steps.map((s) => s.stepKey)).toEqual(["a", "ov_1"]);
+    expect(state.phase).toBe("overview");
+  });
+
+  test("keeps them after speaking", () => {
+    const state = reduceParadigmPracticeState(start(), {
+      type: "COMPLETE_SPEAK",
+      outcome: "confident",
+    });
+    expect(state.steps).toHaveLength(3);
+  });
+});
