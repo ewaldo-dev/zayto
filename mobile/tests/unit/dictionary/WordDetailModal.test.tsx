@@ -183,3 +183,25 @@ test.each([
   );
   expect(screen.getByText(label)).toBeTruthy();
 });
+
+test("shows 'Alle vormen' when hasParadigms is true and omits audio label for silent words", async () => {
+  const onOpenConjugations = jest.fn();
+  const entry = {
+    ...makeEntry("w_abici", "ze wilden"),
+    hasParadigms: true,
+    hasConjugations: false,
+  };
+  const { getByText, queryByText } = await render(
+    <WordDetailModal
+      entry={entry}
+      context={null}
+      onClose={jest.fn()}
+      onOpenConjugations={onOpenConjugations}
+      onSelectRelatedWord={jest.fn()}
+    />
+  );
+
+  expect(queryByText(/geen opname/i)).toBeNull();
+  await fireEvent.press(getByText("Alle vormen"));
+  expect(onOpenConjugations).toHaveBeenCalledWith(entry.word);
+});

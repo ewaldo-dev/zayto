@@ -66,7 +66,8 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
 
   if (!entry) return null;
 
-  const { word, learningState, repetitions, hasConjugations } = entry;
+  const { word, learningState, repetitions, hasConjugations, hasParadigms } = entry;
+  const hasForms = Boolean(hasParadigms || hasConjugations);
   const sertoDisplay = padSertoText(cleanSertoDisplay(word.suraytSerto));
   const latinDisplay = cleanLatinDisplay(word.suraytLat);
 
@@ -86,6 +87,7 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
         size="sm"
         tone="neutral"
         bordered
+        shrinkable
         haptic
         accessibilityLabel={`Terug naar ${previousEntry.word.translationNl}`}
         leadingIcon={<ArrowLeft size={13} color={theme.textSecondary} />}
@@ -94,7 +96,6 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
           suraytAudio.stop();
           onNavigateBack();
         }}
-        style={styles.backPill}
       />
     ) : (
       <Pill label={statusLabel} tone={statusTone} size="xs" />
@@ -157,9 +158,9 @@ export const WordDetailModal: React.FC<WordDetailModalProps> = ({
           </View>
         )}
 
-        {hasConjugations && (
+        {hasForms && (
           <SuryoyeButton
-            label="Bekijk werkwoordvervoegingen"
+            label="Alle vormen"
             variant="secondary"
             haptic="selection"
             icon={BookText}
@@ -235,9 +236,5 @@ const styles = StyleSheet.create({
   inlineStatusRow: {
     flexDirection: "row",
     alignItems: "center",
-  },
-  backPill: {
-    flexShrink: 1,
-    minWidth: 0,
   },
 });

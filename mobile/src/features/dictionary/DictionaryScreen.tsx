@@ -20,10 +20,14 @@ import { NaslagSection, NaslagSectionTabs } from "./components/NaslagSectionTabs
 
 function NaslagAlphabetPane({ isActive }: { isActive: boolean }) {
   const alphabetCtrl = useAlphabetHubController();
-  if (!isActive && alphabetCtrl.selectedLetter) {
-    alphabetCtrl.setSelectedLetter(null);
-  }
-  return <AlphabetReferencePane ctrl={alphabetCtrl} showPracticeAction insideTabBar />;
+  useEffect(() => {
+    if (!isActive && alphabetCtrl.selectedLetter) {
+      alphabetCtrl.setSelectedLetter(null);
+    }
+  }, [isActive, alphabetCtrl]);
+
+  const effectiveCtrl = isActive ? alphabetCtrl : { ...alphabetCtrl, selectedLetter: null };
+  return <AlphabetReferencePane ctrl={effectiveCtrl} showPracticeAction insideTabBar />;
 }
 
 /**
@@ -142,7 +146,7 @@ export default function DictionaryScreen() {
               ) : id === "alphabet" ? (
                 <NaslagAlphabetPane isActive={isActive} />
               ) : (
-                <ReferenceLibraryPane mode={id} />
+                <ReferenceLibraryPane mode={id} isActive={isActive} />
               )}
             </View>
           );

@@ -5,6 +5,7 @@ import { ExamRepository } from "./ExamRepository";
 import { FeedbackRepository } from "./FeedbackRepository";
 import { LessonRepository } from "./LessonRepository";
 import { MissedWordsRepository } from "./MissedWordsRepository";
+import { ParadigmRepository } from "./ParadigmRepository";
 import { ProgressBackupRepository } from "./ProgressBackupRepository";
 import { ScriptSpeakingRepository } from "./ScriptSpeakingRepository";
 import { SkippedCheckRepository } from "./SkippedCheckRepository";
@@ -71,6 +72,12 @@ export {
   LessonRoundData,
 } from "./LessonRepository";
 export { MissedWordsRepository } from "./MissedWordsRepository";
+export {
+  ParadigmRepository,
+  ParadigmEntry,
+  ParadigmFormEntry,
+  ParadigmGroup,
+} from "./ParadigmRepository";
 export { ProgressBackupRepository } from "./ProgressBackupRepository";
 export { RestoreProgressSnapshotResult } from "./progressSnapshotRestore";
 export {
@@ -155,6 +162,7 @@ export const feedbackRepository = new FeedbackRepository();
 export const wordRepository = new WordRepository();
 export const lessonRepository = new LessonRepository();
 export const missedWordsRepository = new MissedWordsRepository();
+export const paradigmRepository = new ParadigmRepository();
 export const progressBackupRepository = new ProgressBackupRepository();
 export const analyticsRepository = new AnalyticsRepository();
 export const chapterStoryRepository = new ChapterStoryRepository();

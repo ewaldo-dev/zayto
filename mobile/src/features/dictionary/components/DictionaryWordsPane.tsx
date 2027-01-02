@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   LayoutChangeEvent,
@@ -20,9 +20,12 @@ import { AlphabetPickerModal } from "./AlphabetPickerModal";
 import { DictionaryHeader } from "./DictionaryHeader";
 import { DictionaryEmptyState, DictionarySectionHeader } from "./DictionaryListChrome";
 import { DictionaryOptionsSheet } from "./DictionaryOptionsSheet";
+import { DictionaryParadigmMatchesSection } from "./DictionaryParadigmMatchesSection";
 import { DictionaryWordRow } from "./DictionaryWordRow";
-import { VerbConjugationModal } from "./VerbConjugationModal";
 import { WordDetailModal } from "./WordDetailModal";
+import type { ParadigmFormEntry } from "../../../core/db/repositories/ParadigmRepository";
+import { ParadigmModal } from "../../paradigms/components/ParadigmModal";
+import { buildParadigmWriteRoute } from "../../paradigms/model/paradigmModel";
 
 const keyExtractor = (item: DictionaryListItem): string => item.key;
 
@@ -39,12 +42,19 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
   const ctrl = useDictionaryController(flatListRef, rowMetrics);
 
   // A native Modal stays on screen above a hidden pane, so a hidden pane closes its sheets.
-  if (!isActive) {
-    if (ctrl.selectedEntry) ctrl.handleCloseDetail();
-    if (ctrl.selectedVerb) ctrl.setSelectedVerb(null);
-    if (ctrl.optionsVisible) ctrl.setOptionsVisible(false);
-    if (ctrl.alphabetPickerVisible) ctrl.setAlphabetPickerVisible(false);
-  }
+  useEffect(() => {
+    if (isActive) return;
+    ctrl.handleCloseDetail();
+    ctrl.handleCloseParadigm();
+    ctrl.setOptionsVisible(false);
+    ctrl.setAlphabetPickerVisible(false);
+  }, [
+    isActive,
+    ctrl.handleCloseDetail,
+    ctrl.handleCloseParadigm,
+    ctrl.setOptionsVisible,
+    ctrl.setAlphabetPickerVisible,
+  ]);
 
   // A hidden pane measures 0, which would rebuild every row height for nothing.
   const handleListLayout = useCallback((event: LayoutChangeEvent) => {
@@ -64,6 +74,14 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
     (word: { id: string }) => {
       ctrl.handleCloseDetail();
       router.push({ pathname: "/dictionary/write", params: { wordId: word.id } });
+    },
+    [ctrl, router]
+  );
+
+  const handleOpenWriteParadigmForm = useCallback(
+    (form: ParadigmFormEntry) => {
+      ctrl.handleCloseParadigm();
+      router.push(buildParadigmWriteRoute(form));
     },
     [ctrl, router]
   );
@@ -104,16 +122,22 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
     ]
   );
 
-  const emptyComponent = useMemo(
-    () => (
+  const emptyComponent = useMemo(() => {
+    if (ctrl.paradigmMatches.length > 0) return undefined;
+    return (
       <DictionaryEmptyState
         theme={theme}
         canReset={ctrl.isSearching || ctrl.effectiveFilter !== "all"}
         onReset={ctrl.handleResetFilters}
       />
-    ),
-    [theme, ctrl.isSearching, ctrl.effectiveFilter, ctrl.handleResetFilters]
-  );
+    );
+  }, [
+    theme,
+    ctrl.isSearching,
+    ctrl.effectiveFilter,
+    ctrl.handleResetFilters,
+    ctrl.paradigmMatches.length,
+  ]);
 
   const showAlphaRail = ctrl.alphabetIndex.length > 1;
   const hasActiveOptions =
@@ -160,6 +184,21 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
     ]
   );
 
+  const listFooterComponent = useMemo(
+    () => (
+      <View collapsable={false}>
+        <DictionaryParadigmMatchesSection
+          query={ctrl.query}
+          matches={ctrl.paradigmMatches}
+          theme={theme}
+          onSelectMatch={ctrl.handleOpenParadigmMatch}
+        />
+        <KeyboardScrollSpacer insideTabBar />
+      </View>
+    ),
+    [ctrl.query, ctrl.paradigmMatches, theme, ctrl.handleOpenParadigmMatch]
+  );
+
   return (
     <>
       {isAlphabeticalSortMode(ctrl.visualSortMode) && !ctrl.isSearching && (
@@ -191,14 +230,16 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
             maxToRenderPerBatch={8}
             windowSize={5}
             updateCellsBatchingPeriod={25}
-            removeClippedSubviews={Platform.OS === "android" && !ctrl.isAlphaMode}
+            removeClippedSubviews={
+              Platform.OS === "android" && !ctrl.isAlphaMode && !ctrl.isSearching
+            }
             contentContainerStyle={[
               styles.listContent,
               showAlphaRail && styles.listContentWithRail,
             ]}
             ListHeaderComponent={listHeaderComponent}
             ListEmptyComponent={emptyComponent}
-            ListFooterComponent={<KeyboardScrollSpacer insideTabBar />}
+            ListFooterComponent={listFooterComponent}
           />
         </Animated.View>
 
@@ -212,7 +253,7 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
       </View>
 
       <DictionaryOptionsSheet
-        visible={ctrl.optionsVisible}
+        visible={isActive && ctrl.optionsVisible}
         sortMode={ctrl.visualSortMode}
         activeFilter={ctrl.effectiveFilter}
         learnedCount={ctrl.counts.learned}
@@ -223,7 +264,7 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
 
       {isAlphabeticalSortMode(ctrl.visualSortMode) && (
         <AlphabetPickerModal
-          visible={ctrl.alphabetPickerVisible}
+          visible={isActive && ctrl.alphabetPickerVisible}
           items={ctrl.alphabetIndex}
           activeLetter={ctrl.effectiveActiveLetter}
           sortMode={ctrl.visualSortMode}
@@ -234,7 +275,7 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
       )}
 
       <WordDetailModal
-        entry={ctrl.selectedEntry}
+        entry={isActive ? ctrl.selectedEntry : null}
         context={ctrl.selectedContext}
         previousEntry={
           ctrl.detailHistory.length > 0 ? ctrl.detailHistory[ctrl.detailHistory.length - 1] : null
@@ -247,10 +288,19 @@ export function DictionaryWordsPane({ isActive }: { isActive: boolean }) {
         onSelectRelatedWord={ctrl.handleSelectRelatedWord}
       />
 
-      <VerbConjugationModal
-        word={ctrl.selectedVerb}
-        conjugations={ctrl.selectedConjugations}
-        onClose={() => ctrl.setSelectedVerb(null)}
+      <ParadigmModal
+        group={isActive ? (ctrl.selectedParadigm?.group ?? null) : null}
+        candidateSentences={isActive ? (ctrl.selectedParadigm?.candidateSentences ?? []) : []}
+        backLabel={
+          ctrl.selectedParadigm?.returnToEntry
+            ? `Terug naar ${ctrl.selectedParadigm.returnToEntry.word.translationNl}`
+            : null
+        }
+        onNavigateBack={
+          ctrl.selectedParadigm?.returnToEntry ? ctrl.handleBackFromParadigm : undefined
+        }
+        onOpenWriteForm={handleOpenWriteParadigmForm}
+        onClose={ctrl.handleCloseParadigm}
       />
     </>
   );

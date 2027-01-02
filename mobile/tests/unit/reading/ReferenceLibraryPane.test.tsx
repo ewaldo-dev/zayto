@@ -8,15 +8,119 @@ import { buildSuryoyeTheme } from "../../../src/theme/colors";
 
 const mockPush = jest.fn();
 let mockCompletedIds = new Set<string>();
+let mockParadigms = [
+  {
+    paradigm: {
+      id: "par_zwn_i_past",
+      kind: "verb" as const,
+      nameNl: "kopen",
+      root: "zwn",
+      stem: "I",
+      tense: "past" as const,
+      noteNl: null,
+      orderIndex: 1,
+    },
+    forms: [
+      {
+        paradigmId: "par_zwn_i_past",
+        person: "1sg",
+        suraytLat: "zwënli",
+        suraytSerto: "ܙܘܷܢܠܝ",
+        translationNl: "ik kocht",
+        origin: "learner" as const,
+        wordId: null,
+        orderIndex: 1,
+        audioUrl: null,
+        audioAltUrl: null,
+      },
+    ],
+  },
+  {
+    paradigm: {
+      id: "par_adj_goed",
+      kind: "adjective" as const,
+      nameNl: "goed",
+      root: null,
+      stem: null,
+      tense: null,
+      noteNl: null,
+      orderIndex: 2,
+    },
+    forms: [
+      {
+        paradigmId: "par_adj_goed",
+        person: "m",
+        suraytLat: "ṭawwo",
+        suraytSerto: "ܛܰܘܘܐ",
+        translationNl: "goed (m.)",
+        origin: "source" as const,
+        wordId: null,
+        orderIndex: 1,
+        audioUrl: null,
+        audioAltUrl: null,
+      },
+    ],
+  },
+  {
+    paradigm: {
+      id: "par_color_oranje",
+      kind: "color" as const,
+      nameNl: "oranje",
+      root: null,
+      stem: null,
+      tense: null,
+      noteNl: null,
+      orderIndex: 3,
+    },
+    forms: [
+      {
+        paradigmId: "par_color_oranje",
+        person: "m",
+        suraytLat: "burtuqoli",
+        suraytSerto: "ܒܘܪܬܘܩܳܠܝ",
+        translationNl: "oranje (m.)",
+        origin: "learner" as const,
+        wordId: null,
+        orderIndex: 1,
+        audioUrl: null,
+        audioAltUrl: null,
+      },
+    ],
+  },
+];
 
 jest.mock("lucide-react-native", () => ({
+  ArrowLeft: () => null,
   BookOpen: () => null,
   CheckCircle2: () => null,
+  ChevronDown: () => null,
   ChevronRight: () => null,
+  ChevronUp: () => null,
+  Mic: () => null,
+  PenTool: () => null,
+  Pin: () => null,
   RotateCcw: () => null,
   Search: () => null,
+  Square: () => null,
   Volume2: () => null,
   X: () => null,
+}));
+
+jest.mock("react-native-safe-area-context", () => ({
+  SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+
+jest.mock("../../../src/engine/audio", () => ({
+  suraytAudio: {
+    togglePronunciation: jest.fn(),
+    stop: jest.fn(),
+  },
+}));
+
+jest.mock("../../../src/engine/useAudioPlaybackState", () => ({
+  useAudioPlaybackState: () => ({ activeItemId: null, status: "idle", errorItemId: null }),
+  useAudioItemPlaybackStatus: () => "idle",
 }));
 
 jest.mock("expo-router", () => ({
@@ -29,6 +133,11 @@ jest.mock("../../../src/components/suryoye-ui/layout/KeyboardScrollSpacer", () =
 }));
 
 jest.mock("../../../src/core/db/repositories", () => ({
+  paradigmRepository: {
+    hasParadigms: () => mockParadigms.length > 0,
+    getAllParadigmsWithForms: () => mockParadigms,
+    getTranslatedAudioSentences: () => [],
+  },
   readingProgressRepository: {
     getCompletedReadingIds: () => mockCompletedIds,
     getAllReadingBookmarks: () => ({}),
@@ -102,7 +211,7 @@ describe("ReferenceLibraryPane", () => {
     scrollToSpy.mockClear();
     await rerender(<ReferenceLibraryPane mode="surcofo" />);
 
-    const surcofoSearch = getByLabelText("Zoek op grammaticaonderwerp...");
+    const surcofoSearch = getByLabelText("Zoek op grammatica of rijtje...");
     expect(surcofoSearch.props.value).toBe("");
     expect(queryByText("Lidwoorden")).toBeTruthy();
     expect(queryByText("Geen grammaticaonderwerpen gevonden voor deze zoekterm.")).toBeNull();
@@ -164,5 +273,67 @@ describe("ReferenceLibraryPane", () => {
     expect(selectionSpy).toHaveBeenCalledTimes(2);
 
     mockCompletedIds = new Set();
+  });
+
+  test("shows 3 Rijtjes categories in surcofo mode, searches paradigm forms, and hides section when empty", async () => {
+    const selectionSpy = jest.mocked(Haptics.selectionAsync);
+    selectionSpy.mockClear();
+    mockPush.mockClear();
+
+    const { getByText, getByLabelText, queryByText, rerender } = await render(
+      <ReferenceLibraryPane mode="surcofo" />
+    );
+
+    expect(getByText("Rijtjes")).toBeTruthy();
+    expect(getByText("Werkwoorden")).toBeTruthy();
+    expect(getByText("Bijvoeglijke naamwoorden")).toBeTruthy();
+    expect(getByText("Overige woorden")).toBeTruthy();
+
+    await fireEvent.press(getByText("Werkwoorden"));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/paradigms/[group]",
+      params: { group: "verbs" },
+    });
+    expect(selectionSpy).toHaveBeenCalledTimes(1);
+
+    // Search finds paradigm forms even when no grammar section matches
+    const searchInput = getByLabelText("Zoek op grammatica of rijtje...");
+    await fireEvent.changeText(searchInput, "zwenli");
+    expect(queryByText("Geen grammaticaonderwerpen gevonden voor deze zoekterm.")).toBeNull();
+    expect(getByText("kopen")).toBeTruthy();
+
+    // Tapping a matched paradigm opens ParadigmModal and supports Schrijf navigation
+    await fireEvent.press(getByText("kopen"));
+    expect(getByText("ik kocht")).toBeTruthy();
+    await fireEvent.press(getByLabelText("Schrijf zwënli"));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/dictionary/write",
+      params: { paradigmId: "par_zwn_i_past", person: "1sg" },
+    });
+
+    // Empty paradigms table hides the Rijtjes section cleanly
+    const saved = mockParadigms;
+    mockParadigms = [];
+    await rerender(<ReferenceLibraryPane mode="readings" />);
+    await rerender(<ReferenceLibraryPane mode="surcofo" />);
+    expect(queryByText("Rijtjes")).toBeNull();
+    mockParadigms = saved;
+  });
+
+  test("closes ParadigmModal immediately when isActive flips to false", async () => {
+    const { getByText, getByLabelText, queryByText, rerender } = await render(
+      <ReferenceLibraryPane mode="surcofo" isActive />
+    );
+
+    await fireEvent.changeText(getByLabelText("Zoek op grammatica of rijtje..."), "zwenli");
+    await fireEvent.press(getByText("kopen"));
+    expect(getByText("ik kocht")).toBeTruthy();
+
+    await rerender(<ReferenceLibraryPane mode="surcofo" isActive={false} />);
+    expect(queryByText("ik kocht")).toBeNull();
+
+    // Returning to active keeps the closed modal closed
+    await rerender(<ReferenceLibraryPane mode="surcofo" isActive />);
+    expect(queryByText("ik kocht")).toBeNull();
   });
 });

@@ -52,7 +52,7 @@ const SheetScrollBody: React.FC<SheetScrollBodyProps> = ({
   metrics,
 }) => {
   const { bottomPadding, isKeyboardVisible } = metrics;
-  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const { isHintVisible, onLayout, onContentSizeChange, onScroll, reset } = useScrollOverflowHint({
     enabled: !isKeyboardVisible,
   });
@@ -62,7 +62,7 @@ const SheetScrollBody: React.FC<SheetScrollBodyProps> = ({
   useEffect(() => {
     if (prevResetKeyRef.current !== scrollResetKey) {
       prevResetKeyRef.current = scrollResetKey;
-      scrollViewRef.current?.scrollTo({ y: 0, animated: false });
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
       reset();
     }
   }, [scrollResetKey, reset]);
@@ -70,7 +70,7 @@ const SheetScrollBody: React.FC<SheetScrollBodyProps> = ({
   return (
     <View style={styles.scrollHintWrap}>
       <ScrollView
-        ref={scrollViewRef}
+        ref={scrollRef}
         testID={testID ? `${testID}-scroll` : undefined}
         style={styles.scrollBody}
         contentContainerStyle={{ paddingBottom: bottomPadding }}

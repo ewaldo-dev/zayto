@@ -58,6 +58,8 @@ export interface PillBaseProps {
   leadingIcon?: React.ReactNode;
   trailingIcon?: React.ReactNode;
   uppercase?: boolean;
+  /** Allows the pill and its label to shrink inside constrained flex rows (e.g. sheet headers). */
+  shrinkable?: boolean;
   numberOfLines?: number;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
@@ -129,6 +131,7 @@ export const Pill: React.FC<PillProps> = ({
   leadingIcon,
   trailingIcon,
   uppercase = false,
+  shrinkable = false,
   numberOfLines,
   style,
   accessibilityLabel,
@@ -173,6 +176,7 @@ export const Pill: React.FC<PillProps> = ({
     : null;
   const containerStyle: StyleProp<ViewStyle> = [
     styles.base,
+    shrinkable ? styles.shrinkable : null,
     sizeStyles.container,
     onPress ? styles.interactiveTarget : null,
     {
@@ -183,6 +187,7 @@ export const Pill: React.FC<PillProps> = ({
   ];
   const labelStyle: StyleProp<TextStyle> = [
     styles.text,
+    shrinkable ? styles.shrinkableText : null,
     sizeStyles.text,
     { color: colors.text },
     uppercase && !pureSyriac && styles.uppercase,
@@ -315,6 +320,10 @@ const styles = StyleSheet.create({
     borderRadius: RADII.pill,
     borderWidth: 1,
   },
+  shrinkable: {
+    flexShrink: 1,
+    minWidth: 0,
+  },
   interactiveTarget: {
     minHeight: 36,
     minWidth: 44,
@@ -322,6 +331,9 @@ const styles = StyleSheet.create({
   text: {
     fontFamily: SURAYT_FONTS.latinBold,
     flexShrink: 1,
+  },
+  shrinkableText: {
+    minWidth: 0,
   },
   /** Keeps counters and timers from shifting while they change. */
   tabularNums: {

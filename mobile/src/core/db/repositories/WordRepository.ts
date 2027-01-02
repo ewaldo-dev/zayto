@@ -2,6 +2,8 @@ import { and, asc, desc, eq, inArray, isNotNull, lt, or, sql } from "drizzle-orm
 import {
   lessons,
   lessonWords,
+  paradigmForms,
+  paradigms,
   SentenceRow,
   sentences,
   srsCards,
@@ -38,6 +40,7 @@ export interface DictionaryWordEntry {
   learningState: DictionaryLearningState;
   repetitions: number;
   hasConjugations: boolean;
+  hasParadigms?: boolean;
 }
 
 function escapeLikePattern(value: string): string {
@@ -260,6 +263,24 @@ export class WordRepository extends BaseRepository {
       .all();
     const conjugatedIds = new Set(conjRows.map((r) => r.wordId));
 
+    const paradigmLinkRows = this.db
+      .select({
+        wordId: paradigmForms.wordId,
+        kind: paradigms.kind,
+      })
+      .from(paradigmForms)
+      .innerJoin(paradigms, eq(paradigms.id, paradigmForms.paradigmId))
+      .where(isNotNull(paradigmForms.wordId))
+      .all();
+    const paradigmWordIds = new Set<string>();
+    for (const link of paradigmLinkRows) {
+      if (!link.wordId) continue;
+      paradigmWordIds.add(link.wordId);
+      if (link.kind === "verb") {
+        conjugatedIds.add(link.wordId);
+      }
+    }
+
     const lessonLinkRows = this.db
       .select({
         wordId: lessonWords.wordId,
@@ -295,7 +316,6 @@ export class WordRepository extends BaseRepository {
       })
       .from(words)
       .leftJoin(srsCards, wordSrsJoinCondition())
-      .where(or(isNotNull(words.audioUrl), isNotNull(words.audioAltUrl)))
       .orderBy(asc(words.suraytLat))
       .all();
 
@@ -320,6 +340,7 @@ export class WordRepository extends BaseRepository {
         learningState,
         repetitions,
         hasConjugations: conjugatedIds.has(row.word.id),
+        hasParadigms: paradigmWordIds.has(row.word.id),
       };
     });
   }
