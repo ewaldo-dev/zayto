@@ -217,17 +217,6 @@ describe("Fase 2: paradigm storage, atomic turn transaction, backup, and schedul
     expect(dueCards[0].paradigmId).toBe("par_a1bc_i_present");
   });
 
-  test("expires pattern visibility after 30 days of inactivity", () => {
-    const day0 = Date.UTC(2026, 5, 1, 10, 0, 0);
-    const day29 = day0 + 29 * 86_400_000;
-    const day31 = day0 + 31 * 86_400_000;
-
-    expect(progressRepo.isPatternRecentlySeen("verb_present_i", day0)).toBe(false);
-    progressRepo.markPatternSeen("verb_present_i", day0);
-    expect(progressRepo.isPatternRecentlySeen("verb_present_i", day29)).toBe(true);
-    expect(progressRepo.isPatternRecentlySeen("verb_present_i", day31)).toBe(false);
-  });
-
   test("exports and restores paradigm_form_progress cleanly in v1 progress backups", () => {
     const nowMs = Date.UTC(2026, 5, 10, 10, 0, 0);
     trackerRepo.applyParadigmTurn(

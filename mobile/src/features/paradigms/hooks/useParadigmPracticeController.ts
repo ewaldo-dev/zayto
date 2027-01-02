@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { paradigmProgressRepository, paradigmRepository } from "../../../core/db/repositories";
+import { paradigmRepository } from "../../../core/db/repositories";
 import type { ScriptDisplayMode } from "../../../core/preferences/userPreferencesModel";
 import { suraytAudio } from "../../../engine/audio";
 import { resolveRoundBonusXp } from "../../../engine/levels";
@@ -65,16 +65,8 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
     [plan]
   );
 
-  const showIntroGrammarCard = useMemo(() => {
-    if (!grammarCard) return false;
-    try {
-      return !paradigmProgressRepository.isPatternRecentlySeen(grammarCard.patternKey);
-    } catch {
-      return true;
-    }
-  }, [grammarCard]);
-
   const [cheatSheetVisible, setCheatSheetVisible] = useState(false);
+  const [grammarBeatIndex, setGrammarBeatIndex] = useState(0);
 
   const [state, dispatch] = useReducer(
     reduceParadigmPracticeState,
@@ -154,6 +146,13 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
     dispatch({ type: "NEXT" });
   }, []);
 
+  const isLastGrammarBeat =
+    currentStep?.kind !== "grammar" || grammarBeatIndex >= currentStep.plan.beats.length - 1;
+
+  const handleNextGrammarBeat = useCallback(() => {
+    setGrammarBeatIndex((index) => index + 1);
+  }, []);
+
   // Idempotent commit once when reaching the completed phase
   useEffect(() => {
     if (state.phase !== "completed" || !plan || hasCommittedRef.current || state.completionCommitted) {
@@ -167,15 +166,6 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
       person,
       isCorrect,
     }));
-
-    // Mark pattern seen ONLY on completion (never on opening Overview 1).
-    if (grammarCard) {
-      try {
-        paradigmProgressRepository.markPatternSeen(grammarCard.patternKey, Date.now());
-      } catch {
-        // Non-blocking: the SRS turn itself still records below.
-      }
-    }
 
     void recordParadigmTurn({
       paradigmId: plan.entry.paradigm.id,
@@ -191,7 +181,6 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
       endSession(lessonOutcome.isEarned, "practice");
     });
   }, [
-    grammarCard,
     lessonOutcome,
     plan,
     sessionXp,
@@ -219,7 +208,7 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
   return {
     plan,
     grammarCard,
-    showIntroGrammarCard,
+    grammarBeatIndex,
     cheatSheetVisible,
     state,
     currentStep,
@@ -238,6 +227,9 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
     handleSpeakComplete,
     handleOpenCheatSheet,
     handleCloseCheatSheet,
-    handleNext,
+    handleSelectGrammarBeat: setGrammarBeatIndex,
+    handleSkipGrammar: handleNext,
+    handleNext: isLastGrammarBeat ? handleNext : handleNextGrammarBeat,
+    isLastGrammarBeat,
   };
 }

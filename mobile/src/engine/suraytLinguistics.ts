@@ -79,7 +79,7 @@ export function resolveSertoContextualForm(
  * Formats a single Serto letter tile in its true contextual form (initial/medial/final)
  * via Unicode Zero-Width Joiner (\u200D), respecting right-join-only letters.
  */
-function formatContextualSertoTile(graphemes: string[], index: number): string {
+export function formatContextualSertoTile(graphemes: readonly string[], index: number): string {
   const current = graphemes[index];
   if (!current) return "";
 

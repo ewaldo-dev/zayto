@@ -9,6 +9,9 @@ import {
   resolveParadigmGrammarCard,
   splitStemAndEnding,
 } from "../../../src/features/paradigms/model/paradigmGrammarCards";
+import { buildParadigmGrammarBeats } from "../../../src/features/paradigms/model/paradigmGrammarBeats";
+import { resolveMissingPersons } from "../../../src/features/paradigms/model/paradigmModel";
+import { splitSertoGraphemes } from "../../../src/engine/suraytLinguistics";
 
 describe("Fase 5: structural verification of grammar cards against all 323 paradigms in surayt.db", () => {
   let db: SqlJsDatabase;
@@ -120,5 +123,46 @@ describe("Fase 5: structural verification of grammar cards against all 323 parad
 
     const crossTenseRule = buildErrorContrastRuleNl(obac, ebco, willPresent, "past");
     expect(crossTenseRule.toLowerCase()).toContain("tijd");
+  });
+
+  test("animates every complete paradigm in 2-4 steps that spell exactly the stored forms", () => {
+    const errors: string[] = [];
+    const complete = allEntries.filter(
+      (entry) => entry.forms.length >= 2 && resolveMissingPersons(entry).length === 0
+    );
+    expect(complete.length).toBeGreaterThanOrEqual(320);
+
+    for (const entry of complete) {
+      const { introNl, beats } = buildParadigmGrammarBeats(entry);
+      const id = entry.paradigm.id;
+      if (beats.length < 2 || beats.length > 4) errors.push(`${id}: ${beats.length} steps`);
+
+      for (const beat of beats) {
+        const latin = beat.latin.map((letter) => letter.text).join("");
+        const serto = beat.serto.map((letter) => letter.text.replace(/\u200D/g, "")).join("");
+        if (latin !== beat.latinWord || serto !== beat.sertoWord) {
+          errors.push(`${id}/${beat.key}: letters do not spell the word`);
+        }
+        if (beat.key !== "base") {
+          const form = entry.forms.find((f) => f.person === beat.key);
+          const storedSerto = splitSertoGraphemes(form?.suraytSerto ?? "").join("");
+          if (latin !== form?.suraytLat || serto !== storedSerto) {
+            errors.push(`${id}/${beat.key}: ${latin} ${serto} is not the stored form`);
+          }
+        } else if (!entry.forms.find((f) => f.person === "1sg")?.suraytLat.startsWith(latin)) {
+          errors.push(`${id}: fixed part ${latin} is not in the stored form`);
+        }
+        for (const letters of [beat.latin, beat.serto]) {
+          if (new Set(letters.map((l) => l.key)).size !== letters.length) {
+            errors.push(`${id}/${beat.key}: duplicate letter keys`);
+          }
+        }
+      }
+      for (const line of [introNl, ...beats.map((beat) => beat.captionNl)]) {
+        if (line.length > 80) errors.push(`${id}: too long: ${line}`);
+        if (/\bstam\b|overgankelijk|\b[mv]\.(?!$)/i.test(line)) errors.push(`${id}: jargon: ${line}`);
+      }
+    }
+    expect(errors).toEqual([]);
   });
 });

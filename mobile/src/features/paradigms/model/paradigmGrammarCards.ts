@@ -344,6 +344,9 @@ const SUFFIXES_BY_PERSON_PREP: Record<string, readonly string[]> = {
   "3pl": ["ayye", "ën", "e"],
 };
 
+/** Here the l belongs to the word itself (`acl-`, `el-`, `kal-`), not to the ending. */
+const L_STEM_IDS = new Set(["par_fixed_op", "par_fixed_aan", "par_fixed_kijk_daar"]);
+
 const SUFFIXES_BY_PERSON_NOMINAL: Record<string, readonly string[]> = {
   m: ["o"],
   f: ["iṯo", "ṯo", "to", "o"],
@@ -386,7 +389,9 @@ export function splitStemAndEnding(
     map = SUFFIXES_BY_PERSON_PREP;
   }
 
-  const candidates = map[form.person] ?? [];
+  const candidates = (map[form.person] ?? []).filter(
+    (suffix) => !(L_STEM_IDS.has(form.paradigmId) && suffix.startsWith("l"))
+  );
   for (const suffix of candidates) {
     if (suffix.length > 0 && raw.length > suffix.length && raw.endsWith(suffix)) {
       return {

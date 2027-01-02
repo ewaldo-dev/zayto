@@ -28,8 +28,8 @@ import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../theme/typog
 import { useSessionCelebration } from "../post-session/hooks/useSessionCelebration";
 import { QuizFeedbackDock } from "../quiz/components/QuizFeedbackDock";
 import type { AnswerDetail, AnswerNote } from "../quiz/model/quizFeedbackSolution";
-import { ParadigmGrammarCardBanner } from "./components/ParadigmGrammarCardBanner";
 import { ParadigmGrammarSheet } from "./components/ParadigmGrammarSheet";
+import { ParadigmGrammarStage } from "./components/ParadigmGrammarStage";
 import { ParadigmOverviewStage } from "./components/ParadigmOverviewStage";
 import { ParadigmQuestionStage } from "./components/ParadigmQuestionStage";
 import { ParadigmSpeakStage } from "./components/ParadigmSpeakStage";
@@ -232,17 +232,22 @@ export default function ParadigmPracticeScreen() {
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
+            {step?.kind === "grammar" && (
+              <ParadigmGrammarStage
+                entry={entry}
+                plan={step.plan}
+                beatIndex={ctrl.grammarBeatIndex}
+                showSerto={ctrl.scriptMode !== "latin_only"}
+                onSelectBeat={ctrl.handleSelectGrammarBeat}
+              />
+            )}
+
             {step?.kind === "overview" && (
               <ParadigmOverviewStage
                 entry={entry}
                 step={step}
                 scriptMode={ctrl.scriptMode}
                 theme={theme}
-                introBanner={
-                  step.clusterIndex === 0 && ctrl.showIntroGrammarCard && ctrl.grammarCard ? (
-                    <ParadigmGrammarCardBanner card={ctrl.grammarCard} theme={theme} />
-                  ) : undefined
-                }
               />
             )}
 
@@ -270,6 +275,28 @@ export default function ParadigmPracticeScreen() {
               />
             )}
           </ScrollView>
+
+          {ctrl.state.phase === "grammar" && (
+            <BottomDock>
+              <View style={styles.grammarActions}>
+                <SuryoyeButton
+                  testID="paradigm-grammar-next-btn"
+                  label={ctrl.isLastGrammarBeat ? "Bekijk de vormen" : "Volgende"}
+                  variant="primary"
+                  onPress={ctrl.handleNext}
+                />
+                {!ctrl.isLastGrammarBeat && (
+                  <SuryoyeButton
+                    testID="paradigm-grammar-skip-btn"
+                    label="Overslaan"
+                    variant="ghost"
+                    size="sm"
+                    onPress={ctrl.handleSkipGrammar}
+                  />
+                )}
+              </View>
+            </BottomDock>
+          )}
 
           {ctrl.state.phase === "overview" && (
             <BottomDock>
@@ -327,6 +354,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 24,
+  },
+  // Keeps the main button in place when "Overslaan" disappears on the last step
+  grammarActions: {
+    gap: 4,
+    minHeight: 96,
   },
   statsRow: {
     flexDirection: "row",

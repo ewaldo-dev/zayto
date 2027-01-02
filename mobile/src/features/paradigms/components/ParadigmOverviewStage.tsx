@@ -30,8 +30,6 @@ interface ParadigmOverviewStageProps {
   step: ParadigmOverviewStep;
   scriptMode: ScriptDisplayMode;
   theme: SuryoyeTheme;
-  /** Optional Phase 5 introductory grammar card rendered above the table. */
-  introBanner?: React.ReactNode;
 }
 
 /**
@@ -43,7 +41,6 @@ export const ParadigmOverviewStage: React.FC<ParadigmOverviewStageProps> = ({
   step,
   scriptMode,
   theme,
-  introBanner,
 }) => {
   const tenseNl = formatParadigmTenseNl(entry.paradigm.tense);
   const subtitleNl = formatParadigmClusterSubtitleNl(step);
@@ -131,8 +128,6 @@ export const ParadigmOverviewStage: React.FC<ParadigmOverviewStageProps> = ({
           </View>
         </SurfaceCard>
       )}
-
-      {introBanner}
 
       <SurfaceCard tone="elevated" padding="none" style={styles.tableCard}>
         {step.forms.map((form, idx) => {

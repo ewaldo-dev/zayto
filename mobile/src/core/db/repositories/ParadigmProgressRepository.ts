@@ -3,17 +3,11 @@ import {
   paradigmFormProgress,
   type ParadigmFormProgressRow,
   srsCards,
-  studyMilestones,
 } from "../../../db/schema";
 import { BaseRepository } from "./BaseRepository";
 
-const PATTERN_MILESTONE_PREFIX = "paradigm_pattern_seen_";
-const DEFAULT_PATTERN_TTL_DAYS = 30;
-const DAY_MS = 86_400_000;
-
 /**
- * Drizzle ORM repository for per-form paradigm practice progress (`paradigm_form_progress`)
- * and 30-day pattern-exposure freshness for introductory grammar cards.
+ * Drizzle ORM repository for per-form paradigm practice progress (`paradigm_form_progress`).
  */
 export class ParadigmProgressRepository extends BaseRepository {
   getFormProgress(paradigmId: string): ParadigmFormProgressRow[] {
@@ -57,39 +51,5 @@ export class ParadigmProgressRepository extends BaseRepository {
       )
       .get();
     return Boolean(row);
-  }
-
-  isPatternRecentlySeen(
-    patternKey: string,
-    nowMs: number = Date.now(),
-    ttlDays: number = DEFAULT_PATTERN_TTL_DAYS
-  ): boolean {
-    const row = this.db
-      .select({ completedAt: studyMilestones.completedAt })
-      .from(studyMilestones)
-      .where(eq(studyMilestones.key, `${PATTERN_MILESTONE_PREFIX}${patternKey}`))
-      .get();
-    if (!row) return false;
-    return nowMs - row.completedAt < ttlDays * DAY_MS;
-  }
-
-  markPatternSeen(patternKey: string, nowMs: number = Date.now()): void {
-    const key = `${PATTERN_MILESTONE_PREFIX}${patternKey}`;
-    this.db
-      .insert(studyMilestones)
-      .values({
-        key,
-        status: "completed",
-        bestScore: null,
-        completedAt: Math.floor(nowMs),
-      })
-      .onConflictDoUpdate({
-        target: studyMilestones.key,
-        set: {
-          status: "completed",
-          completedAt: Math.floor(nowMs),
-        },
-      })
-      .run();
   }
 }

@@ -171,10 +171,6 @@ jest.mock("../../../src/core/db/repositories", () => ({
     getAllParadigmsWithForms: (...args: unknown[]) => mockGetAllParadigmsWithForms(...args),
     getTranslatedAudioSentences: (...args: unknown[]) => mockGetTranslatedAudioSentences(...args),
   },
-  paradigmProgressRepository: {
-    isPatternRecentlySeen: jest.fn(() => false),
-    markPatternSeen: jest.fn(),
-  },
 }));
 
 jest.mock("../../../src/features/paradigms/components/ParadigmSpeakStage", () => ({
@@ -200,9 +196,9 @@ describe("ParadigmPracticeScreen", () => {
     const { getAllByText, getByText, getByTestId, queryByText } = await render(
       <ParadigmPracticeScreen />
     );
+    await fireEvent.press(getByTestId("paradigm-grammar-skip-btn"));
 
     expect(getAllByText("goed").length).toBeGreaterThanOrEqual(4);
-    expect(getByTestId("paradigm-grammar-intro-banner")).toBeTruthy();
     expect(getByText("Eerst horen (klankanker)")).toBeTruthy();
     expect(getByText("mannelijk")).toBeTruthy();
     expect(getByText("vrouwelijk")).toBeTruthy();
@@ -222,5 +218,28 @@ describe("ParadigmPracticeScreen", () => {
     expect(getByText("Bekijk patroon")).toBeTruthy();
     await fireEvent.press(getByText("Bekijk patroon"));
     expect(getByTestId("paradigm-grammar-sheet")).toBeTruthy();
+  });
+
+  test("opens with the grammar steps at the learner's own pace, then shows the forms", async () => {
+    const { getByText, getByTestId, queryByTestId } = await render(<ParadigmPracticeScreen />);
+
+    expect(getByText("Dit woord verandert mee met wat het beschrijft.")).toBeTruthy();
+    expect(getByText("Het einde is hier -o.")).toBeTruthy();
+
+    await fireEvent.press(getByText("Volgende"));
+    expect(getByText("De w valt weg. Het einde wordt -to.")).toBeTruthy();
+
+    // A tapped person jumps to that step without leaving the screen
+    await fireEvent.press(getByTestId("paradigm-grammar-step-m"));
+    expect(getByText("Het einde is hier -o.")).toBeTruthy();
+
+    await fireEvent.press(getByText("Volgende"));
+    await fireEvent.press(getByText("Volgende"));
+    expect(getByText("Net als mannelijk, maar met -e aan het einde.")).toBeTruthy();
+    expect(queryByTestId("paradigm-grammar-skip-btn")).toBeNull();
+
+    await fireEvent.press(getByText("Bekijk de vormen"));
+    expect(queryByTestId("paradigm-grammar-stage")).toBeNull();
+    expect(getByTestId("paradigm-practice-next-btn")).toBeTruthy();
   });
 });

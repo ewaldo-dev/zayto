@@ -16,6 +16,7 @@ import {
   type MatchedParadigmExample,
 } from "./paradigmSentenceMatcher";
 import type { ParadigmQuestionSkill } from "./paradigmGradingModel";
+import { buildParadigmGrammarBeats, type GrammarBeatPlan } from "./paradigmGrammarBeats";
 
 export type ParadigmQuestionType =
   | "surayt_to_nl"
@@ -62,7 +63,18 @@ export interface ParadigmSpeakStep {
   silentOptions: QuizOptionItem[];
 }
 
-export type ParadigmLessonStep = ParadigmOverviewStep | ParadigmSpeakStep | ParadigmQuestionStep;
+/** Opening screen that shows, letter by letter, how the word changes. */
+export interface ParadigmGrammarStep {
+  kind: "grammar";
+  stepKey: string;
+  plan: GrammarBeatPlan;
+}
+
+export type ParadigmLessonStep =
+  | ParadigmGrammarStep
+  | ParadigmOverviewStep
+  | ParadigmSpeakStep
+  | ParadigmQuestionStep;
 
 export interface ParadigmLessonPlan {
   entry: ParadigmEntry;
@@ -245,7 +257,9 @@ export function buildParadigmLessonSteps(
   const hasAnyAudio = Boolean(audioAnchor || contextExample);
 
   const clusters = splitParadigmIntoClusters(entry.forms);
-  const steps: ParadigmLessonStep[] = [];
+  const steps: ParadigmLessonStep[] = [
+    { kind: "grammar", stepKey: "grammar", plan: buildParadigmGrammarBeats(entry) },
+  ];
   let tileToggle = true;
 
   const makeQuestion = (

@@ -6,7 +6,13 @@ import type { ParadigmTypingVerdict } from "./paradigmTypingEvaluator";
 
 export type { ParadigmLessonStep, ParadigmQuestionStep };
 
-export type ParadigmPracticePhase = "overview" | "speak" | "question" | "feedback" | "completed";
+export type ParadigmPracticePhase =
+  | "grammar"
+  | "overview"
+  | "speak"
+  | "question"
+  | "feedback"
+  | "completed";
 
 export interface ParadigmStepFeedback {
   isCorrect: boolean;
@@ -48,9 +54,7 @@ export const MAX_PARADIGM_LESSON_RETRIES = 3;
 
 function phaseForStep(step: ParadigmLessonStep | undefined): ParadigmPracticePhase {
   if (!step) return "completed";
-  if (step.kind === "overview") return "overview";
-  if (step.kind === "speak") return "speak";
-  return "question";
+  return step.kind;
 }
 
 export function createParadigmPracticeState(
