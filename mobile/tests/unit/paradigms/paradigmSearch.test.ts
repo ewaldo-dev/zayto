@@ -124,6 +124,7 @@ describe("paradigmSearch", () => {
     expect(hits).toHaveLength(1);
     expect(hits[0].group.id).toBe("verb_zwn_I");
     expect(hits[0].matchedParadigmId).toBe("par_zwn_i_past");
+    expect(hits[0].group.initialPerson).toBe("1sg");
     expect(hits[0].matchedForm?.suraytLat).toBe("zwënli");
   });
 
@@ -142,5 +143,16 @@ describe("paradigmSearch", () => {
     const hits = searchParadigmGroups(index, "zwen");
     expect(hits).toHaveLength(1);
     expect(hits[0].group.id).toBe("verb_zwn_I");
+  });
+
+  test("matches ze/zij Dutch variants and 1-char Dutch typos like 'hij koopt' / 'hij koop'", () => {
+    const zeHit = searchParadigmGroups(index, "ze kocht");
+    expect(zeHit[0]?.group.id).toBe("verb_zwn_I");
+    expect(zeHit[0]?.matchedForm?.person).toBe("3sg_f");
+    expect(zeHit[0]?.group.initialPerson).toBe("3sg_f");
+
+    const typoHit = searchParadigmGroups(index, "hij koop");
+    expect(typoHit[0]?.group.id).toBe("verb_zwn_I");
+    expect(typoHit[0]?.matchedForm?.person).toBe("3sg_m");
   });
 });

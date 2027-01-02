@@ -214,12 +214,34 @@ describe("ParadigmRepository (in-memory sql.js)", () => {
       const groupByWord = repo.getParadigmGroupByWordId("w_abici");
       expect(groupByWord).not.toBeNull();
       expect(groupByWord?.initialParadigmId).toBe("par_a1bc_i_past");
+      expect(groupByWord?.initialPerson).toBe("3pl");
       expect(groupByWord?.paradigms.map((p) => p.paradigm.id)).toEqual([
         "par_a1bc_i_present",
         "par_a1bc_i_past",
       ]);
 
       expect(repo.getParadigmGroupByWordId("w_unknown")).toBeNull();
+
+      // Lookup of a single form for standalone writing practice
+      expect(repo.getParadigmForm("par_a1bc_i_past", "3pl")).toEqual(
+        expect.objectContaining({
+          paradigmId: "par_a1bc_i_past",
+          person: "3pl",
+          suraytLat: "abici",
+          wordId: "w_abici",
+          audioUrl: "https://example.com/abici.mp3",
+        })
+      );
+      expect(repo.getParadigmForm("par_fixed_was", "3pl")).toEqual(
+        expect.objectContaining({
+          paradigmId: "par_fixed_was",
+          person: "3pl",
+          suraytLat: "wayne",
+          wordId: null,
+          audioUrl: null,
+        })
+      );
+      expect(repo.getParadigmForm("par_unknown", "1sg")).toBeNull();
 
       // Also resolves paradigms without any linked word_id
       const groupById = repo.getParadigmGroupById("par_fixed_was");

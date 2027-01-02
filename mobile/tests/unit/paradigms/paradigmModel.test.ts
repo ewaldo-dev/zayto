@@ -7,11 +7,14 @@ import {
   buildLegacyParadigmGroup,
   buildParadigmCategorySummaries,
   formatParadigmKindNl,
+  formatParadigmPersonPillNl,
+  formatParadigmPersonShortNl,
   formatParadigmTenseNl,
   groupParadigmsForCatalog,
   hasLearnerReviewedForms,
   PARADIGM_KIND_TO_CATEGORY,
   PARADIGM_LEARNER_DISCLAIMER_NL,
+  resolveInitialSelectedPerson,
   resolveMissingPersons,
   selectAnchorForm,
 } from "../../../src/features/paradigms/model/paradigmModel";
@@ -228,5 +231,34 @@ describe("paradigmModel", () => {
     expect(legacy.paradigms[1].paradigm.tense).toBe("past");
     expect(legacy.paradigms[0].forms[0].suraytLat).toBe("kozanno");
     expect(hasLearnerReviewedForms(legacy.paradigms)).toBe(false);
+  });
+
+  test("formats Dutch person pill and short chip labels and resolves initial selected person", () => {
+    expect(formatParadigmPersonPillNl("3pl")).toBe("Zij-vorm (mv.)");
+    expect(formatParadigmPersonPillNl("3sg_m")).toBe("Hij-vorm");
+    expect(formatParadigmPersonPillNl("1sg_m")).toBe("Ik-vorm (m.)");
+    expect(formatParadigmPersonPillNl("m")).toBe("Mannelijk");
+    expect(formatParadigmPersonPillNl("pl")).toBe("Meervoud");
+
+    expect(formatParadigmPersonShortNl("3pl")).toBe("zij (mv.)");
+    expect(formatParadigmPersonShortNl("3sg_m")).toBe("hij");
+    expect(formatParadigmPersonShortNl("1sg_m")).toBe("ik (m.)");
+    expect(formatParadigmPersonShortNl("m")).toBe("mannelijk");
+
+    const entry = makeEntry({}, [
+      makeForm({ person: "1sg", suraytLat: "a", audioUrl: null }),
+      makeForm({ person: "2sg", suraytLat: "b", audioUrl: "https://example.com/b.mp3" }),
+      makeForm({ person: "3sg", suraytLat: "c", audioUrl: null }),
+    ]);
+
+    expect(resolveInitialSelectedPerson(entry, "3sg", new Map())).toBe("3sg");
+    expect(resolveInitialSelectedPerson(entry, "unknown", new Map([["3sg", ["s1"]]]))).toBe("3sg");
+    expect(resolveInitialSelectedPerson(entry, null, new Map())).toBe("2sg");
+
+    const silentEntry = makeEntry({}, [
+      makeForm({ person: "1sg", audioUrl: null }),
+      makeForm({ person: "2sg", audioUrl: null }),
+    ]);
+    expect(resolveInitialSelectedPerson(silentEntry, null, new Map())).toBe("1sg");
   });
 });

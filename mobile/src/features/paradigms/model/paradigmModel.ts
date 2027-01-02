@@ -56,7 +56,7 @@ const MISSING_PERSON_LABELS_NL: Record<string, string> = {
   "2sg_f": "jij (v.)",
   "3sg": "hij/zij",
   "3sg_m": "hij",
-  "3sg_f": "zij",
+  "3sg_f": "zij (ev.)",
   "1pl": "wij",
   "2pl": "jullie",
   "3pl": "zij (mv.)",
@@ -65,6 +65,33 @@ const MISSING_PERSON_LABELS_NL: Record<string, string> = {
   sg: "enkelvoud",
   pl: "meervoud",
 };
+
+const PERSON_PILL_LABELS_NL: Record<string, string> = {
+  "1sg": "Ik-vorm",
+  "1sg_m": "Ik-vorm (m.)",
+  "1sg_f": "Ik-vorm (v.)",
+  "2sg": "Jij-vorm",
+  "2sg_m": "Jij-vorm (m.)",
+  "2sg_f": "Jij-vorm (v.)",
+  "3sg": "Hij/zij-vorm",
+  "3sg_m": "Hij-vorm",
+  "3sg_f": "Zij-vorm (ev.)",
+  "1pl": "Wij-vorm",
+  "2pl": "Jullie-vorm",
+  "3pl": "Zij-vorm (mv.)",
+  m: "Mannelijk",
+  f: "Vrouwelijk",
+  sg: "Enkelvoud",
+  pl: "Meervoud",
+};
+
+export function formatParadigmPersonPillNl(person: string): string {
+  return PERSON_PILL_LABELS_NL[person] ?? person;
+}
+
+export function formatParadigmPersonShortNl(person: string): string {
+  return MISSING_PERSON_LABELS_NL[person] ?? person;
+}
 
 export function isParadigmCategory(value: string | undefined): value is ParadigmCategory {
   return value === "verbs" || value === "adjectives" || value === "other";
@@ -253,6 +280,29 @@ export function selectAnchorForm(entry: ParadigmEntry): ParadigmFormEntry | null
     }
   }
   return null;
+}
+
+/**
+ * Picks the initial selected form for an active paradigm tab:
+ * 1) preferredPerson (when opened from a specific word card or form search),
+ * 2) first form with at least one matched example sentence,
+ * 3) first form with playable audio,
+ * 4) first form in the table.
+ */
+export function resolveInitialSelectedPerson(
+  entry: ParadigmEntry,
+  preferredPerson: string | null | undefined,
+  sentenceIdsByPerson: ReadonlyMap<string, string[]>
+): string | null {
+  if (entry.forms.length === 0) return null;
+  if (preferredPerson && entry.forms.some((f) => f.person === preferredPerson)) {
+    return preferredPerson;
+  }
+  const withSentence = entry.forms.find((f) => (sentenceIdsByPerson.get(f.person)?.length ?? 0) > 0);
+  if (withSentence) return withSentence.person;
+  const withAudio = selectAnchorForm(entry);
+  if (withAudio) return withAudio.person;
+  return entry.forms[0].person;
 }
 
 export function hasLearnerReviewedForms(entries: ParadigmEntry[]): boolean {

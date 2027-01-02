@@ -23,6 +23,7 @@ export interface ParadigmEntry {
 export interface ParadigmGroup {
   id: string;
   initialParadigmId: string;
+  initialPerson?: string | null;
   paradigms: ParadigmEntry[];
 }
 
@@ -76,7 +77,10 @@ export class ParadigmRepository extends BaseRepository {
 
   getParadigmGroupByWordId(wordId: string): ParadigmGroup | null {
     const linked = this.db
-      .select({ paradigmId: paradigmForms.paradigmId })
+      .select({
+        paradigmId: paradigmForms.paradigmId,
+        person: paradigmForms.person,
+      })
       .from(paradigmForms)
       .innerJoin(paradigms, eq(paradigms.id, paradigmForms.paradigmId))
       .where(eq(paradigmForms.wordId, wordId))
@@ -84,7 +88,29 @@ export class ParadigmRepository extends BaseRepository {
       .get();
 
     if (!linked) return null;
-    return this.getParadigmGroupById(linked.paradigmId);
+    const group = this.getParadigmGroupById(linked.paradigmId);
+    if (!group) return null;
+    return { ...group, initialPerson: linked.person };
+  }
+
+  getParadigmForm(paradigmId: string, person: string): ParadigmFormEntry | null {
+    const row = this.db
+      .select({
+        form: paradigmForms,
+        audioUrl: words.audioUrl,
+        audioAltUrl: words.audioAltUrl,
+      })
+      .from(paradigmForms)
+      .leftJoin(words, eq(paradigmForms.wordId, words.id))
+      .where(and(eq(paradigmForms.paradigmId, paradigmId), eq(paradigmForms.person, person)))
+      .get();
+
+    if (!row) return null;
+    return {
+      ...row.form,
+      audioUrl: row.audioUrl ?? null,
+      audioAltUrl: row.audioAltUrl ?? null,
+    };
   }
 
   getParadigmGroupById(paradigmId: string): ParadigmGroup | null {
