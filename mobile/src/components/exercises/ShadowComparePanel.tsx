@@ -23,6 +23,8 @@ const CTA_TAKEOVER_MS = 220;
 interface ShadowComparePanelProps {
   playbackPhase: PlaybackPhase;
   hasHeardOwnVoice?: boolean;
+  /** False for 0-audio paradigm forms: hides the Native segment and keeps own-voice playback. */
+  hasNativeAudio?: boolean;
   kinestheticCheckNl?: string | null;
   doneLabelNl: string;
   needsPracticeLabelNl?: string;
@@ -43,6 +45,7 @@ interface ShadowComparePanelProps {
 export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
   playbackPhase,
   hasHeardOwnVoice = true,
+  hasNativeAudio = true,
   kinestheticCheckNl,
   doneLabelNl,
   needsPracticeLabelNl = "Bewaar voor later",
@@ -57,9 +60,11 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
   const [railWidth, setRailWidth] = useState(0);
 
   const innerWidth = Math.max(0, railWidth - RAIL_PADDING * 2);
-  const segmentWidth = Math.max(0, (innerWidth - ARROW_SLOT_WIDTH) / 2);
+  const segmentWidth = hasNativeAudio
+    ? Math.max(0, (innerWidth - ARROW_SLOT_WIDTH) / 2)
+    : innerWidth;
 
-  const isNativeActive = playbackPhase === "native";
+  const isNativeActive = hasNativeAudio && playbackPhase === "native";
   const isUserActive = playbackPhase === "user";
   const isPlaying = isNativeActive || isUserActive;
 
@@ -75,7 +80,7 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
   const wasPlayingRef = useRef(isPlaying);
 
   useEffect(() => {
-    const targetX = isUserActive ? segmentWidth + ARROW_SLOT_WIDTH : 0;
+    const targetX = isUserActive && hasNativeAudio ? segmentWidth + ARROW_SLOT_WIDTH : 0;
     const targetOpacity = isPlaying ? 1 : 0;
     const justStartedFromIdle = !wasPlayingRef.current && isPlaying;
     wasPlayingRef.current = isPlaying;
@@ -171,34 +176,38 @@ export const ShadowComparePanel: React.FC<ShadowComparePanelProps> = ({
             ]}
           />
 
-          <Pressable
-            testID="shadow-rail-native"
-            onPress={onPlayNative}
-            accessibilityRole="button"
-            accessibilityLabel="Speel alleen native uitspraak af"
-            accessibilityState={{ selected: isNativeActive }}
-            style={styles.railSegment}
-          >
-            <Volume2 size={15} color={isNativeActive ? theme.textPrimary : theme.textSecondary} />
-            <Text
-              style={[
-                styles.railSegmentText,
-                { color: isNativeActive ? theme.textPrimary : theme.textSecondary },
-              ]}
-            >
-              Native
-            </Text>
-          </Pressable>
+          {hasNativeAudio && (
+            <>
+              <Pressable
+                testID="shadow-rail-native"
+                onPress={onPlayNative}
+                accessibilityRole="button"
+                accessibilityLabel="Speel alleen native uitspraak af"
+                accessibilityState={{ selected: isNativeActive }}
+                style={styles.railSegment}
+              >
+                <Volume2 size={15} color={isNativeActive ? theme.textPrimary : theme.textSecondary} />
+                <Text
+                  style={[
+                    styles.railSegmentText,
+                    { color: isNativeActive ? theme.textPrimary : theme.textSecondary },
+                  ]}
+                >
+                  Native
+                </Text>
+              </Pressable>
 
-          <View
-            testID="shadow-rail-arrow-slot"
-            pointerEvents="none"
-            accessibilityElementsHidden
-            importantForAccessibility="no"
-            style={styles.railArrowSlot}
-          >
-            <ArrowRight size={12} color={theme.textMuted} />
-          </View>
+              <View
+                testID="shadow-rail-arrow-slot"
+                pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no"
+                style={styles.railArrowSlot}
+              >
+                <ArrowRight size={12} color={theme.textMuted} />
+              </View>
+            </>
+          )}
 
           <Pressable
             testID="shadow-rail-user"

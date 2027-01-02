@@ -1,6 +1,6 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Mic, Volume2 } from "lucide-react-native";
+import { Volume2 } from "lucide-react-native";
 import { Pill, SurfaceCard } from "@suryoye-ui";
 import { BoundAudioIconButton } from "../../../components/audio/BoundAudioIconButton";
 import type { ParadigmEntry } from "../../../core/db/repositories/ParadigmRepository";
@@ -9,10 +9,9 @@ import { cleanLatinDisplay, cleanSertoDisplay } from "../../../engine/suraytLing
 import type { SuryoyeTheme } from "../../../theme/colors";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../../theme/typography";
 import {
-  formatParadigmPersonShortNl,
+  cleanParadigmTranslationNl,
+  formatParadigmPersonFullNl,
   formatParadigmTenseNl,
-  hasLearnerReviewedForms,
-  PARADIGM_LEARNER_DISCLAIMER_NL,
 } from "../model/paradigmModel";
 import {
   formatParadigmClusterSubtitleNl,
@@ -44,7 +43,6 @@ export const ParadigmOverviewStage: React.FC<ParadigmOverviewStageProps> = ({
   const tenseNl = formatParadigmTenseNl(entry.paradigm.tense);
   const subtitleNl = formatParadigmClusterSubtitleNl(step);
   const showSerto = scriptMode !== "latin_only";
-  const showDisclaimer = hasLearnerReviewedForms([entry]);
 
   const anchorAudioId = step.audioAnchor
     ? (step.audioAnchor.wordId ?? `${step.audioAnchor.paradigmId}_${step.audioAnchor.person}`)
@@ -128,17 +126,6 @@ export const ParadigmOverviewStage: React.FC<ParadigmOverviewStageProps> = ({
         </SurfaceCard>
       )}
 
-      {!step.hasAudio && step.clusterIndex === 0 && (
-        <SurfaceCard tone="surface" padding="sm" style={styles.anchorCard}>
-          <View style={styles.anchorBadgeRow}>
-            <Mic size={14} color={theme.oliveText} />
-            <Text style={[styles.hardopHint, { color: theme.textSecondary }]}>
-              Lees de vormen eenmaal rustig hardop om de uitgangen beter te onthouden.
-            </Text>
-          </View>
-        </SurfaceCard>
-      )}
-
       {introBanner}
 
       <SurfaceCard tone="elevated" padding="none" style={styles.tableCard}>
@@ -146,6 +133,7 @@ export const ParadigmOverviewStage: React.FC<ParadigmOverviewStageProps> = ({
           const hasFormAudio = Boolean(form.audioUrl || form.audioAltUrl);
           const formAudioId = form.wordId ?? `${form.paradigmId}_${form.person}`;
           const sertoDisplay = padSertoText(cleanSertoDisplay(form.suraytSerto));
+          const cleanNl = cleanParadigmTranslationNl(form.translationNl);
           return (
             <View
               key={form.person}
@@ -156,14 +144,12 @@ export const ParadigmOverviewStage: React.FC<ParadigmOverviewStageProps> = ({
             >
               <View style={styles.formLeftCol}>
                 <Text style={[styles.personLabel, { color: theme.textMuted }]}>
-                  {formatParadigmPersonShortNl(form.person)}
+                  {formatParadigmPersonFullNl(form.person)}
                 </Text>
                 <Text style={[styles.latinText, { color: theme.textPrimary }]}>
                   {cleanLatinDisplay(form.suraytLat)}
                 </Text>
-                <Text style={[styles.nlText, { color: theme.textSecondary }]}>
-                  {form.translationNl}
-                </Text>
+                <Text style={[styles.nlText, { color: theme.textSecondary }]}>{cleanNl}</Text>
               </View>
 
               <View style={styles.formRightCol}>
@@ -176,7 +162,7 @@ export const ParadigmOverviewStage: React.FC<ParadigmOverviewStageProps> = ({
                   <BoundAudioIconButton
                     itemId={formAudioId}
                     size="sm"
-                    accessibilityLabel={`Beluister ${form.translationNl}`}
+                    accessibilityLabel={`Beluister ${cleanNl}`}
                     stopAccessibilityLabel="Stop uitspraak"
                     onPress={() => {
                       suraytAudio.togglePronunciation(
@@ -193,12 +179,6 @@ export const ParadigmOverviewStage: React.FC<ParadigmOverviewStageProps> = ({
           );
         })}
       </SurfaceCard>
-
-      {showDisclaimer && (
-        <Text style={[styles.disclaimerText, { color: theme.textMuted }]}>
-          {PARADIGM_LEARNER_DISCLAIMER_NL}
-        </Text>
-      )}
     </View>
   );
 };
@@ -241,7 +221,7 @@ const styles = StyleSheet.create({
   },
   anchorBadgeRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: 6,
   },
   anchorLabel: {

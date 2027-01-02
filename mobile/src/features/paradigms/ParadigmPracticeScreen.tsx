@@ -27,6 +27,7 @@ import { centeredContentStyle } from "../../theme/layout";
 import { getSertoTextStyle, padSertoText, SURAYT_FONTS } from "../../theme/typography";
 import { ParadigmOverviewStage } from "./components/ParadigmOverviewStage";
 import { ParadigmQuestionStage } from "./components/ParadigmQuestionStage";
+import { ParadigmSpeakStage } from "./components/ParadigmSpeakStage";
 import { useParadigmPracticeController } from "./hooks/useParadigmPracticeController";
 import { formatParadigmTenseNl } from "./model/paradigmModel";
 
@@ -184,7 +185,13 @@ export default function ParadigmPracticeScreen() {
       edges={isKeyboardVisible ? ["top"] : ["top", "bottom"]}
     >
       <View ref={containerRef} onLayout={onContainerLayout} style={styles.flex}>
-        <SessionTopBar progressPct={ctrl.progressPct} onClose={exitGuard.requestExit} />
+        <View style={styles.topBar}>
+          <SessionTopBar
+            progressPct={ctrl.progressPct}
+            onClose={exitGuard.requestExit}
+            closeAccessibilityLabel="Sluiten"
+          />
+        </View>
 
         <Animated.View style={[styles.flex, keyboardLiftStyle]}>
           <ScrollView
@@ -198,6 +205,15 @@ export default function ParadigmPracticeScreen() {
                 step={step}
                 scriptMode={ctrl.scriptMode}
                 theme={theme}
+              />
+            )}
+
+            {step?.kind === "speak" && (
+              <ParadigmSpeakStage
+                step={step}
+                silentMode={ctrl.silentMode}
+                onCheckAnswered={ctrl.handleSpeakCheckAnswered}
+                onComplete={ctrl.handleSpeakComplete}
               />
             )}
 
@@ -235,6 +251,12 @@ export default function ParadigmPracticeScreen() {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   flex: { flex: 1 },
+  topBar: {
+    ...centeredContentStyle,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 12,
+  },
   scrollContent: {
     paddingHorizontal: 18,
     paddingTop: 12,

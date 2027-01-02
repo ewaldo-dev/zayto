@@ -85,12 +85,43 @@ const PERSON_PILL_LABELS_NL: Record<string, string> = {
   pl: "Meervoud",
 };
 
+const FULL_PERSON_LABELS_NL: Record<string, string> = {
+  "1sg": "ik",
+  "1sg_m": "ik, mannelijk",
+  "1sg_f": "ik, vrouwelijk",
+  "2sg": "jij",
+  "2sg_m": "jij, mannelijk",
+  "2sg_f": "jij, vrouwelijk",
+  "3sg": "hij of zij",
+  "3sg_m": "hij",
+  "3sg_f": "zij, enkelvoud",
+  "1pl": "wij",
+  "2pl": "jullie",
+  "3pl": "zij, meervoud",
+  m: "mannelijk",
+  f: "vrouwelijk",
+  sg: "enkelvoud",
+  pl: "meervoud",
+};
+
 export function formatParadigmPersonPillNl(person: string): string {
   return PERSON_PILL_LABELS_NL[person] ?? person;
 }
 
 export function formatParadigmPersonShortNl(person: string): string {
   return MISSING_PERSON_LABELS_NL[person] ?? person;
+}
+
+export function formatParadigmPersonFullNl(person: string): string {
+  return FULL_PERSON_LABELS_NL[person] ?? MISSING_PERSON_LABELS_NL[person] ?? person;
+}
+
+/** Strips redundant parenthetical gender/number markers like `(m.)`, `(v.)`, `(ev.)`, `(mv.)`. */
+export function cleanParadigmTranslationNl(translationNl: string): string {
+  return translationNl
+    .replace(/\s*\((?:m\.|v\.|f\.|ev\.|mv\.|sg\.|pl\.)\)/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 export function isParadigmCategory(value: string | undefined): value is ParadigmCategory {

@@ -5,7 +5,7 @@ import type { ParadigmTypingVerdict } from "./paradigmTypingEvaluator";
 
 export type { ParadigmLessonStep, ParadigmQuestionStep };
 
-export type ParadigmPracticePhase = "overview" | "question" | "feedback" | "completed";
+export type ParadigmPracticePhase = "overview" | "speak" | "question" | "feedback" | "completed";
 
 export interface ParadigmStepFeedback {
   isCorrect: boolean;
@@ -25,11 +25,13 @@ export interface ParadigmPracticeState {
   formFirstTryByPerson: Record<string, boolean>;
   retriedStepKeys: string[];
   retriesQueued: number;
+  spokenConfidentCount: number;
   completionCommitted: boolean;
 }
 
 export type ParadigmPracticeAction =
   | { type: "OPEN_CHEAT_SHEET" }
+  | { type: "COMPLETE_SPEAK"; outcome: "confident" | "needs_practice" | "skipped" }
   | {
       type: "SUBMIT_ANSWER";
       isCorrect: boolean;
@@ -45,7 +47,9 @@ export const MAX_PARADIGM_LESSON_RETRIES = 3;
 
 function phaseForStep(step: ParadigmLessonStep | undefined): ParadigmPracticePhase {
   if (!step) return "completed";
-  return step.kind === "overview" ? "overview" : "question";
+  if (step.kind === "overview") return "overview";
+  if (step.kind === "speak") return "speak";
+  return "question";
 }
 
 export function createParadigmPracticeState(
@@ -62,6 +66,7 @@ export function createParadigmPracticeState(
     formFirstTryByPerson: {},
     retriedStepKeys: [],
     retriesQueued: 0,
+    spokenConfidentCount: 0,
     completionCommitted: false,
   };
 }
@@ -99,6 +104,23 @@ export function reduceParadigmPracticeState(
     if (state.phase !== "question" || currentStep?.kind !== "question") return state;
     if (!currentStep.allowCheatSheet) return state;
     return { ...state, assistedCurrentStep: true };
+  }
+
+  if (action.type === "COMPLETE_SPEAK") {
+    if (state.phase !== "speak" || currentStep?.kind !== "speak") return state;
+    const nextIndex = state.currentIndex + 1;
+    const nextStep = state.steps[nextIndex];
+    return {
+      ...state,
+      phase: phaseForStep(nextStep),
+      currentIndex: nextIndex,
+      feedback: null,
+      assistedCurrentStep: false,
+      spokenConfidentCount:
+        action.outcome === "confident"
+          ? state.spokenConfidentCount + 1
+          : state.spokenConfidentCount,
+    };
   }
 
   if (action.type === "SUBMIT_ANSWER") {

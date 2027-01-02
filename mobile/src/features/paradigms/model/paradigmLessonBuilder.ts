@@ -55,7 +55,14 @@ export interface ParadigmQuestionStep {
   extraDistractorTiles?: string[];
 }
 
-export type ParadigmLessonStep = ParadigmOverviewStep | ParadigmQuestionStep;
+export interface ParadigmSpeakStep {
+  kind: "speak";
+  stepKey: string;
+  targetForm: ParadigmFormEntry;
+  silentOptions: QuizOptionItem[];
+}
+
+export type ParadigmLessonStep = ParadigmOverviewStep | ParadigmSpeakStep | ParadigmQuestionStep;
 
 export interface ParadigmLessonPlan {
   entry: ParadigmEntry;
@@ -296,6 +303,23 @@ export function buildParadigmLessonSteps(
       hasAudio: hasAnyAudio,
     });
 
+    // 1 A/B speaking step per paradigm lesson right after Overview 1 (skipped in silent mode).
+    if (clusterIndex === 0 && !silentMode && cluster.forms.length > 0) {
+      const speakTarget =
+        (audioAnchor && cluster.forms.find((f) => f.person === audioAnchor.person)) ??
+        cluster.forms[0];
+      steps.push({
+        kind: "speak",
+        stepKey: `speak_${entry.paradigm.id}_${speakTarget.person}`,
+        targetForm: speakTarget,
+        silentOptions: buildParadigmRecognitionOptions(
+          speakTarget,
+          entry.forms,
+          categoryDistractorForms
+        ),
+      });
+    }
+
     // 2-form paradigms (animals): 1 recognition (4 options) + 2 productions (both forms produced)
     if (entry.forms.length === 2 && clusters.length === 1) {
       steps.push(makeQuestion("q_0_rec", 0, cluster.forms[0], "recognition", false));
@@ -331,8 +355,7 @@ export function buildParadigmLessonSteps(
 }
 
 export function formatParadigmClusterSubtitleNl(step: ParadigmOverviewStep): string {
-  if (step.clusterCount <= 1) return step.clusterLabelNl;
-  return `${step.clusterLabelNl} (deel ${step.clusterIndex + 1} van ${step.clusterCount})`;
+  return step.clusterLabelNl;
 }
 
 export function formatParadigmWrongFeedbackNl(

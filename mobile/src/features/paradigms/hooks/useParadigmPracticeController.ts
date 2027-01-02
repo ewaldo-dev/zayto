@@ -3,6 +3,7 @@ import { paradigmRepository } from "../../../core/db/repositories";
 import { suraytAudio } from "../../../engine/audio";
 import { resolveRoundBonusXp } from "../../../engine/levels";
 import { endSession, type SessionSoFar } from "../../../engine/sessionFeedback";
+import type { SpeakingCompletionOutcome } from "../../../engine/speakingEngine";
 import { recordParadigmTurn } from "../../../engine/tracker";
 import { useAnswerFeedback } from "../../../hooks/useAnswerFeedback";
 import { useAppStore } from "../../../store/useAppStore";
@@ -86,14 +87,33 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
   const sessionXp = useMemo(
     () =>
       firstTryCorrect * 5 +
+      state.spokenConfidentCount * 5 +
       resolveRoundBonusXp(firstTryCorrect, firstTryTotal),
-    [firstTryCorrect, firstTryTotal]
+    [firstTryCorrect, firstTryTotal, state.spokenConfidentCount]
   );
 
   const handleSubmitAnswer = useCallback(
     (payload: Extract<ParadigmPracticeAction, { type: "SUBMIT_ANSWER" }>) => {
       feedbackSounds.answered(payload.isCorrect);
       dispatch(payload);
+    },
+    [feedbackSounds]
+  );
+
+  const handleSpeakCheckAnswered = useCallback(
+    (isCorrect: boolean) => {
+      feedbackSounds.checked(isCorrect);
+    },
+    [feedbackSounds]
+  );
+
+  const handleSpeakComplete = useCallback(
+    (outcome: SpeakingCompletionOutcome) => {
+      suraytAudio.stop();
+      if (outcome !== "skipped") {
+        feedbackSounds.completed();
+      }
+      dispatch({ type: "COMPLETE_SPEAK", outcome });
     },
     [feedbackSounds]
   );
@@ -143,13 +163,13 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
     state.phase,
   ]);
 
-  const hasProgress = firstTryTotal > 0;
+  const hasProgress = firstTryTotal > 0 || state.spokenConfidentCount > 0;
   const sessionSoFar: SessionSoFar | null =
     hasProgress && state.phase !== "completed"
       ? {
           firstTryCorrect,
           firstTryTotal,
-          spokenCount: 0,
+          spokenCount: state.spokenConfidentCount,
           hasRightAnswer: feedbackSounds.hasRightAnswer,
         }
       : null;
@@ -163,6 +183,7 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
     plan,
     state,
     currentStep,
+    silentMode,
     scriptMode,
     progressPct,
     firstTryCorrect,
@@ -173,6 +194,8 @@ export function useParadigmPracticeController(paradigmId: string | undefined) {
     hasProgress,
     sessionSoFar,
     handleSubmitAnswer,
+    handleSpeakCheckAnswered,
+    handleSpeakComplete,
     handleOpenCheatSheet,
     handleNext,
   };

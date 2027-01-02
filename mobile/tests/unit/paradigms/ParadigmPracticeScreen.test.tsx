@@ -170,6 +170,17 @@ jest.mock("../../../src/core/db/repositories", () => ({
   },
 }));
 
+jest.mock("../../../src/features/paradigms/components/ParadigmSpeakStage", () => ({
+  ParadigmSpeakStage: ({ onComplete }: { onComplete: (outcome: string) => void }) => {
+    const { Pressable, Text } = require("react-native");
+    return (
+      <Pressable testID="mock-speak-done" onPress={() => onComplete("confident")}>
+        <Text>Spreek uit en luister terug</Text>
+      </Pressable>
+    );
+  },
+}));
+
 describe("ParadigmPracticeScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -178,16 +189,27 @@ describe("ParadigmPracticeScreen", () => {
     mockGetTranslatedAudioSentences.mockReturnValue([]);
   });
 
-  test("renders canonical overview with audio anchor banner and advances into recognition question", async () => {
-    const { getByText, getByTestId } = await render(<ParadigmPracticeScreen />);
+  test("renders canonical overview without disclaimer, shows full labels + clean NL, then advances through A/B speak step into recognition question", async () => {
+    const { getAllByText, getByText, getByTestId, queryByText } = await render(
+      <ParadigmPracticeScreen />
+    );
 
-    expect(getByText("goed")).toBeTruthy();
+    expect(getAllByText("goed").length).toBeGreaterThanOrEqual(4);
     expect(getByText("Eerst horen (klankanker)")).toBeTruthy();
+    expect(getByText("mannelijk")).toBeTruthy();
+    expect(getByText("vrouwelijk")).toBeTruthy();
+    expect(getByText("meervoud")).toBeTruthy();
     expect(getByText("ṭawwo")).toBeTruthy();
     expect(getByText("ṭawto")).toBeTruthy();
     expect(getByText("ṭawwe")).toBeTruthy();
+    expect(queryByText(/malfono/i)).toBeNull();
 
+    // Advances to the A/B speaking step first
     await fireEvent.press(getByTestId("paradigm-practice-next-btn"));
+    expect(getByText("Spreek uit en luister terug")).toBeTruthy();
+
+    // Completing the speak step advances to the recognition question
+    await fireEvent.press(getByTestId("mock-speak-done"));
     expect(getByText("Wie of wat staat hier?")).toBeTruthy();
     expect(getByTestId("quiz-option-0")).toBeTruthy();
     expect(getByTestId("quiz-option-3")).toBeTruthy();
