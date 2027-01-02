@@ -2,7 +2,7 @@
 
 ## SQLite Entity-Relationship Diagram
 
-The bundled `mobile/assets/database/surayt.db` ships with **16 tables** (47 lessons, 1,833 words, 614 sentences, 1,801 pre-seeded `srs_cards`, `content_version = 36`). Further user tables such as `exam_results`, `exam_sessions`, `study_milestones`, `speaking_progress`, and `feedback_outbox` are ensured at runtime via `CREATE TABLE IF NOT EXISTS` in `mobile/src/db/clientSchemaBootstrap.ts`. The diagram shows the core tables only; `mobile/src/db/schema.ts` is the full source. The SRS tables `srs_item_pillars` and `sentence_practice`, and the newer SRS columns and indexes, are ensured on every start by `mobile/src/db/srsSchemaBootstrap.ts`.
+The bundled `mobile/assets/database/surayt.db` ships with **18 tables** (47 lessons, 1,833 words, 614 sentences, 1,801 pre-seeded `srs_cards`, 323 paradigms with 2,249 forms, `content_version = 37`). Further user tables such as `exam_results`, `exam_sessions`, `study_milestones`, `speaking_progress`, and `feedback_outbox` are ensured at runtime via `CREATE TABLE IF NOT EXISTS` in `mobile/src/db/clientSchemaBootstrap.ts`. The diagram shows the core tables only; `mobile/src/db/schema.ts` is the full source. The SRS tables `srs_item_pillars` and `sentence_practice`, and the newer SRS columns and indexes, are ensured on every start by `mobile/src/db/srsSchemaBootstrap.ts`.
 
 ```mermaid
 erDiagram
@@ -156,7 +156,7 @@ erDiagram
 
 ## Native vs. Web Database Initialization & `content_version` Sync
 
-- **Native (`mobile/src/db/client.ts`):** 100% offline-first and persistent via `expo-sqlite` (`WAL` mode, foreign keys enabled). On app upgrades where the bundled `surayt.db` has a higher `content_version` in `app_meta`, `syncBundledContentIfNeeded()` executes a JS-driven `withTransactionSync` UPSERT that refreshes static content (`lessons`, `words`, `sentences`, `verb_conjugations`) and inserts missing `srs_cards` via `INSERT OR IGNORE`, preserving all user progress (`srs_cards`, `srs_review_logs`, `srs_item_pillars`, `sentence_practice`, `daily_activity`, `exam_results`, `exam_sessions`). Studied cards of removed content are archived, not deleted.
+- **Native (`mobile/src/db/client.ts`):** 100% offline-first and persistent via `expo-sqlite` (`WAL` mode, foreign keys enabled). On app upgrades where the bundled `surayt.db` has a higher `content_version` in `app_meta`, `syncBundledContentIfNeeded()` executes a JS-driven `withTransactionSync` UPSERT that refreshes static content (`lessons`, `words`, `sentences`, `verb_conjugations`, `paradigms`, `paradigm_forms`) and inserts missing `srs_cards` via `INSERT OR IGNORE`, preserving all user progress (`srs_cards`, `srs_review_logs`, `srs_item_pillars`, `sentence_practice`, `daily_activity`, `exam_results`, `exam_sessions`). Studied cards of removed content are archived, not deleted.
 - **Web (`mobile/src/db/client.web.ts`):** Loads `sql-wasm.wasm` from the local app bundle, checks its SHA-256 digest (no CDN fetch), and initializes `surayt.db` into an **in-memory** `sql.js` database (intended for browser preview; non-persistent across full page reloads).
 
 ```mermaid
@@ -185,6 +185,19 @@ sequenceDiagram
     Client-->>App: Return Drizzle ORM instance
 ```
 
+## Paradigms
+
+`paradigms` holds complete tables of forms (a verb tense, "to have", a color); `paradigm_forms` holds the forms. No screen reads them yet.
+
+- **Source of truth:** `scraper/data/paradigms.json`. Edit that file, never the database. `scraper/tests/integration/test_bundled_paradigms.py` fails when the two differ.
+- **Required per form:** Latin, Serto, and Dutch. Optional values are `NULL`, never an empty string.
+- **`origin`:** `learner` was reviewed by a learner of Surayt, `source` comes from the course.
+- **`word_id`:** the word card with the same form and meaning. Audio comes from that card.
+- **Ids:** `par_<root>_<stem>_<tense>` or `par_<kind>_<name>`, with a digit for each letter with a diacritic (`š` is `s1`). Ids never change.
+- **Order:** both writers replace all rows after the words, forms deleted first and inserted last, in one transaction.
+- **Bundled databases:** from version 37 on, missing or empty paradigm tables fail the update.
+- **Rebuild:** `db_builder.py` writes the paradigms as its last step and stops when a linked word is missing. `--clean-rebuild` currently stops on `w_u19_smme_856cf3` and `w_p05_korax_8a8520`, which the seed alone does not produce. It has removed the old file by then; restore it with git.
+
 ## Python Data & Audio QA Pipeline
 
 ```mermaid
@@ -209,7 +222,10 @@ pytest -v
 
 # Rebuild bundled SQLite DB from surayt_seed.json
 # (use a version above the current content_version, or the app will not sync)
-python processors/db_builder.py --version 37
+python processors/db_builder.py --version 38
+
+# Write only the paradigms from data/paradigms.json (add --dry-run to check the file)
+python processors/paradigm_builder.py --bump-version 38
 
 # Verify all remote MP3 URLs return HTTP 200 and contain audible speech
 python verify_audio.py
