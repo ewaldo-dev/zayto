@@ -17,7 +17,13 @@ import { createRawSqliteAdapter } from "../../setup/rawSqliteAdapter";
 
 const OBJECTS_SQL =
   "SELECT name FROM sqlite_master WHERE name LIKE '%paradigm%' AND name NOT LIKE 'sqlite_%' ORDER BY name";
-const OBJECTS = ["idx_paradigm_forms_word_id", "paradigm_forms", "paradigms"];
+const OBJECTS = [
+  "idx_paradigm_form_progress_paradigm",
+  "idx_paradigm_forms_word_id",
+  "paradigm_form_progress",
+  "paradigm_forms",
+  "paradigms",
+];
 
 const INSERT_PARADIGMS = `
   INSERT INTO paradigms VALUES
@@ -50,7 +56,8 @@ describe("paradigm tables", () => {
   test("ensureSchemaV2 creates them before a content update", async () => {
     const { sqlDb } = await createTestDrizzleDb();
     try {
-      sqlDb.exec("DROP TABLE IF EXISTS paradigm_forms; DROP TABLE IF EXISTS paradigms;");
+      sqlDb.exec(`DROP TABLE IF EXISTS paradigm_form_progress;
+        DROP TABLE IF EXISTS paradigm_forms; DROP TABLE IF EXISTS paradigms;`);
       const raw = createRawSqliteAdapter(sqlDb);
       ensureSchemaV2(raw);
       ensureSchemaV2(raw);

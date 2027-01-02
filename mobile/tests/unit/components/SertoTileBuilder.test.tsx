@@ -55,7 +55,7 @@ describe("SertoTileBuilder", () => {
       await fireEvent.press(getByTestId(`serto-tile-${idx}`));
     }
     await fireEvent.press(getByText("Controleer"));
-    expect(onSubmit).toHaveBeenCalledWith(true);
+    expect(onSubmit).toHaveBeenCalledWith(true, targetWord.suraytSerto);
   });
 
   test("preserves distractors containing pipe characters", async () => {
