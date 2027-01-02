@@ -1,4 +1,5 @@
 import type { RawSqliteDb } from "./clientSchemaBootstrap";
+import { type ParadigmContent, readSeedParadigms, replaceParadigms } from "./paradigmContent";
 import { SeedWordRecord, syncAndReconcileWords } from "./seedReconciliation";
 import {
   rebuildItemPillars,
@@ -19,6 +20,8 @@ export interface SeedContentTables {
   cultureNotes: any[];
   readingTexts: any[];
   lessonExercises: any[];
+  /** Absent in a bundled database from before version 37; the local paradigms then stay. */
+  paradigmContent?: ParadigmContent;
 }
 
 /**
@@ -46,6 +49,7 @@ export function readSeedContentTables(seedDb: RawSqliteDb): SeedContentTables {
     cultureNotes: readOptional("culture_notes"),
     readingTexts: readOptional("reading_texts"),
     lessonExercises: readOptional("lesson_exercises"),
+    paradigmContent: readSeedParadigms(seedDb, tables),
   };
   if (seed.lessons.length === 0 || seed.words.length === 0) {
     throw new Error("The bundled database has no lessons or words.");
@@ -104,6 +108,7 @@ export function upsertBundledContent(
     }
 
     const { migratedStudied } = syncAndReconcileWords(db, seed.words);
+    if (seed.paradigmContent) replaceParadigms(db, seed.paradigmContent);
 
     if (seed.lessonWords.length > 0) {
       db.runSync(`DELETE FROM lesson_words`);

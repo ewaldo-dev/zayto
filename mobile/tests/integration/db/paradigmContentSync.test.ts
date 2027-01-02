@@ -1,10 +1,16 @@
 import { asc } from "drizzle-orm";
-import initSqlJs from "sql.js";
+import initSqlJs, { type Database as SqlJsDatabase } from "sql.js";
+import {
+  readSeedContentTables,
+  type SeedContentTables,
+  upsertBundledContent,
+} from "../../../src/db/clientContentSync";
 import {
   ensureRuntimeTables,
   ensureSchemaV2,
   type RawSqliteDb,
 } from "../../../src/db/clientSchemaBootstrap";
+import { PARADIGM_DDL } from "../../../src/db/paradigmContent";
 import { paradigmForms, paradigms } from "../../../src/db/schema";
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 import { createRawSqliteAdapter } from "../../setup/rawSqliteAdapter";
@@ -115,5 +121,183 @@ describe("paradigm tables", () => {
     } finally {
       sqlDb.close();
     }
+  });
+});
+
+async function openSeed(version: number | null, extraSql = ""): Promise<SqlJsDatabase> {
+  const SQL = await initSqlJs({
+    locateFile: (file: string) => require.resolve(`sql.js/dist/${file}`),
+  });
+  const sqlDb = new SQL.Database();
+  sqlDb.exec(`
+    CREATE TABLE lessons (id TEXT); INSERT INTO lessons VALUES ('l1');
+    CREATE TABLE words (id TEXT); INSERT INTO words VALUES ('w1');
+  `);
+  if (version !== null) {
+    sqlDb.exec(`CREATE TABLE app_meta (key TEXT, value TEXT);
+      INSERT INTO app_meta VALUES ('content_version', '${version}');`);
+  }
+  if (extraSql) sqlDb.exec(extraSql);
+  return sqlDb;
+}
+
+const INSERT_FORMS = `
+  INSERT INTO paradigm_forms VALUES
+    ('par_fhm_i_past', '3sg_m', 'fahëm', 'ܦܰܗܷܡ', 'hij verstond', 'learner', NULL, 1);
+`;
+
+describe("reading the paradigms of the bundled database", () => {
+  test.each([36, null])("skips them in a bundled database of version %s", async (version) => {
+    const sqlDb = await openSeed(version);
+    expect(readSeedContentTables(createRawSqliteAdapter(sqlDb)).paradigmContent).toBeUndefined();
+    sqlDb.close();
+  });
+
+  test.each([
+    ["both tables are absent from version 37", 37, ""],
+    [
+      "only the forms are absent",
+      36,
+      `${PARADIGM_DDL} DROP TABLE paradigm_forms; ${INSERT_PARADIGMS}`,
+    ],
+    ["only the paradigms are absent", 36, `${PARADIGM_DDL} DROP TABLE paradigms;`],
+    ["both tables are empty", 36, PARADIGM_DDL],
+    ["only the forms are empty", 37, `${PARADIGM_DDL} ${INSERT_PARADIGMS}`],
+  ])("fails when %s", async (_, version, sql) => {
+    const sqlDb = await openSeed(version, sql);
+    expect(() => readSeedContentTables(createRawSqliteAdapter(sqlDb))).toThrow(/paradigm/);
+    sqlDb.close();
+  });
+
+  test("reads both tables", async () => {
+    const sqlDb = await openSeed(37, `${PARADIGM_DDL} ${INSERT_PARADIGMS} ${INSERT_FORMS}`);
+    const { paradigmContent } = readSeedContentTables(createRawSqliteAdapter(sqlDb));
+    expect(paradigmContent?.paradigms).toHaveLength(2);
+    expect(paradigmContent?.forms).toHaveLength(1);
+    sqlDb.close();
+  });
+});
+
+describe("updating the paradigms of a learner", () => {
+  const word = (id: string, translation = "verstaan") => ({
+    id,
+    lesson_id: null,
+    surayt_lat: id,
+    surayt_lat_search: id,
+    surayt_serto: id,
+    surayt_serto_unvocalized: id,
+    part_of_speech: "verb",
+    translation_nl: translation,
+    translation_en: "",
+    translation_de: "",
+    category: "overig",
+  });
+  const paradigm = (id: string, order: number) => ({
+    id,
+    kind: "fixed" as const,
+    name_nl: id,
+    root: null,
+    stem: null,
+    tense: null,
+    note_nl: null,
+    order_index: order,
+  });
+  const form = (paradigmId: string, person: string, order: number, wordId: string | null) => ({
+    paradigm_id: paradigmId,
+    person,
+    surayt_lat: `${paradigmId} ${person}`,
+    surayt_serto: "ܦܰܗܷܡ",
+    translation_nl: "hij verstond",
+    origin: "learner" as const,
+    word_id: wordId,
+    order_index: order,
+  });
+  const FULL = {
+    paradigms: [paradigm("a", 1), paradigm("b", 2)],
+    forms: [form("a", "1sg", 1, "w_foham"), form("a", "2sg", 2, null), form("b", "1sg", 1, null)],
+  };
+  const makeSeed = (overrides: Partial<SeedContentTables> = {}) =>
+    ({
+      lessons: [],
+      words: [word("w_foham")],
+      lessonWords: [],
+      sentences: [],
+      sentenceWords: [],
+      conjugations: [],
+      alphabetLetters: [],
+      alphabetVowels: [],
+      grammarSections: [],
+      cultureNotes: [],
+      readingTexts: [],
+      lessonExercises: [],
+      paradigmContent: FULL,
+      ...overrides,
+    }) as unknown as SeedContentTables;
+
+  const rows = (raw: RawSqliteDb) => ({
+    paradigms: raw.getAllSync("SELECT * FROM paradigms ORDER BY order_index"),
+    forms: raw.getAllSync("SELECT * FROM paradigm_forms ORDER BY paradigm_id, order_index"),
+  });
+  const version = (raw: RawSqliteDb) =>
+    raw.getFirstSync<{ value: string }>(
+      "SELECT value FROM app_meta WHERE key = 'content_version'"
+    )?.value;
+
+  let sqlDb: SqlJsDatabase;
+  let raw: RawSqliteDb;
+  // On a phone foreign keys are still off during the update; on other handles they may be on.
+  describe.each(["ON", "OFF"])("with foreign keys %s", (foreignKeys) => {
+    beforeEach(async () => {
+      ({ sqlDb } = await createTestDrizzleDb());
+      sqlDb.exec(`PRAGMA foreign_keys = ${foreignKeys}`);
+      raw = createRawSqliteAdapter(sqlDb);
+    });
+    afterEach(() => sqlDb.close());
+
+    test("fills both tables, and running it twice changes nothing", () => {
+      upsertBundledContent(raw, makeSeed(), 37);
+      expect(rows(raw)).toEqual(FULL);
+      upsertBundledContent(raw, makeSeed(), 38);
+      expect(rows(raw)).toEqual(FULL);
+    });
+
+    test("removes a paradigm and a form that left the course", () => {
+      upsertBundledContent(raw, makeSeed(), 37);
+      const smaller = { paradigms: [paradigm("a", 1)], forms: [form("a", "2sg", 1, null)] };
+      upsertBundledContent(raw, makeSeed({ paradigmContent: smaller }), 38);
+      expect(rows(raw)).toEqual(smaller);
+    });
+
+    test("keeps the paradigms and their card links when only words change", () => {
+      upsertBundledContent(raw, makeSeed(), 37);
+      const words = [word("w_foham", "begrijpen")] as unknown as SeedContentTables["words"];
+      upsertBundledContent(raw, makeSeed({ words, paradigmContent: undefined }), 38);
+      expect(raw.getAllSync("SELECT translation_nl FROM words")).toEqual([
+        { translation_nl: "begrijpen" },
+      ]);
+      expect(rows(raw)).toEqual(FULL);
+    });
+
+    test("rolls everything back when a form fails halfway", () => {
+      upsertBundledContent(raw, makeSeed(), 37);
+      const broken = {
+        paradigms: [paradigm("c", 1)],
+        forms: [form("c", "1sg", 1, null), { ...form("c", "2sg", 2, null), surayt_serto: "" }],
+      };
+      expect(() =>
+        upsertBundledContent(raw, makeSeed({ paradigmContent: broken }), 38)
+      ).toThrow(/constraint failed/);
+      expect(rows(raw)).toEqual(FULL);
+      expect(version(raw)).toBe("37");
+    });
+
+    test("leaves the review cards alone", () => {
+      upsertBundledContent(raw, makeSeed(), 37);
+      const cards = () => raw.getAllSync("SELECT * FROM srs_cards ORDER BY 1");
+      const before = cards();
+      expect(before.length).toBeGreaterThan(0);
+      upsertBundledContent(raw, makeSeed(), 38);
+      expect(cards()).toEqual(before);
+    });
   });
 });
