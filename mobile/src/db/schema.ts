@@ -95,6 +95,7 @@ export const verbConjugations = sqliteTable(
   },
   (table) => ({
     wordIdIdx: index("idx_conj_word_id").on(table.wordId),
+    conjUnique: unique("idx_conj_unique").on(table.wordId, table.tense, table.person),
   })
 );
 

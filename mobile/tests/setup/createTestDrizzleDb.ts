@@ -65,7 +65,8 @@ CREATE TABLE IF NOT EXISTS verb_conjugations (
   tense TEXT NOT NULL,
   person TEXT NOT NULL,
   surayt_lat TEXT NOT NULL,
-  surayt_serto TEXT NOT NULL
+  surayt_serto TEXT NOT NULL,
+  UNIQUE(word_id, tense, person)
 );
 
 CREATE TABLE IF NOT EXISTS sentences (

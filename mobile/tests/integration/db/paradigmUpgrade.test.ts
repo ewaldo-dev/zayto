@@ -23,7 +23,7 @@ const COUNTS_SQL = `
          (SELECT value FROM app_meta WHERE key = 'content_version') AS version`;
 const EXPECTED = {
   paradigms: 323,
-  forms: 2249,
+  forms: 2257,
   links: 251,
   version: String(BUNDLED_CONTENT_VERSION),
 };

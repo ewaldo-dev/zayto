@@ -2,6 +2,7 @@ import argparse
 import asyncio
 import json
 import logging
+import os
 import re
 import sqlite3
 import sys
@@ -12,6 +13,7 @@ SCRAPER_DIR = Path(__file__).resolve().parent.parent
 if str(SCRAPER_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPER_DIR))
 
+from data.dictionary_cleanup_data import CANONICAL_WORD_MERGES  # noqa: E402
 from processors.content_hygiene import clean_content_hygiene  # noqa: E402
 from processors.dictionary_cleaner import clean_dictionary_entries  # noqa: E402
 from processors.paradigm_builder import (  # noqa: E402
@@ -24,6 +26,40 @@ from processors.sentence_hygiene import apply_sentence_hygiene  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
 from scrapers.audio_downloader import SuraytAudioDownloader  # noqa: E402
 from scrapers.full_course_scraper import run_full_scrape  # noqa: E402
+
+DUPLICATE_KEEP_IDS = frozenset(entry["keep_id"] for entry in CANONICAL_WORD_MERGES)
+
+
+def _unlink_with_sidecars(path: Path) -> None:
+    """Remove a SQLite file and any WAL/SHM sidecars if present."""
+    for candidate in (path, Path(f"{path}-wal"), Path(f"{path}-shm")):
+        if candidate.exists():
+            candidate.unlink()
+
+
+def _unlink_sidecars(path: Path) -> None:
+    """Remove WAL/SHM sidecars for a SQLite file without touching the main file."""
+    for candidate in (Path(f"{path}-wal"), Path(f"{path}-shm")):
+        if candidate.exists():
+            candidate.unlink()
+
+
+def _read_existing_content_version(db_path: Path) -> int | None:
+    """Read current content_version from an existing database, or None if unavailable."""
+    if not db_path.exists():
+        return None
+    conn = sqlite3.connect(str(db_path))
+    try:
+        row = conn.execute(
+            "SELECT value FROM app_meta WHERE key = 'content_version'"
+        ).fetchone()
+        if row and str(row[0]).isdigit():
+            return int(row[0])
+        return None
+    except sqlite3.OperationalError:
+        return None
+    finally:
+        conn.close()
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -381,15 +417,103 @@ class SuraytDatabaseBuilder:
         content_version: int = 1,
         clean_rebuild: bool = False,
         paradigms: list[dict[str, Any]] | None = None,
+        enrich_staging_path: Path | None = None,
     ) -> None:
         """
         Writes or updates (UPSERT) all lessons, words, and sentences into surayt.db.
-        When clean_rebuild=True, rebuilds a clean database without legacy dummy lessons.
+        When clean_rebuild=True, builds into a temporary file and atomically replaces
+        the target only after every step (including enrichment and paradigms) succeeds.
         """
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        if clean_rebuild and self.db_path.exists():
-            self.db_path.unlink()
-        conn = sqlite3.connect(str(self.db_path))
+        build_path = self.db_path.with_suffix(".db.tmp") if clean_rebuild else self.db_path
+        if clean_rebuild:
+            _unlink_with_sidecars(build_path)
+
+        try:
+            self._write_base_seed(build_path, data, content_version)
+            if enrich_staging_path is not None:
+                from processors.curriculum_enricher import enrich_surayt_database
+
+                enrich_surayt_database(
+                    db_path=build_path,
+                    staging_path=enrich_staging_path,
+                    bump_version=False,
+                )
+            self._finalize_database(
+                build_path,
+                content_version=content_version,
+                run_cleanup=enrich_staging_path is None,
+                paradigms=paradigms,
+                force_delete_journal=clean_rebuild,
+            )
+            if clean_rebuild:
+                _unlink_sidecars(self.db_path)
+                os.replace(build_path, self.db_path)
+        except Exception:
+            if clean_rebuild:
+                _unlink_with_sidecars(build_path)
+            raise
+        logger.info(f"Database UPSERT completed (version {content_version}): {self.db_path}")
+
+    def _write_base_seed(
+        self,
+        target_path: Path,
+        data: dict[str, Any],
+        content_version: int,
+    ) -> None:
+        conn = sqlite3.connect(str(target_path))
+        try:
+            self._upsert_seed_tables(conn, data, content_version)
+            conn.commit()
+        finally:
+            conn.close()
+
+    def _finalize_database(
+        self,
+        target_path: Path,
+        *,
+        content_version: int,
+        run_cleanup: bool,
+        paradigms: list[dict[str, Any]] | None,
+        force_delete_journal: bool,
+    ) -> None:
+        conn = sqlite3.connect(str(target_path))
+        try:
+            conn.execute("PRAGMA foreign_keys = ON;")
+            if run_cleanup:
+                clean_dictionary_entries(conn)
+                clean_content_hygiene(conn)
+                apply_sentence_hygiene(conn, bump_version=False)
+                prev_row_factory = conn.row_factory
+                conn.row_factory = sqlite3.Row
+                try:
+                    apply_phase2_alignment(conn)
+                finally:
+                    conn.row_factory = prev_row_factory
+            conn.execute(
+                """
+                INSERT INTO app_meta (key, value) VALUES ('content_version', ?)
+                ON CONFLICT(key) DO UPDATE SET value = excluded.value
+                """,
+                (str(content_version),),
+            )
+            # Last, because the steps above can still add or remove words.
+            if paradigms is not None:
+                write_paradigms(conn, paradigms)
+
+            conn.execute("PRAGMA user_version = 2;")
+            conn.commit()
+            if force_delete_journal:
+                conn.execute("PRAGMA journal_mode = DELETE;")
+        finally:
+            conn.close()
+
+    def _upsert_seed_tables(
+        self,
+        conn: sqlite3.Connection,
+        data: dict[str, Any],
+        content_version: int,
+    ) -> None:
         cursor = conn.cursor()
         cursor.executescript(DDL_SCHEMA)
         for additive_ddl in (
@@ -473,6 +597,7 @@ class SuraytDatabaseBuilder:
         for group in canonical_groups.values():
             group.sort(
                 key=lambda w: (
+                    0 if w["id"] in DUPLICATE_KEEP_IDS else 1,
                     lesson_order_map.get(w.get("lesson_id") or "", 9999),
                     w["id"],
                 )
@@ -915,25 +1040,6 @@ class SuraytDatabaseBuilder:
                 ),
             )
 
-        clean_dictionary_entries(conn)
-        clean_content_hygiene(conn)
-        apply_sentence_hygiene(conn, bump_version=False)
-        prev_row_factory = conn.row_factory
-        conn.row_factory = sqlite3.Row
-        try:
-            apply_phase2_alignment(conn)
-        finally:
-            conn.row_factory = prev_row_factory
-        # Last, because the steps above can still add or remove words.
-        if paradigms is not None:
-            write_paradigms(conn, paradigms)
-
-        cursor.execute("PRAGMA user_version = 2;")
-
-        conn.commit()
-        conn.close()
-        logger.info(f"Database UPSERT completed (version {content_version}): {self.db_path}")
-
 
 async def main() -> None:
     parser = argparse.ArgumentParser(description="Surayt Scraper & SQLite Upsert Pipeline")
@@ -947,7 +1053,10 @@ async def main() -> None:
         "--download-audio", action="store_true", help="Download and normalize all .mp3 files"
     )
     parser.add_argument(
-        "--version", type=int, default=2, help="Increment content_version for app migrations"
+        "--version",
+        type=int,
+        default=None,
+        help="Target content_version (defaults to current version in existing DB)",
     )
     parser.add_argument(
         "--clean-rebuild",
@@ -957,10 +1066,23 @@ async def main() -> None:
     parser.add_argument(
         "--paradigms", type=Path, default=PARADIGMS_PATH, help="Reviewed paradigms to write"
     )
+    parser.add_argument(
+        "--no-enrich",
+        action="store_true",
+        help="Skip curriculum_enricher staging merge (useful for isolated seed tests)",
+    )
     args = parser.parse_args()
 
     paradigms = load_paradigms(args.paradigms)
     builder = SuraytDatabaseBuilder()
+    version = args.version
+    if version is None:
+        version = _read_existing_content_version(builder.db_path)
+        if version is None:
+            raise ValueError(
+                "--version is required when no existing database with content_version is present."
+            )
+
     seed_data = json.loads(SEED_JSON_PATH.read_text(encoding="utf-8"))
 
     if args.scrape:
@@ -978,11 +1100,19 @@ async def main() -> None:
         all_media = seed_data.get("words", []) + seed_data.get("sentences", [])
         await downloader.download_batch(all_media)
 
+    enrich_path: Path | None = None
+    if not args.no_enrich:
+        from processors.curriculum_enricher import TRANSLATED_STAGING_PATH
+
+        if TRANSLATED_STAGING_PATH.exists():
+            enrich_path = TRANSLATED_STAGING_PATH
+
     builder.upsert_sqlite_database(
         seed_data,
-        content_version=args.version,
+        content_version=version,
         clean_rebuild=args.clean_rebuild or args.scrape,
         paradigms=paradigms,
+        enrich_staging_path=enrich_path,
     )
 
 

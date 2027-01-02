@@ -10,7 +10,7 @@ import {
   ensureSchemaV2,
   type RawSqliteDb,
 } from "../../../src/db/clientSchemaBootstrap";
-import { PARADIGM_DDL } from "../../../src/db/paradigmContent";
+import { insertBatched, PARADIGM_DDL } from "../../../src/db/paradigmContent";
 import { paradigmForms, paradigms } from "../../../src/db/schema";
 import { createTestDrizzleDb } from "../../setup/createTestDrizzleDb";
 import { createRawSqliteAdapter } from "../../setup/rawSqliteAdapter";
@@ -106,18 +106,33 @@ describe("paradigm tables", () => {
   });
 
   test.each([
-    ["no Serto", "'fahimo', NULL, 'zij verstond', 'learner', NULL"],
-    ["empty Serto", "'fahimo', '', 'zij verstond', 'learner', NULL"],
-    ["no Dutch", "'fahimo', 'ܦܰܗܝܡܐ', NULL, 'learner', NULL"],
-    ["an empty card link", "'fahimo', 'ܦܰܗܝܡܐ', 'zij verstond', 'learner', ''"],
-    ["an unknown origin", "'fahimo', 'ܦܰܗܝܡܐ', 'zij verstond', 'other', NULL"],
+    ["no Serto", "'3sg_f', 'fahimo', NULL, 'zij verstond', 'learner', NULL"],
+    ["empty Serto", "'3sg_f', 'fahimo', '', 'zij verstond', 'learner', NULL"],
+    ["no Dutch", "'3sg_f', 'fahimo', 'ܦܰܗܝܡܐ', NULL, 'learner', NULL"],
+    ["an empty person", "'', 'fahimo', 'ܦܰܗܝܡܐ', 'zij verstond', 'learner', NULL"],
+    ["an empty card link", "'3sg_f', 'fahimo', 'ܦܰܗܝܡܐ', 'zij verstond', 'learner', ''"],
+    ["an unknown origin", "'3sg_f', 'fahimo', 'ܦܰܗܝܡܐ', 'zij verstond', 'other', NULL"],
   ])("refuses a form with %s", async (_, values) => {
     const { sqlDb } = await createTestDrizzleDb();
     try {
       sqlDb.exec(INSERT_PARADIGMS);
       expect(() =>
-        sqlDb.exec(`INSERT INTO paradigm_forms VALUES ('par_fhm_i_past', '3sg_f', ${values}, 1)`)
+        sqlDb.exec(`INSERT INTO paradigm_forms VALUES ('par_fhm_i_past', ${values}, 1)`)
       ).toThrow(/constraint failed/);
+    } finally {
+      sqlDb.close();
+    }
+  });
+
+  test.each([
+    ["an unknown kind", "'par_bad', 'noun', 'x', NULL, NULL, NULL, NULL, 9"],
+    ["an unknown tense", "'par_bad', 'verb', 'x', 'fhm', 'I', 'future', NULL, 9"],
+  ])("refuses a paradigm with %s", async (_, values) => {
+    const { sqlDb } = await createTestDrizzleDb();
+    try {
+      expect(() => sqlDb.exec(`INSERT INTO paradigms VALUES (${values})`)).toThrow(
+        /constraint failed/
+      );
     } finally {
       sqlDb.close();
     }
@@ -298,6 +313,88 @@ describe("updating the paradigms of a learner", () => {
       expect(before.length).toBeGreaterThan(0);
       upsertBundledContent(raw, makeSeed(), 38);
       expect(cards()).toEqual(before);
+    });
+
+    test("inserts across multiple batches and ignores empty input in insertBatched", () => {
+      insertBatched(raw, "paradigms", ["id", "kind", "name_nl", "order_index"], []);
+      const manyParadigms = Array.from({ length: 130 }, (_, idx) => paradigm(`p_${idx}`, idx + 1));
+      const manyForms = manyParadigms.map((p) => form(p.id, "1sg", 1, null));
+      upsertBundledContent(
+        raw,
+        makeSeed({ paradigmContent: { paradigms: manyParadigms, forms: manyForms } }),
+        38
+      );
+      expect(rows(raw).paradigms).toHaveLength(130);
+      expect(rows(raw).forms).toHaveLength(130);
+    });
+
+    test("prunes removed static content and conjugations while preserving conjugation ids", () => {
+      const initial = makeSeed({
+        conjugations: [
+          {
+            word_id: "w_foham",
+            tense: "present",
+            person: "1sg",
+            surayt_lat: "fohamno",
+            surayt_serto: "ܦܳܗܰܡܢܐ",
+          },
+          {
+            word_id: "w_foham",
+            tense: "present",
+            person: "2sg",
+            surayt_lat: "fohmat",
+            surayt_serto: "ܦܳܗܡܰܬ",
+          },
+        ],
+        readingTexts: [
+          {
+            id: "read_1",
+            order_index: 1,
+            source_section: "3.1",
+            title_surayt_lat: "A",
+            title_surayt_serto: "",
+            title_nl: "A",
+            paragraphs_json: "[]",
+            commentary_nl: "",
+            exercises_json: "[]",
+          },
+          {
+            id: "read_2",
+            order_index: 2,
+            source_section: "3.2",
+            title_surayt_lat: "B",
+            title_surayt_serto: "",
+            title_nl: "B",
+            paragraphs_json: "[]",
+            commentary_nl: "",
+            exercises_json: "[]",
+          },
+        ],
+      });
+      upsertBundledContent(raw, initial, 37);
+      const keepIdBefore = raw.getFirstSync<{ id: number }>(
+        "SELECT id FROM verb_conjugations WHERE person = '1sg'"
+      )?.id;
+      expect(keepIdBefore).toBeDefined();
+
+      const updated = makeSeed({
+        conjugations: [initial.conjugations[0]],
+        readingTexts: [initial.readingTexts[0]],
+      });
+      upsertBundledContent(raw, updated, 38);
+
+      const remainingConj = raw.getAllSync<{ id: number; person: string }>(
+        "SELECT id, person FROM verb_conjugations"
+      );
+      expect(remainingConj).toEqual([{ id: keepIdBefore, person: "1sg" }]);
+      expect(raw.getAllSync<{ id: string }>("SELECT id FROM reading_texts")).toEqual([
+        { id: "read_1" },
+      ]);
+
+      // Empty seed list must never wipe existing rows (safe for partial test seeds).
+      upsertBundledContent(raw, makeSeed({ conjugations: [], readingTexts: [] }), 39);
+      expect(raw.getAllSync("SELECT id FROM verb_conjugations")).toHaveLength(1);
+      expect(raw.getAllSync("SELECT id FROM reading_texts")).toHaveLength(1);
     });
   });
 });

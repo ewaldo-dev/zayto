@@ -41,9 +41,9 @@ def test_counts_match_the_review(paradigms, forms):
         "person": 13,
         "animal": 21,
     }
-    assert len(forms) == 2249
-    # learner: 1101 reviewed proposals plus 161 source forms with a reviewed Serto spelling.
-    assert Counter(form["origin"] for form in forms) == {"learner": 1262, "source": 987}
+    assert len(forms) == 2257
+    # learner: 1109 reviewed proposals plus 161 source forms with a reviewed Serto spelling.
+    assert Counter(form["origin"] for form in forms) == {"learner": 1270, "source": 987}
 
 
 def test_every_form_has_latin_serto_and_dutch(forms):
@@ -150,6 +150,10 @@ def test_names_and_note_from_the_review(paradigms):
         ("par_fixed_hebben", {"1sg": "ik heb", "2sg_f": "jij (v.) hebt", "3sg_f": "zij heeft"}),
         ("par_fixed_met", {"1pl": "met ons", "3pl": "met hen"}),
         ("par_color_wit", {"m": "wit (m.)", "f": "wit (v.)", "pl": "wit (mv.)"}),
+        ("par_color_geel", {"m": "geel (m.)", "f": "geel (v.)", "pl": "geel (mv.)"}),
+        ("par_color_blauw", {"m": "blauw (m.)", "f": "blauw (v.)", "pl": "blauw (mv.)"}),
+        ("par_color_grijs", {"m": "grijs (m.)", "f": "grijs (v.)", "pl": "grijs (mv.)"}),
+        ("par_color_paars", {"m": "paars (m.)", "f": "paars (v.)", "pl": "paars (mv.)"}),
         ("par_person_leraar", {"m": "leraar", "f": "lerares", "pl": "leraren"}),
         ("par_animal_egel", {"sg": "egel", "pl": "egels"}),
     ],

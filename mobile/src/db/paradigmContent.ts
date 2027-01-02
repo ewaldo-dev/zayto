@@ -1,5 +1,6 @@
 import type { RawSqliteDb } from "./clientSchemaBootstrap";
 import type { ParadigmKind } from "./schema";
+import type { SqliteParam } from "./seedReconciliation";
 
 /**
  * The reviewed paradigms: complete tables of forms, each with Latin, Serto and Dutch.
@@ -8,17 +9,19 @@ import type { ParadigmKind } from "./schema";
 export const PARADIGM_DDL = `
   CREATE TABLE IF NOT EXISTS paradigms (
     id TEXT PRIMARY KEY NOT NULL,
-    kind TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (
+      kind IN ('verb', 'fixed', 'color', 'adjective', 'person', 'animal')
+    ),
     name_nl TEXT NOT NULL CHECK (name_nl <> ''),
     root TEXT CHECK (root <> ''),
     stem TEXT CHECK (stem <> ''),
-    tense TEXT CHECK (tense <> ''),
+    tense TEXT CHECK (tense IN ('present', 'past')),
     note_nl TEXT CHECK (note_nl <> ''),
     order_index INTEGER NOT NULL UNIQUE
   );
   CREATE TABLE IF NOT EXISTS paradigm_forms (
     paradigm_id TEXT NOT NULL REFERENCES paradigms(id) ON DELETE CASCADE,
-    person TEXT NOT NULL,
+    person TEXT NOT NULL CHECK (person <> ''),
     surayt_lat TEXT NOT NULL CHECK (surayt_lat <> ''),
     surayt_serto TEXT NOT NULL CHECK (surayt_serto <> ''),
     translation_nl TEXT NOT NULL CHECK (translation_nl <> ''),
@@ -94,6 +97,32 @@ export function readSeedParadigms(
   return content;
 }
 
+const MAX_SQLITE_BATCH_PARAMS = 900;
+
+/**
+ * Inserts rows in multi-row batches sized safely below SQLite's 999-parameter limit.
+ */
+export function insertBatched(
+  db: Pick<RawSqliteDb, "runSync">,
+  table: "paradigms" | "paradigm_forms",
+  columns: readonly string[],
+  rows: readonly (readonly SqliteParam[])[]
+): void {
+  if (rows.length === 0) return;
+  const batchSize = Math.max(1, Math.floor(MAX_SQLITE_BATCH_PARAMS / columns.length));
+  const rowPlaceholder = `(${columns.map(() => "?").join(", ")})`;
+  const columnList = columns.join(", ");
+  for (let i = 0; i < rows.length; i += batchSize) {
+    const chunk = rows.slice(i, i + batchSize);
+    const placeholders = chunk.map(() => rowPlaceholder).join(", ");
+    const params: SqliteParam[] = [];
+    for (const row of chunk) {
+      for (const value of row) params.push(value);
+    }
+    db.runSync(`INSERT INTO ${table} (${columnList}) VALUES ${placeholders}`, params);
+  }
+}
+
 /**
  * Replaces all paradigms. Call it inside the update transaction and after the words, because
  * forms link to words. Foreign keys may be off, so the forms are deleted explicitly.
@@ -101,27 +130,43 @@ export function readSeedParadigms(
 export function replaceParadigms(db: RawSqliteDb, content: ParadigmContent): void {
   db.runSync("DELETE FROM paradigm_forms");
   db.runSync("DELETE FROM paradigms");
-  for (const p of content.paradigms) {
-    db.runSync(
-      `INSERT INTO paradigms (id, kind, name_nl, root, stem, tense, note_nl, order_index)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [p.id, p.kind, p.name_nl, p.root, p.stem, p.tense, p.note_nl, p.order_index]
-    );
-  }
-  for (const f of content.forms) {
-    db.runSync(
-      `INSERT INTO paradigm_forms (paradigm_id, person, surayt_lat, surayt_serto, translation_nl, origin, word_id, order_index)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        f.paradigm_id,
-        f.person,
-        f.surayt_lat,
-        f.surayt_serto,
-        f.translation_nl,
-        f.origin,
-        f.word_id,
-        f.order_index,
-      ]
-    );
-  }
+  insertBatched(
+    db,
+    "paradigms",
+    ["id", "kind", "name_nl", "root", "stem", "tense", "note_nl", "order_index"],
+    content.paradigms.map((p) => [
+      p.id,
+      p.kind,
+      p.name_nl,
+      p.root,
+      p.stem,
+      p.tense,
+      p.note_nl,
+      p.order_index,
+    ])
+  );
+  insertBatched(
+    db,
+    "paradigm_forms",
+    [
+      "paradigm_id",
+      "person",
+      "surayt_lat",
+      "surayt_serto",
+      "translation_nl",
+      "origin",
+      "word_id",
+      "order_index",
+    ],
+    content.forms.map((f) => [
+      f.paradigm_id,
+      f.person,
+      f.surayt_lat,
+      f.surayt_serto,
+      f.translation_nl,
+      f.origin,
+      f.word_id,
+      f.order_index,
+    ])
+  );
 }

@@ -1,4 +1,5 @@
 import type { RawSqliteDb } from "./clientSchemaBootstrap";
+import { pruneRemovedConjugations, pruneRemovedRowsById } from "./contentSyncPrune";
 import { type ParadigmContent, readSeedParadigms, replaceParadigms } from "./paradigmContent";
 import { SeedWordRecord, syncAndReconcileWords } from "./seedReconciliation";
 import {
@@ -137,6 +138,7 @@ export function upsertBundledContent(
         [c.word_id, c.tense, c.person, c.surayt_lat, c.surayt_serto]
       );
     }
+    pruneRemovedConjugations(db, seed.conjugations);
 
     for (const s of seed.sentences) {
       db.runSync(
@@ -264,6 +266,11 @@ export function upsertBundledContent(
         ]
       );
     }
+    pruneRemovedRowsById(
+      db,
+      "alphabet_letters",
+      seed.alphabetLetters.map((a) => a.id)
+    );
 
     for (const v of seed.alphabetVowels) {
       db.runSync(
@@ -299,6 +306,11 @@ export function upsertBundledContent(
         ]
       );
     }
+    pruneRemovedRowsById(
+      db,
+      "alphabet_vowels",
+      seed.alphabetVowels.map((v) => v.id)
+    );
 
     for (const g of seed.grammarSections) {
       db.runSync(
@@ -326,6 +338,11 @@ export function upsertBundledContent(
         ]
       );
     }
+    pruneRemovedRowsById(
+      db,
+      "grammar_sections",
+      seed.grammarSections.map((g) => g.id)
+    );
 
     for (const cn of seed.cultureNotes) {
       db.runSync(
@@ -353,6 +370,11 @@ export function upsertBundledContent(
         ]
       );
     }
+    pruneRemovedRowsById(
+      db,
+      "culture_notes",
+      seed.cultureNotes.map((cn) => cn.id)
+    );
 
     for (const rt of seed.readingTexts) {
       db.runSync(
@@ -386,6 +408,11 @@ export function upsertBundledContent(
         ]
       );
     }
+    pruneRemovedRowsById(
+      db,
+      "reading_texts",
+      seed.readingTexts.map((rt) => rt.id)
+    );
 
     for (const ex of seed.lessonExercises) {
       db.runSync(
@@ -407,6 +434,11 @@ export function upsertBundledContent(
         ]
       );
     }
+    pruneRemovedRowsById(
+      db,
+      "lesson_exercises",
+      seed.lessonExercises.map((ex) => ex.id)
+    );
 
     // Remove the 4 legacy dummy lessons with dead corpus.surayt.com 404 links
     db.execSync(`

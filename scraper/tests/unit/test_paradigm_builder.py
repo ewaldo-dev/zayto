@@ -140,6 +140,10 @@ FORM = (0, "forms", 0)
         ((*FORM, "translation_nl"), "hij verstond ", "spaces"),
         ((0, "name_nl"), " verstaan", "spaces"),
         ((0, "name_nl"), "ver\u00a0staan", "U+00A0"),
+        ((0, "root"), 123, "root"),
+        ((0, "stem"), 123, "stem"),
+        ((*FORM, "surayt_lat"), 123, "surayt_lat"),
+        ((*FORM, "surayt_serto"), 123, "surayt_serto"),
     ],
 )
 def test_invalid_value_is_rejected_with_the_paradigm_id(path, value, message):
@@ -251,8 +255,11 @@ def test_main_writes_tables_index_and_version(monkeypatch, db_path, source):
 @pytest.mark.parametrize(
     "sql",
     [
+        "UPDATE paradigms SET kind = 'noun'",
+        "UPDATE paradigms SET tense = 'future'",
         "UPDATE paradigms SET note_nl = ''",
         "UPDATE paradigms SET stem = ''",
+        "UPDATE paradigm_forms SET person = ''",
         "UPDATE paradigm_forms SET surayt_serto = ''",
         "UPDATE paradigm_forms SET surayt_serto = NULL",
         "UPDATE paradigm_forms SET translation_nl = NULL",

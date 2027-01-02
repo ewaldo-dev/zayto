@@ -146,7 +146,7 @@ async function syncBundledContentIfNeeded(
   localDb: SQLite.SQLiteDatabase,
   attempt: ContentSyncAttempt
 ): Promise<void> {
-  // Fast path: check local content_version against JS constant before copying the 10.6 MB seed DB.
+  // Fast path: check local content_version against JS constant before copying the 10.9 MB seed DB.
   let precheckVer = 0;
   try {
     const row = localDb.getFirstSync<{ value: string }>(

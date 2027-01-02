@@ -255,7 +255,15 @@ def test_upsert_deduplicates_canonical_lemmas_into_lesson_words_and_filters_sing
         conn.close()
 
 
-def _rebuild(monkeypatch, tmp_path, seed: dict, word_id: str) -> None:
+def _rebuild(
+    monkeypatch,
+    tmp_path,
+    db_path,
+    seed: dict,
+    word_id: str,
+    *,
+    version: int | None = 37,
+) -> None:
     """Run db_builder.main() --clean-rebuild with every path inside tmp_path."""
     paradigm = {
         "id": "par_fhm_i_past",
@@ -285,10 +293,12 @@ def _rebuild(monkeypatch, tmp_path, seed: dict, word_id: str) -> None:
     monkeypatch.setattr(
         db_builder,
         "SuraytDatabaseBuilder",
-        lambda: SuraytDatabaseBuilder(db_path=tmp_path / "test_surayt.db"),
+        lambda: SuraytDatabaseBuilder(db_path=db_path),
     )
-    argv = ["db_builder.py", "--clean-rebuild", "--version", "37"]
-    monkeypatch.setattr("sys.argv", [*argv, "--paradigms", str(paradigms_path)])
+    argv = ["db_builder.py", "--clean-rebuild", "--no-enrich", "--paradigms", str(paradigms_path)]
+    if version is not None:
+        argv += ["--version", str(version)]
+    monkeypatch.setattr("sys.argv", argv)
     asyncio.run(db_builder.main())
 
 
@@ -297,7 +307,7 @@ def test_clean_rebuild_writes_the_paradigms_again(populated_test_db, monkeypatch
     word_id = conn.execute("SELECT id FROM words LIMIT 1").fetchone()[0]
     conn.close()
 
-    _rebuild(monkeypatch, tmp_path, seed, word_id)
+    _rebuild(monkeypatch, tmp_path, db_path, seed, word_id)
 
     conn = sqlite3.connect(db_path)
     forms = conn.execute("SELECT paradigm_id, word_id FROM paradigm_forms").fetchall()
@@ -307,11 +317,39 @@ def test_clean_rebuild_writes_the_paradigms_again(populated_test_db, monkeypatch
     assert version == ("37",)
 
 
-def test_rebuild_stops_when_a_linked_word_is_gone(populated_test_db, monkeypatch, tmp_path):
-    conn, _, seed = populated_test_db
+def test_rebuild_stops_when_a_linked_word_is_gone_and_keeps_existing_db(
+    populated_test_db, monkeypatch, tmp_path
+):
+    conn, db_path, seed = populated_test_db
     conn.close()
+    before_bytes = db_path.read_bytes()
+
     with pytest.raises(ValueError, match="w_gone does not exist"):
-        _rebuild(monkeypatch, tmp_path, seed, "w_gone")
+        _rebuild(monkeypatch, tmp_path, db_path, seed, "w_gone")
+
+    assert db_path.exists()
+    assert db_path.read_bytes() == before_bytes
+    assert not db_path.with_suffix(".db.tmp").exists()
+
+
+def test_rebuild_preserves_existing_version_when_omitted_and_fails_on_new_path(
+    populated_test_db, monkeypatch, tmp_path
+):
+    conn, db_path, seed = populated_test_db
+    word_id = conn.execute("SELECT id FROM words LIMIT 1").fetchone()[0]
+    conn.execute("UPDATE app_meta SET value = '36' WHERE key = 'content_version'")
+    conn.commit()
+    conn.close()
+
+    _rebuild(monkeypatch, tmp_path, db_path, seed, word_id, version=None)
+
+    conn = sqlite3.connect(db_path)
+    version = conn.execute("SELECT value FROM app_meta WHERE key = 'content_version'").fetchone()
+    conn.close()
+    assert version == ("36",)
+
+    with pytest.raises(ValueError, match="--version is required"):
+        _rebuild(monkeypatch, tmp_path, tmp_path / "brand_new.db", seed, word_id, version=None)
 
 
 def test_real_paradigms_are_the_default_source():

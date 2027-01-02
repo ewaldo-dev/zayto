@@ -2,7 +2,7 @@
 
 ## SQLite Entity-Relationship Diagram
 
-The bundled `mobile/assets/database/surayt.db` ships with **18 tables** (47 lessons, 1,833 words, 614 sentences, 1,801 pre-seeded `srs_cards`, 323 paradigms with 2,249 forms, `content_version = 37`). Further user tables such as `exam_results`, `exam_sessions`, `study_milestones`, `speaking_progress`, and `feedback_outbox` are ensured at runtime via `CREATE TABLE IF NOT EXISTS` in `mobile/src/db/clientSchemaBootstrap.ts`. The diagram shows the core tables only; `mobile/src/db/schema.ts` is the full source. The SRS tables `srs_item_pillars` and `sentence_practice`, and the newer SRS columns and indexes, are ensured on every start by `mobile/src/db/srsSchemaBootstrap.ts`.
+The bundled `mobile/assets/database/surayt.db` ships with **18 tables** (47 lessons, 1,833 words, 614 sentences, 1,801 pre-seeded `srs_cards`, 323 paradigms with 2,257 forms, `content_version = 37`). Further user tables such as `exam_results`, `exam_sessions`, `study_milestones`, `speaking_progress`, and `feedback_outbox` are ensured at runtime via `CREATE TABLE IF NOT EXISTS` in `mobile/src/db/clientSchemaBootstrap.ts`. The diagram shows the core tables only; `mobile/src/db/schema.ts` is the full source. The SRS tables `srs_item_pillars` and `sentence_practice`, and the newer SRS columns and indexes, are ensured on every start by `mobile/src/db/srsSchemaBootstrap.ts`.
 
 ```mermaid
 erDiagram
@@ -196,7 +196,7 @@ sequenceDiagram
 - **Ids:** `par_<root>_<stem>_<tense>` or `par_<kind>_<name>`, with a digit for each letter with a diacritic (`š` is `s1`). Ids never change.
 - **Order:** both writers replace all rows after the words, forms deleted first and inserted last, in one transaction.
 - **Bundled databases:** from version 37 on, missing or empty paradigm tables fail the update.
-- **Rebuild:** `db_builder.py` writes the paradigms as its last step and stops when a linked word is missing. `--clean-rebuild` currently stops on `w_u19_smme_856cf3` and `w_p05_korax_8a8520`, which the seed alone does not produce. It has removed the old file by then; restore it with git.
+- **Rebuild:** `db_builder.py --clean-rebuild` builds into a temporary file, runs curriculum enrichment and paradigm validation, switches to `DELETE` journal mode, and replaces `surayt.db` atomically only after every step succeeds. On failure the existing database stays untouched.
 
 ## Python Data & Audio QA Pipeline
 

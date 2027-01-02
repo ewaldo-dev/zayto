@@ -31,11 +31,13 @@ PARADIGM_DDL = (
     """
     CREATE TABLE IF NOT EXISTS paradigms (
         id TEXT PRIMARY KEY NOT NULL,
-        kind TEXT NOT NULL,
+        kind TEXT NOT NULL CHECK (
+            kind IN ('verb', 'fixed', 'color', 'adjective', 'person', 'animal')
+        ),
         name_nl TEXT NOT NULL CHECK (name_nl <> ''),
         root TEXT CHECK (root <> ''),
         stem TEXT CHECK (stem <> ''),
-        tense TEXT CHECK (tense <> ''),
+        tense TEXT CHECK (tense IN ('present', 'past')),
         note_nl TEXT CHECK (note_nl <> ''),
         order_index INTEGER NOT NULL UNIQUE
     )
@@ -43,7 +45,7 @@ PARADIGM_DDL = (
     """
     CREATE TABLE IF NOT EXISTS paradigm_forms (
         paradigm_id TEXT NOT NULL REFERENCES paradigms(id) ON DELETE CASCADE,
-        person TEXT NOT NULL,
+        person TEXT NOT NULL CHECK (person <> ''),
         surayt_lat TEXT NOT NULL CHECK (surayt_lat <> ''),
         surayt_serto TEXT NOT NULL CHECK (surayt_serto <> ''),
         translation_nl TEXT NOT NULL CHECK (translation_nl <> ''),
@@ -151,7 +153,10 @@ def _is_latin(char: str) -> bool:
 def _script_errors(form: dict[str, Any]) -> list[str]:
     errors = []
     for field, allowed in (("surayt_serto", _is_serto), ("surayt_lat", _is_latin)):
-        wrong = [c for c in form.get(field) or "" if not allowed(c)]
+        value = form.get(field)
+        if not isinstance(value, str):
+            continue
+        wrong = [c for c in value if not allowed(c)]
         if wrong:
             errors.append(f"{field} has unexpected characters {', '.join(map(_code, wrong))}")
     return errors
@@ -199,7 +204,9 @@ def _header_errors(paradigm: dict[str, Any]) -> list[str]:
         errors.append(f"unknown tense {tense}")
     if not root:
         errors.append("root is required for a verb")
-    if root and tense:
+    if isinstance(root, str) and root and isinstance(tense, str) and tense and (
+        stem is None or isinstance(stem, str)
+    ):
         expected = paradigm_id("verb", root=root, stem=stem, tense=tense)
         if paradigm.get("id") != expected:
             errors.append(f"expected {expected} as id")
@@ -276,12 +283,16 @@ def write_paradigms(
         conn.execute(statement)
     conn.execute("DELETE FROM paradigm_forms")
     conn.execute("DELETE FROM paradigms")
+    paradigm_cols = ", ".join(PARADIGM_COLUMNS)
+    paradigm_placeholders = ", ".join("?" for _ in PARADIGM_COLUMNS)
+    form_cols = ", ".join(("paradigm_id", *FORM_COLUMNS))
+    form_placeholders = ", ".join("?" for _ in ("paradigm_id", *FORM_COLUMNS))
     conn.executemany(
-        "INSERT INTO paradigms VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        f"INSERT INTO paradigms ({paradigm_cols}) VALUES ({paradigm_placeholders})",
         [tuple(p[column] for column in PARADIGM_COLUMNS) for p in paradigms],
     )
     conn.executemany(
-        "INSERT INTO paradigm_forms VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        f"INSERT INTO paradigm_forms ({form_cols}) VALUES ({form_placeholders})",
         [
             (p["id"], *(form[column] for column in FORM_COLUMNS))
             for p in paradigms
@@ -304,7 +315,7 @@ def main() -> int:
         conn.execute("PRAGMA foreign_keys = ON")
         stats = write_paradigms(conn, load_paradigms(args.source), dry_run=args.dry_run)
         if not args.dry_run:
-            if args.bump_version:
+            if args.bump_version is not None:
                 conn.execute(
                     "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('content_version', ?)",
                     (str(args.bump_version),),
