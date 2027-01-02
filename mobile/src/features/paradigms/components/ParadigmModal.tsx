@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
   },
   disclaimerText: {
     fontFamily: SURAYT_FONTS.latinRegular,
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 8,
+    lineHeight: 12,
   },
 });

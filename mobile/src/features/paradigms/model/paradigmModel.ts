@@ -27,7 +27,7 @@ export interface MissingParadigmSlot {
 }
 
 export const PARADIGM_LEARNER_DISCLAIMER_NL =
-  "Deze vormen kunnen fouten bevatten. Ze zijn nagekeken door een leerling Surayt, niet door een malfono.";
+  "Nagekeken door een leerling Surayt, niet door een malfono. Kan fouten bevatten.";
 
 export const PARADIGM_KIND_TO_CATEGORY: Record<ParadigmKind, ParadigmCategory> = {
   verb: "verbs",
