@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import copy
+import json
+import sqlite3
 
 import pytest
 
-from processors.paradigm_builder import paradigm_id, validate_paradigms
+from processors import paradigm_builder
+from processors.paradigm_builder import paradigm_id, validate_paradigms, write_paradigms
 
 WORD_ID = "w_u01_foham_000001"
 
@@ -179,3 +182,130 @@ def test_ids_keep_similar_roots_and_stems_apart():
     assert len(ids) == len(roots) * 5 * 2
     assert paradigm_id("verb", root="šfc", stem="III", tense="present") == "par_s1fc_iii_present"
     assert paradigm_id("verb", root="tlfn", stem=None, tense="past") == "par_tlfn_past"
+
+
+@pytest.fixture
+def db_path(tmp_path):
+    path = tmp_path / "surayt.db"
+    conn = sqlite3.connect(path)
+    conn.executescript(
+        f"""
+        CREATE TABLE app_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        CREATE TABLE words (id TEXT PRIMARY KEY, surayt_lat TEXT NOT NULL);
+        CREATE TABLE srs_cards (id TEXT PRIMARY KEY, word_id TEXT, stability REAL);
+        INSERT INTO app_meta VALUES ('content_version', '36');
+        INSERT INTO words VALUES ('{WORD_ID}', 'foham');
+        INSERT INTO srs_cards VALUES ('card', '{WORD_ID}', 4.2);
+        """
+    )
+    conn.close()
+    return path
+
+
+@pytest.fixture
+def source(tmp_path):
+    path = tmp_path / "paradigms.json"
+    path.write_text(json.dumps(make_paradigms(), ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def read(path, sql: str) -> list[tuple]:
+    conn = sqlite3.connect(path)
+    try:
+        return conn.execute(sql).fetchall()
+    finally:
+        conn.close()
+
+
+def run_main(monkeypatch, *args) -> int:
+    monkeypatch.setattr("sys.argv", ["paradigm_builder.py", *map(str, args)])
+    return paradigm_builder.main()
+
+
+def dump(path) -> list[str]:
+    conn = sqlite3.connect(path)
+    try:
+        return list(conn.iterdump())
+    finally:
+        conn.close()
+
+
+def test_main_writes_tables_index_and_version(monkeypatch, db_path, source):
+    assert run_main(monkeypatch, "--db", db_path, "--source", source, "--bump-version", 37) == 0
+
+    assert read(db_path, "SELECT * FROM paradigms ORDER BY order_index") == [
+        ("par_fhm_i_past", "verb", "verstaan", "fhm", "I", "past", None, 1),
+        ("par_animal_egel", "animal", "egel", None, None, None, None, 2),
+    ]
+    assert read(db_path, "SELECT * FROM paradigm_forms WHERE person = '3sg_f'") == [
+        ("par_fhm_i_past", "3sg_f", "fahimo", "ܦܰܗܝܡܐ", "zij verstond", "source", None, 2)
+    ]
+    assert read(db_path, "SELECT name FROM sqlite_master WHERE name LIKE 'idx_paradigm%'") == [
+        ("idx_paradigm_forms_word_id",)
+    ]
+    assert read(db_path, "SELECT value FROM app_meta") == [("37",)]
+    assert read(db_path, "SELECT * FROM words") == [(WORD_ID, "foham")]
+    assert read(db_path, "SELECT * FROM srs_cards") == [("card", WORD_ID, 4.2)]
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "UPDATE paradigms SET note_nl = ''",
+        "UPDATE paradigms SET stem = ''",
+        "UPDATE paradigm_forms SET surayt_serto = ''",
+        "UPDATE paradigm_forms SET surayt_serto = NULL",
+        "UPDATE paradigm_forms SET translation_nl = NULL",
+        "UPDATE paradigm_forms SET word_id = ''",
+    ],
+)
+def test_tables_refuse_empty_values(db_path, sql):
+    conn = sqlite3.connect(db_path)
+    write_paradigms(conn, make_paradigms())
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute(sql)
+    conn.close()
+
+
+def test_writing_twice_gives_the_same_database(monkeypatch, db_path, source):
+    run_main(monkeypatch, "--db", db_path, "--source", source)
+    first = dump(db_path)
+    run_main(monkeypatch, "--db", db_path, "--source", source)
+    assert dump(db_path) == first
+
+
+def test_removed_paradigm_and_form_disappear(db_path):
+    conn = sqlite3.connect(db_path)
+    write_paradigms(conn, make_paradigms())
+    smaller = make_paradigms()[:1]
+    smaller[0]["forms"].pop()
+    write_paradigms(conn, smaller)
+    assert conn.execute("SELECT id FROM paradigms").fetchall() == [("par_fhm_i_past",)]
+    assert conn.execute("SELECT person FROM paradigm_forms").fetchall() == [("3sg_m",)]
+    conn.close()
+
+
+def test_failure_keeps_the_old_paradigms_and_version(monkeypatch, db_path, source):
+    run_main(monkeypatch, "--db", db_path, "--source", source)
+    before = dump(db_path)
+    broken = make_paradigms()
+    broken[0]["name_nl"] = "begrijpen"
+    broken[1]["forms"][0]["surayt_serto"] = None
+    source.write_text(json.dumps(broken), encoding="utf-8")
+    # Skip validation, so the failure happens halfway through the inserts.
+    monkeypatch.setattr(paradigm_builder, "validate_paradigms", lambda *_: None)
+
+    with pytest.raises(sqlite3.IntegrityError):
+        run_main(monkeypatch, "--db", db_path, "--source", source, "--bump-version", 37)
+    assert dump(db_path) == before
+
+
+def test_dry_run_validates_but_writes_nothing(monkeypatch, db_path, source):
+    before = dump(db_path)
+    args = ("--db", db_path, "--source", source, "--bump-version", 37, "--dry-run")
+    assert run_main(monkeypatch, *args) == 0
+    assert dump(db_path) == before
+
+    source.write_text("[]", encoding="utf-8")
+    with pytest.raises(ValueError, match="no paradigms"):
+        run_main(monkeypatch, *args)

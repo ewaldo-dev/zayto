@@ -14,6 +14,11 @@ if str(SCRAPER_DIR) not in sys.path:
 
 from processors.content_hygiene import clean_content_hygiene  # noqa: E402
 from processors.dictionary_cleaner import clean_dictionary_entries  # noqa: E402
+from processors.paradigm_builder import (  # noqa: E402
+    PARADIGMS_PATH,
+    load_paradigms,
+    write_paradigms,
+)
 from processors.sentence_batch_aligner import apply_phase2_alignment  # noqa: E402
 from processors.sentence_hygiene import apply_sentence_hygiene  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
@@ -371,7 +376,11 @@ class SuraytDatabaseBuilder:
         return seed_data
 
     def upsert_sqlite_database(
-        self, data: dict[str, Any], content_version: int = 1, clean_rebuild: bool = False
+        self,
+        data: dict[str, Any],
+        content_version: int = 1,
+        clean_rebuild: bool = False,
+        paradigms: list[dict[str, Any]] | None = None,
     ) -> None:
         """
         Writes or updates (UPSERT) all lessons, words, and sentences into surayt.db.
@@ -915,6 +924,9 @@ class SuraytDatabaseBuilder:
             apply_phase2_alignment(conn)
         finally:
             conn.row_factory = prev_row_factory
+        # Last, because the steps above can still add or remove words.
+        if paradigms is not None:
+            write_paradigms(conn, paradigms)
 
         cursor.execute("PRAGMA user_version = 2;")
 
@@ -942,8 +954,12 @@ async def main() -> None:
         action="store_true",
         help="Rebuild surayt.db cleanly without legacy dummy lessons",
     )
+    parser.add_argument(
+        "--paradigms", type=Path, default=PARADIGMS_PATH, help="Reviewed paradigms to write"
+    )
     args = parser.parse_args()
 
+    paradigms = load_paradigms(args.paradigms)
     builder = SuraytDatabaseBuilder()
     seed_data = json.loads(SEED_JSON_PATH.read_text(encoding="utf-8"))
 
@@ -966,6 +982,7 @@ async def main() -> None:
         seed_data,
         content_version=args.version,
         clean_rebuild=args.clean_rebuild or args.scrape,
+        paradigms=paradigms,
     )
 
 

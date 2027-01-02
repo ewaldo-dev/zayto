@@ -3,14 +3,80 @@ Writes the reviewed paradigms (data/paradigms.json) to surayt.db.
 
 A paradigm is one complete table of forms: a verb tense, a fixed table such as "to have",
 or the forms of an adjective, person or animal. Every form has Latin, Serto and Dutch.
+
+Usage: python processors/paradigm_builder.py [--dry-run] [--bump-version 38]
 """
 
 from __future__ import annotations
 
+import argparse
+import json
+import logging
 import re
+import sqlite3
 import unicodedata
 from collections.abc import Collection
+from pathlib import Path
 from typing import Any
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+logger = logging.getLogger(__name__)
+
+SCRAPER_DIR = Path(__file__).resolve().parent.parent
+PARADIGMS_PATH = SCRAPER_DIR / "data" / "paradigms.json"
+DEFAULT_DB_PATH = SCRAPER_DIR.parent / "mobile" / "assets" / "database" / "surayt.db"
+
+# Keep in step with PARADIGM_DDL in mobile/src/db/paradigmContent.ts.
+PARADIGM_DDL = (
+    """
+    CREATE TABLE IF NOT EXISTS paradigms (
+        id TEXT PRIMARY KEY NOT NULL,
+        kind TEXT NOT NULL,
+        name_nl TEXT NOT NULL CHECK (name_nl <> ''),
+        root TEXT CHECK (root <> ''),
+        stem TEXT CHECK (stem <> ''),
+        tense TEXT CHECK (tense <> ''),
+        note_nl TEXT CHECK (note_nl <> ''),
+        order_index INTEGER NOT NULL UNIQUE
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS paradigm_forms (
+        paradigm_id TEXT NOT NULL REFERENCES paradigms(id) ON DELETE CASCADE,
+        person TEXT NOT NULL,
+        surayt_lat TEXT NOT NULL CHECK (surayt_lat <> ''),
+        surayt_serto TEXT NOT NULL CHECK (surayt_serto <> ''),
+        translation_nl TEXT NOT NULL CHECK (translation_nl <> ''),
+        origin TEXT NOT NULL CHECK (origin IN ('source', 'learner')),
+        word_id TEXT CHECK (word_id <> '') REFERENCES words(id) ON DELETE SET NULL,
+        order_index INTEGER NOT NULL,
+        PRIMARY KEY (paradigm_id, person),
+        UNIQUE (paradigm_id, order_index)
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_paradigm_forms_word_id ON paradigm_forms(word_id)
+    """,
+)
+PARADIGM_COLUMNS = (
+    "id",
+    "kind",
+    "name_nl",
+    "root",
+    "stem",
+    "tense",
+    "note_nl",
+    "order_index",
+)
+FORM_COLUMNS = (
+    "person",
+    "surayt_lat",
+    "surayt_serto",
+    "translation_nl",
+    "origin",
+    "word_id",
+    "order_index",
+)
 
 PERSONAL = frozenset(
     "1sg 1sg_m 1sg_f 2sg 2sg_m 2sg_f 3sg 3sg_m 3sg_f 1pl 2pl 3pl".split()
@@ -188,3 +254,67 @@ def validate_paradigms(paradigms: list[dict[str, Any]], word_ids: Collection[str
         errors += [f"{current}: {error}" for error in found]
     if errors:
         raise ValueError(f"{len(errors)} invalid paradigm values:\n" + "\n".join(errors))
+
+
+def load_paradigms(path: Path = PARADIGMS_PATH) -> list[dict[str, Any]]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def write_paradigms(
+    conn: sqlite3.Connection, paradigms: list[dict[str, Any]], dry_run: bool = False
+) -> dict[str, int]:
+    """Replace all paradigms. Run after every change to words; the caller commits."""
+    word_ids = {row[0] for row in conn.execute("SELECT id FROM words")}
+    validate_paradigms(paradigms, word_ids)
+    stats = {"paradigms": len(paradigms), "forms": sum(len(p["forms"]) for p in paradigms)}
+    if dry_run:
+        return stats
+
+    if not conn.in_transaction:
+        conn.execute("BEGIN")
+    for statement in PARADIGM_DDL:
+        conn.execute(statement)
+    conn.execute("DELETE FROM paradigm_forms")
+    conn.execute("DELETE FROM paradigms")
+    conn.executemany(
+        "INSERT INTO paradigms VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [tuple(p[column] for column in PARADIGM_COLUMNS) for p in paradigms],
+    )
+    conn.executemany(
+        "INSERT INTO paradigm_forms VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+            (p["id"], *(form[column] for column in FORM_COLUMNS))
+            for p in paradigms
+            for form in p["forms"]
+        ],
+    )
+    return stats
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Write data/paradigms.json to surayt.db.")
+    parser.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
+    parser.add_argument("--source", type=Path, default=PARADIGMS_PATH)
+    parser.add_argument("--bump-version", type=int, default=None)
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+
+    conn = sqlite3.connect(args.db)
+    try:
+        conn.execute("PRAGMA foreign_keys = ON")
+        stats = write_paradigms(conn, load_paradigms(args.source), dry_run=args.dry_run)
+        if not args.dry_run:
+            if args.bump_version:
+                conn.execute(
+                    "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('content_version', ?)",
+                    (str(args.bump_version),),
+                )
+            conn.commit()
+        logger.info("Paradigms %s: %s", "checked" if args.dry_run else "written", stats)
+    finally:
+        conn.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
