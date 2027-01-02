@@ -65,6 +65,18 @@ export class WordRepository extends BaseRepository {
   }
 
   /** Words without a single stored answer. Seeing an intro card is not an answer. */
+  /** Every word that was answered at least once, the latest first. */
+  getPractisedWords(): WordRow[] {
+    return this.db
+      .select({ word: words })
+      .from(srsCards)
+      .innerJoin(words, eq(words.id, srsCards.itemId))
+      .where(and(eq(srsCards.itemType, "word"), isNotNull(srsCards.lastReviewedAt)))
+      .orderBy(desc(srsCards.lastReviewedAt), asc(words.id))
+      .all()
+      .map((row) => row.word);
+  }
+
   getUnansweredWordIds(wordIds: string[]): Set<string> {
     const answered = this.db
       .select({ id: srsCards.itemId })

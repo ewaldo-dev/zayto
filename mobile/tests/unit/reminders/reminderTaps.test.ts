@@ -46,6 +46,8 @@ jest.mock("../../../src/core/db/repositories", () => ({
   studyContentRepository: {
     getOnboardingPreferences: () => mockOnboarding,
     getScriptLessonProgress: () => ({}),
+    getScriptRoundProgress: () => ({}),
+    getLastCourseRound: () => null,
     isScriptPhaseSkipped: () => false,
   },
 }));

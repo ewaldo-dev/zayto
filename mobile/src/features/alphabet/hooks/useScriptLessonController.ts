@@ -30,6 +30,8 @@ export type QueuedScriptStep = ScriptLessonStep & { isRetry?: boolean };
 
 interface UseScriptLessonControllerParams {
   id?: string;
+  /** Number of one short round of the lesson. */
+  round?: number;
   mode?: string;
   examKey?: string;
   itemId?: string;
@@ -38,6 +40,7 @@ interface UseScriptLessonControllerParams {
 
 export function useScriptLessonController({
   id,
+  round,
   mode,
   examKey,
   itemId,
@@ -64,6 +67,7 @@ export function useScriptLessonController({
     (overrideSilentMode: boolean, writingMuted = writingMutedForSession) =>
       loadScriptLessonDeck({
         id,
+        round,
         mode,
         examKey,
         itemId,
@@ -74,13 +78,26 @@ export function useScriptLessonController({
         silentMode: overrideSilentMode,
         writingMuted,
       }),
-    [id, mode, examKey, itemId, letters, vowels, anchorWords, speakingMode, writingMutedForSession]
+    [
+      id,
+      round,
+      mode,
+      examKey,
+      itemId,
+      letters,
+      vowels,
+      anchorWords,
+      speakingMode,
+      writingMutedForSession,
+    ]
   );
 
-  const paramsKey = `${id ?? ""}|${mode ?? ""}|${examKey ?? ""}|${itemId ?? ""}|${skipBriefing ? "1" : "0"}`;
+  const paramsKey = `${id ?? ""}|${round ?? ""}|${mode ?? ""}|${examKey ?? ""}|${itemId ?? ""}|${skipBriefing ? "1" : "0"}`;
   const [trackedParamsKey, setTrackedParamsKey] = useState(paramsKey);
   const [deck, setDeck] = useState(() => buildDeckForParams(silentMode));
-  const [showBriefing, setShowBriefing] = useState(() => !isTargetedMode && !skipBriefing);
+  // The settings of the lesson come once, with its first round.
+  const hasBriefing = !isTargetedMode && !skipBriefing && (!round || round === 1);
+  const [showBriefing, setShowBriefing] = useState(hasBriefing);
   const [queue, setQueue] = useState<QueuedScriptStep[]>(() => (deck ? [...deck.steps] : []));
 
   const stepProgress = useMonotonicStepProgress(paramsKey);
@@ -124,7 +141,7 @@ export function useScriptLessonController({
     setWritingMutedForSession(false);
     setDeck(freshDeck);
     setQueue(freshDeck ? [...freshDeck.steps] : []);
-    setShowBriefing(!isTargetedMode && !skipBriefing);
+    setShowBriefing(hasBriefing);
     resetSteps();
     setSessionSpeakingMuted(false);
     setSummaryMeta(null);

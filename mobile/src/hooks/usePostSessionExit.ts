@@ -6,6 +6,8 @@ import { navigateBackOrReplace } from "../engine/backNavigation";
 /** Where the learner was heading when an offer came in between. */
 export type PostSessionDestination = {
   nextScriptLessonId?: string;
+  /** Number of the letter round of that script lesson. */
+  nextScriptRound?: string;
   nextLessonId?: string;
   exitTo?: "learn";
 };
@@ -18,7 +20,7 @@ export type PostSessionDestination = {
  */
 export function usePostSessionExit(isBlocked: boolean) {
   const router = useRouter();
-  const { nextScriptLessonId, nextLessonId, exitTo } =
+  const { nextScriptLessonId, nextScriptRound, nextLessonId, exitTo } =
     useLocalSearchParams<PostSessionDestination>();
   const leavingRef = useRef(false);
 
@@ -28,11 +30,17 @@ export function usePostSessionExit(isBlocked: boolean) {
       return;
     }
     if (nextScriptLessonId) {
-      router.replace({ pathname: "/alphabet/lesson/[id]", params: { id: nextScriptLessonId } });
+      router.replace({
+        pathname: "/alphabet/lesson/[id]",
+        params: {
+          id: nextScriptLessonId,
+          ...(nextScriptRound && { round: nextScriptRound }),
+        },
+      });
       return;
     }
     navigateBackOrReplace(router, exitTo === "learn" ? "/(tabs)/learn" : "/(tabs)");
-  }, [exitTo, nextLessonId, nextScriptLessonId, router]);
+  }, [exitTo, nextLessonId, nextScriptLessonId, nextScriptRound, router]);
 
   /** Leaves once `prepare` succeeds; when it returns false the screen stays usable. */
   const leaveAfter = useCallback(

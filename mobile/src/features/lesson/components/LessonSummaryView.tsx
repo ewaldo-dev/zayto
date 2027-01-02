@@ -52,6 +52,7 @@ interface LessonSummaryViewProps {
   missedWords?: MissedWordsPractice;
   onPrimaryAction: () => void;
   onSecondaryAction: () => void;
+  onExitToPath?: () => void;
 }
 
 export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
@@ -67,6 +68,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   missedWords,
   onPrimaryAction,
   onSecondaryAction,
+  onExitToPath = () => {},
 }) => {
   const theme = useSuryoyeTheme();
   const todayXp = useAppStore((s) => s.todayXp);
@@ -109,7 +111,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   const chapterHint = showChapterProgress
     ? completionSnapshot!.needsRemediation || completionSnapshot!.isLocked
       ? undefined
-      : remainingRounds === 0 && primaryAction.kind !== "start_exam"
+      : remainingRounds === 0 && !["start_exam", "learn_letters"].includes(primaryAction.kind)
         ? undefined
         : formatChapterRoundMetaNl(
             completionSnapshot!.roundNumber,
@@ -124,7 +126,7 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
   const finishedChapterWords =
     allChapterWordsLearned &&
     !completionSnapshot!.hasAttemptedExam &&
-    (primaryAction.kind === "start_exam" || primaryAction.kind === "go_to_learn_path");
+    ["start_exam", "learn_letters", "go_to_learn_path"].includes(primaryAction.kind);
   const { olive, fromPct } = useSessionCelebration({ sessionXp, finishedChapterWords });
 
   const renderBadgeIcon = () => {
@@ -245,6 +247,16 @@ export const LessonSummaryView: React.FC<LessonSummaryViewProps> = ({
               disabled={isTransitioning}
               accessibilityLabel={secondaryAction.labelNl}
               onPress={onSecondaryAction}
+              style={styles.fullWidthBtn}
+            />
+          )}
+
+          {resolution.offersPathExit && (
+            <SuryoyeButton
+              label="Terug naar leerpad"
+              variant="ghost"
+              disabled={isTransitioning}
+              onPress={onExitToPath}
               style={styles.fullWidthBtn}
             />
           )}

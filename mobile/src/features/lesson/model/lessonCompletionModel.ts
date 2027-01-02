@@ -1,9 +1,11 @@
 import type { Href } from "expo-router";
+import type { CourseStep } from "../../../engine/courseStepRoute";
 
 export type LessonSessionMode = "normal" | "refresh" | "remediation" | "speaking" | "write";
 
 export type LessonCompletionActionKind =
   | "next_round"
+  | "learn_letters"
   | "start_exam"
   | "resume_exam"
   | "view_expired_exam"
@@ -14,7 +16,8 @@ export type LessonCompletionActionKind =
   | "go_to_learn_path"
   | "go_back";
 
-export type LessonCompletionSecondaryKind = "go_to_learn_path" | "go_back" | "start_refresh";
+export type LessonCompletionSecondaryKind =
+  "go_to_learn_path" | "go_back" | "start_refresh" | "next_round" | "start_exam";
 
 export type LessonCompletionTone = "primary" | "olive" | "saffron";
 
@@ -36,6 +39,8 @@ export interface LessonCompletionSnapshot {
     examKey: string;
     remainingSec: number;
   } | null;
+  /** The letter round whose turn it is, on a path with the script beside the words. */
+  letterStep?: CourseStep;
 }
 
 export interface LessonCompletionParams {
@@ -69,6 +74,8 @@ export interface LessonCompletionResolution {
     labelNl: string;
     targetRoute?: Href;
   } | null;
+  /** A third, quiet button back to the path, for when both others go on. */
+  offersPathExit?: boolean;
 }
 
 const LEARN_PATH_ROUTE: Href = "/(tabs)/learn";
@@ -90,7 +97,9 @@ export function offersMissedWordsPractice(
   primaryKind: LessonCompletionActionKind
 ): boolean {
   if (mode !== "normal" && mode !== "refresh") return false;
-  return !["start_remediation", "resume_exam", "view_expired_exam"].includes(primaryKind);
+  return !["learn_letters", "start_remediation", "resume_exam", "view_expired_exam"].includes(
+    primaryKind
+  );
 }
 
 export function buildLessonExamRoute(examKey: string): Href {
@@ -131,13 +140,45 @@ function buildLearnPathExit(
   };
 }
 
+/** Puts the due letters first and keeps the original step as the second choice. */
+function putLettersFirst(
+  resolution: LessonCompletionResolution,
+  letterStep: CourseStep
+): LessonCompletionResolution {
+  const { kind, labelNl, targetRoute } = resolution.primaryAction;
+  if (kind !== "next_round" && kind !== "start_exam") return resolution;
+  return {
+    ...resolution,
+    primaryAction: {
+      kind: "learn_letters",
+      labelNl: letterStep.labelNl,
+      targetRoute: letterStep.href,
+      tone: "primary",
+    },
+    secondaryAction: {
+      kind,
+      labelNl: kind === "next_round" ? "Nog een ronde woorden" : labelNl,
+      targetRoute,
+    },
+    offersPathExit: true,
+  };
+}
+
+export function resolveLessonCompletionState(
+  params: LessonCompletionParams
+): LessonCompletionResolution {
+  const resolution = resolveRoundCompletion(params);
+  const letterStep = params.snapshot?.letterStep;
+  return params.mode === "normal" && letterStep && !params.isEntryShortcut
+    ? putLettersFirst(resolution, letterStep)
+    : resolution;
+}
+
 /**
  * Pure state machine that decides the post-round (or entry-shortcut) summary UI and next action
  * from live chapter, exam, session, and lock state.
  */
-export function resolveLessonCompletionState(
-  params: LessonCompletionParams
-): LessonCompletionResolution {
+function resolveRoundCompletion(params: LessonCompletionParams): LessonCompletionResolution {
   const {
     mode,
     snapshot,

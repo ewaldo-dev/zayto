@@ -77,6 +77,15 @@ export default function LessonScreen() {
   if (ctrl.isCompleted && ctrl.completionResolution) {
     const resolution = ctrl.completionResolution;
 
+    const loadNextRound = async () => {
+      try {
+        await ctrl.loadRound();
+      } finally {
+        navigatingRef.current = false;
+        setNavigatingKey(null);
+      }
+    };
+
     const handlePrimaryAction = async () => {
       if (navigatingRef.current) return;
       navigatingRef.current = true;
@@ -84,12 +93,7 @@ export default function LessonScreen() {
 
       const { kind, targetRoute } = resolution.primaryAction;
       if (kind === "next_round" || kind === "repeat_refresh" || kind === "repeat_write") {
-        try {
-          await ctrl.loadRound();
-        } finally {
-          navigatingRef.current = false;
-          setNavigatingKey(null);
-        }
+        await loadNextRound();
         return;
       }
       if (kind === "go_to_learn_path") {
@@ -107,13 +111,24 @@ export default function LessonScreen() {
       goToLearnPath();
     };
 
-    const handleSecondaryAction = () => {
+    const handleExitToPath = () => {
+      if (navigatingRef.current) return;
+      navigatingRef.current = true;
+      setNavigatingKey(summarySessionKey);
+      goToLearnPath();
+    };
+
+    const handleSecondaryAction = async () => {
       if (navigatingRef.current || !resolution.secondaryAction) return;
       navigatingRef.current = true;
       setNavigatingKey(summarySessionKey);
 
       const { kind, targetRoute } = resolution.secondaryAction;
-      if (kind === "start_refresh" && targetRoute) {
+      if (kind === "next_round") {
+        await loadNextRound();
+        return;
+      }
+      if (targetRoute && (kind === "start_refresh" || kind === "start_exam")) {
         router.replace(targetRoute);
         return;
       }
@@ -138,6 +153,7 @@ export default function LessonScreen() {
         missedWords={missedWords}
         onPrimaryAction={handlePrimaryAction}
         onSecondaryAction={handleSecondaryAction}
+        onExitToPath={handleExitToPath}
       />
     );
   }

@@ -7,6 +7,7 @@ import {
   wordRepository,
 } from "../../../core/db/repositories";
 import { LessonRow, WordRow } from "../../../db/schema";
+import { describeCourseStep } from "../../../engine/courseStepRoute";
 import { LESSON_ROUND_WORDS } from "../../../engine/learningPathMeta";
 import { readLearningProgress, readSertoAccess } from "../../../engine/learningProgressReader";
 import { adaptStepsToScript } from "../../../engine/lessonScriptAdapter";
@@ -97,6 +98,12 @@ export function readLiveCompletionSnapshot(
     Math.min(totalRounds, Math.ceil(lesson.learnedWords / batchSize))
   );
 
+  const { primaryAction } = progress;
+  const letterStep =
+    primaryAction?.kind === "script_lesson" && primaryAction.alternative
+      ? describeCourseStep(primaryAction)
+      : undefined;
+
   return {
     lessonId: lesson.id,
     lessonTitleNl: lesson.titleNl || fallbackTitleNl,
@@ -110,6 +117,7 @@ export function readLiveCompletionSnapshot(
     isLocked: Boolean(lock?.isLocked),
     lockMessageNl: lock?.messageNl ?? null,
     activeExamSession,
+    ...(letterStep && { letterStep }),
   };
 }
 

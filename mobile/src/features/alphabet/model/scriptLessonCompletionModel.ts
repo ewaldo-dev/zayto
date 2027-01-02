@@ -18,6 +18,11 @@ import {
 } from "../engine/scriptCurriculum";
 import { SCRIPT_PHASE_EXAM_KEY } from "../engine/scriptExamEngine";
 import { getScriptRoundsOfLesson } from "../engine/scriptRounds";
+import {
+  readAccessBeforeRound,
+  readScriptRoundOutcome,
+  type ScriptRoundOutcome,
+} from "./scriptRoundOutcome";
 import type { SpeakStepResult } from "../components/ScriptSpeakStage";
 
 export interface ScriptLessonSummaryMeta {
@@ -43,6 +48,8 @@ export interface ScriptLessonSummaryMeta {
     spoken: number;
     total: number;
   };
+  /** Only after one letter round beside the conversations. */
+  roundOutcome?: ScriptRoundOutcome;
 }
 
 export interface CompleteScriptLessonParams {
@@ -183,6 +190,8 @@ export async function completeScriptLessonSession({
   };
 
   await awaitPendingSpeak();
+  const isCourseRound = Boolean(deck.round) && !isRemediationMode && !isWeakMode;
+  const accessBefore = isCourseRound ? readAccessBeforeRound() : null;
   let record: ScriptRecord | undefined;
   try {
     await recordLessonCompletion(lessonXp, passed, (tx) => {
@@ -204,6 +213,7 @@ export async function completeScriptLessonSession({
   result.isEarned = passed && isEarnedResult(accuracyPct, 100);
   if (!record) return result;
   result.wasAlreadyPassed = record.passed && !record.isFirstPass;
+  if (deck.round) result.roundOutcome = readScriptRoundOutcome(deck.round, accessBefore);
   try {
     const phaseSummary = readScriptPhaseSummary();
     const isFirstPassedLesson =

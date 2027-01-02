@@ -2,11 +2,13 @@ import { useLocalSearchParams } from "expo-router";
 import ScriptLessonScreen from "../../../features/alphabet/ScriptLessonScreen";
 
 export default function ScriptLessonRoute() {
-  const { id, mode, examKey, itemId } = useLocalSearchParams<{
+  const { id, round, mode, examKey, itemId } = useLocalSearchParams<{
     id?: string;
+    round?: string;
     mode?: string;
     examKey?: string;
     itemId?: string;
   }>();
-  return <ScriptLessonScreen key={`${id ?? ""}:${mode ?? ""}:${examKey ?? ""}:${itemId ?? ""}`} />;
+  const sessionKey = `${id ?? ""}:${round ?? ""}:${mode ?? ""}:${examKey ?? ""}:${itemId ?? ""}`;
+  return <ScriptLessonScreen key={sessionKey} />;
 }

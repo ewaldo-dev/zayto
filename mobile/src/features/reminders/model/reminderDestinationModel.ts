@@ -1,4 +1,5 @@
 import type { Href } from "expo-router";
+import { buildScriptLessonHref } from "../../../engine/courseStepRoute";
 import type { LearningNextAction } from "../../../engine/learningProgressModel";
 
 const FULL_SCREEN_ROUTES = new Set([
@@ -35,7 +36,7 @@ export function resolveReminderDestination(
     return { pathname: "/review-session", params: { mode: "due", silent: isSilent ? "1" : "0" } };
   }
   if (action?.kind === "script_lesson") {
-    return { pathname: "/alphabet/lesson/[id]", params: { id: action.lesson.id } };
+    return buildScriptLessonHref(action.lesson.id, action.round);
   }
   if (action?.kind === "lesson") {
     return { pathname: "/lesson/[id]", params: { id: action.lesson.id } };

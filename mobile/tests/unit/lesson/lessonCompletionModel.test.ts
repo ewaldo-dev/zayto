@@ -356,3 +356,50 @@ describe("lessonCompletionModel", () => {
     }
   });
 });
+
+describe("letters whose turn it is after a word round", () => {
+  const letterStep = { labelNl: "Leer 3 nieuwe letters", href: "/letters" as never };
+  const resolve = (overrides: Partial<LessonCompletionSnapshot>, isEntryShortcut = false) =>
+    resolveLessonCompletionState({
+      mode: "normal",
+      snapshot: makeSnapshot({ letterStep, ...overrides }),
+      isEntryShortcut,
+    });
+
+  test("letters are the main step, another word round and the path stay open", () => {
+    expect(resolve({ learnedWords: 8, totalWords: 20 })).toMatchObject({
+      titleNl: "Ronde voltooid!",
+      primaryAction: { kind: "learn_letters", labelNl: "Leer 3 nieuwe letters" },
+      secondaryAction: { kind: "next_round", labelNl: "Nog een ronde woorden" },
+      offersPathExit: true,
+    });
+  });
+
+  test("before the chapter exam the exam stays one tap away", () => {
+    expect(resolve({ learnedWords: 20, totalWords: 20 })).toMatchObject({
+      primaryAction: { kind: "learn_letters" },
+      secondaryAction: {
+        kind: "start_exam",
+        labelNl: "Start hoofdstuktoets",
+        targetRoute: { pathname: "/exam/[key]" },
+      },
+    });
+  });
+
+  test("they never replace practising mistakes, a running exam, or a passed chapter", () => {
+    const kindOf = (overrides: Partial<LessonCompletionSnapshot>) =>
+      resolve(overrides).primaryAction.kind;
+    expect(kindOf({ needsRemediation: true })).toBe("start_remediation");
+    expect(kindOf({ activeExamSession: { examKey: "chapter_x", remainingSec: 9 } })).toBe(
+      "resume_exam"
+    );
+    expect(kindOf({ examPassed: true })).toBe("go_to_learn_path");
+    expect(resolve({ learnedWords: 20, totalWords: 20 }, true).primaryAction.kind).toBe(
+      "start_exam"
+    );
+  });
+
+  test("no button for mistakes beside them, so three choices at most", () => {
+    expect(offersMissedWordsPractice("normal", "learn_letters")).toBe(false);
+  });
+});

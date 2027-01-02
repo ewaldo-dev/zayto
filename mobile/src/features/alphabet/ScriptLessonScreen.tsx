@@ -20,6 +20,7 @@ import { ScriptIntroCardView } from "./components/ScriptIntroCardView";
 import { ScriptLessonBottomDock } from "./components/ScriptLessonBottomDock";
 import { ScriptLessonBriefingView } from "./components/ScriptLessonBriefingView";
 import { ScriptLessonSummaryView } from "./components/ScriptLessonSummaryView";
+import { ScriptRoundSummaryView } from "./components/ScriptRoundSummaryView";
 import { ScriptSpeakStage } from "./components/ScriptSpeakStage";
 import { useScriptLessonController } from "./hooks/useScriptLessonController";
 
@@ -31,8 +32,9 @@ import { useScriptLessonController } from "./hooks/useScriptLessonController";
 export default function ScriptLessonScreen() {
   const theme = useSuryoyeTheme();
   const router = useRouter();
-  const { id, mode, examKey, itemId, skipBriefing } = useLocalSearchParams<{
+  const { id, round, mode, examKey, itemId, skipBriefing } = useLocalSearchParams<{
     id: string;
+    round?: string;
     mode?: string;
     examKey?: string;
     itemId?: string;
@@ -41,6 +43,7 @@ export default function ScriptLessonScreen() {
 
   const ctrl = useScriptLessonController({
     id,
+    round: Number(round) || undefined,
     mode,
     examKey,
     itemId,
@@ -119,6 +122,26 @@ export default function ScriptLessonScreen() {
     );
   }
 
+  const leaveToPath = () =>
+    leaveSummaryOnce(() => {
+      const offer = claimPostSessionOffer();
+      if (offer) router.replace(buildPostSessionOfferHref(offer, { exitTo: "learn" }));
+      else handleExit();
+    });
+
+  if (ctrl.summaryMeta && ctrl.deck.round) {
+    const next = ctrl.summaryMeta.roundOutcome?.next;
+    return (
+      <ScriptRoundSummaryView
+        summaryMeta={ctrl.summaryMeta}
+        signs={ctrl.deck.introCards}
+        onNext={() => leaveSummaryOnce(() => (next ? router.replace(next.href) : handleExit()))}
+        onRestart={ctrl.handleRestart}
+        onBack={leaveToPath}
+      />
+    );
+  }
+
   if (ctrl.summaryMeta) {
     return (
       <ScriptLessonSummaryView
@@ -140,13 +163,7 @@ export default function ScriptLessonScreen() {
           })
         }
         onRestart={ctrl.handleRestart}
-        onBack={() =>
-          leaveSummaryOnce(() => {
-            const offer = claimPostSessionOffer();
-            if (offer) router.replace(buildPostSessionOfferHref(offer, { exitTo: "learn" }));
-            else handleExit();
-          })
-        }
+        onBack={leaveToPath}
       />
     );
   }
