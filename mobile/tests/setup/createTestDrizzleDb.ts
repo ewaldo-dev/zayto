@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import initSqlJs from "sql.js";
 import { drizzle } from "drizzle-orm/sql-js";
+import { PARADIGM_DDL } from "../../src/db/paradigmContent";
 import * as schema from "../../src/db/schema";
 import { ensureSrsSchema } from "../../src/db/srsSchemaBootstrap";
 import { createRawSqliteAdapter } from "./rawSqliteAdapter";
@@ -64,7 +65,8 @@ CREATE TABLE IF NOT EXISTS verb_conjugations (
   tense TEXT NOT NULL,
   person TEXT NOT NULL,
   surayt_lat TEXT NOT NULL,
-  surayt_serto TEXT NOT NULL
+  surayt_serto TEXT NOT NULL,
+  UNIQUE(word_id, tense, person)
 );
 
 CREATE TABLE IF NOT EXISTS sentences (
@@ -289,6 +291,8 @@ CREATE TABLE IF NOT EXISTS feedback_outbox (
   sent_at INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback_outbox(status, created_at);
+
+${PARADIGM_DDL}
 `;
 
 export async function createTestDrizzleDb() {

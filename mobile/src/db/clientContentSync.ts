@@ -1,4 +1,6 @@
 import type { RawSqliteDb } from "./clientSchemaBootstrap";
+import { pruneRemovedConjugations, pruneRemovedRowsById } from "./contentSyncPrune";
+import { type ParadigmContent, readSeedParadigms, replaceParadigms } from "./paradigmContent";
 import { SeedWordRecord, syncAndReconcileWords } from "./seedReconciliation";
 import {
   rebuildItemPillars,
@@ -19,6 +21,8 @@ export interface SeedContentTables {
   cultureNotes: any[];
   readingTexts: any[];
   lessonExercises: any[];
+  /** Absent in a bundled database from before version 37; the local paradigms then stay. */
+  paradigmContent?: ParadigmContent;
 }
 
 /**
@@ -46,6 +50,7 @@ export function readSeedContentTables(seedDb: RawSqliteDb): SeedContentTables {
     cultureNotes: readOptional("culture_notes"),
     readingTexts: readOptional("reading_texts"),
     lessonExercises: readOptional("lesson_exercises"),
+    paradigmContent: readSeedParadigms(seedDb, tables),
   };
   if (seed.lessons.length === 0 || seed.words.length === 0) {
     throw new Error("The bundled database has no lessons or words.");
@@ -104,6 +109,7 @@ export function upsertBundledContent(
     }
 
     const { migratedStudied } = syncAndReconcileWords(db, seed.words);
+    if (seed.paradigmContent) replaceParadigms(db, seed.paradigmContent);
 
     if (seed.lessonWords.length > 0) {
       db.runSync(`DELETE FROM lesson_words`);
@@ -132,6 +138,7 @@ export function upsertBundledContent(
         [c.word_id, c.tense, c.person, c.surayt_lat, c.surayt_serto]
       );
     }
+    pruneRemovedConjugations(db, seed.conjugations);
 
     for (const s of seed.sentences) {
       db.runSync(
@@ -259,6 +266,11 @@ export function upsertBundledContent(
         ]
       );
     }
+    pruneRemovedRowsById(
+      db,
+      "alphabet_letters",
+      seed.alphabetLetters.map((a) => a.id)
+    );
 
     for (const v of seed.alphabetVowels) {
       db.runSync(
@@ -294,6 +306,11 @@ export function upsertBundledContent(
         ]
       );
     }
+    pruneRemovedRowsById(
+      db,
+      "alphabet_vowels",
+      seed.alphabetVowels.map((v) => v.id)
+    );
 
     for (const g of seed.grammarSections) {
       db.runSync(
@@ -321,6 +338,11 @@ export function upsertBundledContent(
         ]
       );
     }
+    pruneRemovedRowsById(
+      db,
+      "grammar_sections",
+      seed.grammarSections.map((g) => g.id)
+    );
 
     for (const cn of seed.cultureNotes) {
       db.runSync(
@@ -348,6 +370,11 @@ export function upsertBundledContent(
         ]
       );
     }
+    pruneRemovedRowsById(
+      db,
+      "culture_notes",
+      seed.cultureNotes.map((cn) => cn.id)
+    );
 
     for (const rt of seed.readingTexts) {
       db.runSync(
@@ -381,6 +408,11 @@ export function upsertBundledContent(
         ]
       );
     }
+    pruneRemovedRowsById(
+      db,
+      "reading_texts",
+      seed.readingTexts.map((rt) => rt.id)
+    );
 
     for (const ex of seed.lessonExercises) {
       db.runSync(
@@ -402,6 +434,11 @@ export function upsertBundledContent(
         ]
       );
     }
+    pruneRemovedRowsById(
+      db,
+      "lesson_exercises",
+      seed.lessonExercises.map((ex) => ex.id)
+    );
 
     // Remove the 4 legacy dummy lessons with dead corpus.surayt.com 404 links
     db.execSync(`

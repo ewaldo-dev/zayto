@@ -1,5 +1,13 @@
 import type { ExamLevel } from "../core/config/examLevelOptions";
-import { sqliteTable, text, integer, real, index, primaryKey } from "drizzle-orm/sqlite-core";
+import {
+  sqliteTable,
+  text,
+  integer,
+  real,
+  index,
+  primaryKey,
+  unique,
+} from "drizzle-orm/sqlite-core";
 
 export const appMeta = sqliteTable("app_meta", {
   key: text("key").primaryKey().notNull(),
@@ -87,6 +95,44 @@ export const verbConjugations = sqliteTable(
   },
   (table) => ({
     wordIdIdx: index("idx_conj_word_id").on(table.wordId),
+    conjUnique: unique("idx_conj_unique").on(table.wordId, table.tense, table.person),
+  })
+);
+
+export type ParadigmKind = "verb" | "fixed" | "color" | "adjective" | "person" | "animal";
+
+/** One complete table of forms, such as a verb tense. Root, stem and tense: verbs only. */
+export const paradigms = sqliteTable("paradigms", {
+  id: text("id").primaryKey().notNull(),
+  kind: text("kind").$type<ParadigmKind>().notNull(),
+  nameNl: text("name_nl").notNull(),
+  root: text("root"),
+  stem: text("stem"),
+  tense: text("tense").$type<"present" | "past">(),
+  noteNl: text("note_nl"),
+  orderIndex: integer("order_index").notNull().unique(),
+});
+
+export const paradigmForms = sqliteTable(
+  "paradigm_forms",
+  {
+    paradigmId: text("paradigm_id")
+      .notNull()
+      .references(() => paradigms.id, { onDelete: "cascade" }),
+    person: text("person").notNull(),
+    suraytLat: text("surayt_lat").notNull(),
+    suraytSerto: text("surayt_serto").notNull(),
+    translationNl: text("translation_nl").notNull(),
+    /** "learner": reviewed by a learner of Surayt. "source": taken from the course. */
+    origin: text("origin").$type<"source" | "learner">().notNull(),
+    /** The word card with the same form and meaning, if there is one. */
+    wordId: text("word_id").references(() => words.id, { onDelete: "set null" }),
+    orderIndex: integer("order_index").notNull(),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.paradigmId, table.person] }),
+    orderUnique: unique().on(table.paradigmId, table.orderIndex),
+    wordIdIdx: index("idx_paradigm_forms_word_id").on(table.wordId),
   })
 );
 
@@ -420,6 +466,8 @@ export type LessonRow = typeof lessons.$inferSelect;
 export type WordRow = typeof words.$inferSelect;
 export type LessonWordRow = typeof lessonWords.$inferSelect;
 export type VerbConjugationRow = typeof verbConjugations.$inferSelect;
+export type ParadigmRow = typeof paradigms.$inferSelect;
+export type ParadigmFormRow = typeof paradigmForms.$inferSelect;
 export type SentenceRow = typeof sentences.$inferSelect;
 export type AlphabetLetterRow = typeof alphabetLetters.$inferSelect;
 export type AlphabetVowelRow = typeof alphabetVowels.$inferSelect;

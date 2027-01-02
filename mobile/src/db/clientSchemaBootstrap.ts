@@ -1,3 +1,4 @@
+import { PARADIGM_DDL } from "./paradigmContent";
 import type { SqliteParam, SyncSqliteExecutor } from "./seedReconciliation";
 import { addMissingColumns, ensureSrsSchema } from "./srsSchemaBootstrap";
 
@@ -98,6 +99,7 @@ export function ensureRuntimeTables(
       sent_at INTEGER
     );
     CREATE INDEX IF NOT EXISTS idx_feedback_status ON feedback_outbox(status, created_at);
+    ${PARADIGM_DDL}
   `);
 }
 
@@ -300,6 +302,7 @@ export function ensureSchemaV2(db: RawSqliteDb): void {
     );
     CREATE INDEX IF NOT EXISTS idx_sentence_words_sentence ON sentence_words(sentence_id);
     CREATE INDEX IF NOT EXISTS idx_sentence_words_word ON sentence_words(word_id);
+    ${PARADIGM_DDL}
   `);
 
   const additiveColumns = [
