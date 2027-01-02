@@ -18,8 +18,8 @@ from processors.content_hygiene import clean_content_hygiene  # noqa: E402
 from processors.dictionary_cleaner import clean_dictionary_entries  # noqa: E402
 from processors.learning_path_builder import (  # noqa: E402
     LEARNING_PATH_PATH,
+    apply_learning_path,
     load_learning_path,
-    write_learning_path,
 )
 from processors.paradigm_builder import (  # noqa: E402
     PARADIGMS_PATH,
@@ -506,7 +506,7 @@ class SuraytDatabaseBuilder:
             )
             # Last, because the steps above can still add or remove words.
             if learning_path is not None:
-                write_learning_path(conn, learning_path)
+                apply_learning_path(conn, learning_path)
             if paradigms is not None:
                 write_paradigms(conn, paradigms)
 

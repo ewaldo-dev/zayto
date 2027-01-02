@@ -7,6 +7,7 @@ import {
   wordRepository,
 } from "../../../core/db/repositories";
 import { LessonRow, WordRow } from "../../../db/schema";
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import { describeCourseStep } from "../../../engine/courseStepRoute";
 import { LESSON_ROUND_WORDS } from "../../../engine/learningPathMeta";
 import { readLearningProgress, readSertoAccess } from "../../../engine/learningProgressReader";
@@ -221,6 +222,12 @@ function loadRefreshRound(lessonId: string, writingMuted = false): LoadedLessonR
   };
 }
 
+function addSentenceToSilentCard(step: LessonStep): LessonStep {
+  if (step.type !== "intro" || hasPlayableAudio(step.word)) return step;
+  const sentence = wordRepository.getSentenceWithWord(step.word.id);
+  return sentence ? { ...step, sentence } : step;
+}
+
 function loadNormalRound(lessonId: string, writingMuted = false): LoadedLessonRound {
   // Entry guard before running the heavy anchor/dialogue pipeline: never start an unrequested
   // refresher loop when the chapter exam was already attempted/requires remediation.
@@ -314,7 +321,7 @@ function loadNormalRound(lessonId: string, writingMuted = false): LoadedLessonRo
 
   return {
     roundData: data,
-    steps,
+    steps: steps.map(addSentenceToSilentCard),
     isCompleted: false,
     completionResolution: null,
   };

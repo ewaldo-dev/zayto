@@ -9,6 +9,7 @@ import { useSuryoyeTheme } from "../../theme/colors";
 import { centeredContentStyle } from "../../theme/layout";
 import { SURAYT_FONTS } from "../../theme/typography";
 import { suraytAudio } from "../../engine/audio";
+import { hasPlayableAudio } from "../../engine/audioSequenceModel";
 import type { AudioPlaybackRate } from "../../engine/useAudioPlaybackState";
 import { computeUniqueStepProgressPct } from "../../core/progress/goalGradientModel";
 import { navigateBackOrReplace } from "../../engine/backNavigation";
@@ -278,7 +279,11 @@ export default function ReviewSessionScreen() {
                   latinOnly={currentStep.latinOnly}
                   latinHintRevealed={ctrl.latinHintRevealed}
                   onRevealLatinHint={ctrl.revealLatinHint}
-                  onPlayAudio={silentMode ? undefined : () => playWordByHand(currentStep.word, 1.0)}
+                  onPlayAudio={
+                    silentMode || !hasPlayableAudio(currentStep.word)
+                      ? undefined
+                      : () => playWordByHand(currentStep.word, 1.0)
+                  }
                 />
               )}
 

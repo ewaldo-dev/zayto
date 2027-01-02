@@ -28,6 +28,8 @@ from processors.paradigm_builder import (  # noqa: E402
     script_errors,
     text_errors,
 )
+from processors.sentence_placement import place_sentences  # noqa: E402
+from processors.sentence_words_builder import build_sentence_words  # noqa: E402
 from processors.unicode_normalizer import SuraytUnicodeNormalizer  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -237,6 +239,17 @@ def write_learning_path(
     return stats
 
 
+def apply_learning_path(
+    conn: sqlite3.Connection, path: dict[str, Any], dry_run: bool = False
+) -> dict[str, int]:
+    """Chapters and cards first: they decide which sentences a learner can follow, and when."""
+    stats = write_learning_path(conn, path, dry_run=dry_run)
+    if dry_run:
+        return stats
+    build_sentence_words(conn, commit=False)
+    return {**stats, "sentences": place_sentences(conn)}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Write data/learning_path.json to surayt.db.")
     parser.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
@@ -248,7 +261,7 @@ def main() -> int:
     conn = sqlite3.connect(args.db)
     try:
         conn.execute("PRAGMA foreign_keys = ON")
-        stats = write_learning_path(conn, load_learning_path(args.source), dry_run=args.dry_run)
+        stats = apply_learning_path(conn, load_learning_path(args.source), dry_run=args.dry_run)
         if not args.dry_run:
             if args.bump_version is not None:
                 conn.execute(

@@ -7,6 +7,7 @@ import { SentenceWordBuilder } from "../../../components/exercises/SentenceWordB
 import { PhoneticTypeInput } from "../../../components/exercises/PhoneticTypeInput";
 import { SpeakShadowStep } from "../../../components/exercises/SpeakShadowStep";
 import { Pill } from "@suryoye-ui";
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import { cleanLatinDisplay } from "../../../engine/suraytLinguistics";
 import { isSentenceLessonStep, LessonStep } from "../../../engine/lessonSession";
 import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
@@ -67,6 +68,7 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
       {step?.type === "intro" && (
         <LessonIntroCard
           word={step.word}
+          sentence={step.sentence}
           showLatin={ctrl.showIntroLatin}
           latinOnly={step.latinOnly}
           onPlayAudio={ctrl.handlePlayAudio}
@@ -156,7 +158,7 @@ export const LessonStageView: React.FC<LessonStageViewProps> = ({
               latinOnly={step.latinOnly}
               latinHintRevealed={ctrl.latinHintRevealed}
               onRevealLatinHint={ctrl.revealLatinHint}
-              onPlayAudio={() => playByHand(1.0)}
+              onPlayAudio={hasPlayableAudio(step.word) ? () => playByHand(1.0) : undefined}
             />
           )}
 

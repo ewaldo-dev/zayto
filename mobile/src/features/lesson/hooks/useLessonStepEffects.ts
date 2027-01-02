@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { type PlayPronunciationOptions, suraytAudio } from "../../../engine/audio";
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import { isSentenceLessonStep, LessonStep } from "../../../engine/lessonSession";
 import { useAppStore } from "../../../store/useAppStore";
 import {
@@ -7,13 +8,15 @@ import {
   setActiveStudyContext,
 } from "../../feedback/model/breadcrumbTracker";
 
-/** Plays the sentence of a sentence step, or else the word of the step. */
+/** Plays the sentence of a sentence step, or else the word of the step, if it was recorded. */
 export function playLessonStepAudio(
   step: LessonStep,
   playbackRate = 1.0,
   options?: PlayPronunciationOptions
 ): void {
-  const { id, audioUrl, audioAltUrl } = isSentenceLessonStep(step) ? step.sentence : step.word;
+  const spoken = isSentenceLessonStep(step) ? step.sentence : step.word;
+  if (!hasPlayableAudio(spoken)) return;
+  const { id, audioUrl, audioAltUrl } = spoken;
   suraytAudio.playPronunciation(id, audioUrl, playbackRate, audioAltUrl, options);
 }
 
@@ -82,7 +85,7 @@ export function useLessonStepEffects({
 
     if (!isSilent) {
       if (currentStep.type === "audio_only" || currentStep.type === "surayt_to_nl") {
-        markAudioAutoplayed();
+        if (hasPlayableAudio(currentStep.word)) markAudioAutoplayed();
         autoPlayLessonStepAudio(currentStep);
       } else if (currentStep.type === "dialogue_listen" && currentStep.sentence) {
         autoPlayLessonStepAudio(currentStep);

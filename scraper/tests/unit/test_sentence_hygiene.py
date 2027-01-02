@@ -319,19 +319,11 @@ class TestBundledSuraytDbAudit:
             ).fetchone()
             assert typo_row is not None and typo_row[0] == "ze zijn gegaan"
 
-            for family_prefix, min_expected in (
-                ("lesson_03%", 18),
-                ("lesson_04%", 15),
-                ("lesson_10%", 25),
-            ):
-                count = conn.execute(
-                    "SELECT COUNT(*) FROM sentences "
-                    "WHERE lesson_id LIKE ? AND sentence_kind = 'conversation'",
-                    (family_prefix,),
-                ).fetchone()[0]
-                assert count >= min_expected, (
-                    f"{family_prefix} expected >= {min_expected} conversation rows, got {count}"
-                )
+            placed = conn.execute(
+                "SELECT COUNT(*) FROM sentences s JOIN lessons l ON l.id = s.lesson_id "
+                "WHERE l.course_part > 0 AND s.sentence_kind = 'conversation'"
+            ).fetchone()[0]
+            assert placed >= 118
 
             story_sections = (
                 "1.4.1",

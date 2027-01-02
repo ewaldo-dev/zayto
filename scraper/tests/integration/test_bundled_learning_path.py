@@ -10,6 +10,7 @@ import pytest
 
 from processors.learning_path_builder import load_learning_path
 from processors.paradigm_builder import DEFAULT_DB_PATH
+from processors.sentence_placement import find_sentence_chapters
 
 PREVIOUS_DB = (
     Path(__file__).resolve().parents[3] / "mobile" / "tests" / "fixtures" / "surayt-v37.db.gz"
@@ -106,3 +107,16 @@ def test_every_card_has_serto_and_dutch(bundled):
     )
     version = bundled.execute("SELECT value FROM app_meta WHERE key = 'content_version'")
     assert version.fetchone() == ("38",)
+
+
+@pytest.mark.integration
+def test_sentences_stand_where_every_core_word_is_known(bundled):
+    expected = find_sentence_chapters(bundled)
+    placed = bundled.execute(
+        """
+        SELECT s.id, l.order_index FROM sentences s JOIN lessons l ON l.id = s.lesson_id
+        WHERE l.course_part > 0
+        """
+    ).fetchall()
+    assert dict(placed) == expected
+    assert len(placed) >= 158

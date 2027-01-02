@@ -4,6 +4,7 @@ import { isEarnedResult } from "../../../core/progress/earnedResult";
 import { triggerSelectionHaptic } from "../../../core/utils/hapticsUtils";
 import { convertWordWriteStepToFallback } from "../../../engine/lessonSession";
 import { suraytAudio } from "../../../engine/audio";
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import { resolveRoundBonusXp } from "../../../engine/levels";
 import { endSession } from "../../../engine/sessionFeedback";
 import { recordExerciseAttempt, recordLessonCompletion } from "../../../engine/tracker";
@@ -122,7 +123,7 @@ export function useReviewSessionController(
               { haptic: false }
             );
           }
-        } else if (!isParadigmReviewStep(currentStep)) {
+        } else if (!isParadigmReviewStep(currentStep) && hasPlayableAudio(currentStep.word)) {
           suraytAudio.playPronunciation(
             currentStep.word.id,
             currentStep.word.audioUrl,
@@ -217,7 +218,7 @@ export function useReviewSessionController(
   useEffect(() => {
     if (!currentStep || isCompleted) return;
     markStepStarted();
-    if (!silentMode && currentWordStep) {
+    if (!silentMode && currentWordStep && hasPlayableAudio(currentWordStep.word)) {
       if (currentWordStep.type === "audio_only" || currentWordStep.type === "surayt_to_nl") {
         markAudioAutoplayed();
         suraytAudio.playPronunciation(

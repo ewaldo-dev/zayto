@@ -73,7 +73,7 @@ describe("bundled content never yields two readings of one answer", () => {
   it("never offers two sentences with the same meaning in the food dialogue", () => {
     const { sentences } = loadContent();
     const byId = new Map(sentences.map((s) => [s.id, s]));
-    const pool = sentences.filter((s) => s.lessonId === LESSON);
+    const pool = sentences.filter((s) => s.id.startsWith("s_u10_"));
     for (const id of ["s_u10_d345268e6d", "s_u10_3e05401166"]) {
       for (let i = 0; i < 100; i += 1) {
         const labels = buildLengthMatchedDialogueOptions(byId.get(id)!, pool).map(

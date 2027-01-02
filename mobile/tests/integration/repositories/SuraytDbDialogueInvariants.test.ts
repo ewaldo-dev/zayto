@@ -15,6 +15,7 @@ import {
   MAX_DISTRACTOR_WORD_DELTA,
 } from "../../../src/engine/dialogueSelector";
 import { buildLessonSteps, isDialogueLessonStep } from "../../../src/engine/lessonSession";
+import { FIRST_RENEWED_CHAPTER_ID } from "../../../src/engine/renewedLearningPath";
 import { normalizeAudioFilenameKey } from "../../../src/engine/sentenceEligibility";
 
 const BUNDLED_DB_PATH = path.resolve(__dirname, "../../../assets/database/surayt.db");
@@ -35,7 +36,7 @@ async function openReadOnlyBundledDb() {
   return { db, sqlDb };
 }
 
-describe("Bundled surayt.db dialogue invariants (order_index 1..47)", () => {
+describe("Bundled surayt.db dialogue invariants", () => {
   it("enforces data hygiene, blocks s_u06_30303a16ba in lesson_06_bayto, and guarantees 0 unknown core + delta <= 3 across all lessons", async () => {
     const { db, sqlDb } = await openReadOnlyBundledDb();
     try {
@@ -79,7 +80,7 @@ describe("Bundled surayt.db dialogue invariants (order_index 1..47)", () => {
         seenMp3.add(fname);
       }
 
-      // 3. Simulate linear progression order_index 1..45 (plus completed Alphabet I parked at ord=98)
+      // 3. Simulate linear progression over the path and the parked chapters, Alphabet I completed
       const allLessons = db
         .select()
         .from(schema.lessons)
@@ -211,7 +212,7 @@ describe("Bundled surayt.db dialogue invariants (order_index 1..47)", () => {
     }
   });
 
-  test("Phase 2 invariants: lesson_06_bayto title, valid 3-7 build_chunks_json, and Round 1 anchor unlock on lesson_03_slomo", async () => {
+  test("Phase 2 invariants: lesson_06_bayto title, valid 3-7 build_chunks_json, and Round 1 anchor unlock on the first chapter", async () => {
     const { db, sqlDb } = await openReadOnlyBundledDb();
     try {
       const lessonRepo = new LessonRepository(db);
@@ -232,8 +233,8 @@ describe("Bundled surayt.db dialogue invariants (order_index 1..47)", () => {
         }
       }
 
-      // Fresh learner on Round 1 of lesson_03_slomo unlocks an anchor sentence with D2 immediately
-      const round1 = lessonRepo.getRoundData("lesson_03_slomo", 4);
+      // Fresh learner on Round 1 of the first chapter unlocks an anchor sentence with D2 immediately
+      const round1 = lessonRepo.getRoundData(FIRST_RENEWED_CHAPTER_ID, 4);
       expect(round1).not.toBeNull();
       expect(round1!.anchorSentenceId).not.toBeNull();
       const steps = buildLessonSteps(

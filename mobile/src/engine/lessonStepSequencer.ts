@@ -156,11 +156,14 @@ export function buildLessonSteps(
 
   // Block C: 1 question per word across rotating harder modalities (+1 guided word_write replacing 1 production step)
   const mixed = shuffle(batchWords);
+  // The first one is the listening question, so a word with a recording comes first.
+  const heardIdx = mixed.findIndex(hasPlayableAudio);
+  if (heardIdx > 0) mixed.unshift(...mixed.splice(heardIdx, 1));
   let placedWriteStep = false;
   mixed.forEach((w, idx) => {
     const isRefresher = refresherSet.has(w.id);
     const graphemes = splitSertoGraphemes(w.suraytSerto);
-    if (idx === 0 && w.audioUrl) {
+    if (idx === 0 && hasPlayableAudio(w)) {
       pushStep("audio_only", w, undefined, isRefresher);
     } else if (idx === 1) {
       pushStep("serto_only_to_nl", w, undefined, isRefresher);

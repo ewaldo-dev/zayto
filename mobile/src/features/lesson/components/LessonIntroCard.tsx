@@ -4,13 +4,17 @@ import { SurfaceCard } from "@suryoye-ui";
 import { BoundAudioPlaybackControls } from "../../../components/audio/AudioPlaybackControls";
 import { useSuryoyeTheme } from "../../../theme/colors";
 import { SURAYT_FONTS } from "../../../theme/typography";
-import { WordRow } from "../../../db/schema";
+import type { SentenceRow, WordRow } from "../../../db/schema";
 import { DualScriptText } from "../../../components/typography/DualScriptText";
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
 import { useAppStore } from "../../../store/useAppStore";
 import type { AudioPlaybackRate } from "../../../engine/useAudioPlaybackState";
+import { WordInSentence } from "./WordInSentence";
 
 interface LessonIntroCardProps {
   word: WordRow;
+  /** A sentence with this word, for a word without a recording of its own. */
+  sentence?: SentenceRow;
   showLatin: boolean;
   latinOnly?: boolean;
   onPlayAudio: (rate: AudioPlaybackRate) => void;
@@ -18,6 +22,7 @@ interface LessonIntroCardProps {
 
 export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
   word,
+  sentence,
   showLatin,
   latinOnly = false,
   onPlayAudio,
@@ -76,14 +81,18 @@ export const LessonIntroCard: React.FC<LessonIntroCardProps> = ({
         </Text>
       )}
 
-      <View style={styles.audioControls}>
-        <BoundAudioPlaybackControls
-          itemId={word.id}
-          size="hero"
-          onPlay={() => onPlayAudio(1.0)}
-          onPlaySlow={() => onPlayAudio(0.75)}
-        />
-      </View>
+      {hasPlayableAudio(word) ? (
+        <View style={styles.audioControls}>
+          <BoundAudioPlaybackControls
+            itemId={word.id}
+            size="hero"
+            onPlay={() => onPlayAudio(1.0)}
+            onPlaySlow={() => onPlayAudio(0.75)}
+          />
+        </View>
+      ) : (
+        sentence && <WordInSentence wordLat={word.suraytLat} sentence={sentence} />
+      )}
     </SurfaceCard>
   );
 };

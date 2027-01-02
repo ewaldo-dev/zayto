@@ -20,6 +20,8 @@ import {
 } from "./lessonWordQueries";
 import { ACTIVE_LEARNED_WORD_WHERE, queryStrongWordMastery } from "./srsCardQueries";
 import { isWordLearnedForCurriculum } from "./wordQualification";
+import { hasPlayableAudio } from "../../../engine/audioSequenceModel";
+import { SENTENCE_BY_SILENT_WORD } from "../../../engine/wordSentenceAudio";
 import type { MasteryStatus } from "../../../engine/srsMastery";
 import { toLocalIsoDate } from "../../utils/localDate";
 
@@ -186,6 +188,14 @@ export class WordRepository extends BaseRepository {
           .all();
 
     return rawRows.map((row) => row.word);
+  }
+
+  /** The sentence that lets the learner hear a word without a recording of its own. */
+  getSentenceWithWord(wordId: string): SentenceRow | null {
+    const sentenceId = SENTENCE_BY_SILENT_WORD[wordId];
+    if (!sentenceId) return null;
+    const row = this.db.select().from(sentences).where(eq(sentences.id, sentenceId)).get();
+    return row && hasPlayableAudio(row) ? row : null;
   }
 
   /** One word per date, short enough for the compact card on Start. */

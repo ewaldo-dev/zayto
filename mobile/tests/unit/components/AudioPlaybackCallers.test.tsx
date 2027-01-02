@@ -98,6 +98,7 @@ const WORD = {
   suraytSerto: "ܒܝܬܐ",
   suraytLat: "bayto",
   translationNl: "huis",
+  audioUrl: "https://example.com/bayto.mp3",
 };
 
 type View = Awaited<ReturnType<typeof render>>;
