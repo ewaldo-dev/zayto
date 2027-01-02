@@ -60,6 +60,8 @@ export const SRS_MEANING_QUALIFIED_BACKFILLED_META_KEY = "srs_meaning_qualified_
 export const SKIPPED_CHECK_META_KEY = "skipped_word_check";
 /** Where the learner starts on the learning path (`LearningStartPoint` JSON). */
 export const LEARNING_START_META_KEY = "learning_start_point";
+/** Whether words or letters came last (`CourseRound`). Never backed up: words then go first. */
+export const LAST_COURSE_ROUND_META_KEY = "last_course_round";
 
 export const BACKUP_META_ALLOWLIST_KEYS = [
   ONBOARDING_PREFS_META_KEY,

@@ -66,7 +66,10 @@ export function readLearningProgress(
       nowMs,
       scriptPhase,
       useAppStore.getState().learningGoal,
-      getLearningPath().previousPath ? learningStartRepository.getStartPhaseId() : null
+      getLearningPath().previousPath ? learningStartRepository.getStartPhaseId() : null,
+      getLearningPath().scriptTrack === "beside"
+        ? studyContentRepository.getLastCourseRound()
+        : null
     ),
     scriptPhase,
   };

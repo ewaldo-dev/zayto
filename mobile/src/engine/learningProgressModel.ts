@@ -3,6 +3,7 @@ import {
   ScriptLessonDefinition,
   ScriptPhaseSummary,
 } from "../features/alphabet/engine/scriptCurriculum";
+import type { ScriptRoundDefinition } from "../features/alphabet/engine/scriptRounds";
 import { ChapterState, deriveChapterState } from "./chapterStateModel";
 import {
   findLearningPhase,
@@ -12,6 +13,8 @@ import {
   SCRIPT_PHASE_EXAM_KEY,
 } from "./learningPathMeta";
 import { getScriptWording } from "./scriptWording";
+
+export type { CourseRound } from "./chapterStateModel";
 
 export type LockReason =
   | "script_phase_incomplete"
@@ -96,6 +99,10 @@ export type LearningNextAction =
       lesson: ScriptLessonDefinition;
       completedCount: number;
       totalCount: number;
+      /** One short round of the lesson; absent on the path that teaches whole lessons. */
+      round?: ScriptRoundDefinition;
+      /** Set when it is only the turn of the letters: the step for who prefers words. */
+      alternative?: LearningNextAction;
     }
   | {
       kind: "script_phase_exam";
@@ -172,8 +179,12 @@ export interface LearningProgressSnapshot {
 export function isScriptMainStep(
   progress: Pick<LearningProgressSnapshot, "isScriptGateActive" | "primaryAction">
 ): boolean {
-  const kind = progress.primaryAction?.kind;
-  return progress.isScriptGateActive || kind === "script_lesson" || kind === "script_phase_exam";
+  const action = progress.primaryAction;
+  return (
+    progress.isScriptGateActive ||
+    action?.kind === "script_phase_exam" ||
+    (action?.kind === "script_lesson" && !action.alternative)
+  );
 }
 
 /** The learner did a round or an exam here. Known words alone do not count. */

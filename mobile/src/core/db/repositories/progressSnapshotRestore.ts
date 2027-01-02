@@ -25,6 +25,7 @@ import {
   hasRestoredLearningProgress,
   isBackupAllowlistedMetaKey,
   isStudiedSrsCard,
+  LAST_COURSE_ROUND_META_KEY,
   LEARNING_START_META_KEY,
   ProgressBackupPayload,
   RESTORED_SNAPSHOT_AT_META_KEY,
@@ -317,6 +318,7 @@ export function restoreSnapshotInTransaction(
 
   // The start point belongs to the progress: one that the file lacks is calculated again.
   tx.delete(appMeta).where(eq(appMeta.key, LEARNING_START_META_KEY)).run();
+  tx.delete(appMeta).where(eq(appMeta.key, LAST_COURSE_ROUND_META_KEY)).run();
 
   for (const entry of payload.appMeta) {
     if (!isBackupAllowlistedMetaKey(entry.key)) continue;

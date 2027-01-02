@@ -19,6 +19,7 @@ import {
 import { resolveActiveTarget, resolveNextAction } from "./learningNextAction";
 import {
   ChapterLockInfo,
+  type CourseRound,
   getEffectiveChapterState,
   hasVisitedChapter,
   LearningProgressSnapshot,
@@ -29,7 +30,7 @@ import {
   resolveChapterDisplayStatus,
 } from "./learningProgressModel";
 import { getScriptWording } from "./scriptWording";
-import { resolveScheduledScriptAction } from "./scriptScheduleModel";
+import { resolveLetterTurn, resolveScheduledScriptExam } from "./scriptScheduleModel";
 
 export {
   ChapterDisplayStatus,
@@ -61,7 +62,9 @@ export function resolveLearningProgress(
   scriptPhase: ScriptPhaseSummary | null = null,
   learningGoal: LearningGoal = "speak",
   /** From `LearningStartRepository`; null starts at the first phase. */
-  startPhaseId: number | null = null
+  startPhaseId: number | null = null,
+  /** Only beside the script: words and letters take turns. */
+  lastCourseRound: CourseRound | null = null
 ): LearningProgressSnapshot {
   // Exclude empty lessons and parked non-path alphabet chapters
   const playableLessons = allLessons
@@ -193,6 +196,11 @@ export function resolveLearningProgress(
     : null;
 
   const lessonIds = new Set(playableLessons.map((lesson) => lesson.id));
+  const scheduleInput =
+    scriptSchedule && scriptPhase
+      ? { schedule: scriptSchedule, scriptPhase, playableLessons, pathLessons, chapterLocks }
+      : null;
+  const isScriptFirst = isScriptGateActive || isReadWriteOnly(learningGoal);
   const primaryAction = resolveNextAction({
     playableLessons,
     pathLessons,
@@ -205,17 +213,13 @@ export function resolveLearningProgress(
       : activeSessions,
     nowMs,
     scriptPhase,
-    isScriptFirst: isScriptGateActive || isReadWriteOnly(learningGoal),
+    isScriptFirst,
+    letterTurn:
+      scheduleInput && !isScriptFirst ? resolveLetterTurn(scheduleInput, lastCourseRound) : null,
   });
   const scriptSideAction =
-    scriptSchedule && scriptPhase && !isScriptMainStep({ isScriptGateActive, primaryAction })
-      ? resolveScheduledScriptAction({
-          schedule: scriptSchedule,
-          scriptPhase,
-          playableLessons,
-          pathLessons,
-          chapterLocks,
-        })
+    scheduleInput && !isScriptMainStep({ isScriptGateActive, primaryAction })
+      ? resolveScheduledScriptExam(scheduleInput)
       : null;
   const { activeLessonId, activePhaseExamKey, targetPhaseId } = resolveActiveTarget(
     primaryAction,

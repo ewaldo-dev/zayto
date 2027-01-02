@@ -98,9 +98,10 @@ export async function completeLessonRound({
         getLearningPath().scriptTrack === "beside" &&
         (sessionMode === "normal" || sessionMode === "refresh");
       if (practisesChapter) {
-        await recordLessonCompletion(bonusXp, true, (tx) =>
-          studyContentRepository.markChapterPractised(id, tx)
-        );
+        await recordLessonCompletion(bonusXp, true, (tx) => {
+          studyContentRepository.markChapterPractised(id, tx);
+          studyContentRepository.setLastCourseRound("words", tx);
+        });
       } else {
         await recordLessonCompletion(bonusXp);
       }

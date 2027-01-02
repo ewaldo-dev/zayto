@@ -16,9 +16,11 @@ import {
   parseOnboardingPreferences,
 } from "../../preferences/onboardingPreferencesModel";
 import { ONBOARDING_PREFS_META_KEY } from "../../preferences/userPreferencesModel";
+import { LAST_COURSE_ROUND_META_KEY } from "../../backup/progressBackupModel";
 import {
   CHAPTER_PRACTISED_MILESTONE_PREFIX,
   CHAPTER_RESUMED_MILESTONE_PREFIX,
+  type CourseRound,
 } from "../../../engine/chapterStateModel";
 import type { TrackerTx } from "./TrackerRepository";
 import { BaseRepository, type SuraytDrizzleDb } from "./BaseRepository";
@@ -419,6 +421,23 @@ export class StudyContentRepository extends BaseRepository {
     tx.insert(studyMilestones)
       .values({ key: `${CHAPTER_PRACTISED_MILESTONE_PREFIX}${lessonId}`, completedAt: Date.now() })
       .onConflictDoNothing()
+      .run();
+  }
+
+  public getLastCourseRound(): CourseRound | null {
+    const row = this.db
+      .select({ value: appMeta.value })
+      .from(appMeta)
+      .where(eq(appMeta.key, LAST_COURSE_ROUND_META_KEY))
+      .get();
+    return row?.value === "words" || row?.value === "letters" ? row.value : null;
+  }
+
+  /** Runs in the transaction that books the finished round. */
+  public setLastCourseRound(value: CourseRound, tx: TrackerTx): void {
+    tx.insert(appMeta)
+      .values({ key: LAST_COURSE_ROUND_META_KEY, value })
+      .onConflictDoUpdate({ target: appMeta.key, set: { value } })
       .run();
   }
 

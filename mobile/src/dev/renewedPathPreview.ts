@@ -42,14 +42,7 @@ export const RENEWED_PREVIEW_PATH: LearningPathDefinition = {
   storyPlacements: {},
   scriptTrack: "beside",
   scriptSchedule: {
-    lessons: [
-      { lessonId: "script_01_letters_a", fromOrder: 1 },
-      { lessonId: "script_02_letters_b", fromOrder: 2 },
-      { lessonId: "script_03_letters_c", fromOrder: 3 },
-      { lessonId: "script_04_joining_forms", fromOrder: 4 },
-      { lessonId: "script_04_forms_begadkefat", fromOrder: 4 },
-      { lessonId: "script_05_vowels_zowe", fromOrder: 5 },
-    ],
+    roundsPerChapter: [3, 3, 3, 5, 3],
     examAfterOrder: 5,
   },
   previousPath: { lessonOrderOffset: 100, phases: LEARNING_PHASES },

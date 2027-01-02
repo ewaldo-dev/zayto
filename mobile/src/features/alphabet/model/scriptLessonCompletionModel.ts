@@ -6,6 +6,7 @@ import {
   studyContentRepository,
 } from "../../../core/db/repositories";
 import { isEarnedResult } from "../../../core/progress/earnedResult";
+import { getLearningPath } from "../../../engine/learningPathMeta";
 import { readScriptPhaseSummary } from "../../../engine/learningProgressReader";
 import { recordLessonCompletion } from "../../../engine/tracker";
 import type { TrackerTx } from "../../../core/db/repositories/TrackerRepository";
@@ -189,6 +190,9 @@ export async function completeScriptLessonSession({
         examRepository.clearRemediation(examKey || SCRIPT_PHASE_EXAM_KEY, tx);
       } else if (!isWeakMode) {
         record = recordScriptResult(deck, accuracyPct, isPassingRun, tx);
+        if (getLearningPath().scriptTrack === "beside") {
+          studyContentRepository.setLastCourseRound("letters", tx);
+        }
       }
     });
   } catch (err) {

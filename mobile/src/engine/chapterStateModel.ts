@@ -7,6 +7,9 @@ export const CHAPTER_RESUMED_MILESTONE_PREFIX = "chapter_resumed_";
 /** `study_milestones` key prefix of a chapter with a finished round (path beside the script). */
 export const CHAPTER_PRACTISED_MILESTONE_PREFIX = "chapter_practised_";
 
+/** Words and letters take turns beside the script, so the app remembers what came last. */
+export type CourseRound = "words" | "letters";
+
 export interface ChapterStateInput {
   totalWords: number;
   learnedWords: number;

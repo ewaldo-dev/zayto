@@ -1,5 +1,6 @@
 import type { LearningGoal } from "../../../core/preferences/userPreferencesModel";
 import { findLearningPhaseForOrder, getLearningPath } from "../../../engine/learningPathMeta";
+import { getScheduledRounds } from "../../../engine/scriptScheduleModel";
 import type { PhaseProgressSummary } from "../../../engine/learningProgress";
 import type {
   ScriptLessonStatusItem,
@@ -27,7 +28,9 @@ export function buildScriptStops(
   const schedule = getLearningPath().scriptSchedule;
   if (!schedule || goal === "read_write" || summary.isPhaseFullyPassed) return null;
 
-  const orderByLessonId = new Map(schedule.lessons.map((l) => [l.lessonId, l.fromOrder]));
+  const orderByLessonId = new Map(
+    [...getScheduledRounds(schedule)].reverse().map((r) => [r.round.lessonId, r.chapterOrder])
+  );
   const { activeLesson } = summary;
   const openOrder = activeLesson
     ? (orderByLessonId.get(activeLesson.id) ?? null)

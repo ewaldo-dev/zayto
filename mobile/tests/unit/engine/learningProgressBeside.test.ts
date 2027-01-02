@@ -18,7 +18,8 @@ function resolve(
   chapters: Partial<LessonWithProgress>[],
   scriptLessonsDone = 0,
   goal: LearningGoal = "speak",
-  isScriptExamPassed = false
+  isScriptExamPassed = false,
+  lastCourseRound: "words" | "letters" | null = null
 ) {
   const lessons = Array.from({ length: 6 }, (_, idx) => makeLesson(idx + 1, chapters[idx]));
   const script = resolveScriptPhaseSummary(
@@ -31,7 +32,7 @@ function resolve(
     false,
     isScriptExamPassed ? makeExamResult("phase_script") : null
   );
-  return resolveLearningProgress(lessons, {}, [], 0, script, goal);
+  return resolveLearningProgress(lessons, {}, [], 0, script, goal, null, lastCourseRound);
 }
 
 const sideOf = (progress: ReturnType<typeof resolve>) => {
@@ -43,19 +44,13 @@ describe("learning progress beside the script", () => {
   beforeEach(() => useBesidePath());
   afterEach(() => jest.restoreAllMocks());
 
-  test("a new learner starts with the first chapter, and the first script lesson beside it", () => {
+  test("a new learner starts with the first chapter and no letters yet", () => {
     const progress = resolve([]);
     expect(progress.isScriptGateActive).toBe(false);
     expect(progress.chapterLocks["lesson_01"].isLocked).toBe(false);
     expect(progress.primaryAction).toMatchObject({ kind: "lesson", lesson: { id: "lesson_01" } });
-    expect(sideOf(progress)).toBe("script_01_letters_a");
+    expect(sideOf(progress)).toBeNull();
     expect(isScriptMainStep(progress)).toBe(false);
-  });
-
-  test("a script lesson waits for its own chapter", () => {
-    expect(sideOf(resolve([{ learnedWords: 4 }], 1))).toBeNull();
-    expect(sideOf(resolve([passed], 1))).toBe("script_02_letters_b");
-    expect(sideOf(resolve([passed, passed], 1))).toBe("script_02_letters_b");
   });
 
   test("the script exam follows the last lesson and its chapter", () => {
@@ -101,10 +96,7 @@ describe("learning progress beside the script", () => {
   test("the script follows the furthest chapter, also with an unfinished one behind it", () => {
     const busy = { learnedWords: 4, isPractised: true };
     const ahead = [busy, passed, passed, passed, passed];
-    expect(sideOf(resolve(ahead, 3))).toBe("script_04_joining_forms");
     expect(sideOf(resolve(ahead, 6))).toBe("script_phase_exam");
-    // Known words alone start a chapter on paper, but the learner has not been there.
-    expect(sideOf(resolve([busy, {}, {}, {}, { learnedWords: 4 }], 1))).toBeNull();
   });
 
   test("two finished chapters lock the next one only after practice or a try", () => {

@@ -132,10 +132,10 @@ const STORY_PLACEMENTS: Readonly<Record<string, string>> = {
  */
 export type ScriptTrack = "first" | "beside";
 
-/** When a path with the script beside the conversations offers its script lessons. */
+/** When a path with the script beside the conversations offers its letter rounds. */
 export interface ScriptSchedule {
-  /** In lesson order; each one is due once the learner reaches chapter `fromOrder`. */
-  lessons: readonly { lessonId: string; fromOrder: number }[];
+  /** How many letter rounds each chapter has, from chapter 1 on. */
+  roundsPerChapter: readonly number[];
   /** The script exam is due once the learner is past this chapter. */
   examAfterOrder: number;
 }

@@ -26,10 +26,24 @@ interface NextActionInput {
   scriptPhase: ScriptPhaseSummary | null;
   /** Part 1 locks the rest, or the learner chose to learn the script before anything else. */
   isScriptFirst: boolean;
+  /** The letter round whose turn it is. */
+  letterTurn?: Extract<LearningNextAction, { kind: "script_lesson" }> | null;
 }
 
 /** Chooses the one step that the app recommends now. The first rule that applies wins. */
-export function resolveNextAction({
+export function resolveNextAction(input: NextActionInput): LearningNextAction | null {
+  const { letterTurn } = input;
+  const action = resolveCourseAction(input);
+  const canWait =
+    action?.kind === "lesson" ||
+    action?.kind === "chapter_exam" ||
+    action?.kind === "completed" ||
+    (action?.kind === "phase_exam" && !action.needsRemediation);
+  return letterTurn && canWait ? { ...letterTurn, alternative: action } : action;
+}
+
+/** The step without the letters that take turns with it. */
+function resolveCourseAction({
   playableLessons,
   pathLessons,
   pendingChapterExams,
@@ -188,7 +202,14 @@ export function resolveActiveTarget(
   let activePhaseExamKey: string | null = null;
   let targetPhaseId: number | null = null;
 
-  if (primaryAction) {
+  if (primaryAction?.kind === "script_lesson" && primaryAction.alternative) {
+    // The letters belong to the chapter that goes on after them.
+    targetPhaseId = resolveActiveTarget(
+      primaryAction.alternative,
+      phases,
+      scriptPhase
+    ).targetPhaseId;
+  } else if (primaryAction) {
     switch (primaryAction.kind) {
       case "resume_exam":
       case "expired_exam":

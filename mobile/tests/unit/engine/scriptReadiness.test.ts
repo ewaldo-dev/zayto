@@ -1,6 +1,7 @@
 import { openBundledDbCopy } from "../../../scripts/device/presetSeedSql";
 import { LEARNING_PATH } from "../../../src/engine/learningPathDefinition";
 import { getLearningPath } from "../../../src/engine/learningPathMeta";
+import { getScheduledRounds } from "../../../src/engine/scriptScheduleModel";
 import { readSertoAccess } from "../../../src/engine/learningProgressReader";
 import {
   FULL_SERTO_ACCESS,
@@ -12,6 +13,7 @@ import {
   resolveScriptPhaseSummary,
   SCRIPT_LESSONS,
 } from "../../../src/features/alphabet/engine/scriptCurriculum";
+import { SCRIPT_ROUNDS } from "../../../src/features/alphabet/engine/scriptRounds";
 import { BESIDE_PATH, useBesidePath } from "../../helpers/besidePath";
 
 function phaseAfter(lessonCount: number, isSkipped = false) {
@@ -105,12 +107,14 @@ describe("resolveSertoAccess", () => {
     expect(fresh.isOpen("\u0710")).toBe(false);
   });
 
-  it("schedules every script lesson once, in lesson order", () => {
+  it("schedules every letter round once, in teaching order", () => {
     useBesidePath();
     const { scriptSchedule } = getLearningPath();
     expect(getLearningPath()).toBe(BESIDE_PATH);
-    expect(scriptSchedule?.lessons.map((entry) => entry.lessonId)).toEqual(
-      SCRIPT_LESSONS.map((lesson) => lesson.id)
-    );
+    const scheduled = getScheduledRounds(scriptSchedule!);
+    expect(scheduled.map(({ round }) => round)).toEqual(SCRIPT_ROUNDS);
+    expect(scheduled.map(({ chapterOrder }) => chapterOrder)).toEqual([
+      1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5, 5,
+    ]);
   });
 });
