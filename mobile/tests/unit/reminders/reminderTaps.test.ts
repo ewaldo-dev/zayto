@@ -23,6 +23,7 @@ jest.mock("../../../src/features/reminders/engine/reminderService", () => ({
 let mockOnboarding = { completed: true, legalAcceptedAt: "2026-01-01" as string | null };
 let mockWelcomeBack = false;
 let mockDue = 0;
+let mockParadigmDue = 0;
 let mockAction: LearningNextAction | null = null;
 jest.mock("../../../src/engine/learningProgress", () => ({
   resolveLearningProgress: () => ({ primaryAction: mockAction }),
@@ -31,6 +32,7 @@ jest.mock("../../../src/core/db/repositories", () => ({
   analyticsRepository: {
     countDueWords: () => mockDue,
     getDueScriptReviewCount: () => 0,
+    getDueParadigmReviewCount: () => mockParadigmDue,
   },
   examRepository: { getAllResults: () => ({}), getActiveSessionSummaries: () => [] },
   lessonRepository: { getAllWithProgress: () => [] },
@@ -51,6 +53,7 @@ beforeEach(() => {
   mockOnboarding = { completed: true, legalAcceptedAt: "2026-01-01" };
   mockWelcomeBack = false;
   mockDue = 0;
+  mockParadigmDue = 0;
   mockAction = LESSON;
 });
 
@@ -63,6 +66,9 @@ describe("reminder taps", () => {
     mockAction = action({ kind: "script_lesson", lesson: { id: "script_02" } });
     expect(readReminderDestination([])).toMatchObject({ params: { id: "script_02" } });
     mockDue = 3;
+    expect(readReminderDestination(["settings"])).toMatchObject({ pathname: "/review-session" });
+    mockDue = 0;
+    mockParadigmDue = 1;
     expect(readReminderDestination(["settings"])).toMatchObject({ pathname: "/review-session" });
   });
 

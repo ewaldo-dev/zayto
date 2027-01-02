@@ -24,9 +24,10 @@ export function readReminderDestination(segments: readonly string[]): Href | nul
   }
   const nowMs = Date.now();
   const scriptDue = analyticsRepository.getDueScriptReviewCount(nowMs);
+  const paradigmDue = analyticsRepository.getDueParadigmReviewCount(nowMs);
   const { primaryAction } = readLearningProgress(undefined, nowMs);
   return resolveReminderDestination(
-    analyticsRepository.countDueWords(nowMs) + scriptDue,
+    analyticsRepository.countDueWords(nowMs) + scriptDue + paradigmDue,
     useAppStore.getState().reviewSilentMode,
     primaryAction
   );

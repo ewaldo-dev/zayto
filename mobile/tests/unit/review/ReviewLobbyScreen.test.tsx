@@ -61,6 +61,8 @@ jest.mock("../../../src/core/db/repositories", () => ({
     countStruggleWords: (limit: number) => Math.min(limit, mockStruggleWords.length),
     getDueScriptReviewCount: () => 0,
     getScriptLearnedCount: () => mockScriptLearnedCount,
+    getDueParadigmReviewCount: () => 0,
+    getParadigmLearnedCount: () => 0,
   },
   examRepository: {
     getResult: () => null,

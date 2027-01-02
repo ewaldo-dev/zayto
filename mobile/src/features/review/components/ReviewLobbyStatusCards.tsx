@@ -10,8 +10,10 @@ import { ReviewStatusCard } from "./ReviewStatusCard";
 interface ReviewDueHeroCardProps {
   wordDueCount: number;
   scriptDueCount: number;
+  paradigmDueCount?: number;
   plannedWordCount: number;
   plannedScriptCount: number;
+  plannedParadigmCount?: number;
   heroBody: string;
   compact: boolean;
   onStartDue: () => void;
@@ -23,8 +25,10 @@ interface ReviewDueHeroCardProps {
 export function ReviewDueHeroCard({
   wordDueCount,
   scriptDueCount,
+  paradigmDueCount = 0,
   plannedWordCount,
   plannedScriptCount,
+  plannedParadigmCount = 0,
   heroBody,
   compact,
   onStartDue,
@@ -48,14 +52,14 @@ export function ReviewDueHeroCard({
           </Text>
         </View>
         <Pill
-          label={`${formatDueCountsNl(wordDueCount, scriptDueCount)} open`}
+          label={`${formatDueCountsNl(wordDueCount, scriptDueCount, paradigmDueCount)} open`}
           tone="solidTranslucent"
           style={styles.heroPill}
         />
       </View>
 
       <Text style={[styles.heroTitle, { color: theme.onSolid }]}>
-        {formatDueCountsNl(plannedWordCount, plannedScriptCount)} oefenen
+        {formatDueCountsNl(plannedWordCount, plannedScriptCount, plannedParadigmCount)} oefenen
       </Text>
       <Text style={[styles.heroBody, { color: theme.onSolidMuted }]}>{heroBody}</Text>
 

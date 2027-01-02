@@ -3,6 +3,7 @@ import { getSrsItemPolicy } from "../../../src/engine/srsItemPolicy";
 describe("getSrsItemPolicy", () => {
   test.each([
     ["word", undefined, 0.9, 3],
+    ["conjugation", undefined, 0.9, 2],
     ["letter", "base_letter", 0.95, 2],
     ["letter", "variant", 0.95, 1],
     ["vowel", "vowel", 0.95, 1],
@@ -22,8 +23,7 @@ describe("getSrsItemPolicy", () => {
     expect(getSrsItemPolicy("vowel").requiredPillars).toBe(1);
   });
 
-  test("sentences and conjugations are not schedulable", () => {
+  test("sentences are not schedulable", () => {
     expect(getSrsItemPolicy("sentence").schedulable).toBe(false);
-    expect(getSrsItemPolicy("conjugation").schedulable).toBe(false);
   });
 });

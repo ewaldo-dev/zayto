@@ -209,16 +209,10 @@ describe("Fase 2: paradigm storage, atomic turn transaction, backup, and schedul
       })
     );
 
-    // Fase 2 keeps conjugation schedulable=false, so default due counts/queues return 0 / []
-    expect(getSrsItemPolicy("conjugation").schedulable).toBe(false);
-    expect(analyticsRepo.getDueParadigmReviewCount(futureDay)).toBe(0);
-    expect(analyticsRepo.getDueParadigmReviewQueue(2, futureDay)).toEqual([]);
-
-    // With explicit override (simulating Fase 4), due card surfaces cleanly
-    expect(analyticsRepo.getDueParadigmReviewCount(futureDay, { ignoreSchedulable: true })).toBe(1);
-    const dueCards = analyticsRepo.getDueParadigmReviewQueue(2, futureDay, {
-      ignoreSchedulable: true,
-    });
+    // Fase 4 enables conjugation schedulable=true, so due counts and queues return the card
+    expect(getSrsItemPolicy("conjugation").schedulable).toBe(true);
+    expect(analyticsRepo.getDueParadigmReviewCount(futureDay)).toBe(1);
+    const dueCards = analyticsRepo.getDueParadigmReviewQueue(2, futureDay);
     expect(dueCards).toHaveLength(1);
     expect(dueCards[0].paradigmId).toBe("par_a1bc_i_present");
   });

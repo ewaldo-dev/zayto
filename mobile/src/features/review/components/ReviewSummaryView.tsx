@@ -18,17 +18,19 @@ import { useSessionCelebration } from "../../post-session/hooks/useSessionCelebr
 import { buildSummaryStatusLines } from "../../post-session/summaryStatusLines";
 import { useStoreReviewPrompt } from "../../store-review/hooks/useStoreReviewPrompt";
 import { ReviewSessionMode } from "../model/reviewBatchBuilder";
-import { resolvePlannedReviewCounts } from "../model/reviewDueModel";
+import { formatDueCountsNl, resolvePlannedReviewCounts } from "../model/reviewDueModel";
 
 interface ReviewSummaryViewProps {
   mode: ReviewSessionMode;
   cardCount: number;
   wordCount: number;
   scriptCount: number;
+  paradigmCount?: number;
   accuracy: number;
   sessionXp: number;
   remainingWordDueCount: number;
   remainingScriptDueCount: number;
+  remainingParadigmDueCount?: number;
   onNextRound: () => void;
   onFinish: () => void;
 }
@@ -38,10 +40,12 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   cardCount,
   wordCount,
   scriptCount,
+  paradigmCount = 0,
   accuracy,
   sessionXp,
   remainingWordDueCount,
   remainingScriptDueCount,
+  remainingParadigmDueCount = 0,
   onNextRound,
   onFinish,
 }) => {
@@ -50,15 +54,21 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   const dailyGoalXp = useAppStore((s) => s.dailyGoalXp);
   const activeToday = useAppStore(formatActiveTodayNl);
   const currentStreak = useAppStore((s) => s.currentStreak);
-  const remainingDueCount = remainingWordDueCount + remainingScriptDueCount;
-  const remainingLabel =
-    remainingWordDueCount > 0 && remainingScriptDueCount > 0
-      ? `${remainingWordDueCount} ${remainingWordDueCount === 1 ? "woord" : "woorden"} en ${remainingScriptDueCount} ${remainingScriptDueCount === 1 ? "teken" : "tekens"}`
-      : remainingWordDueCount > 0
-        ? `${remainingWordDueCount} ${remainingWordDueCount === 1 ? "woord" : "woorden"}`
-        : `${remainingScriptDueCount} ${remainingScriptDueCount === 1 ? "teken" : "tekens"}`;
+  const remainingDueCount =
+    remainingWordDueCount + remainingScriptDueCount + remainingParadigmDueCount;
+  const remainingLabel = formatDueCountsNl(
+    remainingWordDueCount,
+    remainingScriptDueCount,
+    remainingParadigmDueCount
+  );
   const mixLabel =
-    wordCount > 0 && scriptCount > 0 ? "Woorden en tekens" : scriptCount > 0 ? "Tekens" : "Woorden";
+    paradigmCount > 0
+      ? "Vragen"
+      : wordCount > 0 && scriptCount > 0
+        ? "Woorden en tekens"
+        : scriptCount > 0
+          ? "Tekens"
+          : "Woorden";
 
   const daily = formatDailyGoalProgressNl(todayXp, dailyGoalXp);
   const { olive, fromPct } = useSessionCelebration({ sessionXp });
@@ -73,7 +83,8 @@ export const ReviewSummaryView: React.FC<ReviewSummaryViewProps> = ({
   const canContinueDue = mode === "due" && remainingDueCount > 0;
   const nextRoundSize = resolvePlannedReviewCounts(
     remainingWordDueCount,
-    remainingScriptDueCount
+    remainingScriptDueCount,
+    remainingParadigmDueCount
   ).totalCount;
 
   return (
