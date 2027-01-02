@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/sqlite-core";
 import {
   alphabetLetters,
   alphabetVowels,
+  paradigms,
   sentences,
   srsCards,
   srsItemPillars,
@@ -31,6 +32,8 @@ const HAS_ACTIVE_CONTENT = sql`(
     SELECT 1 FROM ${alphabetVowels}
     WHERE ${alphabetVowels.id} = ${srsCards.itemId} AND ${alphabetVowels.system} = 'surayt'
       AND ${alphabetVowels.symbolSerto} <> '' AND ${alphabetVowels.latinValue} <> ''))
+  OR (${srsCards.itemType} = 'conjugation' AND EXISTS (
+    SELECT 1 FROM ${paradigms} WHERE ${paradigms.id} = ${srsCards.itemId}))
 )`;
 
 /** Keeps `srs_cards` in step with the content: adds, archives, and restores cards. */

@@ -27,6 +27,11 @@ export const ACTIVE_SCRIPT_CARD_WHERE = and(
   isNull(srsCards.archivedAt)
 );
 
+export const ACTIVE_PARADIGM_CARD_WHERE = and(
+  eq(srsCards.itemType, "conjugation"),
+  isNull(srsCards.archivedAt)
+);
+
 /** Due from the start of its local day, so practising earlier than yesterday loses no day. */
 export function dueOn(nowMs: number) {
   return lt(srsCards.nextReviewAt, getLocalMidnight(nowMs, 1));

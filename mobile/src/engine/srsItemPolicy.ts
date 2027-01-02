@@ -19,8 +19,8 @@ const POLICIES: Record<Exclude<SrsItemType, "letter"> | ScriptItemKind, SrsItemP
   base_letter: { retention: 0.95, requiredPillars: 2, schedulable: true },
   variant: { retention: 0.95, requiredPillars: 1, schedulable: true },
   vowel: { retention: 0.95, requiredPillars: 1, schedulable: true },
-  // No exercise writes conjugation cards yet.
-  conjugation: { retention: 0.9, requiredPillars: 3, schedulable: false },
+  // Turned on in Phase 4 once the review UI handles conjugation turns.
+  conjugation: { retention: 0.9, requiredPillars: 2, schedulable: false },
   // A wrong sentence does not prove that each word in it was forgotten.
   sentence: { retention: 0.9, requiredPillars: 3, schedulable: false },
 };

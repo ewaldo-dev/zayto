@@ -5,6 +5,7 @@ import { ExamRepository } from "./ExamRepository";
 import { FeedbackRepository } from "./FeedbackRepository";
 import { LessonRepository } from "./LessonRepository";
 import { MissedWordsRepository } from "./MissedWordsRepository";
+import { ParadigmProgressRepository } from "./ParadigmProgressRepository";
 import { ParadigmRepository } from "./ParadigmRepository";
 import { ProgressBackupRepository } from "./ProgressBackupRepository";
 import { ScriptSpeakingRepository } from "./ScriptSpeakingRepository";
@@ -72,6 +73,7 @@ export {
   LessonRoundData,
 } from "./LessonRepository";
 export { MissedWordsRepository } from "./MissedWordsRepository";
+export { ParadigmProgressRepository } from "./ParadigmProgressRepository";
 export {
   ParadigmRepository,
   ParadigmEntry,
@@ -86,7 +88,12 @@ export {
   StruggleWordItem,
   HeatmapDayCell,
 } from "./AnalyticsRepository";
-export { DueReviewCard, DueScriptReviewCard } from "./reviewQueueQueries";
+export {
+  DueParadigmReviewCard,
+  DueReviewCard,
+  DueScriptReviewCard,
+  ParadigmQueueOptions,
+} from "./reviewQueueQueries";
 export {
   ScriptCategoryProgress,
   ScriptMasteryItem,
@@ -124,6 +131,8 @@ export {
   TrackerActivityInput,
   TrackerCardDecision,
   TrackerDialogueAttemptInput,
+  TrackerParadigmFormOutcome,
+  TrackerParadigmTurnInput,
   ComputeNextCard,
 } from "./TrackerRepository";
 export {
@@ -162,6 +171,7 @@ export const feedbackRepository = new FeedbackRepository();
 export const wordRepository = new WordRepository();
 export const lessonRepository = new LessonRepository();
 export const missedWordsRepository = new MissedWordsRepository();
+export const paradigmProgressRepository = new ParadigmProgressRepository();
 export const paradigmRepository = new ParadigmRepository();
 export const progressBackupRepository = new ProgressBackupRepository();
 export const analyticsRepository = new AnalyticsRepository();

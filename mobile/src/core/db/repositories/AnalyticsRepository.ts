@@ -7,9 +7,13 @@ import { toLocalIsoDate } from "../../utils/localDate";
 import { isActiveDay } from "./activityStatsQueries";
 import { BaseRepository } from "./BaseRepository";
 import {
+  DUE_PARADIGM_CARD_WHERE,
   DUE_SCRIPT_CARD_WHERE,
+  DueParadigmReviewCard,
   DueReviewCard,
   DueScriptReviewCard,
+  ParadigmQueueOptions,
+  queryDueParadigmCards,
   queryDueScriptCards,
   queryDueWordCards,
   queryForgettingLoad,
@@ -22,6 +26,7 @@ import {
 import { queryScriptMasteryBreakdown, ScriptMasteryBreakdown } from "./scriptMasteryQueries";
 import {
   ACTIVE_LEARNED_WORD_WHERE,
+  ACTIVE_PARADIGM_CARD_WHERE,
   ACTIVE_SCRIPT_CARD_WHERE,
   ACTIVE_WORD_CARD_WHERE,
   dueOn,
@@ -74,6 +79,29 @@ export class AnalyticsRepository extends BaseRepository {
     return this.countCards(and(ACTIVE_SCRIPT_CARD_WHERE, gte(srsCards.repetitions, 1)));
   }
 
+  /** Due paradigms for one round; returns empty while `conjugation.schedulable` is false. */
+  getDueParadigmReviewQueue(
+    limit = 2,
+    nowMs = Date.now(),
+    options?: ParadigmQueueOptions
+  ): DueParadigmReviewCard[] {
+    return queryDueParadigmCards(this.db, limit, nowMs, options);
+  }
+
+  getDueParadigmReviewCount(nowMs = Date.now(), options?: ParadigmQueueOptions): number {
+    if (!options?.ignoreSchedulable && !getSrsItemPolicy("conjugation").schedulable) {
+      return 0;
+    }
+    return this.countCards(and(DUE_PARADIGM_CARD_WHERE, dueOn(nowMs)));
+  }
+
+  getParadigmLearnedCount(options?: ParadigmQueueOptions): number {
+    if (!options?.ignoreSchedulable && !getSrsItemPolicy("conjugation").schedulable) {
+      return 0;
+    }
+    return this.countCards(and(ACTIVE_PARADIGM_CARD_WHERE, gte(srsCards.repetitions, 1)));
+  }
+
   /** Due words for one round; see `selectDueItems` for the order. */
   getDueReviewQueue(limit = 10, nowMs = Date.now()): DueReviewCard[] {
     return queryDueWordCards(this.db, limit, nowMs);
@@ -93,8 +121,13 @@ export class AnalyticsRepository extends BaseRepository {
   }
 
   /** How much the learner is expected to have forgotten in the next planned round. */
-  getForgettingLoad(wordCount: number, scriptCount: number, nowMs = Date.now()): number {
-    return queryForgettingLoad(this.db, wordCount, scriptCount, nowMs);
+  getForgettingLoad(
+    wordCount: number,
+    scriptCount: number,
+    nowMs = Date.now(),
+    paradigmCount = 0
+  ): number {
+    return queryForgettingLoad(this.db, wordCount, scriptCount, nowMs, paradigmCount);
   }
 
   getVocabularyBreakdown(nowMs = Date.now()): VocabularyBreakdown {

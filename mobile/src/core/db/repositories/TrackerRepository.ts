@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   alphabetLetters,
   dailyActivity,
+  paradigmFormProgress,
   sentencePractice,
   SkillPillar,
   SrsAttemptType,
@@ -79,6 +80,25 @@ export interface TrackerActivityInput {
   reviewsCompleted: number;
   lessonsCompleted: number;
   xpEarned: number;
+}
+
+export interface TrackerParadigmFormOutcome {
+  person: string;
+  isCorrect: boolean;
+}
+
+export interface TrackerParadigmTurnInput {
+  paradigmId: string;
+  rating: Extract<ReviewRating, 1 | 2 | 3>;
+  isCardCorrect: boolean;
+  passedPillars: readonly SkillPillar[];
+  formOutcomes: readonly TrackerParadigmFormOutcome[];
+  responseTimeMs: number;
+  nowMs: number;
+  todayIso: string;
+  xpEarned: number;
+  studySeconds: number;
+  isLessonCompletion: boolean;
 }
 
 function buildDefaultCard(itemId: string, itemType: SrsItemType): SrsCardRow {
@@ -295,6 +315,133 @@ export class TrackerRepository extends BaseRepository {
           xpEarned: input.xpEarned,
         });
       }
+    });
+  }
+
+  /**
+   * Atomically books one completed paradigm lesson or SRS turn: updates the single `conjugation`
+   * SRS card (one scheduled planning per local day), writes a review log, updates earned pillars
+   * (clearing pillars only on a scheduled lapse, never on voluntary `extra_practice`), upserts all
+   * per-form stats in `paradigm_form_progress`, and books daily activity.
+   */
+  applyParadigmTurn(
+    input: TrackerParadigmTurnInput,
+    computeNext: ComputeNextCard
+  ): TrackerCardDecision {
+    return this.db.transaction((tx) => {
+      const existing = tx
+        .select()
+        .from(srsCards)
+        .where(eq(srsCards.itemId, input.paradigmId))
+        .get();
+      const currentCard = existing ?? buildDefaultCard(input.paradigmId, "conjugation");
+      const { lastReviewedAt } = currentCard;
+      const isAnsweredToday =
+        lastReviewedAt !== null && isSameLocalDay(lastReviewedAt, input.nowMs);
+      const attemptType: Exclude<SrsAttemptType, "contextual_practice" | "skipped_check"> =
+        isAnsweredToday ? "extra_practice" : "scheduled";
+
+      const decision = computeNext({
+        card: currentCard,
+        itemType: "conjugation",
+        attemptType,
+      });
+
+      tx.insert(srsCards)
+        .values({
+          itemId: input.paradigmId,
+          itemType: "conjugation",
+          meaningQualified: decision.meaningQualified,
+          ...decision.nextState,
+        })
+        .onConflictDoUpdate({
+          target: srsCards.itemId,
+          set: {
+            itemType: "conjugation",
+            meaningQualified: decision.meaningQualified,
+            ...decision.nextState,
+          },
+        })
+        .run();
+
+      const primaryPillar: SkillPillar = input.passedPillars.includes("grammar_roots")
+        ? "grammar_roots"
+        : (input.passedPillars[0] ?? "vocabulary");
+
+      tx.insert(srsReviewLogs)
+        .values({
+          itemId: input.paradigmId,
+          itemType: "conjugation",
+          attemptType,
+          skillPillar: primaryPillar,
+          rating: input.rating,
+          isCorrect: input.isCardCorrect ? 1 : 0,
+          responseTimeMs: input.responseTimeMs,
+          reviewedAt: input.nowMs,
+          elapsedDays: lastReviewedAt === null ? null : getElapsedDays(currentCard, input.nowMs),
+          stabilityBefore: currentCard.stability,
+          stabilityAfter: decision.nextState.stability,
+          difficultyBefore: currentCard.difficulty,
+          difficultyAfter: decision.nextState.difficulty,
+          intervalDaysBefore: currentCard.intervalDays,
+          intervalDaysAfter: decision.nextState.intervalDays,
+        })
+        .run();
+
+      if (!input.isCardCorrect) {
+        // Voluntary extra_practice mistakes never erase earned pillars; only scheduled lapses do.
+        if (attemptType === "scheduled") {
+          tx.delete(srsItemPillars).where(eq(srsItemPillars.itemId, input.paradigmId)).run();
+        }
+      } else {
+        for (const pillar of input.passedPillars) {
+          tx.insert(srsItemPillars)
+            .values({
+              itemId: input.paradigmId,
+              skillPillar: pillar,
+              passedAt: input.nowMs,
+            })
+            .onConflictDoUpdate({
+              target: [srsItemPillars.itemId, srsItemPillars.skillPillar],
+              set: { passedAt: input.nowMs },
+            })
+            .run();
+        }
+      }
+
+      for (const formOutcome of input.formOutcomes) {
+        tx.insert(paradigmFormProgress)
+          .values({
+            paradigmId: input.paradigmId,
+            person: formOutcome.person,
+            attempts: 1,
+            correctCount: formOutcome.isCorrect ? 1 : 0,
+            lastIsCorrect: formOutcome.isCorrect ? 1 : 0,
+            lastPracticedAt: input.nowMs,
+          })
+          .onConflictDoUpdate({
+            target: [paradigmFormProgress.paradigmId, paradigmFormProgress.person],
+            set: {
+              attempts: sql`${paradigmFormProgress.attempts} + 1`,
+              correctCount: formOutcome.isCorrect
+                ? sql`${paradigmFormProgress.correctCount} + 1`
+                : paradigmFormProgress.correctCount,
+              lastIsCorrect: formOutcome.isCorrect ? 1 : 0,
+              lastPracticedAt: input.nowMs,
+            },
+          })
+          .run();
+      }
+
+      this.upsertDailyActivity(tx, {
+        dateIso: input.todayIso,
+        studySeconds: input.studySeconds,
+        reviewsCompleted: input.isLessonCompletion ? 0 : input.isCardCorrect ? 1 : 0,
+        lessonsCompleted: input.isLessonCompletion ? 1 : 0,
+        xpEarned: input.xpEarned,
+      });
+
+      return decision;
     });
   }
 

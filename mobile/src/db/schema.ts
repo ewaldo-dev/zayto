@@ -368,6 +368,23 @@ export const sentencePractice = sqliteTable("sentence_practice", {
   lastPracticedAt: integer("last_practiced_at"),
 });
 
+/** Per-form review stats for paradigms; no FK cascade so content updates never wipe progress. */
+export const paradigmFormProgress = sqliteTable(
+  "paradigm_form_progress",
+  {
+    paradigmId: text("paradigm_id").notNull(),
+    person: text("person").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    correctCount: integer("correct_count").notNull().default(0),
+    lastIsCorrect: integer("last_is_correct"),
+    lastPracticedAt: integer("last_practiced_at"),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.paradigmId, table.person] }),
+    paradigmIdx: index("idx_paradigm_form_progress_paradigm").on(table.paradigmId),
+  })
+);
+
 export const dailyActivity = sqliteTable("daily_activity", {
   dateIso: text("date_iso").primaryKey().notNull(), // YYYY-MM-DD
   studySeconds: integer("study_seconds").notNull().default(0),
@@ -468,6 +485,7 @@ export type LessonWordRow = typeof lessonWords.$inferSelect;
 export type VerbConjugationRow = typeof verbConjugations.$inferSelect;
 export type ParadigmRow = typeof paradigms.$inferSelect;
 export type ParadigmFormRow = typeof paradigmForms.$inferSelect;
+export type ParadigmFormProgressRow = typeof paradigmFormProgress.$inferSelect;
 export type SentenceRow = typeof sentences.$inferSelect;
 export type AlphabetLetterRow = typeof alphabetLetters.$inferSelect;
 export type AlphabetVowelRow = typeof alphabetVowels.$inferSelect;

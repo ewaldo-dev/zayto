@@ -122,6 +122,15 @@ export interface BackupSentencePracticeRecord {
   lastPracticedAt: number | null;
 }
 
+export interface BackupParadigmFormProgressRecord {
+  paradigmId: string;
+  person: string;
+  attempts: number;
+  correctCount: number;
+  lastIsCorrect: number | null;
+  lastPracticedAt: number | null;
+}
+
 export interface BackupDailyActivityRecord {
   dateIso: string;
   studySeconds: number;
@@ -174,6 +183,8 @@ export interface ProgressBackupPayload {
   srsReviewLogs: BackupSrsReviewLogRecord[];
   /** Absent in files from app versions that kept sentences in `srsCards`. */
   sentencePractice?: BackupSentencePracticeRecord[];
+  /** Absent in files from app versions before Traject 4 paradigm practice. */
+  paradigmFormProgress?: BackupParadigmFormProgressRecord[];
   dailyActivity: BackupDailyActivityRecord[];
   examResults: BackupExamResultRecord[];
   studyMilestones: BackupStudyMilestoneRecord[];
@@ -368,6 +379,25 @@ function parseSpeakingProgress(raw: unknown): BackupSpeakingProgressRecord | nul
   };
 }
 
+function parseParadigmFormProgress(raw: unknown): BackupParadigmFormProgressRecord | null {
+  if (!isPlainObject(raw)) return null;
+  const paradigmId = asNonEmptyString(raw.paradigmId);
+  const person = asNonEmptyString(raw.person);
+  if (!paradigmId || !person) return null;
+  const lastIsCorrect =
+    raw.lastIsCorrect === null || raw.lastIsCorrect === undefined
+      ? null
+      : asBinaryFlag(raw.lastIsCorrect, 0);
+  return {
+    paradigmId,
+    person,
+    attempts: asNonNegativeInt(raw.attempts, 0),
+    correctCount: asNonNegativeInt(raw.correctCount, 0),
+    lastIsCorrect,
+    lastPracticedAt: asNullableInt(raw.lastPracticedAt),
+  };
+}
+
 function parseAppMeta(raw: unknown): BackupAppMetaRecord | null {
   if (!isPlainObject(raw)) return null;
   const key = asNonEmptyString(raw.key);
@@ -428,6 +458,14 @@ export function inspectProgressBackup(raw: string): ProgressBackupInspection {
     ...(Array.isArray(parsed.sentencePractice)
       ? { sentencePractice: parseRecordArray(parsed.sentencePractice, parseSentencePractice) }
       : {}),
+    ...(Array.isArray(parsed.paradigmFormProgress)
+      ? {
+          paradigmFormProgress: parseRecordArray(
+            parsed.paradigmFormProgress,
+            parseParadigmFormProgress
+          ),
+        }
+      : {}),
     dailyActivity: parseRecordArray(parsed.dailyActivity, parseDailyActivity),
     examResults: parseRecordArray(parsed.examResults, parseExamResult),
     studyMilestones: parseRecordArray(parsed.studyMilestones, parseStudyMilestone),
@@ -439,6 +477,7 @@ export function inspectProgressBackup(raw: string): ProgressBackupInspection {
     payload.srsCards.length +
     (countRows(parsed.srsReviewLogs) - payload.srsReviewLogs.length) +
     (countRows(parsed.sentencePractice) - (payload.sentencePractice?.length ?? 0)) +
+    (countRows(parsed.paradigmFormProgress) - (payload.paradigmFormProgress?.length ?? 0)) +
     (countRows(parsed.dailyActivity) - payload.dailyActivity.length) +
     (countRows(parsed.examResults) - payload.examResults.length) +
     (countRows(parsed.studyMilestones) - payload.studyMilestones.length) +
@@ -478,7 +517,8 @@ export function hasRestoredLearningProgress(payload: ProgressBackupPayload): boo
     payload.srsCards.some(isStudiedSrsCard) ||
     payload.examResults.length > 0 ||
     payload.studyMilestones.length > 0 ||
-    payload.speakingProgress.length > 0
+    payload.speakingProgress.length > 0 ||
+    (payload.paradigmFormProgress?.length ?? 0) > 0
   );
 }
 

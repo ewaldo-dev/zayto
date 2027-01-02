@@ -3,6 +3,7 @@ import { getLocalMidnight } from "../../utils/localDate";
 import {
   alphabetLetters,
   alphabetVowels,
+  paradigms,
   SkillPillar,
   SrsCardRow,
   srsCards,
@@ -25,6 +26,7 @@ import type { AlphabetLetterItem, AlphabetVowelItem } from "./AlphabetRepository
 import type { SuraytDrizzleDb } from "./BaseRepository";
 import {
   ACTIVE_LEARNED_WORD_WHERE,
+  ACTIVE_PARADIGM_CARD_WHERE,
   ACTIVE_SCRIPT_CARD_WHERE,
   ACTIVE_WORD_CARD_WHERE,
   dueOn,
@@ -54,12 +56,25 @@ export interface DueScriptReviewCard {
   passedPillars: SkillPillar[];
 }
 
+export interface DueParadigmReviewCard {
+  paradigmId: string;
+  status: SrsStatus;
+  repetitions: number;
+  passedPillars: SkillPillar[];
+}
+
+export interface ParadigmQueueOptions {
+  /** Test-only override to inspect paradigm due queues while `schedulable` is still false. */
+  ignoreSchedulable?: boolean;
+}
+
 interface WordCardRow {
   word: WordRow;
   card: SrsCardRow;
 }
 
 export const DUE_SCRIPT_CARD_WHERE = and(ACTIVE_SCRIPT_CARD_WHERE, ne(srsCards.status, "new"));
+export const DUE_PARADIGM_CARD_WHERE = and(ACTIVE_PARADIGM_CARD_WHERE, ne(srsCards.status, "new"));
 
 /** Learned words with a past mistake that the learner has not worked off yet. */
 export const STRUGGLE_WORD_WHERE = and(
@@ -201,16 +216,64 @@ function selectDueScriptItems(db: ReadDb, limit: number, nowMs: number) {
   return selectDueItems(candidates, limit);
 }
 
+function selectDueParadigmItems(
+  db: ReadDb,
+  limit: number,
+  nowMs: number,
+  options?: ParadigmQueueOptions
+) {
+  if (!options?.ignoreSchedulable && !getSrsItemPolicy("conjugation").schedulable) {
+    return [];
+  }
+  if (limit <= 0) return [];
+  const candidates = db
+    .select({ card: srsCards })
+    .from(srsCards)
+    .innerJoin(paradigms, eq(paradigms.id, srsCards.itemId))
+    .where(and(DUE_PARADIGM_CARD_WHERE, dueOn(nowMs)))
+    .all()
+    .map(({ card }) => ({
+      card,
+      itemId: card.itemId,
+      priorityTier: 1,
+      stability: card.stability,
+      elapsedDays: getElapsedDays(card, nowMs),
+    }));
+  return selectDueItems(candidates, limit);
+}
+
+export function queryDueParadigmCards(
+  db: ReadDb,
+  limit: number,
+  nowMs: number,
+  options?: ParadigmQueueOptions
+): DueParadigmReviewCard[] {
+  const cards = selectDueParadigmItems(db, limit, nowMs, options).map(({ card }) => card);
+  if (!cards.length) return [];
+  const pillarsByItem = queryPillarsByItem(
+    db,
+    cards.map((card) => card.itemId)
+  );
+  return cards.map((card) => ({
+    paradigmId: card.itemId,
+    status: card.status,
+    repetitions: card.repetitions,
+    passedPillars: pillarsByItem.get(card.itemId) ?? [],
+  }));
+}
+
 /** Forgetting load of exactly the items that the next planned round of this size holds. */
 export function queryForgettingLoad(
   db: ReadDb,
   wordCount: number,
   scriptCount: number,
-  nowMs: number
+  nowMs: number,
+  paradigmCount = 0
 ): number {
   return sumForgettingLoad([
     ...selectDueWords(db, wordCount, nowMs),
     ...selectDueScriptItems(db, scriptCount, nowMs),
+    ...selectDueParadigmItems(db, paradigmCount, nowMs),
   ]);
 }
 
