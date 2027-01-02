@@ -48,10 +48,11 @@ import {
 import { deriveChapterState, type ChapterState } from "../../../engine/chapterStateModel";
 import {
   findLearningPhaseForOrder,
-  findPhaseExamKeyForOrder,
   getLearningPath,
+  isChapterLeftBehind,
   LESSON_ROUND_WORDS,
 } from "../../../engine/learningPathMeta";
+import { LearningStartRepository } from "./LearningStartRepository";
 import { SkippedCheckRepository } from "./SkippedCheckRepository";
 import { findRecommendedLessonIds } from "../../../engine/skippedCheckModel";
 
@@ -183,9 +184,10 @@ export class LessonRepository extends BaseRepository {
         .map((exam) => [exam.examKey, exam])
     );
 
+    const isExamPassed = (examKey: string) => Boolean(examByKey.get(examKey)?.passed);
+    const startPhaseId = new LearningStartRepository(this.db).getStartPhaseId();
     const states = pathLessons.flatMap((lesson) => {
-      const phaseKey = findPhaseExamKeyForOrder(lesson.orderIndex);
-      if (phaseKey && examByKey.get(phaseKey)?.passed) return [];
+      if (isChapterLeftBehind(lesson.orderIndex, isExamPassed, startPhaseId)) return [];
       const counts = countsByLesson.get(lesson.id);
       if (!counts || counts.total === 0) return [];
       const exam = examByKey.get(`chapter_${lesson.id}`);
@@ -205,7 +207,8 @@ export class LessonRepository extends BaseRepository {
         lesson.chapterState === "ready_for_exam" ||
         lesson.chapterState === "needs_remediation"
     );
-    if (inProgress) return inProgress.orderIndex;
+    // Words known from the old path make chapters further on look started (ADR-029).
+    if (inProgress && !getLearningPath().previousPath) return inProgress.orderIndex;
     const firstUnpassed = states.find((lesson) => lesson.chapterState !== "passed");
     return firstUnpassed ? firstUnpassed.orderIndex : null;
   }
@@ -235,7 +238,12 @@ export class LessonRepository extends BaseRepository {
       wordProgressRows,
       allLessons,
       strongMastery,
-      findSkippedLessonIds(allLessons, examByKey, resumedLessonIds),
+      findSkippedLessonIds(
+        allLessons,
+        examByKey,
+        resumedLessonIds,
+        new LearningStartRepository(this.db).getStartPhaseId()
+      ),
       new Set(Object.keys(skippedCheck.checked))
     );
 

@@ -1,13 +1,23 @@
-import { examRepository, lessonRepository, studyContentRepository } from "../core/db/repositories";
-import { findPhaseExamKeyForOrder, isActivePathLesson } from "./learningPathMeta";
+import {
+  examRepository,
+  learningStartRepository,
+  lessonRepository,
+  studyContentRepository,
+} from "../core/db/repositories";
+import { getLearningPath, isActivePathLesson, isChapterLeftBehind } from "./learningPathMeta";
 
 /** Key lookups only: this runs while the learner waits for the feedback on an answer. */
-function isInPassedPhaseAndUnpassed(lessonId: string): boolean {
+function isLeftBehindAndUnpassed(lessonId: string): boolean {
   const lesson = lessonRepository.getById(lessonId);
   if (!lesson || !isActivePathLesson(lesson)) return false;
-  const phaseKey = findPhaseExamKeyForOrder(lesson.orderIndex);
-  if (!phaseKey || !examRepository.getResult(phaseKey)?.passed) return false;
-  return !examRepository.getResult(`chapter_${lessonId}`)?.passed;
+  const isExamPassed = (examKey: string) => Boolean(examRepository.getResult(examKey)?.passed);
+  const startPhaseId = getLearningPath().previousPath
+    ? learningStartRepository.getStartPhaseId()
+    : null;
+  return (
+    isChapterLeftBehind(lesson.orderIndex, isExamPassed, startPhaseId) &&
+    !isExamPassed(`chapter_${lessonId}`)
+  );
 }
 
 /**
@@ -17,7 +27,7 @@ function isInPassedPhaseAndUnpassed(lessonId: string): boolean {
 export function markChapterResumedIfSkipped(lessonId: string): void {
   try {
     // Marking a chapter that was already started again changes nothing.
-    if (isInPassedPhaseAndUnpassed(lessonId)) studyContentRepository.markChapterResumed(lessonId);
+    if (isLeftBehindAndUnpassed(lessonId)) studyContentRepository.markChapterResumed(lessonId);
   } catch (err) {
     console.warn("Failed to mark the skipped chapter as started:", err);
   }

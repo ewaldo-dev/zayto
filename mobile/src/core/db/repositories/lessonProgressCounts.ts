@@ -4,7 +4,7 @@ import {
   CHAPTER_PRACTISED_MILESTONE_PREFIX,
   CHAPTER_RESUMED_MILESTONE_PREFIX,
 } from "../../../engine/chapterStateModel";
-import { findPhaseExamKeyForOrder, isActivePathLesson } from "../../../engine/learningPathMeta";
+import { isActivePathLesson, isChapterLeftBehind } from "../../../engine/learningPathMeta";
 import type { MasteryStatus } from "../../../engine/srsMastery";
 import type { SuraytDrizzleDb } from "./BaseRepository";
 import type { LessonWordProgressRow } from "./lessonWordQueries";
@@ -42,21 +42,20 @@ export function queryPractisedLessonIds(db: SuraytDrizzleDb): Set<string> {
   return queryLessonIdsWithMilestone(db, CHAPTER_PRACTISED_MILESTONE_PREFIX);
 }
 
-/** Lessons of a passed phase that the learner did not test or start again since. */
+/** Lessons of a phase left behind that the learner did not test or start again since. */
 export function findSkippedLessonIds(
   lessons: readonly LessonRow[],
   examByKey: ReadonlyMap<string, { passed: number }>,
-  resumedLessonIds: ReadonlySet<string>
+  resumedLessonIds: ReadonlySet<string>,
+  startPhaseId: number | null
 ): Set<string> {
-  const skipped = lessons.filter(({ id, orderIndex }) => {
-    const examKey = findPhaseExamKeyForOrder(orderIndex);
-    return (
-      examKey !== null &&
-      examByKey.get(examKey)?.passed &&
-      !examByKey.get(`chapter_${id}`)?.passed &&
+  const isExamPassed = (examKey: string) => Boolean(examByKey.get(examKey)?.passed);
+  const skipped = lessons.filter(
+    ({ id, orderIndex }) =>
+      isChapterLeftBehind(orderIndex, isExamPassed, startPhaseId) &&
+      !isExamPassed(`chapter_${id}`) &&
       !resumedLessonIds.has(id)
-    );
-  });
+  );
   return new Set(skipped.map((lesson) => lesson.id));
 }
 

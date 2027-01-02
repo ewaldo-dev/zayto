@@ -9,7 +9,8 @@ const UNLOCKED: ChapterLockInfo = { isLocked: false, reason: null, messageNl: nu
 
 export interface PhaseLockContext {
   isPhaseUnlocked: boolean;
-  phaseExamPassed: boolean;
+  /** The learner passed the phase exam, or starts after this phase. */
+  isPhaseLeftBehind: boolean;
   phaseLockMessageNl: string | null;
   /** Set while Part 1 still gates everything after it. */
   scriptLockMessageNl: string | null;
@@ -32,8 +33,8 @@ export function resolveChapterLock(
   idx: number,
   context: PhaseLockContext
 ): ChapterLockInfo {
-  // A passed chapter never locks again, and a passed phase exam opens every chapter it skipped.
-  if (phaseLessons[idx].chapterState === "passed" || context.phaseExamPassed) return UNLOCKED;
+  // A passed chapter never locks again, and every chapter of a phase left behind is open.
+  if (phaseLessons[idx].chapterState === "passed" || context.isPhaseLeftBehind) return UNLOCKED;
 
   if (context.scriptLockMessageNl !== null) {
     return {

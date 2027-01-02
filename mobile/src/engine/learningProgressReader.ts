@@ -1,5 +1,6 @@
 import {
   examRepository,
+  learningStartRepository,
   lessonRepository,
   type ExamResultRow,
   type LessonWithProgress,
@@ -60,7 +61,8 @@ export function readLearningProgress(
       activeSessions,
       nowMs,
       scriptPhase,
-      useAppStore.getState().learningGoal
+      useAppStore.getState().learningGoal,
+      getLearningPath().previousPath ? learningStartRepository.getStartPhaseId() : null
     ),
     scriptPhase,
   };

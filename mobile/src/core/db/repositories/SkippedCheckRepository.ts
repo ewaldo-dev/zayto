@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
 import { appMeta, examResults, lessons, srsCards, words, WordRow } from "../../../db/schema";
-import { findPhaseExamKeyForOrder, parsePhaseExamKey } from "../../../engine/learningPathMeta";
+import { isChapterLeftBehind, parsePhaseExamKey } from "../../../engine/learningPathMeta";
 import {
   applyCheckAnswer,
   CheckAnswer,
@@ -12,6 +12,7 @@ import {
 import { SKIPPED_CHECK_META_KEY } from "../../backup/progressBackupModel";
 import { toLocalIsoDate } from "../../utils/localDate";
 import { BaseRepository } from "./BaseRepository";
+import { LearningStartRepository } from "./LearningStartRepository";
 import { chunkArray } from "./lessonDialogueQueries";
 import { queryResumedLessonIds } from "./lessonProgressCounts";
 import {
@@ -154,21 +155,22 @@ export class SkippedCheckRepository extends BaseRepository {
 
   private readPathSnapshot() {
     const passed = this.getPassedExamKeys();
-    if (![...passed].some((key) => parsePhaseExamKey(key) !== null)) {
+    const startPhaseId = new LearningStartRepository(this.db).getStartPhaseId();
+    if (startPhaseId === null && ![...passed].some((key) => parsePhaseExamKey(key) !== null)) {
       return { passed, pathLessons: [], skipped: [] };
     }
     const resumed = queryResumedLessonIds(this.db);
     const pathLessons = this.getPathLessons();
-    const skipped = pathLessons.filter(({ id, orderIndex }) => {
-      const examKey = findPhaseExamKeyForOrder(orderIndex);
-      return (
-        examKey !== null && passed.has(examKey) && !passed.has(`chapter_${id}`) && !resumed.has(id)
-      );
-    });
+    const skipped = pathLessons.filter(
+      ({ id, orderIndex }) =>
+        isChapterLeftBehind(orderIndex, (key) => passed.has(key), startPhaseId) &&
+        !passed.has(`chapter_${id}`) &&
+        !resumed.has(id)
+    );
     return { passed, pathLessons, skipped };
   }
 
-  /** The chapters that the learning path shows as skipped. */
+  /** The chapters that the learning path shows as skipped or as before the start point. */
   private getSkippedLessons() {
     return this.readPathSnapshot().skipped;
   }

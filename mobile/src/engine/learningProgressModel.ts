@@ -34,7 +34,8 @@ export type ChapterDisplayStatus =
   | "ready_for_exam"
   | "needs_remediation"
   | "passed"
-  | "skipped";
+  | "skipped"
+  | "before_start";
 
 export interface PhaseChapter extends LessonWithProgress {
   displayStatus: ChapterDisplayStatus;
@@ -54,12 +55,14 @@ export interface PhaseProgressSummary {
   passedChapters: number;
   /** Unpassed chapters of a passed phase that were not started since. */
   skippedChapters: number;
-  /** Unpassed chapters of a passed phase that the learner started after all. */
+  /** Unpassed chapters that the learner started after moving on from the phase. */
   resumedChapters: number;
   totalChapters: number;
   allChaptersPassed: boolean;
   phaseExamKey: string;
   phaseExamPassed: boolean;
+  /** The learner starts after this phase and did not pass its exam (ADR-029). */
+  isBeforeStart?: boolean;
   phaseExamNeedsRemediation: boolean;
   phaseExamBestScore: number | null;
   isPhaseExamReady: boolean;
@@ -131,6 +134,8 @@ export type LearningNextAction =
       passedChapters: number;
       skippedChapters: number;
       resumedChapters: number;
+      /** Chapters that the learner never had to do, because they started after them. */
+      beforeStartChapters?: number;
       totalChapters: number;
       passedPhases: number;
       totalPhases: number;
@@ -202,17 +207,18 @@ const STATUS_BY_CHAPTER_STATE: Record<ChapterState, ChapterDisplayStatus> = {
 };
 
 /**
- * Passed always wins. In a passed phase every other chapter is skipped until the learner starts
+ * Passed always wins. In a phase left behind every other chapter is skipped until the learner starts
  * it again, and from then on it is at least in progress.
  */
 export function resolveChapterDisplayStatus(
   lesson: Pick<LessonWithProgress, "chapterState" | "isResumed">,
   isLocked: boolean,
-  phaseExamPassed: boolean
+  phaseExamPassed: boolean,
+  isBeforeStart = false
 ): ChapterDisplayStatus {
   if (lesson.chapterState === "passed") return "passed";
-  if (phaseExamPassed) {
-    if (!lesson.isResumed) return "skipped";
+  if (phaseExamPassed || isBeforeStart) {
+    if (!lesson.isResumed) return phaseExamPassed ? "skipped" : "before_start";
     return lesson.chapterState === "upcoming"
       ? "in_progress"
       : STATUS_BY_CHAPTER_STATE[lesson.chapterState];

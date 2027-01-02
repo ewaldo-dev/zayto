@@ -151,11 +151,15 @@ export function resolveNextAction({
 
   // Priority 8: Course completed (all phase exams passed, chapters may be skipped)
   if (playableLessons.length > 0) {
+    const beforeStartChapters = phases
+      .flatMap((p) => p.lessons)
+      .filter((l) => l.displayStatus === "before_start").length;
     return {
       kind: "completed",
       passedChapters: playableLessons.filter((l) => l.chapterState === "passed").length,
       skippedChapters: sumPhases((p) => p.skippedChapters),
       resumedChapters: sumPhases((p) => p.resumedChapters),
+      ...(beforeStartChapters > 0 && { beforeStartChapters }),
       totalChapters: playableLessons.length,
       passedPhases: phases.filter((p) => p.phaseExamPassed).length,
       totalPhases: phases.length,

@@ -2,6 +2,7 @@ import { ExamType } from "../../db/schema";
 import { LessonWithProgress } from "../../core/db/repositories";
 import { findLearningPhase, parsePhaseExamKey } from "../../engine/learningPathMeta";
 import { LearningProgressSnapshot } from "../../engine/learningProgress";
+import { isPreviousPathLessonId } from "../../engine/previousPathLinks";
 
 const STRICT_CHAPTER_KEY_RE = /^chapter_([a-z0-9_-]+)$/;
 
@@ -41,6 +42,9 @@ export function checkExamAccess(
         allowed: false,
         lockMessageNl: lock.messageNl ?? "Deze hoofdstuktoets is nog vergrendeld.",
       };
+    }
+    if (!lock && isPreviousPathLessonId(parsed.targetId)) {
+      return { allowed: false, lockMessageNl: "Dit hoofdstuk hoort bij het oude leerpad." };
     }
     return { allowed: true, lockMessageNl: null };
   }

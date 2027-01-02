@@ -7,10 +7,12 @@ import type { LearningGoal } from "../core/preferences/userPreferencesModel";
 import { ScriptPhaseSummary } from "../features/alphabet/engine/scriptCurriculum";
 import { buildPhaseLockMessageNl, resolveChapterLock } from "./chapterLockModel";
 import {
-  findLearningPhaseForOrder,
   getDisplayPhaseNumber,
   getLearningPath,
   isActivePathLesson,
+  isChapterLeftBehind,
+  isKnownExamKey,
+  isPhaseBeforeStart,
   isReadWriteOnly,
   phaseExamKey,
 } from "./learningPathMeta";
@@ -42,6 +44,10 @@ export {
   isScriptMainStep,
 } from "./learningProgressModel";
 
+function isLeftBehind(phase: PhaseProgressSummary): boolean {
+  return phase.phaseExamPassed || Boolean(phase.isBeforeStart);
+}
+
 /**
  * Pure single-source-of-truth resolver for Zayto's learning progress, hybrid mastery gating
  * (hard per phase + max 1 chapter ahead), and next recommended action.
@@ -53,7 +59,9 @@ export function resolveLearningProgress(
   activeSessions: ActiveExamSessionSummary[],
   nowMs = Date.now(),
   scriptPhase: ScriptPhaseSummary | null = null,
-  learningGoal: LearningGoal = "speak"
+  learningGoal: LearningGoal = "speak",
+  /** From `LearningStartRepository`; null starts at the first phase. */
+  startPhaseId: number | null = null
 ): LearningProgressSnapshot {
   // Exclude empty lessons and parked non-path alphabet chapters
   const playableLessons = allLessons
@@ -64,10 +72,10 @@ export function resolveLearningProgress(
     }))
     .sort((a, b) => a.orderIndex - b.orderIndex);
 
-  const { phases: pathPhases, scriptTrack, scriptSchedule } = getLearningPath();
+  const { phases: pathPhases, scriptTrack, scriptSchedule, previousPath } = getLearningPath();
   const isBeside = scriptTrack === "beside";
-  const isPhaseExamPassed = (phaseId: number) =>
-    Boolean(examResults[phaseExamKey(phaseId)]?.passed);
+  const isExamPassed = (examKey: string) => Boolean(examResults[examKey]?.passed);
+  const isPhaseExamPassed = (phaseId: number) => isExamPassed(phaseExamKey(phaseId));
 
   // An early phase exam moves the learner on without any learned word, so it counts as progress.
   const hasAnyRegularProgress =
@@ -78,11 +86,9 @@ export function resolveLearningProgress(
   );
   const scriptLockMessageNl = isScriptGateActive ? getScriptWording().chapterLockNl : null;
 
-  // Unpassed chapters of a passed phase are left behind: they never limit or steer the path.
-  const pathLessons = playableLessons.filter((l) => {
-    const phase = findLearningPhaseForOrder(l.orderIndex);
-    return phase === null || !isPhaseExamPassed(phase.id);
-  });
+  const pathLessons = playableLessons.filter(
+    (l) => !isChapterLeftBehind(l.orderIndex, isExamPassed, startPhaseId)
+  );
   const openChapterExams = pathLessons.filter(
     (l) => l.chapterState === "ready_for_exam" || l.chapterState === "needs_remediation"
   );
@@ -101,8 +107,10 @@ export function resolveLearningProgress(
     if (phaseLessons.length === 0) continue;
 
     const prevPhase = phases.length > 0 ? phases[phases.length - 1] : null;
-    const isPhaseUnlocked = prevPhase === null ? true : prevPhase.phaseExamPassed;
-    const openPhase = phases.find((p) => !p.phaseExamPassed);
+    const phaseExamPassed = isPhaseExamPassed(phase.id);
+    const isBeforeStart = !phaseExamPassed && isPhaseBeforeStart(phase.id, startPhaseId);
+    const isPhaseUnlocked = isBeforeStart || prevPhase === null || isLeftBehind(prevPhase);
+    const openPhase = phases.find((p) => !isLeftBehind(p));
     const phaseLockMessageNl =
       !isPhaseUnlocked && openPhase
         ? buildPhaseLockMessageNl(
@@ -113,13 +121,12 @@ export function resolveLearningProgress(
 
     const examKey = phaseExamKey(phase.id);
     const phaseExam = examResults[examKey];
-    const phaseExamPassed = isPhaseExamPassed(phase.id);
     const isPhaseExamUnlocked = isPhaseUnlocked && !isScriptGateActive;
 
     const lessons: PhaseChapter[] = phaseLessons.map((lesson, idx) => {
       const lock = resolveChapterLock(phaseLessons, idx, {
         isPhaseUnlocked,
-        phaseExamPassed,
+        isPhaseLeftBehind: phaseExamPassed || isBeforeStart,
         phaseLockMessageNl,
         scriptLockMessageNl,
         pendingChapterExamsCount,
@@ -127,11 +134,17 @@ export function resolveLearningProgress(
       chapterLocks[lesson.id] = lock;
       return {
         ...lesson,
-        displayStatus: resolveChapterDisplayStatus(lesson, lock.isLocked, phaseExamPassed),
+        displayStatus: resolveChapterDisplayStatus(
+          lesson,
+          lock.isLocked,
+          phaseExamPassed,
+          isBeforeStart
+        ),
       };
     });
     const passedChapters = lessons.filter((l) => l.displayStatus === "passed").length;
     const skippedChapters = lessons.filter((l) => l.displayStatus === "skipped").length;
+    const beforeStartChapters = lessons.filter((l) => l.displayStatus === "before_start").length;
     const allChaptersPassed = passedChapters === lessons.length;
 
     phases.push({
@@ -139,15 +152,21 @@ export function resolveLearningProgress(
       lessons,
       passedChapters,
       skippedChapters,
-      resumedChapters: phaseExamPassed ? lessons.length - passedChapters - skippedChapters : 0,
+      resumedChapters:
+        phaseExamPassed || isBeforeStart
+          ? lessons.length - passedChapters - skippedChapters - beforeStartChapters
+          : 0,
       totalChapters: lessons.length,
       allChaptersPassed,
       phaseExamKey: examKey,
       phaseExamPassed,
+      ...(isBeforeStart && { isBeforeStart }),
       phaseExamNeedsRemediation: !phaseExamPassed && Boolean(phaseExam?.needsRemediation),
       phaseExamBestScore: phaseExam ? phaseExam.bestScore : null,
-      isPhaseExamReady: isPhaseUnlocked && allChaptersPassed && !phaseExamPassed,
-      isPhaseExamEarly: isPhaseExamUnlocked && !allChaptersPassed && !phaseExamPassed,
+      // The exam of a phase before the start stays open, but the path never asks for it.
+      isPhaseExamReady: isPhaseUnlocked && allChaptersPassed && !phaseExamPassed && !isBeforeStart,
+      isPhaseExamEarly:
+        isPhaseExamUnlocked && !phaseExamPassed && (!allChaptersPassed || isBeforeStart),
       isPhaseUnlocked,
       isPhaseExamUnlocked,
       phaseExamLockMessageNl: isPhaseExamUnlocked
@@ -164,7 +183,7 @@ export function resolveLearningProgress(
   const readyPhaseExams = phases.filter((p) => p.isPhaseExamReady);
   const pendingExamsCount = pendingChapterExamsCount + readyPhaseExams.length;
 
-  const openPhase = phases.find((p) => p.isPhaseExamUnlocked && !p.phaseExamPassed);
+  const openPhase = phases.find((p) => p.isPhaseExamUnlocked && !isLeftBehind(p));
   const openPhaseExam: OpenPhaseExam | null = openPhase
     ? {
         examKey: openPhase.phaseExamKey,
@@ -174,6 +193,7 @@ export function resolveLearningProgress(
       }
     : null;
 
+  const lessonIds = new Set(playableLessons.map((lesson) => lesson.id));
   const primaryAction = resolveNextAction({
     playableLessons,
     pathLessons,
@@ -181,7 +201,9 @@ export function resolveLearningProgress(
     knownChapterExams,
     chapterLocks,
     phases,
-    activeSessions,
+    activeSessions: previousPath
+      ? activeSessions.filter((session) => isKnownExamKey(session.examKey, lessonIds))
+      : activeSessions,
     nowMs,
     scriptPhase,
     isScriptFirst: isScriptGateActive || isReadWriteOnly(learningGoal),
@@ -204,7 +226,7 @@ export function resolveLearningProgress(
 
   const currentPhase =
     (targetPhaseId !== null ? phases.find((p) => p.phase.id === targetPhaseId) : null) ??
-    phases.find((p) => !p.phaseExamPassed) ??
+    phases.find((p) => !isLeftBehind(p)) ??
     phases[phases.length - 1] ??
     null;
 

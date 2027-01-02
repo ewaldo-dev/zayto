@@ -85,6 +85,27 @@ export function findPhaseExamKeyForOrder(orderIndex: number): string | null {
   return phase ? phaseExamKey(phase.id) : null;
 }
 
+/** Null for `startPhaseId` means that the learner starts at the first phase (ADR-029). */
+export function isPhaseBeforeStart(phaseId: number, startPhaseId: number | null): boolean {
+  if (startPhaseId === null) return false;
+  const phaseIds = getLearningPath().phases.map((phase) => phase.id);
+  return phaseIds.indexOf(phaseId) < phaseIds.indexOf(startPhaseId);
+}
+
+/**
+ * The learner moved on from the phase of this chapter: they passed its exam or start after it.
+ * Its unpassed chapters stay open, and never limit or steer the path (ADR-025, ADR-029).
+ */
+export function isChapterLeftBehind(
+  orderIndex: number,
+  isExamPassed: (examKey: string) => boolean,
+  startPhaseId: number | null
+): boolean {
+  const phase = findLearningPhaseForOrder(orderIndex);
+  if (!phase) return false;
+  return isExamPassed(phaseExamKey(phase.id)) || isPhaseBeforeStart(phase.id, startPhaseId);
+}
+
 /** The chapter title without an optional duplicate prefix like "Les 3: ". */
 export function getShortLessonTitle(titleNl: string): string {
   return titleNl.replace(/^Les\s+\d+\s*:\s*/i, "").trim();
