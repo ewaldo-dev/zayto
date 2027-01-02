@@ -3,6 +3,8 @@ import { WordRepository } from "../../../src/core/db/repositories";
 import {
   lessons,
   lessonWords,
+  paradigmForms,
+  paradigms,
   sentences,
   srsCards,
   srsItemPillars,
@@ -236,5 +238,132 @@ describe("dictionary catalog queries (in-memory sql.js)", () => {
     expect(byId.get("w_parked_only")?.lessons).toEqual([]);
     expect(byId.get("w_parked_only")?.lessonOrderIndex).toBeNull();
     expect(byId.get("w_parked_only")?.lessonTitleNl).toBeNull();
+  });
+
+  test("WordRepository.getDictionaryCatalog includes silent words (R11) and distinguishes hasParadigms from verb hasConjugations", async () => {
+    const { db, sqlDb } = await createTestDrizzleDb();
+    try {
+      const wordRepo = new WordRepository(db as any);
+
+      db.insert(words)
+        .values([
+          {
+            ...SAMPLE_WORDS[0],
+            id: "w_silent",
+            suraytLat: "Suryoyo",
+            suraytLatSearch: "suryoyo",
+            partOfSpeech: "noun",
+            audioUrl: null,
+            audioAltUrl: null,
+          },
+          {
+            ...SAMPLE_WORDS[1],
+            id: "w_color_white",
+            suraytLat: "ḥeworo",
+            suraytLatSearch: "heworo",
+            partOfSpeech: "adjective",
+            audioUrl: "https://example.com/white.mp3",
+          },
+          {
+            ...SAMPLE_WORDS[2],
+            id: "w_verb_paradigm",
+            suraytLat: "abici",
+            suraytLatSearch: "abici",
+            partOfSpeech: "verb",
+            audioUrl: "https://example.com/abici.mp3",
+          },
+          {
+            ...SAMPLE_WORDS[0],
+            id: "w_verb_legacy_only",
+            suraytLat: "ozal",
+            suraytLatSearch: "ozal",
+            partOfSpeech: "verb",
+            audioUrl: "https://example.com/ozal.mp3",
+          },
+        ])
+        .run();
+
+      db.insert(paradigms)
+        .values([
+          {
+            id: "par_color_wit",
+            kind: "color",
+            nameNl: "wit",
+            root: null,
+            stem: null,
+            tense: null,
+            noteNl: null,
+            orderIndex: 1,
+          },
+          {
+            id: "par_a1bc_i_past",
+            kind: "verb",
+            nameNl: "willen",
+            root: "ʾbc",
+            stem: "I",
+            tense: "past",
+            noteNl: null,
+            orderIndex: 2,
+          },
+        ])
+        .run();
+
+      db.insert(paradigmForms)
+        .values([
+          {
+            paradigmId: "par_color_wit",
+            person: "m",
+            suraytLat: "ḥeworo",
+            suraytSerto: "ܚܶܘܳܪܐ",
+            translationNl: "wit (m.)",
+            origin: "source",
+            wordId: "w_color_white",
+            orderIndex: 1,
+          },
+          {
+            paradigmId: "par_a1bc_i_past",
+            person: "3pl",
+            suraytLat: "abici",
+            suraytSerto: "ܐܰܒܝܥܝ",
+            translationNl: "zij wilden",
+            origin: "source",
+            wordId: "w_verb_paradigm",
+            orderIndex: 1,
+          },
+        ])
+        .run();
+
+      db.insert(verbConjugations)
+        .values({
+          wordId: "w_verb_legacy_only",
+          tense: "present",
+          person: "3sg_m",
+          suraytLat: "kozal",
+          suraytSerto: "ܟܳܐܙܰܠ",
+        })
+        .run();
+
+      const catalog = wordRepo.getDictionaryCatalog();
+      const byId = new Map(catalog.map((c) => [c.word.id, c]));
+
+      // R11: silent word appears in catalog
+      expect(byId.has("w_silent")).toBe(true);
+      expect(byId.get("w_silent")?.hasParadigms).toBe(false);
+      expect(byId.get("w_silent")?.hasConjugations).toBe(false);
+
+      // Non-verb paradigm sets hasParadigms without mislabeling as verb hasConjugations
+      expect(byId.get("w_color_white")?.hasParadigms).toBe(true);
+      expect(byId.get("w_color_white")?.hasConjugations).toBe(false);
+
+      // Verb paradigm sets both hasParadigms and hasConjugations
+      expect(byId.get("w_verb_paradigm")?.hasParadigms).toBe(true);
+      expect(byId.get("w_verb_paradigm")?.hasConjugations).toBe(true);
+
+      // Per-word union fallback: legacy verb_conjugations still sets hasConjugations
+      expect(byId.get("w_verb_legacy_only")?.hasConjugations).toBe(true);
+      expect(byId.get("w_verb_legacy_only")?.hasParadigms).toBe(false);
+    } finally {
+      sqlDb.close();
+    }
   });
 });
